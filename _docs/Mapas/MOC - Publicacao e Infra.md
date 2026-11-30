@@ -12,7 +12,7 @@ tags: [mapa, moc, area/publicacao-infra]
 
 **No código:** `supabase/migrations/` · `supabase/testes/` · `supabase/aplicar-migrations.mjs` · `supabase/functions/` · `vercel.json` · `scripts/`
 
-**Notas da área:** [[SUPA - Visao Geral]] · [[N8N - Infraestrutura VPS]] · [[PLT - Lei de Desempenho e Escala]] · [[SUPA - Comercial - Cron e Rotinas]]
+**Notas da área:** [[SUPA - Visao Geral]] · [[N8N - Infraestrutura VPS]] · [[PLT - Lei de Desempenho e Escala]] · [[SUPA - Comercial - Cron e Rotinas]] · [[N8N - Vigia da Plataforma]] (o alarme de queda)
 
 **Perguntas em aberto:** ver a seção "Operação e infraestrutura" das perguntas em aberto — [[PLT - Perguntas em Aberto]]
 

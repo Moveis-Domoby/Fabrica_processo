@@ -1,0 +1,222 @@
+{
+  "name": "Domoby · vigia da plataforma (alarme de queda)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "vigia-gatilho",
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-email-dono",
+              "name": "email_do_dono",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-email-remetente",
+              "name": "email_remetente",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-whats-numero",
+              "name": "whatsapp_numero",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-whats-endereco",
+              "name": "whatsapp_endereco",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-simular",
+              "name": "simular_falha",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "vigia-config",
+      "name": "Configuração (preencha)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.SUPABASE_FABRICA_URL }}/functions/v1/saude",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "vigia-termometro",
+      "name": "Chamar o termômetro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Vigia da Plataforma Domoby (SESSAO-58) — decide se avisa o dono.\n// Regras (provisórias, escolhidas na fila — o dono pode mudar aqui):\n//   • 2 falhas seguidas do termômetro → ALARME (uma falha só não avisa);\n//   • enquanto durar, no máximo 1 LEMBRETE por hora (nunca a cada 5 min);\n//   • quando voltar (depois de um alarme) → aviso de VOLTA com quanto tempo durou.\n// A memória entre as rodadas fica nos dados do próprio fluxo — ela só é guardada\n// com o fluxo ATIVO (execução manual no editor não guarda).\nconst FALHAS_PARA_ALARME = 2;\nconst LEMBRETE_MS = 60 * 60 * 1000;\nconst NOMES = { dados: 'dados', login: 'login', relogio: 'relógio' };\n\nconst memoria = $getWorkflowStaticData('global');\nconst config = $('Configuração (preencha)').first().json || {};\nconst resposta = $input.first().json || {};\nconst agora = Date.now();\nconst hora = (ms) =>\n  new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });\n\nlet corpo = resposta.body;\nif (typeof corpo === 'string') {\n  try { corpo = JSON.parse(corpo); } catch (e) { corpo = null; }\n}\nif (!corpo || typeof corpo !== 'object') corpo = null;\n\nconst simular = config.simular_falha === true || config.simular_falha === 'true';\nconst ok = !simular && resposta.statusCode === 200 && corpo !== null && corpo.ok === true;\n\nlet partes;\nif (simular) {\n  partes = 'teste do alarme (o campo simular_falha está ligado)';\n} else if (corpo && corpo.partes && typeof corpo.partes === 'object') {\n  partes = Object.entries(corpo.partes)\n    .filter(([, v]) => v !== 'ok')\n    .map(([k, v]) => `${NOMES[k] || k} ${v}`)\n    .join('; ') || 'o termômetro disse que não está tudo bem';\n} else if (resposta.statusCode) {\n  partes = `o termômetro respondeu com erro ${resposta.statusCode}`;\n} else {\n  partes = 'o termômetro não respondeu';\n}\n\nconst saida = [];\nif (ok) {\n  if (memoria.emProblema) {\n    const minutos = Math.max(1, Math.round((agora - memoria.primeiraFalha) / 60000));\n    saida.push({\n      tipo: 'volta',\n      assunto: '✅ Plataforma Domoby voltou ao normal',\n      mensagem: `✅ Plataforma Domoby voltou ao normal às ${hora(agora)} (ficou ${minutos} min com problema).`,\n    });\n  }\n  memoria.falhas = 0;\n  memoria.primeiraFalha = null;\n  memoria.emProblema = false;\n  memoria.ultimoAviso = null;\n} else {\n  memoria.falhas = (memoria.falhas || 0) + 1;\n  if (!memoria.primeiraFalha) memoria.primeiraFalha = agora;\n  const texto =\n    `⚠️ Plataforma Domoby com problema desde ${hora(memoria.primeiraFalha)}: ${partes}. ` +\n    'Se ninguém consegue entrar: Supabase → projeto Fabrica → Settings → General → Restart project.';\n  if (!memoria.emProblema && memoria.falhas >= FALHAS_PARA_ALARME) {\n    memoria.emProblema = true;\n    memoria.ultimoAviso = agora;\n    saida.push({ tipo: 'alarme', assunto: '⚠️ Plataforma Domoby com problema', mensagem: texto });\n  } else if (memoria.emProblema && agora - memoria.ultimoAviso >= LEMBRETE_MS) {\n    memoria.ultimoAviso = agora;\n    saida.push({ tipo: 'lembrete', assunto: '⚠️ (lembrete) Plataforma Domoby ainda com problema', mensagem: `(lembrete) ${texto}` });\n  }\n}\nreturn saida.map((json) => ({ json }));\n"
+      },
+      "id": "vigia-decidir",
+      "name": "Decidir (2 falhas, volta, lembrete)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Configuração (preencha)').first().json.email_remetente }}",
+        "toEmail": "={{ $('Configuração (preencha)').first().json.email_do_dono }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mensagem }}",
+        "options": {}
+      },
+      "id": "vigia-email",
+      "name": "Enviar e-mail ao dono",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuração (preencha)').first().json.whatsapp_endereco }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Configuração (preencha)').first().json.whatsapp_numero, text: $json.mensagem }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "vigia-whatsapp",
+      "name": "WhatsApp (desligado — ligue se quiser)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        100
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "## Vigia da plataforma (SESSAO-58)\nA cada 5 min chama o termômetro do sistema. **2 falhas seguidas → alarme** por e-mail; enquanto durar, **no máximo 1 lembrete por hora**; quando volta, avisa quanto tempo ficou fora.\n\n**Na importação:** preencha o nó \"Configuração (preencha)\" (e-mail do dono e o remetente) e escolha a conta de e-mail (SMTP) no nó \"Enviar e-mail ao dono\". O WhatsApp vem **desligado**: para usar, preencha o número e o endereço do serviço e ligue o nó.\n\n**Para testar o alarme uma vez:** ligue \"simular_falha\", ative o fluxo e espere ~10 min (chega o alarme); desligue \"simular_falha\" — em até 5 min chega o \"voltou ao normal\".\n\nA memória das rodadas só é guardada com o fluxo ATIVO (execução manual não guarda).",
+        "height": 360,
+        "width": 560,
+        "color": 3
+      },
+      "id": "vigia-nota",
+      "name": "Nota · vigia",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Configuração (preencha)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração (preencha)": {
+      "main": [
+        [
+          {
+            "node": "Chamar o termômetro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chamar o termômetro": {
+      "main": [
+        [
+          {
+            "node": "Decidir (2 falhas, volta, lembrete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir (2 falhas, volta, lembrete)": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail ao dono",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp (desligado — ligue se quiser)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}
