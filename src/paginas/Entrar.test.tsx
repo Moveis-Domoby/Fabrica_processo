@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { Entrar } from './Entrar'
-import { entrar, entrarPin, tabletEntrar } from '@/autenticacao/api'
+import { ErroInstabilidade, entrar, entrarPin, tabletEntrar } from '@/autenticacao/api'
 
 /**
  * SESSAO-36 (D-146): a tela de entrada ganhou o MODO TABLET (PIN do setor) e o
@@ -10,11 +10,17 @@ import { entrar, entrarPin, tabletEntrar } from '@/autenticacao/api'
  * o mesmo.
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-vi.mock('@/autenticacao/api', () => ({
+vi.mock('@/autenticacao/api', () => {
+  // SESSAO-58: a classe da instabilidade de mentira (a de verdade importa o supabase)
+  class ErroInstabilidade extends Error {}
+  return {
+  ErroInstabilidade,
+  ehInstabilidade: (e: unknown) => e instanceof ErroInstabilidade,
   entrar: vi.fn(async () => ({ usuario: 'wallace' })),
   entrarPin: vi.fn(async () => ({ usuario: 'pessoa' })),
   tabletEntrar: vi.fn(async () => ({ setor: { id: 2, nome: 'SECC', codigo: 'secc' } })),
-}))
+  }
+})
 vi.mock('@/autenticacao/sessao-contexto', () => ({
   useSessao: () => ({ sessao: null, carregando: false }),
 }))
@@ -121,5 +127,54 @@ describe('Entrar (SESSAO-36)', () => {
     const senha = screen.getByLabelText(/^senha$/i)
     expect(senha).toHaveAttribute('name', 'password')
     expect(senha).toHaveAttribute('autocomplete', 'current-password')
+  })
+})
+
+const FRASE =
+  'O sistema está com instabilidade para entrar. Sua senha não foi recusada — tente de novo em alguns minutos.'
+
+describe('Entrar — o servidor fora não é senha errada (SESSAO-58)', () => {
+  it('a queda aparece como aviso de instabilidade, o botão vira "Tentar de novo" e a senha fica', async () => {
+    vi.mocked(entrar).mockRejectedValueOnce(new ErroInstabilidade(FRASE))
+    desenhar()
+    fireEvent.change(screen.getByLabelText(/usuário ou e-mail/i), { target: { value: 'wallace' } })
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: 'segredo123' } })
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }))
+    const aviso = await screen.findByRole('alert')
+    expect(aviso).toHaveTextContent(FRASE)
+    expect(aviso.className).toMatch(/atencao/)
+    expect(screen.getByLabelText(/^senha$/i)).toHaveValue('segredo123')
+    // não é o vermelho da senha errada
+    expect(screen.getByLabelText(/^senha$/i)).not.toHaveAttribute('aria-invalid')
+    const tentar = screen.getByRole('button', { name: /tentar de novo/i })
+    fireEvent.click(tentar)
+    await waitFor(() => expect(entrar).toHaveBeenCalledTimes(2))
+    expect(entrar).toHaveBeenLastCalledWith('wallace', 'segredo123')
+  })
+
+  it('a senha errada de verdade continua no vermelho, com o botão Entrar', async () => {
+    vi.mocked(entrar).mockRejectedValueOnce(new Error('Usuário ou senha incorretos.'))
+    desenhar()
+    fireEvent.change(screen.getByLabelText(/usuário ou e-mail/i), { target: { value: 'wallace' } })
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: 'errada' } })
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }))
+    await screen.findByText('Usuário ou senha incorretos.')
+    expect(screen.getByLabelText(/^senha$/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('button', { name: /^entrar$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /tentar de novo/i })).not.toBeInTheDocument()
+  })
+
+  it('no modo tablet a queda mantém o PIN do setor e o "Tentar de novo" reenvia o mesmo', async () => {
+    vi.mocked(tabletEntrar).mockRejectedValueOnce(new ErroInstabilidade('O sistema está com instabilidade. Seu PIN não foi recusado — tente de novo em alguns minutos.'))
+    desenhar()
+    fireEvent.click(screen.getByRole('button', { name: /modo tablet do setor/i }))
+    for (const d of ['2', '4']) fireEvent.click(screen.getByRole('button', { name: `Dígito ${d}` }))
+    fireEvent.click(screen.getByRole('button', { name: /^ok$/i }))
+    const aviso = await screen.findByRole('alert')
+    expect(aviso).toHaveTextContent(/Seu PIN não foi recusado/)
+    expect(screen.getByLabelText('PIN: 2 dígito(s)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }))
+    await waitFor(() => expect(tabletEntrar).toHaveBeenCalledTimes(2))
+    expect(tabletEntrar).toHaveBeenLastCalledWith('24')
   })
 })

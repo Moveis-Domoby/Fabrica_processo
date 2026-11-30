@@ -7,12 +7,14 @@ import {
   KeyRound,
   LifeBuoy,
   LogIn,
+  RotateCw,
   TabletSmartphone,
   UserRound,
 } from 'lucide-react'
 import { Botao, Campo, Dica } from '@/componentes/ui'
 import { Marca } from '@/componentes/Marca'
-import { entrar, entrarPin, tabletEntrar } from '@/autenticacao/api'
+import { ehInstabilidade, entrar, entrarPin, tabletEntrar } from '@/autenticacao/api'
+import { AvisoInstabilidade } from '@/autenticacao/AvisoInstabilidade'
 import { lembrarLogin, lerUltimoLogin } from '@/autenticacao/ultimoLogin'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { ROTA_INICIAL } from '@/navegacao/rotas'
@@ -48,6 +50,11 @@ type ModoEntrada = 'senha' | 'pin' | 'tablet' | 'recuperar'
  * deixe ele, porém em uma tela grande"): o cartão pequeno saiu — a tela INTEIRA
  * dividida ao meio: a metade grafite da marca (logo grande) e a metade clara
  * com o formulário centralizado; no celular, a faixa da marca em cima.
+ *
+ * SESSAO-58 (incidente de 29/11): com o servidor fora, a tela dizia "senha
+ * incorreta" e o dono achou que tinha esquecido a senha. Agora a queda aparece
+ * como AVISO DE INSTABILIDADE (âmbar, ícone de alerta), o botão vira "Tentar de
+ * novo" e o que foi digitado fica — o vermelho é só do "incorreto" de verdade.
  */
 export function Entrar() {
   const { sessao, carregando: carregandoSessao } = useSessao()
@@ -61,13 +68,20 @@ export function Entrar() {
   const [pinPessoa, setPinPessoa] = useState('')
   const [pinSetor, setPinSetor] = useState('')
   const [erro, setErro] = useState('')
+  // SESSAO-58: a queda do servidor (âmbar) mora à parte do erro (vermelho)
+  const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
 
   if (!carregandoSessao && sessao) return <Navigate to={ROTA_INICIAL} replace />
 
+  function limparMensagens() {
+    setErro('')
+    setAviso('')
+  }
+
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault()
-    setErro('')
+    limparMensagens()
     if (modo === 'senha') {
       if (!identificador.trim() || !senha) {
         setErro('Preencha usuário (ou e-mail) e senha.')
@@ -87,19 +101,26 @@ export function Entrar() {
       lembrarLogin(usuario ?? digitado)
       // a sessão muda no provedor e a rota da casa assume
     } catch (excecao) {
-      setErro(excecao instanceof Error ? excecao.message : 'Não deu certo. Tente de novo.')
+      // a senha/PIN digitada FICA nos dois casos — só a mensagem muda
+      if (ehInstabilidade(excecao)) setAviso(excecao.message)
+      else setErro(excecao instanceof Error ? excecao.message : 'Não deu certo. Tente de novo.')
     } finally {
       setEnviando(false)
     }
   }
 
   async function aoEntrarTablet(pin: string) {
-    setErro('')
+    limparMensagens()
     setEnviando(true)
     try {
       await tabletEntrar(pin)
       navegar('/tablet', { replace: true })
     } catch (excecao) {
+      // SESSAO-58: na queda o PIN fica (o "Tentar de novo" reenvia o mesmo)
+      if (ehInstabilidade(excecao)) {
+        setAviso(excecao.message)
+        return
+      }
       setPinSetor('')
       setErro(excecao instanceof Error ? excecao.message : 'Não deu certo. Tente de novo.')
     } finally {
@@ -113,7 +134,7 @@ export function Entrar() {
       tamanho="sm"
       icone={<ArrowLeft />}
       onClick={() => {
-        setErro('')
+        limparMensagens()
         setModo('senha')
       }}
     >
@@ -150,7 +171,7 @@ export function Entrar() {
               <TecladoPin
                 pin={pinSetor}
                 aoMudar={(p) => {
-                  setErro('')
+                  limparMensagens()
                   setPinSetor(p)
                 }}
                 aoConfirmar={(p) => void aoEntrarTablet(p)}
@@ -163,6 +184,13 @@ export function Entrar() {
                 <p className="text-center text-sm text-danificado-forte" role="alert">
                   {erro}
                 </p>
+              )}
+              {aviso && (
+                <AvisoInstabilidade
+                  mensagem={aviso}
+                  aoTentarDeNovo={() => void aoEntrarTablet(pinSetor)}
+                  tentando={enviando}
+                />
               )}
               {voltarParaSenha}
             </>
@@ -228,14 +256,15 @@ export function Entrar() {
                     erro={erro || undefined}
                   />
                 )}
+                {aviso && <AvisoInstabilidade mensagem={aviso} />}
                 <Botao
                   type="submit"
                   tamanho="lg"
                   larguraTotal
                   carregando={enviando}
-                  icone={<LogIn />}
+                  icone={aviso ? <RotateCw /> : <LogIn />}
                 >
-                  Entrar
+                  {aviso ? 'Tentar de novo' : 'Entrar'}
                 </Botao>
               </form>
 
@@ -246,7 +275,7 @@ export function Entrar() {
                     tamanho="sm"
                     icone={<LifeBuoy />}
                     onClick={() => {
-                      setErro('')
+                      limparMensagens()
                       setModo('recuperar')
                     }}
                   >
@@ -257,7 +286,7 @@ export function Entrar() {
                     tamanho="sm"
                     icone={<Fingerprint />}
                     onClick={() => {
-                      setErro('')
+                      limparMensagens()
                       setModo('pin')
                     }}
                   >
@@ -275,7 +304,7 @@ export function Entrar() {
                   larguraTotal
                   icone={<TabletSmartphone />}
                   onClick={() => {
-                    setErro('')
+                    limparMensagens()
                     setModo('tablet')
                   }}
                 >

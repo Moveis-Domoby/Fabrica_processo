@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Modal } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
-import { pinIdentificar, pinVerificar } from '@/autenticacao/api'
+import { ehInstabilidade, pinIdentificar, pinVerificar } from '@/autenticacao/api'
+import { AvisoInstabilidade } from '@/autenticacao/AvisoInstabilidade'
 import type { OperadorIdentificado, PinDuplicado } from '@/autenticacao/api'
 import { AvatarPessoa } from '@/componentes/ui/Avatar'
 import { TecladoPin } from './TecladoPin'
@@ -26,6 +27,9 @@ export interface ModalPinOperadorProps {
  * autenticação (o navegador nunca vê hash) e tem trava de tentativa e erro.
  * PIN repetido de antes da regra: só nesses casos aparecem os nomes para a
  * pessoa confirmar o seu (resposta 2).
+ *
+ * SESSAO-58: com o servidor fora, o PIN NÃO foi recusado — aviso âmbar com
+ * "Tentar de novo" (reenvia o mesmo PIN) e o PIN digitado fica.
  */
 export function ModalPinOperador({
   acao,
@@ -38,6 +42,9 @@ export function ModalPinOperador({
 
   const [pin, setPin] = useState('')
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
+  // o que o "Tentar de novo" reenvia: o PIN da 1ª etapa ou o nome escolhido
+  const [repetir, setRepetir] = useState<(() => void) | null>(null)
   const [conferindo, setConferindo] = useState(false)
   const [duplicados, setDuplicados] = useState<PinDuplicado['duplicado'] | null>(null)
   const [pinConfirmado, setPinConfirmado] = useState('')
@@ -48,6 +55,8 @@ export function ModalPinOperador({
     setAcaoAnterior(acao)
     setPin('')
     setErro('')
+    setAviso('')
+    setRepetir(null)
     setDuplicados(null)
     setPinConfirmado('')
   }
@@ -69,6 +78,7 @@ export function ModalPinOperador({
       return
     }
     setErro('')
+    setAviso('')
     setConferindo(true)
     try {
       const resultado = await pinIdentificar(pinFinal)
@@ -81,6 +91,11 @@ export function ModalPinOperador({
       }
       entregar(resultado)
     } catch (excecao) {
+      if (ehInstabilidade(excecao)) {
+        setAviso(excecao.message)
+        setRepetir(() => () => void confirmar(pinFinal))
+        return
+      }
       setPin('')
       setErro(excecao instanceof Error ? excecao.message : 'Não deu certo. Tente de novo.')
     } finally {
@@ -90,12 +105,18 @@ export function ModalPinOperador({
 
   async function confirmarNome(d: PinDuplicado['duplicado'][number]) {
     setErro('')
+    setAviso('')
     setConferindo(true)
     try {
       // a identificação final continua conferindo o PIN contra A pessoa escolhida
       const operador = await pinVerificar(d.matricula.toLowerCase(), pinConfirmado)
       entregar(operador)
     } catch (excecao) {
+      if (ehInstabilidade(excecao)) {
+        setAviso(excecao.message)
+        setRepetir(() => () => void confirmarNome(d))
+        return
+      }
       setErro(excecao instanceof Error ? excecao.message : 'Não deu certo. Tente de novo.')
     } finally {
       setConferindo(false)
@@ -149,6 +170,7 @@ export function ModalPinOperador({
             pin={pin}
             aoMudar={(p) => {
               setErro('')
+              setAviso('')
               setPin(p)
             }}
             aoConfirmar={(p) => void confirmar(p)}
@@ -160,6 +182,13 @@ export function ModalPinOperador({
           <p className="text-center text-sm text-danificado-forte" role="alert">
             {erro}
           </p>
+        )}
+        {aviso && (
+          <AvisoInstabilidade
+            mensagem={aviso}
+            aoTentarDeNovo={repetir ?? undefined}
+            tentando={conferindo}
+          />
         )}
       </div>
     </Modal>

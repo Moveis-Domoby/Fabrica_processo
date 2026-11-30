@@ -3,24 +3,55 @@ import { supabase } from '@/lib/supabase'
 import type { Papel } from './tipos'
 
 /**
+ * SESSAO-58: o servidor (o banco ou o login) está fora — a senha/PIN NÃO foi
+ * recusada. A tela mostra o aviso âmbar com "Tentar de novo" e não limpa o que
+ * a pessoa digitou. O vermelho fica só para o "incorreto" de verdade.
+ */
+export class ErroInstabilidade extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = 'ErroInstabilidade'
+  }
+}
+
+/** A frase do pedido do dono (30/11) — a mesma que a função devolve no 503. */
+export const FRASE_INSTABILIDADE =
+  'O sistema está com instabilidade para entrar. Sua senha não foi recusada — tente de novo em alguns minutos.'
+
+const SEM_CONEXAO = 'Não consegui falar com o servidor. Confira a internet e tente de novo.'
+
+/** O erro é de instabilidade (aviso âmbar), e não de senha/PIN errado? */
+export function ehInstabilidade(erro: unknown): erro is ErroInstabilidade {
+  return erro instanceof ErroInstabilidade
+}
+
+/**
  * Toda conversa de identidade passa pela Edge Function `autenticacao` —
  * o navegador nunca resolve usuário→e-mail nem confere PIN por conta própria.
+ *
+ * SESSAO-58: o 503 com o código `indisponivel` (o banco ou o login fora), o
+ * 502/504 do próprio servidor de funções e a falta de resposta viram
+ * `ErroInstabilidade` — nunca "senha incorreta". A versão antiga da função
+ * (sem o código) segue como antes: a mensagem dela aparece como erro comum.
  */
 async function chamar<T>(acao: string, dados: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('autenticacao', {
     body: { acao, ...dados },
   })
   if (error) {
-    let mensagem = 'Não consegui falar com o servidor. Confira a internet e tente de novo.'
-    if (error instanceof FunctionsHttpError) {
-      try {
-        const corpo = (await error.context.json()) as { erro?: string }
-        if (corpo.erro) mensagem = corpo.erro
-      } catch {
-        // corpo não era JSON — fica a mensagem genérica
-      }
+    if (!(error instanceof FunctionsHttpError)) throw new ErroInstabilidade(SEM_CONEXAO)
+    const status = (error.context as Response | undefined)?.status ?? 0
+    let corpo: { erro?: string; codigo?: string } = {}
+    try {
+      corpo = (await error.context.json()) as { erro?: string; codigo?: string }
+    } catch {
+      // corpo não era JSON — fica a mensagem genérica
     }
-    throw new Error(mensagem)
+    if (corpo.codigo === 'indisponivel') throw new ErroInstabilidade(corpo.erro || FRASE_INSTABILIDADE)
+    if (!corpo.erro && (status === 502 || status === 503 || status === 504)) {
+      throw new ErroInstabilidade(FRASE_INSTABILIDADE)
+    }
+    throw new Error(corpo.erro || SEM_CONEXAO)
   }
   return data as T
 }
