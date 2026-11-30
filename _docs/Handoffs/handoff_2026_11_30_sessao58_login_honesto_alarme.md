@@ -68,7 +68,7 @@ O roteiro curto (a casa não tinha um lugar de roteiros de operação — mora a
 
 **Nada foi publicado.** Tudo está só no ramo da mesa. Ordem para o **publicador**:
 
-**Passo 1 · banco** — `supabase/migrations/20261130100000_plt_saude_hora.sql` (aplicador com `--so`).
+**Passo 1 · banco** — `supabase/migrations/20261130100000_plt_saude_hora.sql` (aplicador com `--so`). ✅ ligado pela fila em 30/11/2026 01:35 (antes: 0; depois: 1, anon/logado/serviço = false/false/true, devolve a hora).
 - **Só estrutura** (uma função nova): **não grava, não muda e não apaga dado nenhum.** Não precisa de autorização de dados.
 - Antes (só leitura): `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='plt_fn_saude_hora';` → **0**.
 - Depois (só leitura): a mesma → **1**; `select has_function_privilege('anon','public.plt_fn_saude_hora()','execute') as anon, has_function_privilege('authenticated','public.plt_fn_saude_hora()','execute') as logado, has_function_privilege('service_role','public.plt_fn_saude_hora()','execute') as servico;` → **false, false, true**; `select public.plt_fn_saude_hora();` → a hora de agora.
