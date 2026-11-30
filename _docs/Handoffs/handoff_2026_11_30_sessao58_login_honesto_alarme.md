@@ -73,12 +73,12 @@ O roteiro curto (a casa não tinha um lugar de roteiros de operação — mora a
 - Antes (só leitura): `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='plt_fn_saude_hora';` → **0**.
 - Depois (só leitura): a mesma → **1**; `select has_function_privilege('anon','public.plt_fn_saude_hora()','execute') as anon, has_function_privilege('authenticated','public.plt_fn_saude_hora()','execute') as logado, has_function_privilege('service_role','public.plt_fn_saude_hora()','execute') as servico;` → **false, false, true**; `select public.plt_fn_saude_hora();` → a hora de agora.
 
-**Passo 2 · funções (antes do site)**
+**Passo 2 · funções (antes do site)** ✅ ligado pela fila em 30/11/2026 01:50 (as duas; termômetro no ar → 200 com as três partes "ok"; usuário de teste: senha errada → "Usuário ou senha incorretos.", senha certa → entrou)
 - `autenticacao`: publicar **os dois arquivos juntos** — `supabase/functions/autenticacao/index.ts` e `nucleo.ts` — com a conferência de token **ligada, como sempre**. Antes: anotar a versão no ar (era a 18). Depois: a versão sobe 1.
 - `saude` (nova): publicar `supabase/functions/saude/index.ts` e `termometro.ts`, com a conferência de token **DESLIGADA** (`verify_jwt = false`, está em `supabase/config.toml`).
 - Conferência no ar: (a) abrir `…/functions/v1/saude` → **200** e as três partes "ok"; (b) entrar com o usuário de teste → funciona; (c) uma senha errada de propósito com o usuário de teste → "Usuário ou senha incorretos." (depois, entrar certo de novo limpa a contagem).
 
-**Passo 3 · o site** (subir na main). Compatível nos dois sentidos: site novo com função antiga funciona como hoje (conferido na tela); site antigo com função nova mostra a frase de instabilidade como erro comum.
+**Passo 3 · o site** (subir na main). ✅ ligado pela fila em 30/11/2026 01:52. Compatível nos dois sentidos: site novo com função antiga funciona como hoje (conferido na tela); site antigo com função nova mostra a frase de instabilidade como erro comum.
 
 **Passo 4 · o fluxo do n8n — NÃO é com o publicador:** "Para ligar com o dono", abaixo.
 
