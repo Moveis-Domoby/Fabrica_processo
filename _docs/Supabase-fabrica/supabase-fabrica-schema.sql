@@ -1190,3 +1190,9 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- Já estava no ar e NÃO rodou de novo em 25/11: 20261109030000_plt_entrega_dia_real.sql
 -- (de 09/11; só marcada como já aplicada — os dois "update" dela não foram rodados).
 -- Mudança de dados em 24 e 25/11: nenhuma.
+--
+-- ── 30/11/2026 · SESSAO-58 (o login honesto e o termômetro) — ⏳ ESPERANDO A
+--    APLICAÇÃO pelo publicador (só estrutura; nenhum dado gravado, mudado ou apagado)
+-- 13. 20261130100000_plt_saude_hora.sql
+--       nova     public.plt_fn_saude_hora() → timestamptz (now()) — só
+--                  service_role executa; a hora do banco para a função saude

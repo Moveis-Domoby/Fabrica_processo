@@ -1,0 +1,13 @@
+# Configuração das funções do servidor que FOGE do padrão (SESSAO-58).
+#
+# Só o que precisa ficar escrito: as funções publicadas com a conferência de
+# token DESLIGADA. O resto segue o padrão (conferência ligada). Quem publica
+# pelo conector da Supabase passa o mesmo valor na hora de publicar.
+#
+# (As funções tiny-v3 e tiny-fabrica-token também sobem com a conferência
+# desligada — está escrito no começo de cada uma; não entraram aqui para esta
+# mudança não mexer no jeito de publicar delas.)
+
+[functions.saude]
+# chamada de fora pelo vigia do n8n, sem chave nenhuma
+verify_jwt = false

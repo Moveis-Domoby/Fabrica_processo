@@ -13811,7 +13811,8 @@ conferir(
 { // escopo próprio (E-70)
 titulo('SESSAO-33 · o gancho do token (pendente) recusa a pessoa desativada no login')
 const GANCHO33 = path.join(RAIZ, 'supabase/pendentes/2026-10-16_gancho_do_token.sql')
-const LOGIN33 = path.join(RAIZ, 'supabase/functions/autenticacao/index.ts')
+// SESSAO-58: o miolo da função de login mudou para nucleo.ts (a frase mora lá)
+const LOGIN33 = path.join(RAIZ, 'supabase/functions/autenticacao/nucleo.ts')
 const frase33 = /const DESATIVADO =\s*'([^']+)'/.exec(await readFile(LOGIN33, 'utf8'))?.[1] ?? null
 await bd.exec(`
   do $$ begin
@@ -27382,6 +27383,27 @@ conferir(vivo.length === 1 && /'geo_aproximado'/.test(vivo[0].prosrc) && /'cep',
          'depois de tudo, a porta tem o ponto aproximado, o CEP e o selo — uma assinatura só, só para quem tem login',
          JSON.stringify(vivo.map((v) => ({ args: v.args, anon: v.anon, logado: v.logado }))))
 } // fim do bloco Subida 25/11
+
+// ============================================================================
+// SESSAO-58 · a hora do banco para o termômetro do sistema (20261130100000)
+// ============================================================================
+titulo('SESSAO-58 · a hora do banco: só a chave de serviço executa, e devolve now()')
+{
+  const [f] = (await bd.query(`
+    select p.provolatile as vol,
+           pg_get_function_result(p.oid) as tipo,
+           has_function_privilege('service_role', p.oid, 'execute') as servico,
+           has_function_privilege('anon', p.oid, 'execute') as anon,
+           has_function_privilege('authenticated', p.oid, 'execute') as logado
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'plt_fn_saude_hora' and p.pronargs = 0`)).rows
+  conferir(!!f && f.tipo === 'timestamp with time zone' && f.vol === 's',
+    'a função existe, sem argumentos, devolve a hora (estável)', JSON.stringify(f))
+  conferir(!!f && f.servico && !f.anon && !f.logado,
+    'só a chave de serviço executa (anônimo e logado, não)', JSON.stringify(f))
+  const [h] = (await bd.query(`select public.plt_fn_saude_hora() = now() as igual`)).rows
+  conferir(h?.igual === true, 'devolve o now() da transação')
+} // fim do bloco SESSAO-58
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
