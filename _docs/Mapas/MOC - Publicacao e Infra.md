@@ -18,6 +18,7 @@ tags: [mapa, moc, area/publicacao-infra]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] (o termômetro e o vigia)
 - **48** · [[SESSAO-48 - Cancelar Fabricacao de Verdade - Peca de Pedido Pergunta o Destino]] · [[handoff_2026_11_11_cowork_sessao48_cancelamento_e_recargas|handoff 1]] · [[handoff_2026_11_11_sessao48_cancelar_fabricacao_recargas|handoff 2]]
 - **32** · [[SESSAO-32 - Desempenho e Escala - Adequacao de Toda a Plataforma]] · [[handoff_2026_10_16_sessao32_desempenho_escala|handoff]]
 - **08** · [[SESSAO-08 - Publicacao no Ar]]
@@ -36,7 +37,7 @@ tags: [mapa, moc, area/publicacao-infra]
 - [[D-138 - SESSAO-32 o OK dos indices e os insumos separados dos moveis|D-138]] · SESSAO-32: o OK dos índices e os insumos separados dos móveis no estoque
 - [[D-306 - A plataforma abre como aplicativo um icone uma janela|D-306]] · A plataforma abre como aplicativo: um ícone, uma janela só
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (7)
+## Provisórias ⏳ — valem até o dono dizer o contrário (8)
 
 - [[D-303 - A versao e o codigo e documentacao nao publica a mudanca|D-303]] · A versão é o código e documentação não publica — ⏳ a mudança na Vercel só entra com o OK…
 - [[D-304 - O momento seguro de recarregar|D-304]] · O momento seguro de recarregar
@@ -45,6 +46,7 @@ tags: [mapa, moc, area/publicacao-infra]
 - [[D-358 - A porta de abertura junta as leituras de sempre e nao as|D-358]] · A porta de abertura junta as leituras de sempre e não as reescreve
 - [[D-366 - Telas numa leitura sobem banco antes do site no mesmo gesto|D-366]] · Telas numa leitura sobem banco antes do site no mesmo gesto
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login
+- [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h
 
 ## Revisadas por outra (1) — só para a história
 

@@ -1,7 +1,7 @@
 ---
 titulo: "SESSAO-58 — O login não mente quando o servidor cai, e um alarme avisa o dono"
 tipo: demanda
-status: em desenvolvimento
+status: entregue no ramo
 data: 2026-11-30
 atualizado: 2026-11-30
 tags: [plataforma, demanda, area/acesso-usuarios, area/publicacao-infra, area/tiny-n8n]
@@ -128,4 +128,4 @@ O mesmo jeito de escrever (ler sem olhar o `error` e tratar "não veio nada" com
 
 ## Resultado (preencher ao entregar)
 
-*(ver o handoff da sessão)*
+Entregue no ramo em 30/11/2026 pela fila — [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]]. Nada publicado; o vigia no n8n fica para o dono importar.

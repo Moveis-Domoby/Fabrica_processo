@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**359 decisões** · 162 vigentes · 152 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-403.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**361 decisões** · 162 vigentes · 154 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-405.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (34) — [[MOC - Kanban e Producao]]
 
@@ -291,7 +291,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-356 - Trocar a ordem da tabela de clientes volta a pagina 1|D-356]] · Trocar a ordem da tabela de clientes volta à página 1 ⏳
 - [[D-357 - A ordem da tabela de clientes viaja dentro dos filtros|D-357]] · A ordem da tabela de clientes viaja dentro dos filtros ⏳
 
-### Acesso e Usuários (11) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (12) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -304,6 +304,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-191 - ESQUECI MINHA SENHA LIBERADO POR UM ADMINISTRADOR aviso|D-191]] · "ESQUECI MINHA SENHA" LIBERADO POR UM ADMINISTRADOR: aviso urgente na tela, 2 h, uma troca, só…
 - [[D-192 - A REVISAO DE SEGURANCA a segunda camada de permissoes a trava|D-192]] · A REVISÃO DE SEGURANÇA: a segunda camada de permissões, a trava geral do PIN de setor e os…
 - [[D-200 - O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA|D-200]] · O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA OS ADMINISTRADORES; a tela de quem…
+- [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -312,7 +313,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-305 - A trilha diz por que a pagina abriu|D-305]] · A trilha diz por que a página abriu ⏳
 - [[D-345 - A Auditoria traduz a configuracao do painel de tempos na hora|D-345]] · A Auditoria traduz a configuração do painel de tempos na hora de mostrar ⏳
 
-### Publicação e Infra (11) — [[MOC - Publicacao e Infra]]
+### Publicação e Infra (12) — [[MOC - Publicacao e Infra]]
 
 - [[D-008 - Banco o mesmo Supabase da fabrica|D-8]] · Banco: o mesmo Supabase da fábrica
 - [[D-015 - Stack escolhida pelo Claude Code e imutavel depois|D-15]] · Stack escolhida pelo Claude Code, e imutável depois
@@ -325,6 +326,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-335 - Os roteiros do cofre nao publicam o site|D-335]] · Os roteiros do cofre não publicam o site ⏳
 - [[D-366 - Telas numa leitura sobem banco antes do site no mesmo gesto|D-366]] · Telas numa leitura sobem banco antes do site no mesmo gesto ⏳
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
+- [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
 ### Meu Painel, Chat e Automações (26) — [[MOC - Meu Painel Chat e Automacoes]]
 

@@ -28,6 +28,7 @@ Retrato de 25/11, depois da subida da madrugada (o banco por volta das 04:50, o 
 - **O CEP pelo navegador** (ajuste de 25/11): a conferência do pino consulta o CEP direto do navegador de quem está usando.
 
 **O que falta:**
+0. **O login honesto e o alarme de queda** ([[SESSAO-58 - Login Honesto e Alarme de Queda|58]], 30/11, depois da queda de 29/11): pronto no ramo, espera publicar; depois o dono importa e liga o vigia no n8n. Roteiro **[[handoff_2026_11_30_sessao58_login_honesto_alarme#Quando ninguém consegue entrar|Quando ninguém consegue entrar]]**.
 1. **As rotinas do banco por evento, parte 1** (avisos, reservas e fotos): entram pela fila na noite de 25/11, fora do horário da fábrica.
 2. **A virada do Comercial** (o disparo passar a nascer do fato): espera o dono guardar a chave no cofre de segredos da Supabase — em 25/11 esse cofre está vazio. Até lá, os três agendamentos antigos do disparo continuam valendo.
 3. **As decisões provisórias destas entregas** (valem até o dono dizer o contrário): estão listadas, sessão por sessão, na seção 5 do [[handoff_2026_11_24_subida_juntar_entregas|handoff da subida de 24/11]] (as da 49 e das 52 a 56) e na seção 5 do [[handoff_2026_11_25_subida_atualizada|handoff da subida de 25/11]] (as do pino certo).

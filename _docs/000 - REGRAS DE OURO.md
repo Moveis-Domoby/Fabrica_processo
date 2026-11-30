@@ -106,6 +106,7 @@ tags: [regras, leitura-obrigatoria, cofre]
 
 **Integrações e credenciais**
 - [[Memoria - Acesso Seguranca e Credenciais#E-3|E-3]] · **Credencial nunca em chat, print, nota ou commit.**
+- [[Memoria - Acesso Seguranca e Credenciais#E-332|E-332]] · **`data` vazio só é "não existe" se o `error` foi olhado**: ignorar o erro fez a queda de 29/11 virar "senha incorreta" por 16 h ([[Memoria - Publicacao Vercel e Funcoes#E-333|E-333]]: ninguém entra + `PGRST303` → Restart project).
 - [[Memoria - Tiny n8n e Integracoes 1#E-7|E-7]] · **Uma credencial, um renovador**; [[Memoria - Tiny n8n e Integracoes 1#A-18|A-18]] · função que renova ao receber 401 também é renovador.
 - [[Memoria - Acesso Seguranca e Credenciais#E-2|E-2]] · Máquina-a-máquina usa conta de serviço, nunca login de pessoa.
 - [[Memoria - Banco e SQL 1#E-1|E-1]] · Gatilho de automação só em dado bruto/evento, **nunca em dado derivado**.

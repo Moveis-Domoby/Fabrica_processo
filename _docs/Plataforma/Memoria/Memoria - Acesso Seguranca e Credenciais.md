@@ -44,6 +44,10 @@ tags: [memoria, aprendizado, tema/acesso]
 
 - [2026-11-09] **E-243** (Claude Code, SESSAO-47 · frente da entrega) · O tamanho do pacote inicial medido numa cópia sem `.env.local` saiu **149,5 KB** — errado: sem as variáveis do ambiente o construtor joga fora o cliente do banco inteiro → **correção:** com variáveis de mentira (sem valor nenhum) o número bate com o da pasta principal (231 KB). **Lição: pacote se mede com as variáveis presentes (de mentira, numa cópia isolada).**
 
+### E-332
+
+- [2026-11-30] **E-332** (Claude Code, [[SESSAO-58 - Login Honesto e Alarme de Queda|SESSAO-58]]) · **Ler sem olhar o `error` transforma queda em "senha incorreta".** Em 29/11 o servidor de dados recusou a chave de serviço por ~16 h; a função de entrada lia a trava e a pessoa com `const { data } = await …maybeSingle()` — `data` vinha vazio, "não achei" virava "Usuário ou senha incorretos." (e ainda contava tentativa errada). O dono achou que tinha esquecido a senha, trocou a senha no banco e continuou recusado. **Correção:** um ajudante único (`banco` em `supabase/functions/autenticacao/nucleo.ts`) — sem erro e sem linha = "não existe"; com erro = queda → 503 `{ erro: <frase de instabilidade>, codigo: "indisponivel" }`, sem contar tentativa, com uma linha no registro (ação, onde, código, mensagem). Na tela, aviso âmbar com "Tentar de novo". **Regra:** `data` vazio só significa "não existe" se o `error` foi olhado. As outras funções do servidor ainda leem assim (lista no handoff da 58).
+
 ## 🟢 Acertos que viraram padrão (A-NN)
 
 ### A-50
@@ -77,3 +81,7 @@ tags: [memoria, aprendizado, tema/acesso]
 ### A-260
 
 - [2026-11-23] **A-260** (Claude Code, SESSAO-56) · **Chave de serviço externo na URL:** nenhuma mensagem de erro pode levar a URL (nem `e.message`) — registrar só o nome do buscador e o código da resposta.
+
+### A-268
+
+- [2026-11-30] **A-268** (Claude Code, SESSAO-58) · **Função do servidor testável sem Deno:** o miolo vai para um módulo sem `Deno.*` e sem import `npm:` (`nucleo.ts`, `termometro.ts`), com o banco, a rede e o registro **injetados**; o `index.ts` só liga as peças (`createClient` + `Deno.serve`). O Vitest chama a porta com um banco de mentira que recusa consulta a consulta (um construtor encadeável cujo `then` pergunta a uma regra do teste). Lembrar: a bateria do banco que lia texto do `index.ts` precisa apontar para o módulo novo (o bloco 33 lia a frase do DESATIVADO). Publicar os dois arquivos juntos.

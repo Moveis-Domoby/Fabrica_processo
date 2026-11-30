@@ -20,6 +20,10 @@ tags: [memoria, aprendizado, tema/publicacao]
 
 - [2026-11-11] **E-268** (Claude Code, SESSAO-48 · na subida) · A 1ª publicação da sessão FALHOU na Vercel antes de montar ("Deployment failed", com o link para a página de configuração de projeto): o `ignoreCommand` do `vercel.json` tinha **363 caracteres** e o esquema da Vercel aceita **no máximo 256** (`buildCommand` e `installCommand` também). A prova da frente 5 rodou o COMANDO num clone raso, mas ninguém validou o ARQUIVO contra o esquema; o site seguiu na versão anterior por ~4 min (a Vercel não troca o que está no ar quando a publicação falha). → **Correção:** a lógica foi para `scripts/vercel-pular-documentacao.sh` e o `vercel.json` só chama `sh scripts/vercel-pular-documentacao.sh` (39 caracteres) — a 2ª publicação entrou. **Lição:** mexeu no `vercel.json` → conferir cada campo contra `https://openapi.vercel.sh/vercel.json` (o esquema oficial, lido por programa) antes de publicar; comando longo mora em roteiro.
 
+### E-333
+
+- [2026-11-30] **E-333** (dono + Cowork, incidente de 29–30/11; registrado na [[SESSAO-58 - Login Honesto e Alarme de Queda|SESSAO-58]]) · **Sintoma:** ninguém entra ("senha incorreta"), tablets e disparos parados; os registros das funções dizem `PGRST303 — JWT issued at future` (401 em todo `/rest/v1/`), enquanto o servidor de login responde normal. **Causa:** o servidor de dados da Supabase (PostgREST) reiniciou sozinho às 11:34 UTC de 29/11 ("Thread killed by timeout manager") e voltou em estado ruim — **não** foram as chaves (as mesmas de 3 meses), nem permissões, nem atualização do banco, nem o código. **Remédio:** Supabase → projeto Fabrica → Settings → General → **Restart project** (resolveu às 03:17 UTC de 30/11; zero recusas depois). Ficou ~16 h fora sem ninguém saber → nasceram o termômetro (função `saude`) e o vigia no n8n ([[N8N - Vigia da Plataforma]]). Roteiro "Quando ninguém consegue entrar" no handoff da 58.
+
 ## 🟢 Acertos que viraram padrão (A-NN)
 
 ### A-94
