@@ -85,7 +85,10 @@ export const Bolha = memo(function Bolha({
   destacada: boolean
   acoes: AcoesDaBolha
 }) {
-  const { Corpo, formato } = desenhoDe(mensagem.tipo)
+  const desenho = desenhoDe(mensagem.tipo)
+  const { Corpo, formato } = desenho
+  // SESSAO-62: figurinha e "só emojis" aparecem sem o balão
+  const solto = Boolean(desenho.semBalao?.(mensagem))
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [seletor, setSeletor] = useState(false)
   const [deslize, setDeslize] = useState(0)
@@ -238,7 +241,12 @@ export const Bolha = memo(function Bolha({
   ) : null
 
   const rodape = (
-    <span className={cn('mt-0.5 flex items-center justify-end gap-1 text-xs tabular-nums', minha ? 'opacity-80' : 'text-texto-fraco')}>
+    <span
+      className={cn(
+        'mt-0.5 flex items-center justify-end gap-1 text-xs tabular-nums',
+        solto ? 'self-end rounded-full bg-superficie-sutil px-1.5 text-texto-suave' : minha ? 'opacity-80' : 'text-texto-fraco',
+      )}
+    >
       {mensagem.favorita && <Star aria-label="Favorita" className="size-3 fill-current" />}
       {fixada && <Pin aria-label="Fixada" className="size-3" />}
       {mensagem.editada_em && !apagada && <span>editada ·</span>}
@@ -335,10 +343,12 @@ export const Bolha = memo(function Bolha({
           ))}
         <div
           className={cn(
-            'max-w-[min(80vw,34rem)] min-w-0 rounded-dm-lg px-3 py-2 transition-colors',
-            minha
-              ? 'rounded-br-sm bg-superficie-inversa text-texto-inverso'
-              : 'rounded-bl-sm border border-borda bg-superficie-sutil text-texto',
+            'max-w-[min(80vw,34rem)] min-w-0 rounded-dm-lg transition-colors',
+            solto
+              ? 'flex flex-col px-0 py-0.5 text-texto'
+              : minha
+                ? 'rounded-br-sm bg-superficie-inversa px-3 py-2 text-texto-inverso'
+                : 'rounded-bl-sm border border-borda bg-superficie-sutil px-3 py-2 text-texto',
             destacada && 'ring-4 ring-info-borda',
             mensagem.local === 'falhou' && 'opacity-70',
           )}

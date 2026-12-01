@@ -1,6 +1,8 @@
 import { lazy } from 'react'
 import type { ComponentType } from 'react'
 import type { MensagemChat, TipoMensagem } from '../tipos'
+import { MensagemFigurinha } from '../figurinhas/MensagemFigurinha'
+import { soEmojis } from '../emojis/soEmojis'
 import {
   MensagemAniversario,
   MensagemMencao,
@@ -31,10 +33,21 @@ export interface PropsCorpo {
 export interface DesenhoDoTipo {
   Corpo: ComponentType<PropsCorpo>
   formato: 'bolha' | 'centro'
+  /**
+   * SESSAO-62: a mensagem aparece SEM o balão (a figurinha; o texto que é só 1
+   * a 3 emojis) — o resto da bolha (autor, citação, hora, ✓, reações, menu)
+   * continua igual.
+   */
+  semBalao?: (mensagem: MensagemChat) => boolean
 }
 
 export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
-  texto: { Corpo: MensagemTexto, formato: 'bolha' },
+  // SESSAO-62: só 1 a 3 emojis (sem citação) = grande e sem balão, como no WhatsApp
+  texto: {
+    Corpo: MensagemTexto,
+    formato: 'bolha',
+    semBalao: (m) => !m.apagada_em && !m.resposta && soEmojis(m.texto) > 0,
+  },
   sistema: { Corpo: MensagemSistema, formato: 'centro' },
   aniversario: { Corpo: MensagemAniversario, formato: 'centro' },
   mencao: { Corpo: MensagemMencao, formato: 'centro' },
@@ -42,7 +55,7 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   // SESSAO-61 (arquivos e áudio): pedaços próprios, só baixam quando a conversa tem o tipo
   anexo: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAnexo }))), formato: 'bolha' },
   audio: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
-  figurinha: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
+  figurinha: { Corpo: MensagemFigurinha, formato: 'bolha', semBalao: (m) => !m.apagada_em },
   enquete: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
   chamada: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
 }

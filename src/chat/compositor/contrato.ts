@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import type { TipoMensagem } from '../tipos'
 
 /**
@@ -38,6 +39,15 @@ export interface PropsEncaixe {
   textoVazio: boolean
   /** Põe texto no campo, na posição do cursor (o emoji). */
   inserirTexto: (texto: string) => void
+  /** SESSAO-62: o campo de texto (o atalho `:` lê o que está antes do cursor e as setas). */
+  campo: RefObject<HTMLTextAreaElement | null>
+  /** SESSAO-62: o texto do campo agora. */
+  texto: string
+  /**
+   * SESSAO-62: troca o texto inteiro e põe o cursor em `cursor`. `focar` =
+   * devolver o foco ao campo (no celular o seletor NÃO foca: o teclado não pula).
+   */
+  trocarTexto: (novo: string, cursor: number, focar: boolean) => void
   /**
    * Envia pela porta única: idempotente (o id do aparelho é gerado aqui), com
    * a citação que estiver aberta e o "não enviada — tocar para reenviar" se a

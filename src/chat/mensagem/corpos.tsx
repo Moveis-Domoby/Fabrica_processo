@@ -1,9 +1,13 @@
 import { Cake, CircleAlert, Info, Pin, SquareArrowOutUpRight } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
+import { cn } from '@/lib/cn'
 import { useAbrirCard } from '@/kanban/janela/abrirCard'
 import { horaDaMensagem } from '../formato'
 import type { PropsCorpo } from './porTipo'
 import { TextoFormatado } from './formatacao'
+import { soEmojis } from '../emojis/soEmojis'
+
+const TAMANHO_DO_EMOJI_SOZINHO = ['', 'text-5xl', 'text-4xl', 'text-3xl'] as const
 
 /** Os desenhos da fundação (SESSAO-60): texto, sistema, aniversário, menção e o aviso do tipo sem desenho. O registro é porTipo.ts. */
 
@@ -13,6 +17,15 @@ export function MensagemTexto({ mensagem, souAdmin }: PropsCorpo) {
       <p className="text-sm italic opacity-75">
         Mensagem apagada
         {souAdmin && mensagem.texto && <span className="block line-through not-italic">“{mensagem.texto}”</span>}
+      </p>
+    )
+  }
+  // SESSAO-62: só 1 a 3 emojis = grande (1 maior, 3 menor), como no WhatsApp
+  const emojis = mensagem.resposta ? 0 : soEmojis(mensagem.texto)
+  if (emojis > 0) {
+    return (
+      <p className={cn('emoji-nativo leading-tight', TAMANHO_DO_EMOJI_SOZINHO[emojis])} aria-label={mensagem.texto ?? ''}>
+        {mensagem.texto?.trim()}
       </p>
     )
   }

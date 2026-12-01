@@ -121,11 +121,28 @@ export function Compositor({
     })
   }
 
+  // SESSAO-62: o emoji e o atalho  trocam o texto e põem o cursor no lugar
+  function trocarTexto(novo: string, cursor: number, focar: boolean) {
+    const c = campo.current
+    const limpo = novo.slice(0, 2000)
+    setTexto(limpo)
+    if (!editando) guardarRascunho(eu, conversaId, limpo)
+    requestAnimationFrame(() => {
+      if (!c) return
+      if (focar) c.focus()
+      const p = Math.min(cursor, limpo.length)
+      c.setSelectionRange(p, p)
+    })
+  }
+
   const propsEncaixe: PropsEncaixe = {
     conversaId,
     desabilitado: Boolean(editando),
     textoVazio: texto.trim() === '',
     inserirTexto,
+    campo,
+    texto,
+    trocarTexto,
     enviar: enviarDoEncaixe,
     avisar: (e) => avisar(e),
   }
