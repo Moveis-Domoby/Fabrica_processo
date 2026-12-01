@@ -47,6 +47,7 @@ let semRede = false
 
 const estado = {
   aparelhos: [
+    { id: 4, aparelho: 'Chrome no Windows', criada_em: new Date(Date.now() - 86_400_000).toISOString(), usada_em: new Date(Date.now() - 600_000).toISOString(), endpoint_fim: 'vitrine-este-aparelho-24' },
     { id: 3, aparelho: 'Chrome no Android', criada_em: new Date(Date.now() - 5 * 86_400_000).toISOString(), usada_em: new Date(Date.now() - 3_600_000).toISOString(), endpoint_fim: 'aparelho-de-outra-pessoa' },
   ] as { id: number; aparelho: unknown; criada_em: string; usada_em: string | null; endpoint_fim: string }[],
   conversas: conversasDaCena(),
@@ -148,7 +149,7 @@ const respostas: Record<string, (a: Dados) => unknown> = {
   },
   async plt_fn_chat_push_cancelar(a) {
     const antes = estado.aparelhos.length
-    estado.aparelhos = estado.aparelhos.filter((x) => (a.p_id ? x.id !== a.p_id : x.id !== 9))
+    estado.aparelhos = estado.aparelhos.filter((x) => (a.p_id ? x.id !== a.p_id : !String(a.p_endpoint).endsWith(x.endpoint_fim)))
     return antes - estado.aparelhos.length
   },
   async plt_fn_chat_conversas_v2(a) {

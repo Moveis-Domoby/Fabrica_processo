@@ -208,9 +208,11 @@ export function SecaoAvisosDoChat() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-texto">
                     {a.aparelho ?? 'Aparelho'}
-                    {a.este && <span className="ml-1.5 text-xs font-normal text-perfeito-texto">(este aparelho)</span>}
                   </span>
-                  <span className="block text-xs text-texto-suave">Último aviso: {quando(a.usada_em)}</span>
+                  <span className="block text-xs text-texto-suave">
+                    {a.este && <span className="font-semibold text-perfeito-texto">Este aparelho · </span>}
+                    Último aviso: {quando(a.usada_em)}
+                  </span>
                 </span>
                 <Botao
                   variante="fantasma"
