@@ -207,6 +207,13 @@ export interface SinalMensagem {
   previa_dados?: PreviaDados | null
   /** A mensagem menciona ESTA pessoa (conta no badge mesmo silenciada). */
   menciona?: boolean
+  /**
+   * SESSAO-67 (auditoria): a situação DESTA pessoa na conversa, carimbada pelo
+   * banco no sinal — decide o som e a lista quando a conversa não está nas
+   * páginas carregadas (a arquivada e silenciada não relê nada nem toca).
+   */
+  arquivada?: boolean
+  silenciada?: boolean
 }
 
 export interface Pessoa {

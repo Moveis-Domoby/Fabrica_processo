@@ -21,8 +21,11 @@ export interface QuemEsta {
   evento: EventoEfemero
 }
 
-export const INTERVALO_ENVIO_MS = 3000
-export const VALIDADE_MS = 6000
+// SESSAO-67 (auditoria): 3 s/6 s → 5 s/8 s — o "digitando" era a 2ª maior
+// fatia das mensagens do Realtime do mês (cada aviso chega a cada pessoa com a
+// conversa aberta); 5 s ainda parece "ao vivo"
+export const INTERVALO_ENVIO_MS = 5000
+export const VALIDADE_MS = 8000
 
 // o estado de cada conversa aberta: quem está digitando, para a lista e o cabeçalho
 const estado = new Map<number, QuemEsta[]>()
@@ -61,6 +64,9 @@ export function textoDeQuemDigita(lista: QuemEsta[], particular: boolean): strin
  */
 export function useEfemeros(conversaId: number, eu: string, meuNome: string) {
   const ultimoEnvio = useRef<{ evento: EventoEfemero | 'parou'; em: number }>({ evento: 'parou', em: 0 })
+  // SESSAO-67 (auditoria): o freio vale para QUALQUER aviso (alternar
+  // digitando → parou → digitando mandava tudo)
+  const ultimoAviso = useRef(0)
 
   useEffect(() => {
     const prazos = new Map<string, ReturnType<typeof setTimeout>>()
@@ -103,9 +109,10 @@ export function useEfemeros(conversaId: number, eu: string, meuNome: string) {
       const anterior = ultimoEnvio.current
       if (evento === 'parou') {
         if (anterior.evento === 'parou') return
-      } else if (anterior.evento === evento && agora - anterior.em < INTERVALO_ENVIO_MS) {
+      } else if (agora - ultimoAviso.current < INTERVALO_ENVIO_MS && (anterior.evento === evento || anterior.evento === 'parou')) {
         return
       }
+      if (evento !== 'parou') ultimoAviso.current = agora
       ultimoEnvio.current = { evento, em: agora }
       transmitir(topicoDosEfemeros(conversaId), evento, { usuario_id: eu, nome: meuNome })
     },

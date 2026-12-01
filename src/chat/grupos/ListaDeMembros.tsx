@@ -21,13 +21,12 @@ export function ListaDeMembros({
   eu,
   dados,
   aoAbrirConversa,
-  aoMudar,
 }: {
   eu: string
   dados: DadosConversa
   aoAbrirConversa?: (conversaId: number) => void
-  /** Algo mudou (papel, remoção): o painel relê os dados. */
-  aoMudar: () => void
+  /** SESSAO-67 (auditoria): não é mais usado — papel e remoção mudam a lista no lugar. */
+  aoMudar?: () => void
 }) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -61,21 +60,31 @@ export function ListaDeMembros({
 
   const ehAvisos = dados.tipo === 'avisos'
   const administra = dados.eu.administra
-  const reler = () => {
-    void clienteQuery.resetQueries({ queryKey: ['chat-membros', dados.conversa_id] })
-    aoMudar()
-  }
+  // SESSAO-67 (auditoria): mudar papel e remover mexem na lista NO LUGAR (antes:
+  // reler os membros + reler os dados do grupo = 2 leituras em cascata por toque)
+  type PaginasMembros = { pages: MembroGrupo[][]; pageParams: unknown[] }
+  const mexerNosMembros = (mudar: (m: MembroGrupo) => MembroGrupo | null, deltaTotal = 0) =>
+    clienteQuery.setQueriesData<PaginasMembros>({ queryKey: ['chat-membros', dados.conversa_id] }, (c) => {
+      if (!c) return c
+      const pages = c.pages.map((pg) => pg.map(mudar).filter((m): m is MembroGrupo => m !== null))
+      const primeiro = pages[0]?.[0]
+      if (primeiro && primeiro.total !== null && deltaTotal) pages[0][0] = { ...primeiro, total: Math.max(0, primeiro.total + deltaTotal) }
+      return { ...c, pages }
+    })
   const papel = useMutation({
     mutationFn: ({ m, novo }: { m: MembroGrupo; novo: 'membro' | 'administrador' | 'escritor' }) =>
       definirPapel(dados.conversa_id, m.usuario_id, novo),
-    onSuccess: reler,
+    onSuccess: (_v, { m, novo }) =>
+      mexerNosMembros((x) =>
+        x.usuario_id === m.usuario_id ? { ...x, papel: novo, ordem: novo === 'administrador' ? 0 : novo === 'escritor' ? 1 : 2 } : x,
+      ),
     onError: (e: Error) => notificar({ titulo: 'Não deu para mudar', descricao: e.message, tom: 'atencao' }),
   })
   const remover = useMutation({
     mutationFn: (m: MembroGrupo) => removerPessoa(dados.conversa_id, m.usuario_id),
     onSuccess: (_v, m) => {
       notificar({ titulo: `${m.nome} saiu do ${ehAvisos ? 'canal' : 'grupo'}`, tom: 'perfeito' })
-      reler()
+      mexerNosMembros((x) => (x.usuario_id === m.usuario_id ? null : x), -1)
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para remover', descricao: e.message, tom: 'atencao' }),
   })

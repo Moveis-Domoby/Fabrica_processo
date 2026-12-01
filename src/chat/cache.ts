@@ -99,6 +99,17 @@ function naPrimeira(cache: CacheConversas, conversa: ConversaResumo): CacheConve
 }
 
 /**
+ * SESSAO-67 (auditoria): uma conversa que não estava nas páginas carregadas
+ * (lida sozinha pelo banco, por id) entra no lugar certo da 1ª página, sem
+ * reler a lista inteira. `deltaTotal` = quanto o badge muda (o banco já
+ * contava o que ela tinha antes). A arquivada não entra (fica no "Arquivadas").
+ */
+export function entrarNaLista(cache: CacheConversas, conversa: ConversaResumo, deltaTotal: number): CacheConversas {
+  if (conversa.arquivada || cache.pages.length === 0) return cache
+  return comTotal(naPrimeira(cache, conversa), deltaTotal)
+}
+
+/**
  * Mensagem nova numa conversa: a prévia muda; a conversa sobe para o topo
  * (a fixada fica no lugar dela); se não é minha e a conversa não está aberta
  * na tela, soma 1 na não lida (e a menção, se for). Devolve `achada: false`

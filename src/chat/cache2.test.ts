@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarLida, aplicarMensagemNova, aplicarPreferencias, contribuicao, estaSilenciada } from './cache'
+import { aplicarLida, aplicarMensagemNova, aplicarPreferencias, contribuicao, entrarNaLista, estaSilenciada } from './cache'
 import type { CacheConversas } from './cache'
 import {
   aplicarFixada,
@@ -190,5 +190,20 @@ describe('mensagens 2.0 no cache', () => {
     const trecho = juntarTrecho(c, { mensagens: [msg(3)], fixadas: null, min_lida: 9, ponteiro: 0 }, 9)!
     expect(trecho.pages).toHaveLength(2)
     expect(trecho.pages[1].continua).toBe(true)
+  })
+})
+
+describe('SESSAO-67 (auditoria): conversa lida por id entra na lista sem reler tudo', () => {
+  it('entra no topo das normais (abaixo das fixadas) e soma no badge só o delta pedido', () => {
+    const c = cache([conversa(1, { fixada_em: '2026-11-01T00:00:00Z' }), conversa(2)], 4)
+    const nova = conversa(9, { atividade_em: '2026-12-01T11:30:00Z', nao_lidas: 3 })
+    const r = entrarNaLista(c, nova, 1)
+    expect(r.pages[0].itens.map((x) => x.conversa_id)).toEqual([1, 9, 2])
+    expect(r.pages[0].totalNaoLidas).toBe(5)
+  })
+
+  it('a arquivada não entra na lista principal (fica no "Arquivadas")', () => {
+    const c = cache([conversa(2)], 0)
+    expect(entrarNaLista(c, conversa(9, { arquivada: true }), 1)).toBe(c)
   })
 })

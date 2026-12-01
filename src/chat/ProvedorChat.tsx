@@ -6,6 +6,8 @@ import { urlDaFoto } from '@/perfil/api'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
   acharConversa,
+  contribuicao,
+  entrarNaLista,
   estaSilenciada,
   aplicarLida,
   aplicarMensagemNova,
@@ -16,6 +18,7 @@ import {
   totalNaoLidas,
 } from './cache'
 import type { CacheConversas } from './cache'
+import { buscarConversa } from './api'
 import { trocarMensagem } from './cacheMensagens'
 import type { CacheMensagens } from './cacheMensagens'
 import { ouvirCanal, topicoDaPessoa } from './canais'
@@ -31,6 +34,7 @@ import { ContextoChat } from './contexto'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
 import { useMiniAtivo } from './midia/miniAtivo'
+import { fechar as fecharReprodutor } from './midia/reprodutor'
 import { avisoDaMensagem, comoAvisar, mostrarAvisoNavegador, tituloComContador, tocarSom } from './notificacoes/avisosNoApp'
 
 // SESSAO-61: o mini reprodutor de áudio só baixa depois que algum áudio tocou
@@ -68,6 +72,20 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     const relerLista = () => void clienteQuery.resetQueries({ queryKey: chaveLista, exact: true })
     const mexerNaLista = (mudar: (cache: CacheConversas) => CacheConversas) =>
       mexerNasListas(clienteQuery, eu, mudar)
+    // SESSAO-67 (auditoria): UMA conversa lida por id entra na lista no lugar
+    // (`conta` = o quanto o badge muda; null = conversa nova, soma o que ela tem).
+    // Se a leitura falhar, aí sim relê a 1ª página (o caminho antigo).
+    const trazerConversa = (conversaId: number, conta: number | null) => {
+      if (!Number.isFinite(conversaId) || conversaId <= 0) return relerLista()
+      buscarConversa(conversaId)
+        .then((r) => {
+          if (!r) return
+          const atual = clienteQuery.getQueryData<CacheConversas>(chaveLista)
+          if (!atual || acharConversa(atual, conversaId)) return
+          clienteQuery.setQueryData(chaveLista, entrarNaLista(atual, r, conta ?? contribuicao(r)))
+        })
+        .catch(() => relerLista())
+    }
 
     const parar = ouvirCanal(
       topicoDaPessoa(eu),
@@ -91,7 +109,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
               eu,
               conversaAberta: visivel.current === conversaId,
               abaVisivel: document.visibilityState === 'visible',
-              silenciada: conversa ? estaSilenciada(conversa) : false,
+              // SESSAO-67 (auditoria): fora das páginas carregadas, vale o carimbo do banco
+              silenciada: conversa ? estaSilenciada(conversa) : sinal.silenciada === true,
             })
             if (decisao.som) tocarSom()
             if (decisao.navegador) {
@@ -100,7 +119,14 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           }
           const { cache, achada } = aplicarMensagemNova(atual, sinal, { eu, visivel: aVista })
           if (achada) clienteQuery.setQueryData(chaveLista, cache)
-          else relerLista() // conversa fora das páginas carregadas (ou arquivada que voltou)
+          else if (sinal.arquivada !== true) {
+            // SESSAO-67 (auditoria): conversa fora das páginas carregadas (ou
+            // arquivada que voltou): lê SÓ ela e põe no topo — nada de reler a
+            // lista inteira a cada mensagem. A arquivada e silenciada nem lê.
+            const conta =
+              sinal.autor_id !== eu && !aVista && (sinal.silenciada !== true || sinal.menciona === true) ? 1 : 0
+            trazerConversa(conversaId, conta)
+          }
           // as listas filtradas (pílulas) seguem a principal onde a conversa já está
           clienteQuery.setQueriesData<CacheConversas>(
             { queryKey: chaveLista, exact: false, predicate: (q) => q.queryKey.length > 3 },
@@ -129,7 +155,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           if (atual) {
             const { cache, achada } = aplicarPreferencias(atual, estado)
             if (achada) clienteQuery.setQueryData(chaveLista, cache)
-            else if (!estado.arquivada) relerLista() // desarquivada noutra aba: volta à lista
+            // desarquivada noutra aba: volta à lista — SESSAO-67 (auditoria): só ela
+            else if (!estado.arquivada) trazerConversa(conversaId, null)
           }
           // a lista "Arquivadas" (se aberta) também acompanha
           clienteQuery.setQueriesData<CacheConversas>(
@@ -143,7 +170,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           )
           void clienteQuery.invalidateQueries({ queryKey: chaveFavoritas(eu), refetchType: 'none' })
         } else if (evento === 'entrou') {
-          relerLista()
+          // SESSAO-67 (auditoria): entrou num grupo/canal — lê só aquela conversa
+          trazerConversa(conversaId, null)
         } else if (evento === 'saiu') {
           mexerNaLista((c) => removerConversa(c, conversaId))
           clienteQuery.removeQueries({ queryKey: chaveConversa(eu, conversaId) })
@@ -199,6 +227,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
   useEffect(
     () => () => {
       clienteQuery.removeQueries({ queryKey: ['chat', eu] })
+      // SESSAO-67 (auditoria): o áudio que tocava não continua depois de sair da conta
+      fecharReprodutor()
     },
     [eu, clienteQuery],
   )

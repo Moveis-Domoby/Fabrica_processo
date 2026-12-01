@@ -5,11 +5,16 @@ import { supabase } from '@/lib/supabase'
 /**
  * "Online agora" (SESSAO-60 · P14): só a bolinha — sem "visto por último".
  * Um canal privado da empresa (plt-chat-online) com a Presença do Realtime:
- * entra quando a aba está à vista e sai 30 s depois de ela ficar escondida
- * (trocar de aba rapidinho não pisca para os outros). Nada se grava no banco.
+ * entra quando a aba está à vista e sai 5 min depois de ela ficar escondida
+ * (trocar de aba ou de programa não pisca para os outros). Nada se grava no banco.
+ *
+ * SESSAO-67 (auditoria): eram 30 s — cada saída e cada volta chegam a TODOS os
+ * que estão online (≈ 0,8 milhão de mensagens do Realtime por mês com 30
+ * pessoas, de um plano de 2 milhões). Com 5 min, a troca rápida de aba não
+ * gasta nada; fechar a aba continua tirando a pessoa na hora.
  */
 export const TOPICO_ONLINE = 'plt-chat-online'
-const ESPERA_PARA_SAIR_MS = 30_000
+export const ESPERA_PARA_SAIR_MS = 5 * 60_000
 
 let online = new Set<string>()
 const ouvintes = new Set<() => void>()
@@ -37,13 +42,23 @@ export function usePresenca(eu: string, ligada = true) {
     if (!ligada) return
     let canal: RealtimeChannel | null = null
     let saida: ReturnType<typeof setTimeout> | null = null
+    // SESSAO-67 (auditoria): a saída do canal ainda em curso — entrar de novo
+    // antes dela terminar devolvia o canal que estava saindo (e nada assinava)
+    let saindo: Promise<unknown> | null = null
+    let desligado = false
 
     const entrar = () => {
       if (saida) {
         clearTimeout(saida)
         saida = null
       }
-      if (canal) return
+      if (canal || desligado) return
+      if (saindo) {
+        void saindo.then(() => {
+          if (document.visibilityState === 'visible') entrar()
+        })
+        return
+      }
       const novo = supabase.channel(TOPICO_ONLINE, {
         config: { private: true, presence: { key: eu } },
       })
@@ -59,7 +74,9 @@ export function usePresenca(eu: string, ligada = true) {
       if (!canal) return
       const velho = canal
       canal = null
-      void supabase.removeChannel(velho)
+      saindo = supabase.removeChannel(velho).finally(() => {
+        saindo = null
+      })
       publicar(new Set())
     }
     const aoMudar = () => {
@@ -70,6 +87,7 @@ export function usePresenca(eu: string, ligada = true) {
     document.addEventListener('visibilitychange', aoMudar)
     return () => {
       document.removeEventListener('visibilitychange', aoMudar)
+      desligado = true
       if (saida) clearTimeout(saida)
       sair()
     }

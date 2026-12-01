@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Archive, ArchiveRestore, Bell, BellOff, CircleDot, MailOpen, Pin, PinOff } from 'lucide-react'
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
-import { marcarLida, preferir } from '../api'
+import { buscarConversa, marcarLida, preferir } from '../api'
 import type { AcaoConversa, EstadoPreferencias } from '../api'
-import { aplicarLida, aplicarPreferencias, estaSilenciada } from '../cache'
+import { acharConversa, aplicarLida, aplicarPreferencias, contribuicao, entrarNaLista, estaSilenciada } from '../cache'
 import type { CacheConversas } from '../cache'
 import { chaveConversa, chaveConversas, mexerNasListas } from '../consultas'
 import type { ConversaResumo } from '../tipos'
@@ -34,7 +34,25 @@ export function useAcoesDaConversa(eu: string) {
     if (atual) {
       const { cache, achada } = aplicarPreferencias(atual, estado)
       if (achada) clienteQuery.setQueryData(principal, cache)
-      else if (!estado.arquivada) void clienteQuery.resetQueries({ queryKey: principal, exact: true })
+      else if (!estado.arquivada) {
+        // SESSAO-67 (auditoria): desarquivou — a conversa já está na lista
+        // "Arquivadas" (cache): entra na principal no lugar, sem reler a lista
+        // inteira (o eco do websocket a acha e não relê de novo)
+        const daArquivada = acharConversa(
+          clienteQuery.getQueryData<CacheConversas>([...principal, 'arquivadas']),
+          estado.conversa_id,
+        )
+        const entrar = (c: ConversaResumo) => {
+          const agora = clienteQuery.getQueryData<CacheConversas>(principal)
+          if (!agora || acharConversa(agora, c.conversa_id)) return
+          clienteQuery.setQueryData(principal, entrarNaLista(agora, c, contribuicao(c)))
+        }
+        if (daArquivada) entrar({ ...daArquivada, ...estado, arquivada: false })
+        else
+          void buscarConversa(estado.conversa_id)
+            .then((r) => r && entrar(r))
+            .catch(() => clienteQuery.resetQueries({ queryKey: principal, exact: true }))
+      }
     }
     clienteQuery.setQueriesData<CacheConversas>({ queryKey: [...principal, 'arquivadas'] }, (c) =>
       c ? aplicarPreferencias(c, estado, 'arquivadas').cache : c,
