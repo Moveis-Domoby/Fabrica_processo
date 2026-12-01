@@ -6,6 +6,7 @@ import { ContextoSessao } from '@/autenticacao/sessao-contexto'
 import type { EstadoSessao } from '@/autenticacao/sessao-contexto'
 import { ProvedorChamadas } from './ProvedorChamadas'
 import { BotoesChamada } from './BotoesChamada'
+import { useChamadas } from './contexto'
 import { APARELHO } from './regras'
 import type { ServicoChamadas } from './servico'
 import type { SinalChamada } from './tipos'
@@ -17,7 +18,10 @@ import type { SinalChamada } from './tipos'
  * (com o LiveKit) é trocada por um marcador (telaChamada): a mídia de verdade foi provada na
  * vitrine com o servidor local.
  */
-const TelaFalsa = () => <div data-testid="tela-chamada" />
+function TelaFalsa() {
+  const c = useChamadas()
+  return <div data-testid="tela-chamada" data-tipo={c?.chamada?.tipoConversa} data-titulo={c?.chamada?.titulo} data-camera={String(c?.chamada?.comCamera)} />
+}
 
 const EU = 'u-eu'
 
@@ -213,6 +217,22 @@ describe('ProvedorChamadas (SESSAO-63)', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Chamada de vídeo' }))
     expect(await screen.findByText('As chamadas atingiram o limite do mês. Fale com o administrador.')).toBeInTheDocument()
+    expect(screen.queryByTestId('tela-chamada')).toBeNull()
+  })
+
+  // SESSAO-66 r1: aberto pela notificação do sistema (o service worker põe ?acao=)
+  it('atender pela notificação: a chamada de GRUPO entra como grupo, com o nome e o vídeo do endereço', async () => {
+    const { pedidos } = montar('/inicio/chat?c=3&chamada=7&video=1&tc=canal&nome=Montagem%20%C2%B7%20Ana&acao=atender')
+    const tela = await screen.findByTestId('tela-chamada')
+    expect(tela).toHaveAttribute('data-tipo', 'canal')
+    expect(tela).toHaveAttribute('data-titulo', 'Montagem · Ana')
+    expect(tela).toHaveAttribute('data-camera', 'true') // vídeo=1 no endereço: entra com a câmera
+    expect(pedidos).toContainEqual(expect.objectContaining({ acao: 'entrar', chamada_id: 7 }))
+  })
+
+  it('recusar pela notificação: só o pedido de recusar, sem abrir a tela', async () => {
+    const { pedidos } = montar('/inicio/chat?c=3&chamada=7&tc=particular&nome=Ana&acao=recusar')
+    await waitFor(() => expect(pedidos).toContainEqual({ acao: 'recusar', chamada_id: 7 }))
     expect(screen.queryByTestId('tela-chamada')).toBeNull()
   })
 })

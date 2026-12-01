@@ -334,20 +334,19 @@ function ProvedorLigado({
     const id = Number(q.get('chamada'))
     const acao = q.get('acao')
     if (!id || (acao !== 'atender' && acao !== 'recusar')) return
-    const c = Number(q.get('c'))
-    q.delete('acao')
-    q.delete('chamada')
-    q.delete('video')
-    q.delete('tc')
-    q.delete('nome')
+    // revisão r1: TUDO é lido antes de limpar o endereço (o tipo da conversa
+    // era lido depois do delete e a chamada de grupo entrava como particular)
+    const conversa = {
+      conversa_id: Number(q.get('c')),
+      tipo: q.get('tc') || 'particular',
+      titulo: q.get('nome') || 'Chamada',
+      foto_caminho: null,
+    }
+    const video = q.get('video') === '1'
+    for (const k of ['acao', 'chamada', 'video', 'tc', 'nome']) q.delete(k)
     navegar({ pathname: local.pathname, search: q.toString() ? `?${q}` : '' }, { replace: true })
     if (acao === 'recusar') recusarPorId(id)
-    else
-      entrarPorId(
-        { conversa_id: c, tipo: q.get('tc') || 'particular', titulo: new URLSearchParams(local.search).get('nome') || 'Chamada', foto_caminho: null },
-        id,
-        new URLSearchParams(local.search).get('video') === '1',
-      )
+    else entrarPorId(conversa, id, video)
   }, [local.search, local.pathname, navegar, entrarPorId, recusarPorId])
 
   // SESSAO-66: o clique num aviso do sistema com a aba já aberta — o service
