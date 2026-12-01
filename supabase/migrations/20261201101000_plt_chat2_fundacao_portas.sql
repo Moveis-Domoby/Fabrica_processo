@@ -512,6 +512,9 @@ $$;
 -- quando chega mensagem nova (salvo silenciada). Silenciada não soma no badge
 -- — menos as menções a você. A 1ª página traz o total (o badge) e quantas
 -- estão arquivadas (a linha "Arquivadas" no fim da lista).
+-- ↪️ SESSAO-65: a frente de grupos acrescenta colunas no fim desta porta
+-- (20261201131000) — o drop deixa esta migration rodar de novo depois dela.
+drop function if exists public.plt_fn_chat_conversas_v2(text, text, timestamptz, bigint, integer, bigint);
 create or replace function public.plt_fn_chat_conversas_v2(
   p_filtro      text        default 'todas',
   p_busca       text        default null,
