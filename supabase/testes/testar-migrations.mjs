@@ -27753,7 +27753,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
 
 
 // ============================================================================
-// SESSAO-60 · Chat 2.0 · Fundação (20261201100000 · 101000 · 102000)
+// SESSAO-60 · Chat 2.0 · Fundação (20261201100500 · 101000 · 102000)
 // O bloco do chat de setembro (acima) reexecuta a migration 38 inteira e
 // recria as portas e o gatilho de antes — então este bloco reaplica as três
 // da fundação primeiro (E-81) e a porta de mensagens VIGENTE de hoje
@@ -29024,11 +29024,20 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
   await comoChat(null)
 }
 // fim do bloco SESSAO-65
+// SESSAO-66 (junção): os blocos de cima reaplicam migrations antigas (a fundação
+// devolve o validador da chamada ao "ainda não ligado"; a de arquivos e a de
+// grupos recriam a página de mensagens cada uma a seu modo). Antes dos blocos
+// das chamadas, a junção volta o banco ao estado FINAL (E-81).
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261201160000_plt_chat2_juncao_notificacoes.sql'), 'utf8'))
+
 // SESSAO-63 · chamadas de voz e vídeo — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 // SESSAO-64 · gravação das chamadas — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-64-gravacao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-66 · a junção do Chat 2.0 + as notificações — bloco em arquivo próprio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-66-juncao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total

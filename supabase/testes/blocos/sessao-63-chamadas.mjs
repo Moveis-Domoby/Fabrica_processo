@@ -358,6 +358,9 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
   // para o plano escolher índice e a medida valer.
   await bd.exec(`
     alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_guardar;
+      -- SESSAO-66: o volume sintético não vira mensagem nem push (os gatilhos da junção ficam de fora só aqui)
+      alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_na_conversa;
+      alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_push;
     insert into public.plt_chat_chamadas (conversa_id, iniciada_por, video, situacao, criada_em, atendida_em, encerrada_em)
     select case when g % 4 = 0 then ${PART} else ${GRUPO} end, '${P.ana}', g % 2 = 0, 'encerrada',
            now() - (g || ' minutes')::interval, now() - (g || ' minutes')::interval,
@@ -370,6 +373,8 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
      where c.id > ${CF}
     on conflict do nothing;
     alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_guardar;
+      alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_na_conversa;
+      alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_push;
     analyze public.plt_chat_chamadas;
     analyze public.plt_chat_chamada_participantes;
   `)

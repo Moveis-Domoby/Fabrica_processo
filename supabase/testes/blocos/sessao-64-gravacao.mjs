@@ -321,12 +321,17 @@ export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }
     const CF = Number((await um(`select coalesce(max(id), 0) as m from public.plt_chat_chamadas`)).m)
     await bd.exec(`
       alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_guardar;
+      -- SESSAO-66: o volume sintético não vira mensagem nem push (os gatilhos da junção ficam de fora só aqui)
+      alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_na_conversa;
+      alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_push;
       insert into public.plt_chat_chamadas (conversa_id, iniciada_por, video, situacao, criada_em, atendida_em, encerrada_em)
       select case when g % 3 = 0 then ${PART} else ${GRUPO} end, '${P.ana}', g % 2 = 0, 'encerrada',
              now() - (g || ' minutes')::interval, now() - (g || ' minutes')::interval,
              now() - (g || ' minutes')::interval + interval '5 minutes'
         from generate_series(1, 100000) g;
       alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_guardar;
+      alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_na_conversa;
+      alter table public.plt_chat_chamadas enable trigger plt_chat_chamadas_push;
       insert into public.plt_chat_gravacoes (chamada_id, gravada_por, video, destino, situacao, iniciada_em, parou_em,
                                              tamanho_bytes, drive_arquivo_id)
       select c.id, '${P.bia}', c.video, 'contato@domoby.com.br', 'concluida', c.atendida_em,
