@@ -74,6 +74,43 @@ function previaDe(c: Dados) {
   return c
 }
 
+/** SESSAO-65 (revisão r1): ?grupos=lento|erro|vazia|cinquenta — os estados das telas desta frente (a lista e a conversa seguem normais). */
+const cenaG = new URLSearchParams(location.search).get('grupos')
+async function cenaDosGrupos() {
+  if (cenaG === 'lento') await espera(60_000)
+  if (cenaG === 'erro') throw new Error('Não deu para carregar. Confira a internet e tente de novo.')
+}
+/** ?cena=cinquenta: 50 pessoas no grupo (uma com nome comprido) */
+function membrosDaCena(): Dados[] {
+  if (cenaG !== 'cinquenta') return MEMBROS
+  return [
+    ...MEMBROS,
+    ...Array.from({ length: 44 }, (_, i) => ({
+      usuario_id: '00000000-0000-4000-8000-0000000002' + String(i).padStart(2, '0'),
+      nome: i === 0 ? 'Maria Aparecida dos Santos Oliveira de Albuquerque Figueiredo Neta' : `Pessoa da fábrica ${String(i + 1).padStart(2, '0')}`,
+      foto_caminho: null,
+      papel: 'membro',
+      ativo: true,
+      entrou_em: new Date().toISOString(),
+      ordem: 2,
+    })),
+  ]
+}
+function exploraveisDaCena(base: Dados[]): Dados[] {
+  if (cenaG !== 'cinquenta') return base
+  return [
+    ...base,
+    ...Array.from({ length: 50 - base.length }, (_, i) => ({
+      conversa_id: 500 + i,
+      tipo: base[0]?.tipo ?? 'canal',
+      nome: i === 0 ? 'Grupo com um nome bem comprido para ver como a linha quebra' : `Grupo aberto ${String(i + 1).padStart(2, '0')}`,
+      descricao: i === 0 ? 'Uma descrição comprida também: combinados do turno, escala da semana, conferência do esquadro e o que mais o grupo precisar.' : null,
+      foto_caminho: null,
+      membros: 3 + i,
+    })),
+  ]
+}
+
 const respostas: Record<string, (a: Dados) => unknown> = {
   async plt_fn_chat_conversas_v2(a) {
     if (cena === 'erro') throw new Error('Não deu para carregar as conversas. Confira a internet e tente de novo.')
@@ -231,13 +268,14 @@ const respostas: Record<string, (a: Dados) => unknown> = {
   plt_fn_chat_apagar: () => null,
   plt_fn_chat_membros: () => [],
   // --- SESSAO-65: grupos, canais de avisos e enquetes
-  plt_fn_chat_config: () => ({ criar_grupos: estado.config, pode_criar_grupo: true, sou_admin: papel === 'admin' }),
+  plt_fn_chat_config: async () => (await cenaDosGrupos(), { criar_grupos: estado.config, pode_criar_grupo: true, sou_admin: papel === 'admin' }),
   plt_fn_chat_definir_config: (a) => {
     estado.config = a.p_criar_grupos as 'lideres' | 'todos'
     return { criar_grupos: estado.config, pode_criar_grupo: true, sou_admin: true }
   },
   async plt_fn_chat_dados_conversa(a) {
     await espera(150)
+    await cenaDosGrupos()
     const id = Number(a.p_conversa_id)
     const c = [...estado.conversas, ...estado.arquivadas].find((x) => x.conversa_id === id) ?? {}
     const avisos = c.tipo === 'avisos'
@@ -254,9 +292,9 @@ const respostas: Record<string, (a: Dados) => unknown> = {
       padrao: id === 1,
       arquivada_em: c.conversa_arquivada ? new Date().toISOString() : null,
       criada_em: new Date(Date.now() - 40 * 86_400_000).toISOString(),
-      membros: Number(c.membros ?? MEMBROS.length),
+      membros: cenaG === 'cinquenta' ? membrosDaCena().length : Number(c.membros ?? MEMBROS.length),
       administradores: 2,
-      membros_pagina: MEMBROS.map((m) => ({ ...m, total: MEMBROS.length })),
+      membros_pagina: membrosDaCena().slice(0, 20).map((m) => ({ ...m, total: membrosDaCena().length })),
       publico_setores: avisos ? (id === 10 ? [{ id: 1, nome: 'SECC' }] : []) : null,
       eu: {
         papel: c.papel ?? 'membro',
@@ -268,10 +306,12 @@ const respostas: Record<string, (a: Dados) => unknown> = {
       },
     }
   },
-  plt_fn_chat_membros_v2: (a) => {
+  plt_fn_chat_membros_v2: async (a) => {
+    await cenaDosGrupos()
     const busca = String(a.p_busca ?? '').toLowerCase()
-    const lista = MEMBROS.filter((m) => !busca || String(m.nome).toLowerCase().includes(busca))
-    return a.p_depois_nome ? [] : lista.map((m) => ({ ...m, total: lista.length }))
+    const lista = membrosDaCena().filter((m) => !busca || String(m.nome).toLowerCase().includes(busca))
+    const ini = a.p_depois_nome ? lista.findIndex((m) => m.usuario_id === a.p_depois_id) + 1 : 0
+    return lista.slice(ini, ini + 20).map((m) => ({ ...m, total: lista.length }))
   },
   plt_fn_chat_editar_conversa: async (a) => {
     const c = estado.conversas.find((x) => x.conversa_id === a.p_conversa_id)
@@ -286,12 +326,52 @@ const respostas: Record<string, (a: Dados) => unknown> = {
   plt_fn_chat_definir_papel: () => null,
   plt_fn_chat_sair: () => null,
   plt_fn_chat_arquivar_conversa: () => null,
-  plt_fn_chat_entrar: () => null,
-  plt_fn_chat_explorar: (a) => {
-    if (cena === 'vazia') return []
-    const base = a.p_tipo === 'canais' ? EXPLORAR_CANAIS : EXPLORAR
+  // revisão r1: entrar pelo "Explorar" põe a conversa na lista (como no banco)
+  async plt_fn_chat_entrar(a) {
+    await espera(200)
+    const id = Number(a.p_conversa_id)
+    if (estado.conversas.some((c) => c.conversa_id === id)) return null
+    const e = [...EXPLORAR, ...EXPLORAR_CANAIS].find((x) => x.conversa_id === id) as Dados | undefined
+    if (!e) throw new Error('Este grupo não está aberto para entrar.')
+    const agoraIso = new Date().toISOString()
+    const ehCanal = e.tipo === 'avisos'
+    estado.conversas.unshift({
+      ...structuredClone(CONVERSAS[1]),
+      conversa_id: id,
+      tipo: e.tipo,
+      titulo: e.nome,
+      foto_caminho: e.foto_caminho ?? null,
+      papel: 'membro',
+      administra: false,
+      pode_escrever: !ehCanal,
+      membros: Number(e.membros) + 1,
+      fixada_em: null,
+      nao_lidas: 0,
+      mencoes_nao_lidas: 0,
+      atividade_em: agoraIso,
+      ultima_id: estado.proximoId,
+      ultima_previa: 'Atualização do grupo',
+      ultima_tipo: 'sistema',
+      ultima_previa_dados: { acao: 'entrou' },
+      ultima_autor_id: EU,
+      ultima_autor_nome: PESSOAS.eu.nome,
+      so_admins_enviam: false,
+      conversa_arquivada: false,
+      obrigatorio: false,
+    })
+    estado.outras[id] = ehCanal
+      ? []
+      : [{ id: estado.proximoId++, conversa_id: id, autor_id: EU, autor_nome: PESSOAS.eu.nome, autor_foto: null, tipo: 'sistema', texto: 'Atualização do grupo', dados: { acao: 'entrou' }, criada_em: agoraIso, reacoes: [] }]
+    return null
+  },
+  plt_fn_chat_explorar: async (a) => {
+    await cenaDosGrupos()
+    if (cena === 'vazia' || cenaG === 'vazia') return []
+    const base = exploraveisDaCena(a.p_tipo === 'canais' ? EXPLORAR_CANAIS : EXPLORAR)
     const busca = String(a.p_busca ?? '').toLowerCase()
-    return a.p_depois_nome ? [] : base.filter((c) => !busca || String(c.nome).toLowerCase().includes(busca))
+    const lista = base.filter((c) => !busca || String(c.nome).toLowerCase().includes(busca))
+    const ini = a.p_depois_nome ? lista.findIndex((c) => c.conversa_id === a.p_depois_id) + 1 : 0
+    return lista.slice(ini, ini + 20)
   },
   plt_fn_chat_favoritas_conversa: (a) => (Number(a.p_conversa_id) === 2 && !a.p_antes_id ? estado.favoritas.filter((f) => f.conversa_id === 2) : []),
   async plt_fn_chat_criar_grupo(a) {
@@ -315,7 +395,8 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     return res
   },
   plt_fn_chat_encerrar_enquete: () => null,
-  plt_fn_chat_votos: (a) => {
+  plt_fn_chat_votos: async (a) => {
+    await cenaDosGrupos()
     const nomes = [PESSOAS.ana, PESSOAS.bruno, PESSOAS.carla, PESSOAS.davi, PESSOAS.elisa]
     const lista = nomes.map((p, i) => ({ usuario_id: p.id, nome: p.nome, foto_caminho: null, opcao: i % 2, total: 5 }))
     return a.p_depois_nome ? [] : lista.filter((v) => a.p_opcao === null || a.p_opcao === undefined || v.opcao === a.p_opcao)
@@ -327,8 +408,10 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     m.ciencia = { qtd, minha: true }
     return { mensagem_id: a.p_mensagem_id, qtd, minha: true }
   },
-  plt_fn_chat_ciencias: (a) => {
+  plt_fn_chat_ciencias: async (a) => {
+    await cenaDosGrupos()
     if (a.p_depois_nome) return []
+    if (cenaG === 'vazia') return []
     const sim = [PESSOAS.ana, PESSOAS.bruno, PESSOAS.davi]
     const nao = [PESSOAS.carla, PESSOAS.elisa]
     return (a.p_confirmaram ? sim : nao).map((p) => ({ usuario_id: p.id, nome: p.nome, foto_caminho: null, ciente_em: a.p_confirmaram ? new Date().toISOString() : null, confirmaram: 12, faltam: 6 }))
