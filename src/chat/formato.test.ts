@@ -18,6 +18,9 @@ describe('formatos do chat (fuso de Natal)', () => {
     expect(rotuloDoDia('2026-09-27T01:30:00Z', AGORA)).toBe('Ontem')
     expect(rotuloDoDia('2026-09-27T12:00:00Z', AGORA)).toBe('Hoje')
     expect(rotuloDoDia('2026-09-01T12:00:00Z', AGORA)).toBe('01/09/2026')
+    // na última semana, o dia da semana (27/09/2026 é domingo; 21/09 foi segunda)
+    expect(rotuloDoDia('2026-09-21T12:00:00Z', AGORA)).toBe('segunda-feira')
+    expect(rotuloDoDia('2026-09-20T12:00:00Z', AGORA)).toBe('20/09/2026')
   })
 
   it('a prévia diz quem falou — "Você" para a própria; na particular, só o texto', () => {

@@ -33,12 +33,16 @@ export function horaDaMensagem(iso: string): string {
   })
 }
 
-/** O separador entre dias da conversa: "Hoje", "Ontem" ou "27/09/2026". */
+/**
+ * O separador entre dias da conversa: "Hoje", "Ontem", o dia da semana na
+ * última semana ("segunda-feira") ou "12/11/2026" (SESSAO-60, como no WhatsApp).
+ */
 export function rotuloDoDia(iso: string, agora = new Date()): string {
   const data = new Date(iso)
   const dias = diferencaEmDias(data, agora)
   if (dias <= 0) return 'Hoje'
   if (dias === 1) return 'Ontem'
+  if (dias < 7) return data.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: FUSO })
   return data.toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -59,9 +63,12 @@ export function previaDaConversa(parametros: {
   autorId: string | null
   autorNome: string | null
   eu: string
+  /** A mensagem do sistema já é a frase inteira ("Fulano adicionou…"): sem o nome na frente. */
+  semAutor?: boolean
 }): string {
   const { tipo, texto, autorId, autorNome, eu } = parametros
   if (!texto) return tipo === 'particular' ? '' : 'Nenhuma mensagem ainda'
+  if (parametros.semAutor) return texto
   if (autorId === eu) return `Você: ${texto}`
   if (tipo === 'particular') return texto
   const primeiroNome = (autorNome ?? 'Sistema').split(' ')[0]

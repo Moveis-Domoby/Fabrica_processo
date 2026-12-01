@@ -1,0 +1,68 @@
+import type { MensagemChat, PreviaDados, TipoMensagem } from '../tipos'
+
+/**
+ * O texto curto de uma mensagem por TIPO (SESSAO-60) — num lugar só: a lista
+ * de conversas, a citação, a faixa das fixadas, as favoritas e a busca usam
+ * este. Os textos dos tipos que ainda não estão ligados já ficam prontos aqui;
+ * a frente dona do tipo só precisa mandar os dados no formato do contrato
+ * (nome, mime, duracao_s, imagem, video, situacao).
+ */
+export function duracaoCurta(segundos: number): string {
+  const s = Math.max(0, Math.round(segundos))
+  const min = Math.floor(s / 60)
+  return `${min}:${String(s % 60).padStart(2, '0')}`
+}
+
+function minutos(segundos: number): string {
+  const min = Math.max(1, Math.round(segundos / 60))
+  return min === 1 ? '1 min' : `${min} min`
+}
+
+export function previaDoTipo(parametros: {
+  tipo: TipoMensagem | null | undefined
+  texto: string | null
+  previaDados?: PreviaDados | null
+  apagada?: boolean
+}): string {
+  const { tipo, texto, apagada } = parametros
+  const d = parametros.previaDados ?? {}
+  const legenda = texto?.trim() ? ` ${texto.trim()}` : ''
+  if (apagada) return '🚫 Mensagem apagada'
+  switch (tipo ?? 'texto') {
+    case 'anexo':
+      if (d.imagem) return `📷 Foto${legenda}`
+      if (d.video) return `🎥 Vídeo${legenda}`
+      return `📄 ${d.nome || 'Arquivo'}${legenda}`
+    case 'audio':
+      return `🎤 Áudio${typeof d.duracao_s === 'number' ? ` ${duracaoCurta(d.duracao_s)}` : ''}`
+    case 'figurinha':
+      return 'Figurinha'
+    case 'enquete':
+      return `📊 Enquete: ${texto ?? ''}`.trim()
+    case 'chamada': {
+      const video = d.video === true
+      if (d.situacao === 'perdida') return video ? '📹 Chamada de vídeo perdida' : '📞 Chamada perdida'
+      if (d.situacao === 'recusada') return video ? '📹 Chamada de vídeo recusada' : '📞 Chamada recusada'
+      const base = video ? '📹 Chamada de vídeo' : '📞 Chamada de voz'
+      return typeof d.duracao_s === 'number' ? `${base} · ${minutos(d.duracao_s)}` : base
+    }
+    case 'aniversario':
+      return `🎂 ${texto ?? ''}`.trim()
+    case 'mencao':
+      return `📌 ${texto ?? ''}`.trim()
+    case 'sistema':
+    case 'texto':
+    default:
+      return texto ?? ''
+  }
+}
+
+/** As 6 reações rápidas (P5) — o "+" abre o seletor completo da frente de emojis. */
+export const REACOES_RAPIDAS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
+
+/** O pouco dos dados de uma mensagem que a prévia usa (para a citação no compositor). */
+export function previaDadosDe(m: MensagemChat): PreviaDados | null {
+  const d = m.dados as PreviaDados | null | undefined
+  if (!d) return null
+  return { nome: d.nome, mime: d.mime, duracao_s: d.duracao_s, imagem: d.imagem, video: d.video, situacao: d.situacao }
+}
