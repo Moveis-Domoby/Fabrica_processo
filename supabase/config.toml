@@ -27,3 +27,8 @@ verify_jwt = false
 # SESSAO-64: o token de quem grava é conferido DENTRO da função, com as chaves
 # públicas do projeto (como a chat-chamada). Sem token válido: 401.
 verify_jwt = false
+
+[functions.chat-push]
+# SESSAO-66: quem chama é o banco (pg_net), com o cabeçalho X-Segredo que a
+# função confere no banco; o GET só devolve a chave PÚBLICA do push
+verify_jwt = false
