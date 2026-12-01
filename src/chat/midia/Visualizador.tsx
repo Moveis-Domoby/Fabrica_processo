@@ -16,6 +16,7 @@ import { linkDeBaixar } from './armario'
 import { useAcoesDaMidia } from './contexto'
 import { ehMidiaDaBolha } from './arquivos'
 import { useLink } from './links'
+import { useFocoDeVolta } from '../foco'
 
 /**
  * O VISUALIZADOR (SESSAO-61 — pedaço próprio, só baixa ao tocar numa foto):
@@ -112,6 +113,7 @@ export default function Visualizador({
     [indice, itens.length, carregarAnteriores],
   )
 
+  useFocoDeVolta() // SESSAO-67 (auditoria): ao fechar, o foco volta para onde estava
   useEffect(() => {
     fechar.current?.focus()
     const aoTeclar = (e: KeyboardEvent) => {

@@ -195,6 +195,24 @@ describe('ProvedorChamadas (SESSAO-63)', () => {
     }
   })
 
+  it('SESSAO-67 (auditoria): quem não pode escrever no grupo não vê "ligar" (o banco recusaria)', () => {
+    const { ui } = montar()
+    ui.unmount()
+    render(
+      <ContextoSessao.Provider value={{ perfil: { id: EU } } as unknown as EstadoSessao}>
+        <ProvedorNotificacao>
+          <MemoryRouter>
+            <ProvedorChamadas servico={{ pedir: (async () => ({})) as ServicoChamadas['pedir'], ouvir: () => () => undefined }} telaChamada={TelaFalsa}>
+              <BotoesChamada podeComecar={false} conversa={{ conversa_id: 3, tipo: 'canal', titulo: 'Montagem', foto_caminho: null }} />
+            </ProvedorChamadas>
+          </MemoryRouter>
+        </ProvedorNotificacao>
+      </ContextoSessao.Provider>,
+    )
+    expect(screen.queryByRole('button', { name: 'Ligar (chamada de voz)' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chamada de vídeo' })).toBeNull()
+  })
+
   it('a função recusou (ex.: limite do mês): a mensagem humana aparece e nada fica aberto', async () => {
     const { ui } = montar()
     ui.unmount()

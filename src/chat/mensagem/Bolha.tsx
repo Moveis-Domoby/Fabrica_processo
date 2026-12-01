@@ -261,7 +261,8 @@ export const Bolha = memo(function Bolha({
     <span className="mt-1 flex flex-col gap-1">
       <button
         type="button"
-        className="inline-flex min-h-8 items-center gap-1 text-xs underline-offset-2 hover:underline"
+        // SESSAO-67 (auditoria): toque-seguro = área de toque de 44 px
+        className="toque-seguro inline-flex min-h-8 items-center gap-1 text-xs underline-offset-2 hover:underline"
         onClick={() => setVerVersoes((v) => !v)}
       >
         <History aria-hidden className="size-3.5" />
@@ -285,7 +286,8 @@ export const Bolha = memo(function Bolha({
           onClick={() => acoes.quemReagiu(mensagem)}
           aria-label={`${r.emoji} ${r.qtd} ${r.qtd === 1 ? 'pessoa reagiu' : 'pessoas reagiram'}${r.minha ? ', você também' : ''} — ver quem`}
           className={cn(
-            'inline-flex min-h-7 items-center gap-1 rounded-full border bg-superficie px-2 text-sm shadow-sm',
+            // SESSAO-67 (auditoria): toque-seguro = área de toque de 44 px (o chip continua pequeno)
+            'toque-seguro inline-flex min-h-7 items-center gap-1 rounded-full border bg-superficie px-2 text-sm shadow-sm',
             r.minha ? 'border-info-borda bg-info-fundo' : 'border-borda',
           )}
         >

@@ -72,7 +72,12 @@ function elemento(): HTMLAudioElement {
   a.addEventListener('ended', () => void aoAcabar())
   a.addEventListener('error', () => {
     if (!a.getAttribute('src')) return
-    mudar({ tocando: false, carregando: false, erro: 'Não deu para tocar este áudio. Confira a internet e toque de novo.' })
+    // SESSAO-67 (auditoria): formato que o aparelho não toca (código 4) não é culpa da internet
+    const erro =
+      a.error?.code === 4
+        ? 'Este aparelho não toca este formato de áudio. Baixe o áudio para ouvir.'
+        : 'Não deu para tocar este áudio. Confira a internet e toque de novo.'
+    mudar({ tocando: false, carregando: false, erro })
   })
   audio = a
   return a

@@ -177,6 +177,7 @@ export function ListaConversas({
               onChange={(e) => setBusca(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
+                  e.preventDefault() // SESSAO-67 (auditoria): o balão do chat não fecha junto
                   setBusca('')
                   setBuscaAberta(false)
                 }
@@ -189,7 +190,7 @@ export function ListaConversas({
                 type="button"
                 onClick={() => setBusca('')}
                 aria-label="Limpar a busca"
-                className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave"
+                className="absolute top-1/2 right-0 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave"
               >
                 <X aria-hidden className="size-4" />
               </button>
@@ -205,7 +206,8 @@ export function ListaConversas({
                 aria-pressed={filtro === f.valor}
                 onClick={() => setFiltro(f.valor)}
                 className={cn(
-                  'inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap',
+                  // SESSAO-67 (auditoria): alvo de toque de 44 px
+                  'inline-flex min-h-toque-md shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap',
                   filtro === f.valor
                     ? 'border-acao-ativa bg-acao font-semibold text-acao-texto'
                     : 'border-borda bg-superficie text-texto-suave hover:bg-superficie-sutil',
@@ -445,7 +447,7 @@ function LinhaConversa({
               <span
                 className={cn(
                   'inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums',
-                  silenciada ? 'bg-grafite-400 text-white' : 'bg-danificado-forte text-white',
+                  silenciada ? 'bg-grafite-600 text-white' /* SESSAO-67 (auditoria): contraste ≥ 4,5:1 */ : 'bg-danificado-forte text-white',
                 )}
                 aria-label={`${rotuloContagem(c.nao_lidas)} não lida${c.nao_lidas === 1 ? '' : 's'}`}
               >

@@ -8,7 +8,7 @@ import type { ConfigChat as Config } from '@/chat/grupos/tipos'
 import { textoCarregando } from '@/chat/grupos/carregando'
 
 const OPCOES: { valor: Config['criar_grupos']; titulo: string; ajuda: string }[] = [
-  { valor: 'lideres', titulo: 'Líderes e administradores', ajuda: 'Como é hoje: quem lidera um setor e os administradores criam grupos.' },
+  { valor: 'lideres', titulo: 'Líderes e administradores', ajuda: 'Padrão: quem lidera um setor e os administradores criam grupos.' },
   { valor: 'todos', titulo: 'Todas as pessoas', ajuda: 'Qualquer pessoa ativa cria grupos (e administra os que criar).' },
 ]
 

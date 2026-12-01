@@ -33,6 +33,7 @@ import { QUADROS_POR_PAGINA, cronometro } from './regras'
 import { ehAparelhoDeToque, useSala } from './sala'
 import type { SalaViva } from './sala'
 import { tocar } from './som'
+import { useFocoDeVolta } from '../foco'
 
 /**
  * A chamada (SESSAO-63) — pedaço próprio, com a biblioteca do LiveKit. Tela
@@ -43,6 +44,8 @@ import { tocar } from './som'
 export default function TelaChamada() {
   const ch = useChamadas()
   const c = ch?.chamada
+  // SESSAO-67 (auditoria): ao acabar a chamada, o foco volta para onde estava
+  useFocoDeVolta(Boolean(c))
   if (!ch || !c) return null
   if (!c.conexao) return <Iniciando chamada={c} aoCancelar={ch.encerrar} />
   return <Conectada chamada={c} conexao={c.conexao} />
@@ -61,7 +64,7 @@ function Iniciando({ chamada, aoCancelar }: { chamada: NaChamada; aoCancelar: ()
         </p>
       </div>
       <div className="flex justify-center pb-10">
-        <Controle rotulo={chamada.souQuemLigou ? 'Cancelar' : 'Sair'} perigo onClick={aoCancelar}>
+        <Controle rotulo={chamada.souQuemLigou ? 'Cancelar' : 'Sair'} perigo focarAoAbrir onClick={aoCancelar}>
           <PhoneOff aria-hidden className="size-6" />
         </Controle>
       </div>
@@ -368,13 +371,14 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         <span
           className={cn(
             'hidden items-center gap-1 rounded-full px-2 py-1 text-xs sm:inline-flex',
-            s.redeFraca ? 'bg-atencao-forte text-white' : 'bg-grafite-800 text-grafite-200',
+            // SESSAO-67 (auditoria): o laranja forte com branco não tinha contraste
+            s.redeFraca ? 'bg-atencao-fundo text-atencao-texto' : 'bg-grafite-800 text-grafite-200',
           )}
         >
           {s.redeFraca ? <SignalLow aria-hidden className="size-4" /> : <Signal aria-hidden className="size-4" />}
           {s.redeFraca ? 'Rede fraca' : 'Rede boa'}
         </span>
-        <Controle pequeno rotulo="Dados da conexão" ativo={painelDados} onClick={() => setPainelDados((v) => !v)}>
+        <Controle pequeno rotulo="Dados da conexão" ativo={painelDados} interruptor onClick={() => setPainelDados((v) => !v)}>
           <Activity aria-hidden className="size-5" />
         </Controle>
         <Controle pequeno rotulo="Minimizar a chamada" onClick={() => ch.minimizar(true)}>
@@ -400,18 +404,21 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
       )}
 
       <nav aria-label="Controles da chamada" className="flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-6 sm:gap-4">
+        {/* SESSAO-67 (auditoria): interruptores com nome fixo + "pressionado" (ligado) */}
         <Controle
-          rotulo={s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'}
+          rotulo="Microfone"
           legenda="Microfone"
           desligado={!s.sala.localParticipant.isMicrophoneEnabled}
+          pressionado={s.sala.localParticipant.isMicrophoneEnabled}
           onClick={() => void s.alternarMicrofone()}
         >
           {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
         </Controle>
         <Controle
-          rotulo={s.sala.localParticipant.isCameraEnabled ? 'Desligar câmera' : 'Ligar câmera'}
+          rotulo="Câmera"
           legenda="Câmera"
           desligado={!s.sala.localParticipant.isCameraEnabled}
+          pressionado={s.sala.localParticipant.isCameraEnabled}
           onClick={() => void s.alternarCamera()}
         >
           {s.sala.localParticipant.isCameraEnabled ? <Video aria-hidden className="size-6" /> : <VideoOff aria-hidden className="size-6" />}
@@ -423,9 +430,10 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         )}
         {!ehAparelhoDeToque() && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
           <Controle
-            rotulo={s.sala.localParticipant.isScreenShareEnabled ? 'Parar de mostrar a tela' : 'Mostrar a minha tela'}
+            rotulo="Mostrar a minha tela"
             legenda="Tela"
             ativo={s.sala.localParticipant.isScreenShareEnabled}
+            interruptor
             onClick={() => void s.alternarTela()}
           >
             <MonitorUp aria-hidden className="size-6" />
@@ -433,9 +441,10 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         )}
         {escolheSaida() && s.saidas.length > 1 && <EscolherSaida s={s} />}
         <Controle
-          rotulo={s.economia ? 'Desligar a economia de dados (voltar o vídeo)' : 'Economia de dados (só áudio)'}
+          rotulo="Economia de dados (só áudio)"
           legenda="Economia"
           ativo={s.economia}
+          interruptor
           onClick={() => s.definirEconomia(!s.economia)}
         >
           <WifiOff aria-hidden className="size-6" />
@@ -446,6 +455,7 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           rotulo={chamando && chamada.souQuemLigou ? 'Cancelar a chamada' : 'Sair da chamada'}
           legenda={chamando && chamada.souQuemLigou ? 'Cancelar' : 'Sair'}
           perigo
+          focarAoAbrir
           onClick={ch.encerrar}
         >
           <PhoneOff aria-hidden className="size-6" />
@@ -490,6 +500,21 @@ function EscolherSaida({ s }: { s: SalaViva }) {
   )
 }
 
+// SESSAO-67 (auditoria): o link dentro do aviso ganha a área de toque de 44 px
+const LINK_DO_AVISO = 'toque-seguro underline'
+
+function avisoOcupado(chave: string, tentar: () => void) {
+  return (
+    <span key={chave}>
+      O microfone (ou a câmera) está sendo usado por outro programa. Feche o outro programa e toque em{' '}
+      <button type="button" className={LINK_DO_AVISO} onClick={tentar}>
+        tentar de novo
+      </button>
+      .
+    </span>
+  )
+}
+
 function Avisos({ s }: { s: SalaViva }) {
   const avisos: ReactNode[] = []
   if (s.microfone === 'negado') {
@@ -497,12 +522,15 @@ function Avisos({ s }: { s: SalaViva }) {
       <span key="mic">
         O navegador bloqueou o microfone: você está <b>só ouvindo</b>. Para falar, toque no cadeado ao lado do endereço
         do site, permita o microfone e toque em{' '}
-        <button type="button" className="underline" onClick={() => void s.tentarMicrofoneDeNovo()}>
+        <button type="button" className={LINK_DO_AVISO} onClick={() => void s.tentarMicrofoneDeNovo()}>
           tentar de novo
         </button>
         .
       </span>,
     )
+  } else if (s.microfone === 'ocupado') {
+    // SESSAO-67 (auditoria): o aparelho está preso em outro programa (não é bloqueio)
+    avisos.push(avisoOcupado('mic', () => void s.tentarMicrofoneDeNovo()))
   } else if (s.microfone === 'sem_aparelho') {
     avisos.push(<span key="mic">Nenhum microfone encontrado neste aparelho: você está só ouvindo.</span>)
   }
@@ -513,6 +541,8 @@ function Avisos({ s }: { s: SalaViva }) {
         endereço e toque no botão da câmera.
       </span>,
     )
+  } else if (s.camera === 'ocupado') {
+    if (s.microfone !== 'ocupado') avisos.push(avisoOcupado('cam', () => void s.alternarCamera()))
   } else if (s.camera === 'sem_aparelho') {
     avisos.push(<span key="cam">Nenhuma câmera encontrada neste aparelho: você segue só com áudio.</span>)
   }
@@ -527,7 +557,7 @@ function Avisos({ s }: { s: SalaViva }) {
     avisos.push(
       <span key="som">
         O navegador segurou o som da chamada.{' '}
-        <button type="button" className="font-semibold underline" onClick={s.ouvirAudio}>
+        <button type="button" className={cn(LINK_DO_AVISO, 'font-semibold')} onClick={s.ouvirAudio}>
           Toque aqui para ouvir
         </button>
         .
@@ -693,8 +723,9 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
         </div>
         <Controle
           pequeno
-          rotulo={s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'}
+          rotulo="Microfone"
           desligado={!s.sala.localParticipant.isMicrophoneEnabled}
+          pressionado={s.sala.localParticipant.isMicrophoneEnabled}
           onClick={() => void s.alternarMicrofone()}
         >
           {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-5" /> : <MicOff aria-hidden className="size-5" />}
@@ -723,6 +754,9 @@ function Controle({
   desligado = false,
   pequeno = false,
   disabled = false,
+  interruptor = false,
+  pressionado,
+  focarAoAbrir = false,
 }: {
   rotulo: string
   legenda?: string
@@ -733,13 +767,24 @@ function Controle({
   desligado?: boolean
   pequeno?: boolean
   disabled?: boolean
+  /** SESSAO-67 (auditoria): botão liga/desliga — anuncia "pressionado" (= ativo). */
+  interruptor?: boolean
+  /** SESSAO-67 (auditoria): o "pressionado" quando não é o mesmo que `ativo` (microfone, câmera). */
+  pressionado?: boolean
+  /** SESSAO-67 (auditoria): o foco vem para este botão quando a tela abre. */
+  focarAoAbrir?: boolean
 }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focarAoAbrir) ref.current?.focus()
+  }, [focarAoAbrir])
   const botao = (
     <button
+      ref={ref}
       type="button"
       aria-label={rotulo}
       title={rotulo}
-      aria-pressed={ativo || undefined}
+      aria-pressed={pressionado ?? (interruptor ? ativo : undefined)}
       onClick={onClick}
       disabled={disabled}
       className={cn(

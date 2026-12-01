@@ -67,7 +67,16 @@ self.addEventListener('notificationclick', (evento) => {
   }
   evento.waitUntil(
     (async () => {
-      const destino = new URL(url, self.location.origin).href
+      // SESSAO-67 (auditoria): o aviso só abre telas da própria plataforma
+      let destino
+      try {
+        destino = new URL(url, self.location.origin)
+        if (destino.origin !== self.location.origin) throw new Error('outra origem')
+      } catch {
+        url = '/inicio/chat'
+        destino = new URL(url, self.location.origin)
+      }
+      destino = destino.href
       const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       const aba = abas.find((a) => new URL(a.url).origin === self.location.origin)
       if (aba) {

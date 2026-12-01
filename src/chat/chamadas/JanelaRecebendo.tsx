@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Phone, PhoneOff, Video } from 'lucide-react'
 import { AvatarChat } from '../componentes/AvatarChat'
+import { useFocoDeVolta } from '../foco'
 import { useChamadas } from './contexto'
 import { tocar } from './som'
 
@@ -13,6 +14,14 @@ export default function JanelaRecebendo() {
   const chamadas = useChamadas()
   const r = chamadas?.recebendo
   useEffect(() => (r ? tocar('chamada') : undefined), [r])
+  // SESSAO-67 (auditoria): ao tocar, o foco vai para "Atender"; ao sumir, volta
+  // para onde estava
+  const atender = useRef<HTMLButtonElement>(null)
+  const tocando = Boolean(r)
+  useFocoDeVolta(tocando)
+  useEffect(() => {
+    if (tocando) atender.current?.focus()
+  }, [tocando])
   if (!chamadas || !r) return null
   const s = r.sinal
   const grupo = s.tipo_conversa !== 'particular'
@@ -71,6 +80,7 @@ export default function JanelaRecebendo() {
           )}
           <div className="flex flex-col items-center gap-1">
             <button
+              ref={atender}
               type="button"
               aria-label={s.video ? 'Atender com vídeo' : 'Atender'}
               onClick={() => chamadas.atender(s.video)}

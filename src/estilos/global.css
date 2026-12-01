@@ -369,6 +369,19 @@
   }
 }
 
+/* SESSAO-67 (auditoria): quem pediu menos movimento no aparelho não vê
+   animação, transição nem rolagem suave (o estado final aparece na hora). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ==========================================================================
    Módulo Comercial (SESSAO-20, D-46) — o CSS próprio que o index.css do
    recompra tinha, ESCOPADO ao contêiner .comercial para não vazar para a

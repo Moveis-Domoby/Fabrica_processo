@@ -52,11 +52,12 @@ export function BalaoChat() {
     return () => window.removeEventListener('resize', aoRedimensionar)
   }, [])
 
-  // ESC fecha o painel.
+  // ESC fecha o painel — só se nenhum menu, compositor ou busca já tratou o Esc
+  // (SESSAO-67 (auditoria): quem trata chama preventDefault).
   useEffect(() => {
     if (!aberto) return
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAberto(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) setAberto(false)
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)

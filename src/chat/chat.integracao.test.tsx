@@ -344,13 +344,18 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
       canal('plt-chat-c:2')!.ouvir!({ event: 'lida', payload: { conversa_id: 2, min_lida: 22 } })
     })
     expect(await screen.findByText('Chegou a chapa')).toBeInTheDocument()
+    // SESSAO-67: o leitor de tela ouve só a mensagem nova de outra pessoa (a lista não fala sozinha)
+    expect(screen.getByText('Nova mensagem de Ana Souza: Chegou a chapa')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByRole('log', { name: 'Mensagens' })).not.toHaveAttribute('aria-live')
     expect(screen.getByRole('button', { name: /❤️ 1 pessoa reagiu/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Lida')).toBeInTheDocument()
     expect(leituras()).toHaveLength(2)
 
     // 8 · "digitando…" de outra pessoa (efêmero): aparece no cabeçalho
     act(() => canal('plt-chat-e:2')!.ouvir!({ event: 'digitando', payload: { usuario_id: 'u2', nome: 'Ana Souza' } }))
-    expect(await screen.findByText('Ana digitando…')).toBeInTheDocument()
+    // SESSAO-67: o texto à vista (p) + o aviso falado (região escondida, só do "digitando")
+    expect(await screen.findByText('Ana digitando…', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('Ana digitando…', { selector: 'span[aria-live="polite"]' })).toBeInTheDocument()
 
     // 9 · voltar à lista: os canais da conversa saem; o da pessoa continua
     fireEvent.click(screen.getByRole('button', { name: 'Voltar às conversas' }))
@@ -416,6 +421,36 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     expect(await screen.findByText('Respondendo a Ana Souza')).toBeInTheDocument()
     fireEvent.keyDown(screen.getByLabelText('Mensagem'), { key: 'Escape' })
     expect(screen.queryByText('Respondendo a Ana Souza')).toBeNull()
+    // SESSAO-67: o Esc que o compositor já tratou não fecha o balão junto…
+    expect(screen.getByLabelText('Mensagem')).toBeInTheDocument()
+    // …e o Esc seguinte (nada para cancelar) fecha
+    fireEvent.keyDown(screen.getByLabelText('Mensagem'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByLabelText('Mensagem')).toBeNull())
+  })
+
+  it('SESSAO-67: no aparelho de toque o Enter quebra a linha e não envia (o Enter do computador envia: ver o 1º teste)', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q === '(pointer: coarse)',
+      media: q,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      await abrirBalaoNaMontagem()
+      const campo = screen.getByLabelText('Mensagem')
+      expect(campo).toHaveAttribute('enterkeyhint', 'enter')
+      fireEvent.change(campo, { target: { value: 'oi' } })
+      const evento = fireEvent.keyDown(campo, { key: 'Enter' })
+      expect(evento).toBe(true) // não foi impedido: o navegador quebra a linha
+      expect(campo).toHaveValue('oi')
+    } finally {
+      window.matchMedia = original
+    }
   })
 
   it('a pílula "Não lidas" pede 1 página com o filtro (1 leitura por clique)', async () => {

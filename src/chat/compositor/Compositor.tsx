@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { CircleCheck, Pencil, Reply, SendHorizontal, X } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
+import { aparelhoDeToque } from '../aparelho'
 import { useMencoes } from '../grupos/Mencoes'
 import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
 import type { MensagemChat, TipoConversa } from '../tipos'
@@ -18,7 +19,7 @@ import { guardarRascunho, lerRascunho } from './rascunho'
  * citação que está sendo respondida e a edição da minha mensagem.
  *
  * Teclado (como no WhatsApp Web e no Slack): Enter envia, Shift+Enter quebra
- * a linha, ↑ com o campo vazio edita a minha última mensagem, Esc cancela a
+ * a linha (no aparelho de toque o Enter quebra a linha — SESSAO-67), ↑ com o campo vazio edita a minha última mensagem, Esc cancela a
  * resposta ou a edição. O rascunho fica guardado no aparelho, por conversa.
  */
 export function Compositor({
@@ -65,6 +66,7 @@ export function Compositor({
   const [salvando, setSalvando] = useState(false)
   const campo = useRef<HTMLTextAreaElement>(null)
   const [pedirCiencia, setPedirCiencia] = useState(false)
+  const [toque] = useState(aparelhoDeToque)
   const emGrupo = tipoConversa !== 'particular'
   const mencoes = useMencoes({
     conversaId,
@@ -131,7 +133,9 @@ export function Compositor({
       evento.preventDefault()
       return
     }
-    if (evento.key === 'Enter' && !evento.shiftKey) {
+    // SESSAO-67 (auditoria): no aparelho de toque o Enter quebra a linha (como no
+    // WhatsApp do celular) e o envio é pelo botão; no computador, Enter envia.
+    if (evento.key === 'Enter' && !evento.shiftKey && !toque) {
       evento.preventDefault()
       void enviar()
     } else if (evento.key === 'Escape' && (editando || resposta)) {
@@ -218,7 +222,9 @@ export function Compositor({
             </p>
             <p className="truncate text-xs text-texto-suave">
               {editando
-                ? 'Enter salva · Esc cancela'
+                ? toque
+                  ? 'Toque no botão para salvar'
+                  : 'Enter salva · Esc cancela'
                 : previaDoTipo({
                     tipo: resposta?.tipo,
                     texto: resposta?.texto ?? null,
@@ -260,6 +266,7 @@ export function Compositor({
             }
           }}
           onKeyDown={aoTeclar}
+          enterKeyHint={toque ? 'enter' : 'send'}
           className="min-h-toque-md min-w-0 flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-fraco"
         />
         {mostrarAudio ? (

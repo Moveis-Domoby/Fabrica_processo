@@ -263,8 +263,11 @@ export function AvisoMicrofone({ motivo, mensagem, aoFechar }: { motivo: string;
         <p className="text-sm text-texto">Abra a plataforma no Chrome, no Edge ou no Safari atualizados para gravar áudio. Enquanto isso, dá para mandar texto e arquivos normalmente.</p>
       ) : motivo === 'sem_microfone' ? (
         <p className="text-sm text-texto">Ligue um fone com microfone (ou use o celular) e toque no microfone de novo.</p>
-      ) : (
+      ) : motivo === 'ocupado' ? (
         <p className="text-sm text-texto">Feche outros programas que estejam usando o microfone (chamadas, gravadores) e toque no microfone de novo.</p>
+      ) : (
+        // SESSAO-67 (auditoria): o erro desconhecido não é "microfone ocupado"
+        <p className="text-sm text-texto">Não deu para gravar agora. Tente de novo.</p>
       )}
     </Modal>
   )

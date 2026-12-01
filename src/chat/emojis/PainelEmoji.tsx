@@ -60,6 +60,7 @@ export default function PainelEmoji({
     window.visualViewport?.addEventListener('resize', posicionar)
     function tecla(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        e.preventDefault() // SESSAO-67 (auditoria): o balão do chat não fecha junto
         e.stopPropagation()
         aoFechar()
       }

@@ -40,7 +40,8 @@ import { FaixaFixadas } from '../conversa/FaixaFixadas'
 import { textoDeQuemDigita, useEfemeros, useQuemDigita } from '../efemeros'
 import { chaveDoDia, rotuloDoDia } from '../formato'
 import { Bolha } from '../mensagem/Bolha'
-import { previaDadosDe } from '../mensagem/previa'
+import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
+import { rolagemSuave } from '../aparelho'
 import type { AcoesDaBolha } from '../mensagem/Bolha'
 import { useOnline } from '../presenca'
 import { useSemRede } from '../rede'
@@ -137,6 +138,12 @@ export function PainelConversa({
   // SESSAO-61: o "preparar" de cada envio de arquivo/áudio (o reenvio chama de novo)
   const preparos = useRef(new Map<string, (clienteId: string) => Promise<Record<string, unknown>>>())
   const ultimaVista = useRef<number | null>(null)
+  const tempoDestaque = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // SESSAO-67 (auditoria): o aviso falado da mensagem nova (região escondida,
+  // escrita direto — não redesenha a conversa)
+  const regiaoAnuncio = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => () => clearTimeout(tempoDestaque.current), [])
 
   // o meu ponteiro quando a 1ª página foi lida (os eventos não mexem nele):
   // a divisória "N mensagens não lidas"
@@ -154,31 +161,52 @@ export function PainelConversa({
     return () => definirConversaVisivel(null)
   }, [conversaId, definirConversaVisivel])
 
-  useEffect(() => {
-    const aoMudar = () => setAbaVisivel(document.visibilityState === 'visible')
-    document.addEventListener('visibilitychange', aoMudar)
-    return () => document.removeEventListener('visibilitychange', aoMudar)
-  }, [])
-
   // Lida (POST) quando há algo novo (ou a conversa estava "marcada como não
   // lida") e a aba está à vista. O badge cai na hora.
+  // SESSAO-67 (auditoria): no máximo uma marcação a cada 2 s (antes era uma por
+  // mensagem, com 400 ms) — a que está esperando leva sempre a última mensagem
+  // e vai na hora se a aba some ou a conversa fecha/troca (nada se perde).
   const ultimaLida = resumo?.ultima_lida_id ?? 0
   const marcada = Boolean(resumo?.marcada_nao_lida)
+  const lidaPendente = useRef<{ id: number; espera: ReturnType<typeof setTimeout> } | null>(null)
+  const enviarLidaPendente = useCallback(() => {
+    const pendente = lidaPendente.current
+    if (!pendente) return
+    clearTimeout(pendente.espera)
+    lidaPendente.current = null
+    const id = pendente.id
+    mexerNasListas(clienteQuery, eu, (c) => aplicarLida(c, conversaId, id))
+    clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
+      r ? { ...r, ultima_lida_id: Math.max(r.ultima_lida_id, id), nao_lidas: 0, marcada_nao_lida: false } : r,
+    )
+    void marcarLida(conversaId, id).catch(() => {
+      // falhou: o ponteiro fica onde estava e a próxima leitura corrige
+    })
+  }, [clienteQuery, eu, conversaId])
+
   useEffect(() => {
     if (ultimaRealId === null || !abaVisivel || (ultimaRealId <= ultimaLida && !marcada)) return
-    const espera = setTimeout(() => {
-      mexerNasListas(clienteQuery, eu, (c) => aplicarLida(c, conversaId, ultimaRealId))
-      clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
-        r
-          ? { ...r, ultima_lida_id: Math.max(r.ultima_lida_id, ultimaRealId), nao_lidas: 0, marcada_nao_lida: false }
-          : r,
-      )
-      void marcarLida(conversaId, ultimaRealId).catch(() => {
-        // falhou: o ponteiro fica onde estava e a próxima leitura corrige
-      })
-    }, 400)
-    return () => clearTimeout(espera)
-  }, [ultimaRealId, ultimaLida, marcada, abaVisivel, conversaId, eu, clienteQuery])
+    const pendente = lidaPendente.current
+    if (pendente) {
+      pendente.id = Math.max(pendente.id, ultimaRealId)
+      return
+    }
+    lidaPendente.current = { id: ultimaRealId, espera: setTimeout(enviarLidaPendente, 2000) }
+  }, [ultimaRealId, ultimaLida, marcada, abaVisivel, enviarLidaPendente])
+
+  useEffect(() => {
+    const aoMudar = () => {
+      // a aba sumiu: a marcação que esperava vai agora (antes de a aba congelar)
+      if (document.visibilityState !== 'visible') enviarLidaPendente()
+      setAbaVisivel(document.visibilityState === 'visible')
+    }
+    document.addEventListener('visibilitychange', aoMudar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoMudar)
+      // fechou ou trocou de conversa: o que esperava vai na hora
+      enviarLidaPendente()
+    }
+  }, [enviarLidaPendente])
 
   // Rolagem: abre na divisória das não lidas (ou no fim); página antiga
   // carregada não mexe no que se lê; mensagem nova desce sozinha se a pessoa
@@ -207,6 +235,18 @@ export function PainelConversa({
     if (ultimaVista.current === ultima.id) return
     ultimaVista.current = ultima.id
     if (pertoDoFim.current || ultima.autor_id === eu) caixa.scrollTop = caixa.scrollHeight
+    // SESSAO-67 (auditoria): o leitor de tela ouve só a mensagem de outra pessoa
+    // que chegou agora (não as da abertura nem as antigas carregadas em cima)
+    if (!ultima.local && ultima.autor_id !== eu && ultima.tipo !== 'sistema') {
+      const previa = previaDoTipo({
+        tipo: ultima.tipo,
+        texto: ultima.texto ?? null,
+        previaDados: previaDadosDe(ultima),
+        apagada: Boolean(ultima.apagada_em),
+      })
+      const curta = previa.length > 120 ? `${previa.slice(0, 120)}…` : previa
+      if (regiaoAnuncio.current) regiaoAnuncio.current.textContent = `Nova mensagem de ${ultima.autor_nome || 'alguém'}: ${curta}`
+    }
   }, [ultima, eu])
 
   // ir até uma mensagem: se ela já está carregada, rola e destaca; senão, o
@@ -216,9 +256,11 @@ export function PainelConversa({
       const caixa = rolagem.current
       const el = caixa?.querySelector<HTMLElement>(`[data-mensagem="${id}"]`)
       if (el) {
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        el.scrollIntoView({ block: 'center', behavior: rolagemSuave() })
         setDestacada(id)
-        setTimeout(() => setDestacada((d) => (d === id ? null : d)), 1800)
+        // SESSAO-67 (auditoria): o tempo do destaque é limpo ao sair da conversa
+        clearTimeout(tempoDestaque.current)
+        tempoDestaque.current = setTimeout(() => setDestacada((d) => (d === id ? null : d)), 1800)
         return
       }
       const atual = clienteQuery.getQueryData<CacheMensagens>(chave)
@@ -266,7 +308,7 @@ export function PainelConversa({
 
   function descerAoFim() {
     const caixa = rolagem.current
-    if (caixa) caixa.scrollTo({ top: caixa.scrollHeight, behavior: 'smooth' })
+    if (caixa) caixa.scrollTo({ top: caixa.scrollHeight, behavior: rolagemSuave() })
     setVistoAte(ultimaRealId)
   }
 
@@ -601,18 +643,31 @@ export function PainelConversa({
             {resumo && estaSilenciada(resumo) && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
           </p>
           {subtitulo && (
-            <p className={cn('truncate text-xs', digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave')} aria-live="polite">
+            <p className={cn('truncate text-xs', digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave')}>
               {subtitulo}
             </p>
           )}
+          {/* SESSAO-67 (auditoria): o leitor de tela ouve só quando começa o "digitando"
+              (o "online"/"visto há…" que muda sozinho não é anunciado) */}
+          <span className="sr-only" aria-live="polite">
+            {digitando || ''}
+          </span>
         </div>
-        <BotoesChamada compacto={compacto} conversa={resumo ? { conversa_id: conversaId, tipo: resumo.tipo, titulo, foto_caminho: resumo.foto_caminho } : null} />
+        <BotoesChamada
+          compacto={compacto}
+          // SESSAO-67 (auditoria): no grupo arquivado ou "só administradores enviam",
+          // quem não escreve não começa chamada (o banco recusa) — mas entra na que existe
+          podeComecar={!resumo || resumo.tipo === 'particular' || resumo.pode_escrever}
+          conversa={resumo ? { conversa_id: conversaId, tipo: resumo.tipo, titulo, foto_caminho: resumo.foto_caminho } : null}
+        />
+        {/* SESSAO-67 (auditoria): no celular e no balão a lupa mora no menu (o nome
+            da conversa precisa do espaço) */}
         <button
           type="button"
           onClick={() => setBuscando((b) => !b)}
           aria-label="Buscar nesta conversa"
           aria-pressed={buscando}
-          className={botaoIcone}
+          className={cn(botaoIcone, compacto ? 'hidden' : 'hidden sm:inline-flex')}
         >
           <Search aria-hidden className="size-5" />
         </button>
@@ -657,8 +712,8 @@ export function PainelConversa({
         ref={rolagem}
         onScroll={aoRolar}
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-2 py-3 sm:px-3"
-        aria-live="polite"
-        aria-relevant="additions"
+        role="log"
+        aria-label="Mensagens"
       >
         {mensagens.hasNextPage && (
           <div className="flex justify-center pb-2">
@@ -726,6 +781,9 @@ export function PainelConversa({
         })}
         </ContextoMidia.Provider>
       </div>
+
+      {/* SESSAO-67 (auditoria): a lista não fala sozinha — só a mensagem nova de outra pessoa */}
+      <p ref={regiaoAnuncio} className="sr-only" aria-live="polite" aria-atomic="true" />
 
       {!noFim && ordenadas.length > 0 && (
         <button
@@ -809,6 +867,8 @@ export function PainelConversa({
                   aoEscolher: () => setDadosAberto(true),
                 }]
               : []),
+            // SESSAO-67 (auditoria): no celular e no balão a busca só existe aqui
+            { rotulo: 'Buscar nesta conversa', icone: <Search />, aoEscolher: () => setBuscando(true) },
             // SESSAO-61: as fotos, os documentos e os links da conversa
             { rotulo: 'Mídia, links e documentos', icone: <Images />, aoEscolher: () => setMidiaAberta(true) },
             ...acoesConversa.itensDoMenu(resumo),

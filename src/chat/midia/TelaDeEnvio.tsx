@@ -4,7 +4,9 @@ import { AlertTriangle, Plus, SendHorizontal, X } from 'lucide-react'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { Botao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
+import { aparelhoDeToque } from '../aparelho'
 import type { PropsEncaixe } from '../compositor/contrato'
+import { useFocoDeVolta } from '../foco'
 import { IconeDoArquivo } from './CorpoAnexo'
 import { novoEnvioDeArquivos } from './envios'
 import { ehFotoComprimivel, ehMidia, MAX_ARQUIVOS, mimeDoArquivo, problemaDoArquivo, tamanhoLegivel } from './limites'
@@ -13,7 +15,8 @@ import { ehFotoComprimivel, ehMidia, MAX_ARQUIVOS, mimeDoArquivo, problemaDoArqu
  * A TELA DE ENVIO (SESSAO-61 — como no WhatsApp Web): a prévia grande, as
  * miniaturas para escolher entre várias, tirar uma, adicionar mais, a
  * legenda, "Enviar como arquivo (qualidade original)" nas fotos, e os avisos
- * ANTES de enviar (mais de 25 MB, programa bloqueado). Esc fecha. Enter envia.
+ * ANTES de enviar (mais de 25 MB, programa bloqueado). Esc fecha. Enter envia
+ * (no aparelho de toque, quebra a linha — SESSAO-67).
  * Uma mensagem por envio (até 10 arquivos, uma legenda).
  */
 export default function TelaDeEnvio({
@@ -36,6 +39,11 @@ export default function TelaDeEnvio({
   const [legenda, setLegenda] = useState('')
   const [original, setOriginal] = useState(false)
   const [problemas, setProblemas] = useState<Map<File, string>>(new Map())
+  // SESSAO-67 (auditoria): enquanto o conteúdo dos arquivos é conferido, o envio fica
+  // travado (botão e Enter) — "conferida" é a lista que já teve a resposta
+  const [conferida, setConferida] = useState<File[] | null>(null)
+  const conferindo = conferida !== arquivos
+  const [toque] = useState(aparelhoDeToque)
   const campo = useRef<HTMLTextAreaElement>(null)
 
   // as prévias do aparelho: criadas uma vez por arquivo e soltas ao fechar
@@ -54,12 +62,14 @@ export default function TelaDeEnvio({
     void Promise.all(arquivos.map(async (f) => [f, await problemaDoArquivo(f)] as const)).then((r) => {
       if (!vivo) return
       setProblemas(new Map(r.filter(([, p]) => p).map(([f, p]) => [f, p as string])))
+      setConferida(arquivos)
     })
     return () => {
       vivo = false
     }
   }, [arquivos])
 
+  useFocoDeVolta() // SESSAO-67 (auditoria): ao fechar, o foco volta para onde estava
   useEffect(() => {
     campo.current?.focus()
     const aoTeclar = (e: KeyboardEvent) => {
@@ -78,7 +88,7 @@ export default function TelaDeEnvio({
   const temFoto = arquivos.some((f) => ehFotoComprimivel(mimeDoArquivo(f)))
   const demais = arquivos.length > MAX_ARQUIVOS
   const bloqueados = arquivos.filter((f) => problemas.has(f))
-  const podeEnviar = arquivos.length > 0 && !demais && bloqueados.length === 0
+  const podeEnviar = arquivos.length > 0 && !demais && bloqueados.length === 0 && !conferindo
 
   function tirar(indice: number) {
     const lista = arquivos.filter((_, j) => j !== indice)
@@ -169,8 +179,10 @@ export default function TelaDeEnvio({
             value={legenda}
             placeholder="Escreva uma legenda"
             onChange={(e) => setLegenda(e.target.value)}
+            // SESSAO-67 (auditoria): no aparelho de toque o Enter quebra a linha
+            enterKeyHint={toque ? 'enter' : 'send'}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !toque) {
                 e.preventDefault()
                 mandar()
               }
@@ -181,12 +193,17 @@ export default function TelaDeEnvio({
             type="button"
             onClick={mandar}
             disabled={!podeEnviar}
-            aria-label={`Enviar ${arquivos.length} ${arquivos.length === 1 ? 'arquivo' : 'arquivos'}`}
+            carregando={conferindo}
+            aria-label={
+              conferindo
+                ? 'Conferindo os arquivos…'
+                : `Enviar ${arquivos.length} ${arquivos.length === 1 ? 'arquivo' : 'arquivos'}`
+            }
             icone={<SendHorizontal />}
             className="h-toque-md w-toque-md shrink-0 px-0"
           />
         </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="list" aria-label="Arquivos escolhidos">
+        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 pr-2 pb-1" role="list" aria-label="Arquivos escolhidos">
           {arquivos.map((f, j) => {
             const p = previas.get(f)
             const m = mimeDoArquivo(f)
@@ -209,13 +226,16 @@ export default function TelaDeEnvio({
                     <IconeDoArquivo mime={m} nome={f.name} className="size-7 text-texto-suave" />
                   )}
                 </button>
+                {/* SESSAO-67 (auditoria): a área de toque tem 44 px; o círculo continua pequeno */}
                 <button
                   type="button"
                   onClick={() => tirar(j)}
                   aria-label={`Tirar ${f.name}`}
-                  className="absolute -top-1.5 -right-1.5 inline-flex size-6 items-center justify-center rounded-full border border-borda bg-superficie text-texto shadow"
+                  className="absolute -top-4 -right-4 inline-flex size-11 items-center justify-center rounded-full"
                 >
-                  <X aria-hidden className="size-3.5" />
+                  <span className="inline-flex size-6 items-center justify-center rounded-full border border-borda bg-superficie text-texto shadow">
+                    <X aria-hidden className="size-3.5" />
+                  </span>
                 </button>
               </div>
             )

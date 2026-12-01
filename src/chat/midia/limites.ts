@@ -10,9 +10,10 @@ export const AUDIO_MAX_S = 15 * 60
 export const AUDIO_AVISO_S = 14 * 60
 export const AUDIO_MIN_MS = 1000
 
-/** P6: programas e instaladores (pela extensão). */
+/** P6: programas e instaladores (pela extensão). SESSAO-67 (auditoria): + os scripts e atalhos do Windows. */
 export const EXTENSOES_BLOQUEADAS = [
   'exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs', 'js', 'jar', 'apk', 'dll', 'lnk',
+  'hta', 'wsf', 'vbe', 'jse', 'msc', 'reg', 'cpl', 'pif', 'scf',
 ] as const
 
 const MIMES_BLOQUEADOS = new Set([
@@ -23,8 +24,13 @@ const MIMES_BLOQUEADOS = new Set([
   'application/x-javascript', 'text/vbscript',
 ])
 
+/** SESSAO-67 (auditoria): sem os pontos e espaços do fim — o Windows os ignora ("script.bat." roda). */
+function semPontoFinal(nome: string): string {
+  return nome.replace(/[.\s]+$/, '')
+}
+
 export function extensaoDe(nome: string): string {
-  const m = /\.([A-Za-z0-9]{1,8})$/.exec(nome)
+  const m = /\.([A-Za-z0-9]{1,8})$/.exec(semPontoFinal(nome))
   return m ? m[1].toLowerCase() : ''
 }
 
@@ -46,16 +52,20 @@ export function mimeDoArquivo(arquivo: { type: string }): string {
  */
 export function nomeLimpo(nome: string): string {
   // eslint-disable-next-line no-control-regex -- é exatamente o controle que sai
-  const base = nome.replace(/[\u0000-\u001f\u007f/\\]/g, '_').trim() || 'arquivo'
+  const base = semPontoFinal(nome.replace(/[\u0000-\u001f\u007f/\\]/g, '_')).trim() || 'arquivo'
   if (base.length <= 120) return base
   const ext = extensaoDe(base)
   const corte = ext ? 120 - ext.length - 1 : 120
   return ext ? `${base.slice(0, corte)}.${ext}` : base.slice(0, 120)
 }
 
-/** Os primeiros bytes que denunciam um programa (Windows "MZ", Linux ELF). */
+/** SESSAO-67 (auditoria): o começo de um atalho do Windows (.lnk). */
+const CABECA_ATALHO = [0x4c, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00]
+
+/** Os primeiros bytes que denunciam um programa (Windows "MZ", Linux ELF, atalho do Windows). */
 export function pareceExecutavel(cabeca: Uint8Array): boolean {
   if (cabeca.length >= 2 && cabeca[0] === 0x4d && cabeca[1] === 0x5a) return true // MZ (exe, dll, scr, com)
+  if (cabeca.length >= CABECA_ATALHO.length && CABECA_ATALHO.every((b, i) => cabeca[i] === b)) return true // .lnk
   if (cabeca.length >= 4 && cabeca[0] === 0x7f && cabeca[1] === 0x45 && cabeca[2] === 0x4c && cabeca[3] === 0x46) return true // ELF
   return false
 }

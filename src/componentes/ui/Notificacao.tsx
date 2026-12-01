@@ -46,7 +46,8 @@ export function ProvedorNotificacao({ children }: { children: ReactNode }) {
 
   return (
     <ContextoNotificacao.Provider value={valor}>
-      <Toast.Provider swipeDirection="right" duration={5000}>
+      {/* SESSAO-67 (auditoria): o leitor de tela ouve "Aviso"/"Avisos (F8)", não o inglês */}
+      <Toast.Provider swipeDirection="right" duration={5000} label="Aviso">
         {children}
 
         {lista.map((n) => {
@@ -83,6 +84,7 @@ export function ProvedorNotificacao({ children }: { children: ReactNode }) {
         })}
 
         <Toast.Viewport
+          label="Avisos ({hotkey})"
           className={cn(
             'fixed z-[60] flex max-h-screen w-full flex-col gap-2 p-4 outline-none',
             'top-0 sm:top-auto sm:right-0 sm:bottom-0 sm:max-w-sm',

@@ -16,6 +16,9 @@ const NOMES: Record<string, string> = {
   'plt-chat': 'Chat (fotos, vídeos, documentos e áudios)',
   'plt-anexos': 'Anexos dos cards',
   'plt-imagens': 'Fotos (perfil, produtos, caminhões)',
+  // SESSAO-67 (auditoria): os armários que faltavam; o nome cru nunca aparece
+  'plt-figurinhas': 'Figurinhas do chat',
+  'plt-sugestoes': 'Sugestões de melhoria',
 }
 
 function Barra({ usado, limite, rotulo }: { usado: number; limite: number; rotulo: string }) {
@@ -92,7 +95,7 @@ export function EspacoArquivos() {
               {e.baldes.length === 0 && <li className="px-4 py-3 text-sm text-texto-suave">Nenhum arquivo guardado ainda.</li>}
               {e.baldes.map((b) => (
                 <li key={b.balde} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <span className="min-w-0 text-sm text-texto">{NOMES[b.balde] ?? b.balde}</span>
+                  <span className="min-w-0 text-sm text-texto">{NOMES[b.balde] ?? 'Outros arquivos'}</span>
                   <span className="text-sm text-texto-suave tabular-nums">
                     {b.arquivos.toLocaleString('pt-BR')} {b.arquivos === 1 ? 'arquivo' : 'arquivos'} · {tamanhoLegivel(b.bytes)}
                   </span>

@@ -63,7 +63,9 @@ vi.mock('livekit-client', () => ({
   MediaDeviceFailure: {
     NotFound: 'NotFound',
     PermissionDenied: 'PermissionDenied',
-    getFailure: (e: { name?: string }) => (e?.name === 'NotFoundError' ? 'NotFound' : 'PermissionDenied'),
+    DeviceInUse: 'DeviceInUse',
+    getFailure: (e: { name?: string }) =>
+      e?.name === 'NotFoundError' ? 'NotFound' : e?.name === 'NotReadableError' ? 'DeviceInUse' : 'PermissionDenied',
   },
   ParticipantEvent: { ConnectionQualityChanged: 'connectionQualityChanged' },
   Room: lk.SalaFalsa,
@@ -195,6 +197,13 @@ describe('a sala da chamada (LiveKit simulado)', () => {
     lk.falhas.camera = Object.assign(new Error('Requested device not found'), { name: 'NotFoundError' })
     const b = await montar(true)
     expect(b.r.result.current.camera).toBe('sem_aparelho')
+  })
+
+  it('SESSAO-67: microfone em uso por outro programa → "ocupado" (não "bloqueado")', async () => {
+    lk.falhas.microfone = Object.assign(new Error('Could not start audio source'), { name: 'NotReadableError' })
+    const { r } = await montar(false)
+    expect(r.result.current.estado).toBe('conectada')
+    expect(r.result.current.microfone).toBe('ocupado')
   })
 
   it('o servidor recusa por limite do plano → a mensagem humana do limite; outra falha → a de rede', async () => {

@@ -10,9 +10,26 @@ import { IconeDoArquivo } from './CorpoAnexo'
 import { extensaoDe, tamanhoLegivel } from './limites'
 import { useLink } from './links'
 import { duracaoCurta } from '../mensagem/previa'
+import { enderecoSeguro } from '../mensagem/formatacaoRegras'
 import { horaDaMensagem, rotuloDoDia } from '../formato'
 
 const formatarDataHora = (iso: string) => `${rotuloDoDia(iso)} ${horaDaMensagem(iso)}`
+
+/**
+ * SESSAO-67 (auditoria): o link da aba "Links" sem a pontuação grudada no fim
+ * ("…site.com.br)." → "…site.com.br") e só http(s) — o resto fica como texto.
+ */
+function linkDaLista(bruto: string): { texto: string; href: string | null } {
+  let texto = bruto.trim()
+  for (;;) {
+    const ultimo = texto.at(-1)
+    if (!ultimo || !'.,;:!?)'.includes(ultimo)) break
+    // o ")" fica quando fecha um "(" do próprio endereço
+    if (ultimo === ')' && (texto.match(/\(/g)?.length ?? 0) >= (texto.match(/\)/g)?.length ?? 0)) break
+    texto = texto.slice(0, -1)
+  }
+  return { texto, href: enderecoSeguro(texto) }
+}
 
 /**
  * "Mídia, links e documentos" da conversa (SESSAO-61 — pedaço próprio, só no
@@ -160,12 +177,19 @@ export default function ModalMidiaDaConversa({
             {itens.map((it) => (
               <li key={it.mensagem_id} className="flex items-start gap-2 py-2">
                 <div className="min-w-0 flex-1">
-                  {(it.links ?? []).map((l) => (
-                    <a key={l} href={l} target="_blank" rel="noopener noreferrer nofollow" className="flex min-h-8 items-center gap-1 truncate text-sm font-medium text-info-texto underline-offset-2 hover:underline">
-                      <ExternalLink aria-hidden className="size-4 shrink-0" />
-                      <span className="truncate">{l}</span>
-                    </a>
-                  ))}
+                  {(it.links ?? []).map((l) => {
+                    const { texto, href } = linkDaLista(l)
+                    return href ? (
+                      <a key={l} href={href} target="_blank" rel="noopener noreferrer nofollow" className="flex min-h-toque-md items-center gap-1 truncate text-sm font-medium text-info-texto underline-offset-2 hover:underline">
+                        <ExternalLink aria-hidden className="size-4 shrink-0" />
+                        <span className="truncate">{texto}</span>
+                      </a>
+                    ) : (
+                      <p key={l} className="flex min-h-toque-md items-center truncate text-sm text-texto-suave">
+                        {texto}
+                      </p>
+                    )
+                  })}
                   <p className="truncate text-xs text-texto-suave">
                     {it.autor_nome} · {formatarDataHora(it.criada_em)}
                   </p>

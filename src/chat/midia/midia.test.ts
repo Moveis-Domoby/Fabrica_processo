@@ -64,6 +64,17 @@ describe('bloqueios dos arquivos (P6)', () => {
     expect(await problemaDoArquivo(grande)).toMatch(/Passa de 25 MB/)
     expect(await problemaDoArquivo(new File([], 'vazio.txt'))).toMatch(/vazio/)
   })
+  it('SESSAO-67: ponto/espaço no fim não esconde a extensão; scripts do Windows e atalho disfarçado são recusados', async () => {
+    expect(extensaoDe('script.bat.')).toBe('bat')
+    expect(extensaoDe('script.bat. . ')).toBe('bat')
+    expect(nomeLimpo('script.bat.')).toBe('script.bat')
+    expect(await problemaDoArquivo(new File(['x'], 'script.bat.'))).toMatch(/Programas e instaladores/)
+    for (const ext of ['hta', 'wsf', 'vbe', 'jse', 'msc', 'reg', 'cpl', 'pif', 'scf']) {
+      expect(await problemaDoArquivo(new File(['x'], `a.${ext}`))).toMatch(/Programas e instaladores/)
+    }
+    const atalho = new Uint8Array([0x4c, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00, 0x00])
+    expect(await problemaDoArquivo(new File([atalho], 'foto.jpg'))).toMatch(/disfarçado/)
+  })
   it('limpa o nome (barras, controle) e guarda a extensão no corte', () => {
     expect(nomeLimpo('../../etc/passwd')).toBe('.._.._etc_passwd')
     expect(nomeLimpo('a\u0000b.pdf')).toBe('a_b.pdf')

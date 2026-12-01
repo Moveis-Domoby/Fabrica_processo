@@ -84,7 +84,8 @@ export async function subir(
         return
       }
       if (xhr.status === 403 || xhr.status === 400) {
-        rejeitar(new Error('O armário recusou este arquivo (tipo bloqueado ou você não pode enviar nesta conversa).'))
+        // SESSAO-67 (auditoria): sem "armário" na tela
+        rejeitar(new Error('Este arquivo não pode ser enviado aqui (tipo bloqueado ou sem permissão nesta conversa).'))
         return
       }
       rejeitar(new Error('Não deu para enviar o arquivo. Confira a internet e tente de novo.'))

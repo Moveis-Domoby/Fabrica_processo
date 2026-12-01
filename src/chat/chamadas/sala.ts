@@ -59,7 +59,8 @@ export function criarSala(): Room {
 }
 
 export type EstadoConexao = 'conectando' | 'conectada' | 'reconectando'
-export type EstadoPermissao = 'ok' | 'negado' | 'sem_aparelho' | 'desligado'
+// SESSAO-67 (auditoria): 'ocupado' = outro programa está usando o microfone/câmera
+export type EstadoPermissao = 'ok' | 'negado' | 'sem_aparelho' | 'ocupado' | 'desligado'
 
 export interface OpcoesSala {
   comCamera: boolean
@@ -77,6 +78,8 @@ function mensagemDaFalha(e: unknown): string {
 function permissaoDaFalha(e: unknown): EstadoPermissao {
   const f = MediaDeviceFailure.getFailure(e)
   if (f === MediaDeviceFailure.NotFound) return 'sem_aparelho'
+  // SESSAO-67 (auditoria): aparelho em uso por outro programa não é "bloqueado"
+  if (f === MediaDeviceFailure.DeviceInUse || (e as { name?: string } | null)?.name === 'NotReadableError') return 'ocupado'
   return 'negado'
 }
 

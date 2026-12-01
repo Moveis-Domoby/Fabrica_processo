@@ -225,7 +225,8 @@ export function CorpoAudio({ mensagem, minha }: PropsCorpo) {
               type="button"
               onClick={() => trocarVelocidade()}
               aria-label={`Velocidade ${String(r.velocidade).replace('.', ',')} vezes — tocar para trocar`}
-              className={cn('min-h-7 rounded-full px-2 font-semibold', minha ? 'bg-white/15' : 'bg-black/5')}
+              // SESSAO-67 (auditoria): toque-seguro = área de toque de 44 px
+              className={cn('toque-seguro min-h-7 rounded-full px-2 font-semibold', minha ? 'bg-white/15' : 'bg-black/5')}
             >
               {String(r.velocidade).replace('.', ',')}×
             </button>

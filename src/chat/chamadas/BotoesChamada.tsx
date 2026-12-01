@@ -10,7 +10,16 @@ import type { ConversaParaLigar } from './tipos'
  * nada (a regra mora em `podeLigarNaConversa`). Grupo com chamada viva
  * anunciada pelo canal pessoal: "Entrar" no lugar dos dois.
  */
-export function BotoesChamada({ conversa, compacto = false }: { conversa: ConversaParaLigar | null; compacto?: boolean }) {
+export function BotoesChamada({
+  conversa,
+  compacto = false,
+  podeComecar = true,
+}: {
+  conversa: ConversaParaLigar | null
+  compacto?: boolean
+  /** SESSAO-67 (auditoria): falso = só o "Entrar" na chamada viva aparece. */
+  podeComecar?: boolean
+}) {
   const chamadas = useChamadas()
   if (!chamadas || !conversa || !podeLigarNaConversa(conversa.tipo)) return null
   const viva = chamadas.vivas.get(conversa.conversa_id)
@@ -38,6 +47,7 @@ export function BotoesChamada({ conversa, compacto = false }: { conversa: Conver
   }
 
   const ocupado = !!chamadas.chamada && !naMesma
+  if (!podeComecar && !naMesma) return null
   return (
     <>
       <button
