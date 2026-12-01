@@ -68,7 +68,7 @@ Pré-requisito: as **chamadas** (a frente anterior) ligadas primeiro — esta gr
 
 - `npm run lint` limpo · `npm run build` ok (JS inicial 237,0 KB; +0,8) · testes: as 6 suítes novas (57 testes) verdes; a suíte inteira com a máquina carregada teve falhas de tempo em telas antigas que passam sozinhas (ver o reporte).
 - Bateria do banco: o bloco da gravação inteiro verde em 2 rodadas; EXPLAIN ×100 ≤ 1 ms.
-- Cofre: verificador — ver o resumo no fim do reporte.
+- Cofre: `node scripts/cofre/verificar.mjs --gerar` e depois `node scripts/cofre/verificar.mjs` → **✅ zero erro, 11 avisos, todos antigos** (handoffs e diários de antes da dieta acima do teto, ligações de história, o índice da memória com 64 KB, um id A-52 citado que não existe). Nenhum aviso é desta frente.
 
 ![[sessao64-gravando-quem-grava.png]]
 ![[sessao64-quadro-do-arquivo.png]]
