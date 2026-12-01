@@ -472,13 +472,17 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_n integer;
 begin
   perform set_config('plt.chat_publico', 'on', true);
   update public.plt_chat_participantes x
      set saiu_em = now(), fixada_em = null
    where x.conversa_id = p_conversa_id and x.usuario_id = p_usuario and x.saiu_em is null;
+  -- revisão r1: o resultado do update ANTES do perform (o perform liga o FOUND)
+  get diagnostics v_n = row_count;
   perform set_config('plt.chat_publico', '', true);
-  if not found then
+  if v_n = 0 then
     return false;
   end if;
   perform plt_privado.fn_chat_sinal(p_usuario, 'saiu', jsonb_build_object('conversa_id', p_conversa_id));

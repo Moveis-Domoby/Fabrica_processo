@@ -284,7 +284,16 @@ begin
   end if;
   if v_novo.foto_caminho is distinct from v_c.foto_caminho then
     v_mudou := array_append(v_mudou, 'foto');
-    perform plt_privado.fn_chat_sistema(p_conversa_id, v_eu, 'foto', jsonb_build_object('apagada', v_novo.foto_caminho is null));
+    -- revisão r1: a 1ª foto posta logo depois de criar (a última mensagem é o
+    -- "criou" de quem criou) não vira um "mudou a foto" a mais
+    if not (v_c.foto_caminho is null and exists (
+              select 1 from (select m.autor_id, m.dados ->> 'acao' as acao
+                               from public.plt_chat_mensagens m
+                              where m.conversa_id = p_conversa_id
+                              order by m.id desc limit 1) u
+               where u.acao = 'criou' and u.autor_id = v_eu)) then
+      perform plt_privado.fn_chat_sistema(p_conversa_id, v_eu, 'foto', jsonb_build_object('apagada', v_novo.foto_caminho is null));
+    end if;
   end if;
   if v_novo.so_admins_enviam is distinct from v_c.so_admins_enviam then
     v_mudou := array_append(v_mudou, 'so_admins_enviam');
@@ -526,6 +535,9 @@ begin
   end if;
   if v_tipo = 'canal' then
     perform plt_privado.fn_chat_sistema(p_conversa_id, v_eu, 'membro_removido', plt_privado.fn_chat_alvos(array[p_usuario]));
+    -- revisão r1: o admin da plataforma (que administra sem ser administrador
+    -- do grupo) tirou o único administrador → o mais antigo assume
+    perform plt_privado.fn_chat_garantir_admin(p_conversa_id);
   end if;
   perform plt_privado.fn_chat_avisar_membros(p_conversa_id);
   insert into public.plt_logs_atividade (usuario_id, acao, contexto)
