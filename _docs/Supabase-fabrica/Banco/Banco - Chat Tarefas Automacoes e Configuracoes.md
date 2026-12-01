@@ -54,3 +54,9 @@ tags: [supabase, banco-de-dados, esquema, dominio/config]
   - Bateria: bloco "SESSAO-55" (130 provas).
 
 - **↪️ 25/11/2026 — as três da SESSAO-55 (`20261118130000`, `20261118130100`, `20261118130200`) ✅ ligado pela fila em 25/11/2026 ~04:55 (publicação da subida de 25/11, com a autorização do dono de 24/11 para a fila publicar).** Antes: as 9 portas não existiam, as 13 que elas chamam existiam, a leitura por coluna de `plt_usuarios` completa. Depois: as 9 existem, só leem, rodam com a permissão de quem chama, visitante não chama.
+
+---
+
+## ↪️ 01/12/2026 · Chat 2.0 (SESSAO-60…66) — continua em [[Banco - Chat 2.0]]
+
+As colunas novas das mensagens e das participações, as tabelas novas (reações, favoritas, fixadas, arquivos, ouvidos, figurinhas, votos, ciências, chamadas, gravações, avisos do sistema fechado) e as portas novas estão lá — ⏳ nada no ar ainda.

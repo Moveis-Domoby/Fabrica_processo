@@ -61,3 +61,51 @@ tags: [plataforma, desempenho, dividas]
 | 46 | **Os catálogos de etiquetas e de campos têm validade de 5 min:** com o app aberto há mais de 5 min, a entrada na tela relê os dois. | Aberta. **Caminho:** validade infinita + invalidação por sinal, como os setores. |
 | 47 | **Motivos e Visão do dia** leem as visualizações salvas numa leitura à parte, uma vez por sessão. | Aberta, pequena. **Caminho:** a porta de cada tela resolver a visualização (como a SESSAO-55 fez nos painéis). |
 | 48 | **O teste de tela "Tempos de produção · a abertura > endereço limpo: UMA chamada…"** falhou na main de 24/11 (segundo o pedido da subida) — não vem das sessões 52–56. Na rodada da subida, com a máquina livre, passou (825 de 825): o mais provável é tempo esgotado com a máquina dividida. | Aberta, a observar. **Caminho:** se voltar a falhar com a máquina livre, abrir sessão própria. |
+
+---
+
+## 🌙 Chat 2.0 (noite de 01/12/2026) — as medições e as dívidas das 7 frentes
+
+> Colado pela junção (SESSAO-66) dos pacotes do cofre. Pacote inicial do site com tudo junto: **237,1 KB comprimidos** (teto 250; a main 233,2). Abrir o chat = 1 leitura; abrir uma conversa = 1 leitura (+ 1 de links só com mídia). Tempo real só pelo websocket; push pela fila do pg_net, sem relógio.
+
+#### SESSAO-60 · 5. Lei de desempenho (dívidas para a última parte de [[PLT - Lei de Desempenho - Dividas e Andamento 4]])
+
+- Dívida ?: **busca geral** (sem tela nesta frente — a fundação só usa a busca dentro da conversa) com um termo presente em quase todas as mensagens ordena todos os achados: PGlite 0,17–0,3 s com 36 mil. Fica para a frente que ligar a tela da busca geral. Saída se pesar: limitar aos últimos N meses ou a um teto de achados.
+- Nota de segurança (baixa): no "digitando…" e na presença, quem transmite diz o próprio id e nome (o Realtime não carimba quem enviou) — um participante pode fingir ser outro no "digitando…"; a conta do tablet entra na presença. A junção pode filtrar o tablet e conferir o id contra os participantes.
+- ~~Dívida: a contagem das não lidas da lista~~ → resolvida na revisão r1 (índice com o autor incluído): lista 32 → 18,5 ms, abertura 33 → 21 ms no mesmo volume. Se um dia crescer muito: contador guardado por gatilho.
+
+#### SESSAO-61 · 4. Lei de Desempenho — andamento e dívidas
+
+- Abrir conversa com 30 mídias: 1 leitura de dados + 1 ida ao armário (contado em teste e na vitrine). Nenhum relógio buscando dado; o "ouvido" chega pelo websocket da conversa já aberto.
+- **Dívida (aceita):** a limpeza dos órfãos lê o armário inteiro uma vez por dia (anti-junção, ~41 ms com 12.600 objetos no banco local). Se o armário passar de ~200 mil objetos, olhar só os últimos 30 dias.
+- **Dívida (pequena):** a miniatura é de 320 px para uma bolha de ~272 px — em tela de alta densidade fica um pouco suave (o original abre no toque).
+
+#### SESSAO-62 · Lei de Desempenho (andamento)
+
+Abrir o chat: sem mudança. Abrir a conversa: sem ida a mais (figurinha pelo endereço público). Painel do emoji: 0 leitura do banco (o arquivo de dados é do site, 61 KB brotli, uma vez). Aba Figurinhas: 1 leitura; pacote: 1 no clique; "Ver mais": 1. Portas ×100 ≤ 10 ms (PGlite). JS inicial +0,2 KB.
+
+#### SESSAO-63 · Lei de desempenho (andamento)
+
+- Abrir o chat e abrir uma conversa: **sem requisição nova** (os botões usam o que o cabeçalho já tem; as chamadas vivas chegam pelo canal pessoal). Ligar = 1 ida à função; atender = 1; recusar/encerrar = 1. Histórico só no clique (a junção).
+- Pacote inicial +2,9 KB; o LiveKit (152 KB) só baixa quando toca ou liga.
+- **Dívida nova (registrar):** no `/tablet` o provedor das chamadas abre o canal pessoal (o chat não está montado lá) — 1 assinatura de websocket a mais por tablet. Esperado e pequeno; registrar para a conta de canais do plano gratuito.
+
+#### SESSAO-64 · Lei de desempenho
+
+- Portas novas medidas ×100 (73 mil gravações): ≤ 1 ms de leitura; 4 escritas em 18 ms. Nenhuma varredura sequencial.
+- Rede: abrir o chat e abrir uma conversa = **0 a mais**; abrir a chamada = 0 a mais; tocar "Gravar" = 1 (a configuração) + 1 (iniciar); cada parte de 8 MB = 1 pedido ao Google (não à Supabase); parar = 2 (parar + concluir). Canal novo: nenhum (evento novo no canal pessoal + mensagem da sala do LiveKit).
+- Relógios: o cronômetro da tela (1 s) e o relógio de quadros do compositor (Worker, 24 qps) **desenham**, não buscam dado.
+- Dívida: nenhuma nova.
+
+#### SESSAO-65 · 4. Lei de desempenho — dívidas
+
+- **Dívida ?** · Página do canal de avisos com ~3.000 pessoas no PGlite ×100: 50,4 ms (no limite). A conta da ciência por mensagem (`count` por aviso) é a parte que sobra; se crescer, guardar a contagem numa projeção por gatilho.
+- **Dívida ?** · Mudar o público de um canal percorre todas as pessoas ativas (gesto raro do admin; ~3.000 no ×100).
+- **Dívida ?** · "Lembrar quem falta" manda um sinal por pessoa (até o público inteiro).
+
+#### SESSAO-66 · 4. Lei de desempenho
+
+- Push: o gatilho de cada mensagem só chama a função se alguém da conversa (fora o autor) tem aparelho assinado — junção pela chave das participações + o índice da pessoa nas assinaturas; nada de relógio (a fila do pg_net, depois do commit). Porta de quem recebe: < 1 ms no grupo de teste.
+- A mensagem da chamada acha a mensagem pelo índice parcial `plt_chat_mensagens_chamada_idx` (só as de chamada) — o gatilho de "a chamada andou" não varre as mensagens.
+- Dívida: o cabeçalho da conversa no celular (390 px) com ligar + vídeo + busca + menu corta o nome do grupo cedo ("Mont…") — para a auditoria (SESSAO-67) decidir se a busca vai para o menu no celular.
+

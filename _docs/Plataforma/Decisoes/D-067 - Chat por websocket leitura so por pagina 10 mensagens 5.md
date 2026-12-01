@@ -6,7 +6,7 @@ tipo: decisao
 data: 2026-09-27
 status: revisada
 revisa: []
-revisada_por: ["[[D-131 - Mensagens podem ser editadas e apagadas no card e no chat|D-131]]"]
+revisada_por: ["[[D-131 - Mensagens podem ser editadas e apagadas no card e no chat|D-131]]", "[[D-411 - Paginas do chat 30 mensagens e 15 conversas|D-411]]"]
 complementa: []
 area: [painel-chat-automacoes]
 tags: [decisao, area/painel-chat-automacoes]

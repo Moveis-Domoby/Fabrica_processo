@@ -21,7 +21,8 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 ## As notas do banco, por domínio
 
 - [[Banco - Cards e Eventos do Kanban]] (10.7 KB)
-- [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.3 KB)
+- [[Banco - Chat 2.0]] (13.4 KB)
+- [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
 - [[Banco - Comercial]] (11.8 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
@@ -39,13 +40,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
-<<<<<<< HEAD
-## Tabela → nota (104 tabelas criadas pelas migrations do repositório e pelo esquema-base)
-## Tabela → nota (105 tabelas criadas pelas migrations do repositório e pelo esquema-base)
-## Tabela → nota (101 tabelas criadas pelas migrations do repositório e pelo esquema-base)
-=======
-## Tabela → nota (103 tabelas criadas pelas migrations do repositório e pelo esquema-base)
->>>>>>> c6a3d74 (SESSAO-64 cofre: demanda, diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; testes das telas e do gravador; ajustes vistos na tela (selo no celular, formato testado de verdade, silêncio vivo))
+## Tabela → nota (117 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -68,10 +63,28 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_card_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_cards` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Setores Etapas e Execucao]], [[Banco - Cards e Eventos do Kanban]] e mais 11
-- `plt_chat_conversas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
-- `plt_chat_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
-- `plt_chat_participantes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_arquivos` → [[Banco - Chat 2.0]]
+- `plt_chat_chamada_participantes` → [[Banco - Chat 2.0]]
+- `plt_chat_chamadas` → [[Banco - Chat 2.0]]
+- `plt_chat_ciencias` → [[Banco - Chat 2.0]]
+- `plt_chat_config` → [[Banco - Chat 2.0]]
+- `plt_chat_conversas` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_favoritas` → [[Banco - Chat 2.0]]
+- `plt_chat_figurinha_pacote_itens` → [[Banco - Chat 2.0]]
+- `plt_chat_figurinha_pacotes` → [[Banco - Chat 2.0]]
+- `plt_chat_figurinhas` → [[Banco - Chat 2.0]]
+- `plt_chat_fixadas` → [[Banco - Chat 2.0]]
+- `plt_chat_gravacao_config` → [[Banco - Chat 2.0]]
+- `plt_chat_gravacoes` → [[Banco - Chat 2.0]]
+- `plt_chat_mensagens` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_minhas_figurinhas` → [[Banco - Chat 2.0]]
+- `plt_chat_ouvidos` → [[Banco - Chat 2.0]]
+- `plt_chat_participantes` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_push_assinaturas` → [[Banco - Chat 2.0]]
+- `plt_chat_push_config` → [[Banco - Chat 2.0]]
+- `plt_chat_reacoes` → [[Banco - Chat 2.0]]
 - `plt_chat_versoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_votos` → [[Banco - Chat 2.0]]
 - `plt_chaves_api` → [[Banco - Filas e Integracoes Tiny e n8n 1]]
 - `plt_comercial_clientes` → [[Banco - Comercial]]
 - `plt_comercial_itens_mes` → [[Banco - Comercial]]
@@ -148,14 +161,6 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `tiny_auth` → [[Banco - Comercial]] · também em [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `tiny_fila` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `webhook_eventos_crm` → [[Banco - Comercial]]
-
-<<<<<<< HEAD
-**Tabelas que existem nas migrations e nenhuma nota cita (5):** `plt_chat_arquivos` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_ouvidos` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
-**Tabelas que existem nas migrations e nenhuma nota cita (6):** `plt_chat_ciencias` · `plt_chat_config` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_reacoes` · `plt_chat_votos` — documentar na nota do domínio quando a sessão tocar nelas.
-**Tabelas que existem nas migrations e nenhuma nota cita (2):** `plt_chat_chamada_participantes` · `plt_chat_chamadas` — documentar na nota do domínio quando a sessão tocar nelas.
-=======
-**Tabelas que existem nas migrations e nenhuma nota cita (4):** `plt_chat_chamada_participantes` · `plt_chat_chamadas` · `plt_chat_gravacao_config` · `plt_chat_gravacoes` — documentar na nota do domínio quando a sessão tocar nelas.
->>>>>>> c6a3d74 (SESSAO-64 cofre: demanda, diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; testes das telas e do gravador; ajustes vistos na tela (selo no celular, formato testado de verdade, silêncio vivo))
 <!-- gerado:fim -->
 
 ## O que NÃO existe (para ninguém inventar)

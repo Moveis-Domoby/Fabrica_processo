@@ -6,7 +6,7 @@ tipo: decisao
 data: 2026-08-28
 status: vigente
 revisa: []
-revisada_por: []
+revisada_por: ["[[D-418 - Os gestos pessoais do chat nao vao para a trilha de atividad|D-418]]"]
 complementa: []
 area: [auditoria-logs]
 tags: [decisao, area/auditoria-logs]

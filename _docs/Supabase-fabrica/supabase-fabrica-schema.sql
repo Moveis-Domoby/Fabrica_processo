@@ -1196,3 +1196,20 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 13. 20261130100000_plt_saude_hora.sql
 --       nova     public.plt_fn_saude_hora() → timestamptz (now()) — só
 --                  service_role executa; a hora do banco para a função saude
+--
+-- ── 01/12/2026 · Chat 2.0 (SESSAO-60 a 66, noite da fila) — ⏳ NÃO APLICADAS:
+--    esperam o dono validar; a ordem de ligar está no handoff da junção
+--    (handoff_2026_12_01_sessao66_chat2_juncao_notificacoes). O detalhe de cada
+--    tabela e porta: _docs/Supabase-fabrica/Banco/Banco - Chat 2.0.md
+-- 14. 20261201100500_plt_chat2_fundacao_esquema.sql   (colunas novas das mensagens/participações, reações, favoritas, fixadas)
+-- 15. 20261201101000_plt_chat2_fundacao_portas.sql    (enviar_v2, encaminhar, reagir, favoritar, fixar, preferir, buscar)
+-- 16. 20261201102000_plt_chat2_fundacao_abertura.sql  (conversas_v2, mensagens_v2, a abertura)
+-- 17. 20261201110000_plt_chat2_arquivos_e_audio.sql   (armário plt-chat, arquivos, ouvidos, espaço; agendamento dos órfãos)
+-- 18. 20261201120000_plt_chat2_figurinhas.sql         (figurinhas pelo conteúdo, pacotes; limpeza da madrugada desligada)
+-- 19. 20261201130000_plt_chat2_grupos_esquema.sql     (grupos e canais de avisos: colunas, votos, ciências)
+-- 20. 20261201131000_plt_chat2_grupos_portas.sql      (portas dos grupos; recria mensagens_v2/conversas_v2/enviar_v2)
+-- 21. 20261201139000_plt_chat2_grupos_dados_existentes.sql  ⚠️ AJUSTE DE DADOS — só com o OK do dono
+-- 22. 20261201140000_plt_chat_chamadas.sql            (chamadas e participantes; portas da função chat-chamada)
+-- 23. 20261201150000_plt_chat_gravacao.sql            (configuração com 1 linha nova + gravações; portas da chat-gravacao)
+-- 24. 20261201160000_plt_chat2_juncao_notificacoes.sql (junção: mensagens_v2 junta tudo; chamada e gravação na
+--       conversa; plt_chat_push_assinaturas + plt_chat_push_config (1 linha, DESLIGADA); portas do push)

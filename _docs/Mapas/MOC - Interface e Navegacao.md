@@ -54,5 +54,5 @@ tags: [mapa, moc, area/interface]
 ## Onde mais ler (só o que a demanda tocar)
 
 - **Lições:** [[Memoria - Front Telas e React 1]] · [[Memoria - Front Telas e React 2]] · [[Memoria - Testes e Validacao ao Vivo]]
-- **Design:** [[Design - Estoque e PCP]] · [[Design - Fundamentos Tokens e Componentes Base]] · [[Design - Kanban Execucao e Qualidade]] · [[Design - Logistica ROTAS e Pedidos]] · [[Design - Meu Painel Chat Automacoes e Tech]] · [[Design - Navegacao Menu Cabecalho e Perfil]]
+- **Design:** [[Design - Chat 2.0]] · [[Design - Estoque e PCP]] · [[Design - Fundamentos Tokens e Componentes Base]] · [[Design - Kanban Execucao e Qualidade]] · [[Design - Logistica ROTAS e Pedidos]] · [[Design - Meu Painel Chat Automacoes e Tech]] · [[Design - Navegacao Menu Cabecalho e Perfil]]
 <!-- gerado:fim -->

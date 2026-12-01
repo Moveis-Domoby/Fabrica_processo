@@ -122,3 +122,7 @@ tags: [plataforma, design-system, modelo-de-sistema, design/painel]
 - **Ficha** (`JanelaSugestao.tsx`, `?sugestao=N` — como a janela do card): selos (coluna · tipo · nível · teste), o bloco azul "Já está no sistema — você pode testar" com **Aprovar** (primária) e **Devolver com nova sugestão**, o motivo da recusa (vermelho), o texto inteiro, as sugestões ligadas (botões), os arquivos (imagem com prévia, áudio e vídeo com player, o resto com "abrir em outra aba"), "Mover para" (só super admin; a coluna atual marcada) e a história.
 - **Selos** (`Selos.tsx`): ícone + texto, nunca só cor — coluna (Inbox · ListTodo · Hammer · CircleCheckBig · XCircle), tipo (Bug · Sparkles · Lightbulb), nível (`superficie-sutil` → `info` → `prazo-amarelo` → `danificado`), teste (`info` esperando · `perfeito` aprovada · `atencao` devolvida).
 - **Meu painel:** o bloco "Sugestões para você testar" (fundo `info`, acima de "O que me espera") aparece só quando há; a pendência sai de "Delegados a mim" e da fila.
+
+---
+
+↪️ 01/12/2026: os componentes do Chat 2.0 continuam em [[Design - Chat 2.0]].
