@@ -84,8 +84,14 @@ export class Gravador {
    * ouvir e enviar, não para continuar); aos 14 min, o aviso.
    */
   noLimite = false
-  aoLimite: (() => void) | null = null
-  aoFaltarUmMinuto: (() => void) | null = null
+  private ouvintesPrazo = new Set<(evento: 'limite' | 'um_minuto') => void>()
+  /** A tela ouve "chegou ao limite" e "falta 1 minuto"; devolve como parar de ouvir. */
+  ouvirPrazos(ouvinte: (evento: 'limite' | 'um_minuto') => void): () => void {
+    this.ouvintesPrazo.add(ouvinte)
+    return () => {
+      this.ouvintesPrazo.delete(ouvinte)
+    }
+  }
   private prazoLimite: ReturnType<typeof setTimeout> | null = null
   private prazoAviso: ReturnType<typeof setTimeout> | null = null
   private avisou = false
@@ -97,12 +103,12 @@ export class Gravador {
     this.prazoLimite = setTimeout(() => {
       this.pausar()
       this.noLimite = true
-      this.aoLimite?.()
+      for (const o of this.ouvintesPrazo) o('limite')
     }, Math.max(0, AUDIO_MAX_S * 1000 - feito))
     if (!this.avisou && feito < AUDIO_AVISO_S * 1000) {
       this.prazoAviso = setTimeout(() => {
         this.avisou = true
-        this.aoFaltarUmMinuto?.()
+        for (const o of this.ouvintesPrazo) o('um_minuto')
       }, AUDIO_AVISO_S * 1000 - feito)
     }
   }

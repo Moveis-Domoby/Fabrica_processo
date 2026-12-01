@@ -166,7 +166,7 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
     await comoChat('op1')
     await deveRecusar(enviar(S.grupo, 'anexo', '', { ...anexo([{ caminho: heic, nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2000 }]), imagem: true }),
       'HEIC não é "foto" para o mosaico: o resumo de foto é recusado', /resumo do anexo/i)
-    const semMarca = (await linhas(enviar(S.grupo, 'anexo', '', { arquivos: [{ caminho: heic, nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2000 }, { caminho: mkv, nome: 'obra.mkv', mime: 'video/x-matroska', tamanho: 3000 }], nome: 'IMG_0001.HEIC', mime: 'image/heic' }))))[0].m
+    const semMarca = (await linhas(enviar(S.grupo, 'anexo', '', { arquivos: [{ caminho: heic, nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2000 }, { caminho: mkv, nome: 'obra.mkv', mime: 'video/x-matroska', tamanho: 3000 }], nome: 'IMG_0001.HEIC', mime: 'image/heic' })))[0].m
     const classes = await linhas(`select classe from public.plt_chat_arquivos where mensagem_id = ${semMarca.id} order by ordem`)
     conferir(classes.length === 2 && classes.every((c) => c.classe === 'documento'),
       'HEIC e MKV caem na aba Documentos (não em Mídia), mesmo sem a marca de documento', JSON.stringify(classes))

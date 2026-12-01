@@ -103,13 +103,13 @@ returns boolean
 language sql
 immutable
 parallel safe
-as $
+as $$
   select coalesce(
     (lower(p_mime) like 'image/%'
        and lower(p_mime) not in ('image/svg+xml', 'image/heic', 'image/heif', 'image/tiff'))
     or lower(p_mime) in ('video/mp4', 'video/webm', 'video/quicktime'),
     false);
-$;
+$$;
 
 -- O caminho de um arquivo do chat: {conversa}/{autor}/{uuid}.{ext}
 create or replace function plt_privado.fn_chat_caminho_valido(p_caminho text)

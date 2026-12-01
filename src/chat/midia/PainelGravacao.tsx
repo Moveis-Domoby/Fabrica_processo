@@ -44,22 +44,16 @@ export function PainelGravacao({
   // que vale com a aba escondida); a tela só mostra
   useEffect(() => {
     if (!gravador) return
-    gravador.aoLimite = () => {
+    return gravador.ouvirPrazos((evento) => {
+      if (evento === 'um_minuto') {
+        notificar({ titulo: 'Falta 1 minuto', descricao: 'O áudio tem no máximo 15 minutos.', tom: 'atencao' })
+        return
+      }
       setPausado(true)
       setNoLimite(true)
       avisar('parou')
       notificar({ titulo: 'Chegou aos 15 minutos', descricao: 'A gravação parou. Ouça ou envie.', tom: 'atencao' })
-    }
-    gravador.aoFaltarUmMinuto = () =>
-      notificar({ titulo: 'Falta 1 minuto', descricao: 'O áudio tem no máximo 15 minutos.', tom: 'atencao' })
-    if (gravador.noLimite) {
-      setPausado(true)
-      setNoLimite(true)
-    }
-    return () => {
-      gravador.aoLimite = null
-      gravador.aoFaltarUmMinuto = null
-    }
+    })
   }, [gravador, avisar, notificar])
 
   // o quadro a quadro: o cronômetro (só quando muda o segundo), a onda ao vivo e

@@ -263,8 +263,7 @@ describe('revisão r1: o teto de 15 minutos vale com a aba escondida', () => {
       const g = new Gravador()
       const aviso = vi.fn()
       const limite = vi.fn()
-      g.aoFaltarUmMinuto = aviso
-      g.aoLimite = limite
+      g.ouvirPrazos((e) => (e === 'limite' ? limite() : aviso()))
       await g.iniciar()
       // o requestAnimationFrame está desligado neste arquivo (aba "escondida")
       vi.advanceTimersByTime(14 * 60_000 - 1000)
@@ -301,8 +300,7 @@ describe('revisão r1: o teto de 15 minutos vale com a aba escondida', () => {
       const g = new Gravador()
       const aviso = vi.fn()
       const limite = vi.fn()
-      g.aoFaltarUmMinuto = aviso
-      g.aoLimite = limite
+      g.ouvirPrazos((e) => (e === 'limite' ? limite() : aviso()))
       await g.iniciar()
       vi.advanceTimersByTime(60_000)
       g.descartar()
