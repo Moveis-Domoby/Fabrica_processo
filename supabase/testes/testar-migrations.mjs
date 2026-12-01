@@ -28365,6 +28365,622 @@ await (await import('./bloco-s61.mjs')).blocoS61({ bd, MIGRATIONS, conferir, dev
 // SESSAO-62 · emojis e figurinhas: o bloco mora em arquivo próprio (frentes em paralelo não brigam neste arquivo)
 await blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, linhas, comoChat, PESSOA })
 
+// ============================================================================
+// SESSAO-65 · Chat 2.0 · Grupos, canais de avisos e enquetes
+// (20261201130000 · 131000 · 139000). O bloco de setembro e o da fundação
+// (acima) reaplicam as migrations deles por cima — então este bloco reaplica
+// as três desta frente primeiro (E-81), duas vezes.
+// ============================================================================
+titulo('SESSAO-65 · as migrations dos grupos de novo (idempotentes, por cima da fundação)')
+{
+  const MIG65 = [
+    '20261201130000_plt_chat2_grupos_esquema.sql',
+    '20261201131000_plt_chat2_grupos_portas.sql',
+    '20261201139000_plt_chat2_grupos_dados_existentes.sql',
+  ]
+  let ok = true
+  for (const rodada of [1, 2]) {
+    for (const f of MIG65) {
+      try {
+        await bd.exec(await readFile(path.join(MIGRATIONS, f), 'utf8'))
+      } catch (erro) {
+        ok = false
+        conferir(false, `${f} (rodada ${rodada})`, erro.message)
+      }
+    }
+  }
+  conferir(ok, 'as três migrations dos grupos rodaram duas vezes seguidas por cima do esquema inteiro')
+  // a fundação também roda de novo depois desta (a ordem de produção é fundação → grupos)
+  let okF = true
+  for (const f of ['20261201100500_plt_chat2_fundacao_esquema.sql', '20261201101000_plt_chat2_fundacao_portas.sql', '20261201102000_plt_chat2_fundacao_abertura.sql', ...MIG65]) {
+    try {
+      await bd.exec(await readFile(path.join(MIGRATIONS, f), 'utf8'))
+    } catch (erro) {
+      okF = false
+      conferir(false, `${f} (fundação de novo, depois dos grupos)`, erro.message)
+    }
+  }
+  conferir(okF, 'a fundação reaplicada DEPOIS dos grupos não quebra (a lista mudou de forma: o drop da fundação deixa rodar de novo)')
+}
+
+{
+  // gente desta frente
+  await comoChat(null)
+  const ids65 = {
+    a: '00000000-0000-0000-0000-00000000c651',
+    b: '00000000-0000-0000-0000-00000000c652',
+    c: '00000000-0000-0000-0000-00000000c653',
+  }
+  await bd.exec(`
+    insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id) values
+      ('Grupo Ana',    'g65.ana@teste.com',    '965.000.001-01', 'g65.ana',    'operador', '${ids65.a}'),
+      ('Grupo Bruno',  'g65.bruno@teste.com',  '965.000.002-02', 'g65.bruno',  'operador', '${ids65.b}'),
+      ('Grupo Carla',  'g65.carla@teste.com',  '965.000.003-03', 'g65.carla',  'operador', '${ids65.c}')
+    on conflict do nothing;
+  `)
+  for (const k of ['a', 'b', 'c']) SESSAO_CHAT[`g${k}`] = ids65[k]
+  for (const [k, u] of [['ga', 'g65.ana'], ['gb', 'g65.bruno'], ['gc', 'g65.carla']]) {
+    PESSOA[k] = (await linhas(`select id from public.plt_usuarios where usuario = '${u}'`))[0].id
+  }
+}
+const G65 = {}
+
+titulo('SESSAO-65 · quem cria grupo (P2): líderes e admins; o admin libera para todos')
+{
+  await comoChat('op1')
+  const cfg = (await linhas(`select public.plt_fn_chat_config() as c`))[0].c
+  conferir(cfg.criar_grupos === 'lideres' && cfg.pode_criar_grupo === false && cfg.sou_admin === false,
+    'a configuração começa em "líderes e admins" — o operador não cria', JSON.stringify(cfg))
+  await deveRecusar(`select public.plt_fn_chat_criar_grupo('Grupo do op1')`,
+    'operador NÃO cria grupo com a configuração padrão', /só para líderes e administradores/i)
+  await deveRecusar(`select public.plt_fn_chat_definir_config('todos')`,
+    'só o admin muda a configuração do chat', /Só o administrador/i)
+  await comoChat('admin')
+  const cfg2 = (await linhas(`select public.plt_fn_chat_definir_config('todos') as c`))[0].c
+  conferir(cfg2.criar_grupos === 'todos', 'o admin troca para "todos"')
+  await comoChat('op1')
+  const id = (await linhas(`select public.plt_fn_chat_criar_grupo('Grupo do op1')::int as id`))[0].id
+  conferir(id > 0, 'com "todos", o operador cria grupo (e administra)')
+  await comoChat('admin')
+  await bd.exec(`select public.plt_fn_chat_definir_config('lideres')`)
+  const log = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_config_alterada'`))[0].n
+  conferir(log === 2, 'mudar a configuração vai para a trilha (D-40)', String(log))
+  await bd.exec(`set role authenticated`)
+  await deveRecusar(`select * from public.plt_chat_config`, 'a tabela da configuração não se lê direto pela API', /permission denied|permissão negada/i)
+  await bd.exec(`reset role`)
+}
+
+titulo('SESSAO-65 · criar grupo com nome, descrição, aberto/privado e regras; mensagens de sistema SEM frase pronta')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('lider')
+  G65.grupo = (await linhas(`select public.plt_fn_chat_criar_grupo('Montagem 65', array['${PESSOA.op1}', '${PESSOA.ga}']::uuid[],
+      'Combinados da montagem', 'privado', false, true)::int as id`))[0].id
+  const c = (await linhas(`select * from public.plt_chat_conversas where id = ${G65.grupo}`))[0]
+  conferir(c.descricao === 'Combinados da montagem' && c.visibilidade === 'privado' && c.so_admins_enviam === false && c.so_admins_editam === true,
+    'o grupo nasce com a descrição, privado, "só admins editam" ligado (o padrão)', JSON.stringify(c))
+  const criou = (await linhas(`select texto, dados, autor_id from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and tipo = 'sistema'`))[0]
+  conferir(criou?.dados?.acao === 'criou' && criou.dados.nome === 'Montagem 65' && criou.dados.qtd === 2
+           && criou.dados.alvos.length === 2 && criou.autor_id === PESSOA.lider && criou.texto === 'Atualização do grupo',
+    'a mensagem de sistema guarda a AÇÃO, quem fez e os alvos — o texto é só um marcador neutro (a tela monta a frase)', JSON.stringify(criou))
+  const papeis = await linhas(`select usuario_id, papel from public.plt_chat_participantes where conversa_id = ${G65.grupo} order by papel`)
+  conferir(papeis.length === 3 && papeis.find((p) => p.usuario_id === PESSOA.lider)?.papel === 'administrador',
+    'quem cria administra; os escolhidos entram como membros', JSON.stringify(papeis))
+  const sinais = (await linhas(`select count(*)::int as n from realtime.messages where event = 'entrou' and topic like 'plt-chat-u:%'`))[0].n
+  conferir(sinais === 3, 'cada um recebe o sinal "entrou" (a lista dele aparece o grupo)', String(sinais))
+  await deveRecusar(`select public.plt_fn_chat_criar_grupo('', '{}')`, 'grupo sem nome é recusado', /Dê um nome/i)
+  await deveRecusar(`select public.plt_fn_chat_criar_grupo('X', '{}', repeat('a', 501))`, 'descrição acima de 500 é recusada', /500/i)
+}
+
+titulo('SESSAO-65 · mudar os dados: quem pode, uma mensagem de sistema por mudança, ao vivo')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"descricao":"op1 mudou"}')`,
+    'com "só admins editam", o membro NÃO muda a descrição', /Só quem administra muda os dados/i)
+  await comoChat('lider')
+  const d = (await linhas(`select public.plt_fn_chat_editar_conversa(${G65.grupo},
+     '{"nome":"Montagem 65 B","descricao":"Regras novas","so_admins_enviam":true}') as d`))[0].d
+  conferir(d.nome === 'Montagem 65 B' && d.so_admins_enviam === true && d.eu.administra === true,
+    'quem administra muda nome, descrição e "só admins enviam" — e recebe os dados novos', JSON.stringify(d))
+  const acoes = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and tipo = 'sistema' order by id`)).map((x) => x.a)
+  conferir(JSON.stringify(acoes) === JSON.stringify(['criou', 'nome', 'descricao', 'so_admins_enviam']),
+    'uma mensagem de sistema por mudança (nome, descrição, só admins enviam)', JSON.stringify(acoes))
+  const vivo = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${G65.grupo}' and event = 'conversa_alterada'`))[0]?.payload
+  conferir(vivo?.nome === 'Montagem 65 B' && vivo?.so_admins_enviam === true, 'quem está com o grupo aberto recebe "conversa_alterada" (sem reler)', JSON.stringify(vivo))
+  const perm = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-u:${PESSOA.op1}' and event = 'permissao'`))[0]?.payload
+  conferir(perm?.pode_escrever === false, 'o membro recebe o sinal "permissao" (o compositor dele fecha na hora)', JSON.stringify(perm))
+  const ren = (await linhas(`select count(*)::int as n from realtime.messages where event = 'renomeada' and payload->>'nome' = 'Montagem 65 B'`))[0].n
+  conferir(ren === 3, 'cada membro recebe "renomeada" (a lista troca o nome)', String(ren))
+
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'posso?')`,
+    '"só admins enviam": o membro NÃO envia — com a frase certa', /Só administradores podem enviar mensagens/i)
+  const lista = (await linhas(`select pode_escrever, so_admins_enviam, conversa_arquivada, obrigatorio from public.plt_fn_chat_conversas_v2(p_conversa_id => ${G65.grupo})`))[0]
+  conferir(lista.pode_escrever === false && lista.so_admins_enviam === true && lista.conversa_arquivada === false && lista.obrigatorio === false,
+    'a lista leva as regras que o compositor usa (só admins enviam, arquivado, obrigatório)', JSON.stringify(lista))
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'Só eu escrevo agora')`)
+  await bd.exec(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"so_admins_enviam":false,"so_admins_editam":false}')`)
+  await comoChat('op1')
+  const d2 = (await linhas(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"descricao":"op1 pode"}') as d`))[0].d
+  conferir(d2.descricao === 'op1 pode', 'com "só admins editam" desligado, o membro muda a descrição')
+  await deveRecusar(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"so_admins_enviam":true}')`,
+    '...mas as REGRAS continuam só de quem administra', /Só quem administra o grupo muda as regras/i)
+  await deveRecusar(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"foto_caminho":"999/grupo/0b0c4a8e-1111-4c2a-9f00-123456789abc.webp"}')`,
+    'foto de outra conversa é recusada', /não é deste grupo/i)
+  await deveRecusar(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"foto_caminho":"${G65.grupo}/grupo/x.png"}')`,
+    'foto fora do formato (pasta do grupo, uuid, .webp) é recusada', /plt_chat_conversas_foto_ck|check/i)
+  const foto = `${G65.grupo}/grupo/0b0c4a8e-1111-4c2a-9f00-123456789abc.webp`
+  await bd.exec(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"foto_caminho":"${foto}"}')`)
+  const fotoLista = (await linhas(`select foto_caminho from public.plt_fn_chat_conversas_v2(p_conversa_id => ${G65.grupo})`))[0].foto_caminho
+  conferir(fotoLista === foto, 'a foto do grupo aparece na lista (no lugar da foto da pessoa, que só a particular tem)')
+  conferir((await linhas(`select plt_privado.fn_chat_foto_pode_gravar('${G65.grupo}/grupo/1b0c4a8e-1111-4c2a-9f00-123456789abc.webp') as v`))[0].v === true,
+    'o armário deixa gravar a foto quem pode editar os dados')
+  await comoChat('op2')
+  conferir((await linhas(`select plt_privado.fn_chat_foto_pode_gravar('${foto}') as g, plt_privado.fn_chat_foto_pode_ler('${foto}') as l`))[0].g === false
+           && (await linhas(`select plt_privado.fn_chat_foto_pode_ler('${foto}') as l`))[0].l === false,
+    'quem não participa NÃO grava nem lê a foto do grupo privado')
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"so_admins_editam":true}')`)
+  const logs = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao in ('chat_conversa_editada','chat_canal_renomeado') and contexto->>'conversa_id' = '${G65.grupo}'`))[0].n
+  conferir(logs >= 5, 'cada mudança vai para a trilha, sem o conteúdo (só os nomes dos campos)', String(logs))
+}
+
+titulo('SESSAO-65 · adicionar e remover depois de criado; promover e rebaixar; o último admin')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_adicionar_membros(${G65.grupo}, array['${PESSOA.gb}']::uuid[])`,
+    'o membro NÃO põe gente no grupo', /Só quem administra o grupo/i)
+  await comoChat('lider')
+  const n = (await linhas(`select public.plt_fn_chat_adicionar_membros(${G65.grupo}, array['${PESSOA.gb}', '${PESSOA.gc}', '${PESSOA.arq}']::uuid[])::int as n`))[0].n
+  conferir(n === 2, 'adicionar várias de uma vez (a arquivada não entra)', String(n))
+  const add = (await linhas(`select dados from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and dados->>'acao' = 'membro_adicionado'`))[0]?.dados
+  conferir(add?.qtd === 2 && add?.alvos?.map((a) => a.nome).sort().join(',') === 'Grupo Bruno,Grupo Carla',
+    'UMA mensagem de sistema com quem entrou', JSON.stringify(add))
+  const nMembros = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${G65.grupo}' and event = 'membros'`))[0]?.payload
+  conferir(nMembros?.membros === 5, 'o cabeçalho do grupo aberto recebe a contagem nova ("membros")', JSON.stringify(nMembros))
+  await bd.exec(`select public.plt_fn_chat_remover_membro(${G65.grupo}, '${PESSOA.gc}')`)
+  const rem = (await linhas(`select dados from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and dados->>'acao' = 'membro_removido'`))[0]?.dados
+  conferir(rem?.alvos?.[0]?.nome === 'Grupo Carla', 'remover gera "removeu" com o alvo', JSON.stringify(rem))
+  await deveRecusar(`select public.plt_fn_chat_remover_membro(${G65.grupo}, '${PESSOA.lider}')`,
+    'quem administra não se tira — usa "Sair do grupo"', /Sair do grupo/i)
+
+  await bd.exec(`select public.plt_fn_chat_definir_papel(${G65.grupo}, '${PESSOA.op1}', 'administrador')`)
+  await comoChat('op1')
+  const dOp1 = (await linhas(`select public.plt_fn_chat_dados_conversa(${G65.grupo}) as d`))[0].d
+  conferir(dOp1.eu.administra === true && dOp1.administradores === 2, 'promovido: o op1 passa a administrar (vários admins)', JSON.stringify(dOp1.eu))
+  await bd.exec(`select public.plt_fn_chat_definir_papel(${G65.grupo}, '${PESSOA.lider}', 'membro')`)
+  await deveRecusar(`select public.plt_fn_chat_definir_papel(${G65.grupo}, '${PESSOA.op1}', 'membro')`,
+    'o ÚLTIMO admin não se rebaixa (o grupo nunca fica sem admin)', /pelo menos um administrador/i)
+  const acoes = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and dados->>'acao' like 'admin_%' order by id`)).map((x) => x.a)
+  conferir(JSON.stringify(acoes) === JSON.stringify(['admin_promovido', 'admin_rebaixado']), 'virou admin / deixou de ser admin viram mensagens de sistema', JSON.stringify(acoes))
+
+  // o último admin sai → o membro mais antigo vira admin
+  await bd.exec(`select public.plt_fn_chat_sair(${G65.grupo})`)
+  const novo = (await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${G65.grupo} and saiu_em is null and papel = 'administrador'`))
+  conferir(novo.length === 1 && novo[0].usuario_id === PESSOA.lider,
+    'o último admin saiu → o membro MAIS ANTIGO virou admin sozinho', JSON.stringify(novo))
+  const auto = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and tipo = 'sistema' order by id desc limit 2`)).map((x) => x.a)
+  conferir(auto.includes('saiu') && auto.includes('admin_automatico'), '"saiu" e "virou administrador" ficam no grupo', JSON.stringify(auto))
+  await deveRecusar(`select public.plt_fn_chat_mensagens_v2(${G65.grupo})`, 'quem saiu NÃO lê mais o grupo', /não participa/i)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_adicionar_membros(${G65.grupo}, array['${PESSOA.op1}']::uuid[])`)
+}
+
+titulo('SESSAO-65 · aberto x privado (P10): Explorar grupos e entrar; privado não aparece para quem é de fora')
+{
+  await comoChat('op2')
+  const antes = await linhas(`select * from public.plt_fn_chat_explorar('grupos')`)
+  conferir(!antes.some((g) => g.conversa_id === G65.grupo), 'grupo PRIVADO não aparece em "Explorar grupos" para quem não é membro')
+  await deveRecusar(`select public.plt_fn_chat_entrar(${G65.grupo})`, 'e ninguém entra sozinho num privado', /não está aberto/i)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_editar_conversa(${G65.grupo}, '{"visibilidade":"aberto"}')`)
+  await comoChat('op2')
+  const depois = await linhas(`select * from public.plt_fn_chat_explorar('grupos', 'montagem')`)
+  conferir(depois.length === 1 && depois[0].conversa_id === G65.grupo && depois[0].descricao === 'op1 pode' && depois[0].membros === 4,
+    'aberto: aparece em "Explorar grupos" (busca pelo nome), com descrição e quantas pessoas', JSON.stringify(depois))
+  conferir((await linhas(`select plt_privado.fn_chat_foto_pode_ler('${G65.grupo}/grupo/0b0c4a8e-1111-4c2a-9f00-123456789abc.webp') as l`))[0].l === true,
+    'a foto do grupo ABERTO aparece para quem explora')
+  await bd.exec(`select public.plt_fn_chat_entrar(${G65.grupo})`)
+  const entrou = (await linhas(`select dados->>'acao' as a, autor_id from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and tipo = 'sistema' order by id desc limit 1`))[0]
+  conferir(entrou.a === 'entrou' && entrou.autor_id === PESSOA.op2, 'entrar pelo "Explorar" deixa "entrou" no grupo')
+  const pt = (await linhas(`select ultima_lida_id, papel from public.plt_chat_participantes where conversa_id = ${G65.grupo} and usuario_id = '${PESSOA.op2}'`))[0]
+  const ult = (await linhas(`select max(id)::int as m from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and id < (select max(id) from public.plt_chat_mensagens where conversa_id = ${G65.grupo})`))[0].m
+  conferir(pt.papel === 'membro' && Number(pt.ultima_lida_id) >= ult, 'quem entra vira membro e não herda o histórico como "não lidas"', JSON.stringify(pt))
+  conferir((await linhas(`select * from public.plt_fn_chat_explorar('grupos', 'montagem')`)).length === 0, 'depois de entrar, sai do "Explorar"')
+  await bd.exec(`select public.plt_fn_chat_sair(${G65.grupo})`)
+}
+
+titulo('SESSAO-65 · menções: @pessoa só de membros; @todos (P12) até 10 pessoas todos, acima só admin; o filtro "Menções"')
+{
+  await comoChat('op1')
+  const m = (await linhas(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', '@Grupo Ana e @todos, olhem',
+     jsonb_build_object('mencoes', jsonb_build_array('${PESSOA.ga}', '${PESSOA.op2}'), 'todos', true)) as m`))[0].m
+  conferir(m.dados?.todos === true && JSON.stringify(m.dados?.mencoes) === JSON.stringify([PESSOA.ga]),
+    'no grupo com até 10 pessoas, o membro menciona @todos; a menção a quem não é membro cai', JSON.stringify(m.dados))
+  await comoChat('ga')
+  const lista = await linhas(`select conversa_id, mencoes_nao_lidas from public.plt_fn_chat_conversas_v2('mencoes')`)
+  conferir(lista.some((c) => c.conversa_id === G65.grupo && c.mencoes_nao_lidas >= 1), 'o filtro "Menções" acha o grupo para quem foi mencionado', JSON.stringify(lista))
+  // grupo com mais de 10: só admin
+  await comoChat(null)
+  await bd.exec(`
+    insert into public.plt_usuarios (nome, email, cpf, usuario, papel)
+    select 'Volume Pessoa ' || lpad(g::text, 3, '0'), 'vp' || g || '@teste.com', lpad((96500000000 + g)::text, 11, '0'), 'vp65.' || g, 'operador'
+      from generate_series(1, 12) g
+    on conflict do nothing;`)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_adicionar_membros(${G65.grupo},
+     array(select id from public.plt_usuarios where usuario like 'vp65.%'))`)
+  await comoChat('op1')
+  // op1 é admin? não — rebaixado? garantir que é membro
+  const papel = (await linhas(`select papel from public.plt_chat_participantes where conversa_id = ${G65.grupo} and usuario_id = '${PESSOA.op1}'`))[0].papel
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', '@todos', '{"todos":true}')`,
+    `no grupo com mais de 10 pessoas, o membro (${papel}) NÃO menciona @todos`, /mencionar todos/i)
+  await comoChat('lider')
+  const ok = (await linhas(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', '@todos reunião', '{"todos":true}') as m`))[0].m
+  conferir(ok.dados?.todos === true, '...e quem administra menciona')
+}
+
+titulo('SESSAO-65 · enquete: validador, voto único e múltiplo, mudar voto, encerrar, resultado ao vivo, quem votou')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('lider')
+  for (const [dados, desc, padrao] of [
+    ['{"opcoes":["Só uma"],"multipla":false}', 'enquete com 1 opção', /de 2 a 12/i],
+    [`{"opcoes":${JSON.stringify(Array.from({ length: 13 }, (_, i) => `Op ${i}`))},"multipla":false}`, 'enquete com 13 opções', /de 2 a 12/i],
+    ['{"opcoes":["Sim","sim "],"multipla":false}', 'opções repetidas', /iguais/i],
+    [`{"opcoes":["${'x'.repeat(101)}","b"],"multipla":false}`, 'opção com mais de 100', /1 a 100/i],
+    ['{"opcoes":["a","b"]}', 'sem dizer se é múltipla', /mais de uma resposta/i],
+    ['{"opcoes":["a","b"],"multipla":false,"html":"<b>"}', 'campo estranho', /formato/i],
+  ]) {
+    await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'enquete', 'Pergunta?', '${dados}'::jsonb)`, `o validador recusa ${desc}`, padrao)
+  }
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'enquete', '${'p'.repeat(301)}', '{"opcoes":["a","b"],"multipla":false}')`,
+    'pergunta acima de 300 é recusada', /300/i)
+  const e1 = (await linhas(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'enquete', 'Almoço às 11h ou 12h?', '{"opcoes":["11h","12h","Tanto faz"],"multipla":false}') as m`))[0].m
+  conferir(e1.tipo === 'enquete' && JSON.stringify(e1.enquete?.contagem) === '[0,0,0]' && e1.enquete?.votantes === 0 && e1.enquete?.minhas?.length === 0,
+    'a enquete nasce com o resultado zerado (quem envia não relê)', JSON.stringify(e1.enquete))
+  G65.enquete = e1.id
+  await comoChat('op1')
+  const v1 = (await linhas(`select public.plt_fn_chat_votar(${e1.id}, array[0]::smallint[]) as r`))[0].r
+  const v2 = (await linhas(`select public.plt_fn_chat_votar(${e1.id}, array[1]::smallint[]) as r`))[0].r
+  conferir(JSON.stringify(v1.contagem) === '[1,0,0]' && JSON.stringify(v2.contagem) === '[0,1,0]' && JSON.stringify(v2.minhas) === '[1]',
+    'votar e MUDAR o voto (escolha única troca)', JSON.stringify({ v1, v2 }))
+  await deveRecusar(`select public.plt_fn_chat_votar(${e1.id}, array[0,2]::smallint[])`, 'escolha única não aceita duas opções', /uma resposta só/i)
+  await deveRecusar(`select public.plt_fn_chat_votar(${e1.id}, array[5]::smallint[])`, 'opção que não existe é recusada', /não existe/i)
+  const vivo = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${G65.grupo}' and event = 'voto' and payload->>'opcoes' = '[1]'`))[0]?.payload
+  conferir(JSON.stringify(vivo?.contagem) === '[0,1,0]' && vivo?.votantes === 1 && Object.keys(vivo).length <= 6,
+    'o resultado vai AO VIVO ("voto", carga mínima: contagem e quantos votaram)', JSON.stringify(vivo))
+  const qtdVoto = (await linhas(`select count(*)::int as n from realtime.messages where event = 'voto'`))[0].n
+  await bd.exec(`select public.plt_fn_chat_votar(${e1.id}, array[1]::smallint[])`)
+  conferir((await linhas(`select count(*)::int as n from realtime.messages where event = 'voto'`))[0].n === qtdVoto,
+    'o mesmo voto de novo não muda nada nem manda sinal')
+  const multi = (await linhas(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'enquete', 'Que dias?', '{"opcoes":["Seg","Ter","Qua"],"multipla":true}') as m`))[0].m
+  const vm = (await linhas(`select public.plt_fn_chat_votar(${multi.id}, array[0,2]::smallint[]) as r`))[0].r
+  conferir(JSON.stringify(vm.contagem) === '[1,0,1]' && vm.votantes === 1, 'múltipla: várias opções de uma vez (1 pessoa votou)', JSON.stringify(vm))
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_votar(${e1.id}, array[1]::smallint[])`)
+  const quem = await linhas(`select * from public.plt_fn_chat_votos(${e1.id})`)
+  conferir(quem.length === 2 && quem.every((q) => q.opcao === 1) && quem[0].total === 2, 'quem votou em quê, visível (P13), por nome', JSON.stringify(quem))
+  await deveRecusar(`select public.plt_fn_chat_encerrar_enquete(${e1.id})`, 'só quem criou encerra', /Só quem criou/i)
+  await comoChat('lider')
+  await bd.exec(`delete from realtime.messages`)
+  await bd.exec(`select public.plt_fn_chat_encerrar_enquete(${e1.id})`)
+  const enc = (await linhas(`select dados from public.plt_chat_mensagens where id = ${e1.id}`))[0].dados
+  const mudou = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${G65.grupo}' and event = 'mensagem_mudou'`))[0]?.payload
+  conferir(enc.encerrada === true && mudou?.dados?.encerrada === true, 'encerrar marca a enquete e vai ao vivo ("mensagem_mudou" com os dados)', JSON.stringify(mudou))
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_votar(${e1.id}, array[0]::smallint[])`, 'enquete encerrada: o voto não muda mais', /encerrada/i)
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${G65.grupo}) as p`))[0].p
+  const naPagina = pag.mensagens.find((x) => x.id === e1.id)
+  conferir(JSON.stringify(naPagina?.enquete?.contagem) === '[0,2,0]' && naPagina?.enquete?.votantes === 2 && JSON.stringify(naPagina?.enquete?.minhas) === '[1]' && naPagina?.dados?.encerrada === true,
+    'a página de mensagens traz o resultado e o MEU voto (sem outra leitura)', JSON.stringify(naPagina?.enquete))
+  const semExtra = pag.mensagens.find((x) => x.tipo === 'texto')
+  conferir(semExtra && !('enquete' in semExtra) && !('ciencia' in semExtra) && !('vistos' in semExtra),
+    'as outras mensagens não pagam nada a mais (sem enquete, ciência nem "visto por")')
+  await bd.exec(`set role authenticated`)
+  await deveRecusar(`select * from public.plt_chat_votos`, 'os votos não se leem direto pela API (só pelas portas)', /permission denied|permissão negada/i)
+  await bd.exec(`reset role`)
+}
+
+titulo('SESSAO-65 · vários canais de avisos: só o admin cria; público por setor; obrigatório x opcional; o público pelo FATO')
+{
+  await bd.exec(`delete from realtime.messages`)
+  const secc = (await linhas(`select id::int as id from public.plt_setores where codigo = 'secc'`))[0].id
+  const fit = (await linhas(`select id::int as id from public.plt_setores where codigo = 'fitamento'`))[0].id
+  G65.secc = secc
+  await comoChat(null)
+  await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id) values ('${PESSOA.ga}', ${secc}) on conflict do nothing`)
+  await comoChat('lider')
+  await deveRecusar(`select public.plt_fn_chat_criar_canal_avisos('Segurança')`, 'líder NÃO cria canal de avisos (só o admin)', /só pelo administrador/i)
+  await comoChat('admin')
+  G65.canalSecc = (await linhas(`select public.plt_fn_chat_criar_canal_avisos('Segurança da SECC', 'Regras de segurança', array[${secc}]::bigint[], true, array['${PESSOA.gb}']::uuid[])::int as id`))[0].id
+  G65.canalOpc = (await linhas(`select public.plt_fn_chat_criar_canal_avisos('Festas e eventos', null, null, false)::int as id`))[0].id
+  const membros = async (c) => (await linhas(`select usuario_id, papel from public.plt_chat_participantes where conversa_id = ${c} and saiu_em is null`))
+  const ms = await membros(G65.canalSecc)
+  conferir(ms.some((p) => p.usuario_id === PESSOA.ga && p.papel === 'membro') && !ms.some((p) => p.usuario_id === PESSOA.op2)
+           && ms.some((p) => p.usuario_id === PESSOA.gb && p.papel === 'escritor') && ms.some((p) => p.usuario_id === PESSOA.admin && p.papel === 'administrador'),
+    'canal do setor: entra quem é da SECC; o escolhido para publicar entra como "escritor"; quem é de fora não', JSON.stringify(ms))
+  const todos = (await linhas(`select count(*)::int as n from public.plt_usuarios where ativo`))[0].n
+  conferir((await membros(G65.canalOpc)).length === todos, 'canal da empresa toda: todo cadastro ativo entra', String(todos))
+  const nAvisos = (await linhas(`select count(*)::int as n from public.plt_chat_conversas where tipo = 'avisos'`))[0].n
+  conferir(nAvisos >= 3, 'vários canais de avisos convivem (o índice de "um só" saiu)', String(nAvisos))
+  conferir((await linhas(`select plt_privado.fn_chat_avisos_id()::int as id`))[0].id === AVISOS, 'o canal PADRÃO continua sendo os Avisos gerais (o mais antigo) — sem mexer em dado')
+
+  // o público pelo FATO: entrar e sair do setor
+  await comoChat(null)
+  await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id) values ('${PESSOA.op2}', ${secc})`)
+  conferir((await membros(G65.canalSecc)).some((p) => p.usuario_id === PESSOA.op2), 'ganhou o setor → entra sozinho no canal do setor (gatilho, sem relógio)')
+  await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id) values ('${PESSOA.op2}', ${fit})`)
+  await bd.exec(`delete from public.plt_usuario_setores where usuario_id = '${PESSOA.op2}' and setor_id = ${secc}`)
+  conferir(!(await membros(G65.canalSecc)).some((p) => p.usuario_id === PESSOA.op2), 'saiu do setor → sai do canal do setor (o histórico fica)')
+  // pessoa nova
+  await bd.exec(`insert into public.plt_usuarios (nome, email, cpf, usuario, papel) values ('Grupo Novata', 'g65.nova@teste.com', '965.000.009-09', 'g65.nova', 'operador')`)
+  const nova = (await linhas(`select id from public.plt_usuarios where usuario = 'g65.nova'`))[0].id
+  const dela = (await linhas(`select conversa_id::int as c from public.plt_chat_participantes where usuario_id = '${nova}' and saiu_em is null`)).map((x) => x.c)
+  conferir(dela.includes(AVISOS) && dela.includes(G65.canalOpc) && !dela.includes(G65.canalSecc),
+    'pessoa nova entra nos Avisos gerais e nos canais da empresa toda (não no do setor)', JSON.stringify(dela))
+
+  // obrigatório × opcional
+  await comoChat('ga')
+  await deveRecusar(`select public.plt_fn_chat_sair(${G65.canalSecc})`, 'canal OBRIGATÓRIO: não dá para sair', /obrigatório/i)
+  await deveRecusar(`select public.plt_fn_chat_preferir(${G65.canalSecc}, 'silenciar', 'infinity')`, 'canal obrigatório: silenciar "para sempre" é recusado', /no máximo 8 horas/i)
+  await deveRecusar(`select public.plt_fn_chat_preferir(${G65.canalSecc}, 'silenciar', now() + interval '1 week')`, '...nem por 1 semana', /no máximo 8 horas/i)
+  const oito = (await linhas(`select public.plt_fn_chat_preferir(${G65.canalSecc}, 'silenciar', now() + interval '8 hours') as e`))[0].e
+  conferir(oito.silenciada_ate !== null, '...mas 8 horas pode')
+  await deveRecusar(`select public.plt_fn_chat_preferir(${AVISOS}, 'silenciar', 'infinity')`, 'os Avisos gerais são obrigatórios (8 h no máximo)', /no máximo 8 horas/i)
+  await comoChat('admin')
+  await deveRecusar(`select public.plt_fn_chat_remover_membro(${G65.canalSecc}, '${PESSOA.ga}')`, 'nem o admin tira alguém de um canal obrigatório', /obrigatório/i)
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_sair(${G65.canalOpc})`)
+  const exp = await linhas(`select * from public.plt_fn_chat_explorar('canais')`)
+  conferir(exp.some((c) => c.conversa_id === G65.canalOpc) && !exp.some((c) => c.conversa_id === G65.canalSecc),
+    'canal OPCIONAL: dá para sair, e ele aparece em "Explorar canais"', JSON.stringify(exp))
+  await comoChat(null)
+  await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id) values ('${PESSOA.ga}', ${fit}) on conflict do nothing`)
+  conferir(!(await membros(G65.canalOpc)).some((p) => p.usuario_id === PESSOA.ga), 'quem saiu do opcional por vontade não é posto de volta pelo gatilho')
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_entrar(${G65.canalOpc})`)
+  conferir((await membros(G65.canalOpc)).some((p) => p.usuario_id === PESSOA.ga), '...e volta pelo "Explorar canais" quando quiser')
+  const lst = (await linhas(`select obrigatorio from public.plt_fn_chat_conversas_v2(p_conversa_id => ${G65.canalSecc})`))[0]
+  conferir(lst.obrigatorio === true, 'a lista diz que o canal é obrigatório (a tela tira "Sair" e limita o silenciar)')
+}
+
+titulo('SESSAO-65 · quem publica nos canais; reações sim, respostas não; "pedir ciência", quem falta e o lembrete; "visto por N"')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('ga')
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.canalSecc}, 'texto', 'posso?')`,
+    'membro do canal NÃO publica (frase de canal de avisos)', /Só quem publica pode escrever neste canal/i)
+  await comoChat('gb')
+  const aviso = (await linhas(`select public.plt_fn_chat_enviar_v2(${G65.canalSecc}, 'texto', 'Use óculos na SECC', '{"pedir_ciencia":true}') as m`))[0].m
+  conferir(aviso.dados?.pedir_ciencia === true, 'o escritor publica com "pedir ciência"')
+  G65.aviso = aviso.id
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'x', '{"pedir_ciencia":true}')`,
+    '"pedir ciência" fora de canal de avisos é recusado', /não participa|só existe nos canais/i)
+  const trilha = (await linhas(`select contexto from public.plt_logs_atividade where acao = 'chat_aviso_publicado' and contexto->>'mensagem_id' = '${aviso.id}'`))[0]?.contexto
+  conferir(trilha?.pedir_ciencia === true && !JSON.stringify(trilha).includes('óculos'), 'o aviso publicado vai para a trilha sem o conteúdo', JSON.stringify(trilha))
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_reagir(${aviso.id}, '👍')`)
+  conferir(true, 'membro REAGE ao aviso')
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.canalSecc}, 'texto', 'resposta', null, ${aviso.id})`, '...mas não responde', /Só quem publica/i)
+  const c1 = (await linhas(`select public.plt_fn_chat_ciente(${aviso.id}) as c`))[0].c
+  const c2 = (await linhas(`select public.plt_fn_chat_ciente(${aviso.id}) as c`))[0].c
+  conferir(c1.qtd === 1 && c2.qtd === 1, '"Li e estou ciente" vale uma vez por pessoa (tocar de novo não duplica)', JSON.stringify({ c1, c2 }))
+  const sinal = (await linhas(`select count(*)::int as n from realtime.messages where event = 'ciencia' and topic = 'plt-chat-c:${G65.canalSecc}'`))[0].n
+  conferir(sinal === 1, 'a confirmação vai ao vivo uma vez ("ciencia")', String(sinal))
+  await deveRecusar(`select * from public.plt_fn_chat_ciencias(${aviso.id})`, 'só quem publica vê quem confirmou', /Só quem publica/i)
+  await comoChat('gb')
+  await deveRecusar(`select public.plt_fn_chat_ciente(${aviso.id})`, 'quem publicou não confirma o próprio aviso', /não precisa confirmar/i)
+  const conf = await linhas(`select * from public.plt_fn_chat_ciencias(${aviso.id}, true)`)
+  const falta = await linhas(`select * from public.plt_fn_chat_ciencias(${aviso.id}, false)`)
+  const publico = (await linhas(`select count(*)::int as n from public.plt_chat_participantes p join public.plt_usuarios u on u.id = p.usuario_id and u.ativo and not u.conta_tablet
+      where p.conversa_id = ${G65.canalSecc} and p.saiu_em is null and p.usuario_id <> '${PESSOA.gb}'`))[0].n
+  conferir(conf.length === 1 && conf[0].nome === 'Grupo Ana' && conf[0].confirmaram === 1 && falta[0]?.faltam === publico - 1 && falta.length === Math.min(30, publico - 1),
+    `quem publicou vê "Confirmaram 1 · Faltam ${publico - 1}" com os nomes`, JSON.stringify({ conf: conf.length, falta: falta.length, publico }))
+  await bd.exec(`delete from realtime.messages`)
+  const lembrados = (await linhas(`select public.plt_fn_chat_lembrar_ciencia(${aviso.id})::int as n`))[0].n
+  const sinais = await linhas(`select topic from realtime.messages where event = 'ciencia_lembrete'`)
+  const msgs = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${G65.canalSecc}`))[0].n
+  conferir(lembrados === publico - 1 && sinais.length === lembrados && !sinais.some((s) => s.topic.endsWith(PESSOA.ga)),
+    '"Lembrar quem falta": um sinal pelo websocket para cada um que falta (quem confirmou não recebe)', `${lembrados} · ${sinais.length}`)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${G65.canalSecc}`))[0].n === msgs,
+    '...e o aviso NÃO se duplica (nenhuma mensagem nova)')
+  await deveRecusar(`select public.plt_fn_chat_lembrar_ciencia(${aviso.id})`, 'lembrar de novo logo em seguida é recusado (10 min)', /há pouco/i)
+  await comoChat(null)
+  await deveRecusar(`delete from public.plt_chat_ciencias where mensagem_id = ${aviso.id}`, 'a ciência é registro: não se apaga (nem com a chave do banco)', /não se muda nem se apaga/i)
+  // visto por N (pelo ponteiro)
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_marcar_lida(${G65.canalSecc}, ${aviso.id})`)
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${G65.canalSecc}) as p`))[0].p
+  const naPag = pag.mensagens.find((x) => x.id === aviso.id)
+  conferir(naPag?.ciencia?.minha === true && naPag?.ciencia?.qtd === 1 && naPag?.vistos >= 1,
+    'a página do canal traz a ciência (minha + quantos) e o "visto por N" — sem linha por pessoa', JSON.stringify({ c: naPag?.ciencia, v: naPag?.vistos }))
+  await bd.exec(`set role authenticated`)
+  await deveRecusar(`select * from public.plt_chat_ciencias`, 'as ciências não se leem direto pela API', /permission denied|permissão negada/i)
+  await bd.exec(`reset role`)
+}
+
+titulo('SESSAO-65 · arquivar o grupo: ninguém escreve mais, o histórico fica; os Avisos gerais não se arquivam')
+{
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_arquivar_conversa(${G65.grupo})`, 'membro NÃO arquiva o grupo', /Só quem administra arquiva/i)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_arquivar_conversa(${G65.grupo})`)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'ainda?')`, 'grupo arquivado: nem o admin envia', /arquivado/i)
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${G65.grupo}) as p`))[0].p
+  conferir(pag.mensagens.length > 5 && pag.mensagens[0].dados?.acao === 'arquivou', 'o histórico continua legível; a última é "arquivou o grupo"')
+  await comoChat('admin')
+  await deveRecusar(`select public.plt_fn_chat_arquivar_conversa(${AVISOS})`, 'os Avisos gerais não se arquivam', /não se arquivam|Só quem administra/i)
+}
+
+titulo('SESSAO-65 · os Avisos gerais e os grupos de antes continuam; os parabéns continuam chegando (data forjada)')
+{
+  await comoChat('lider')
+  const velho = (await linhas(`select public.plt_fn_chat_criar_canal('Pela porta de setembro', array['${PESSOA.op1}']::uuid[])::int as id`))[0].id
+  await bd.exec(`select public.plt_fn_chat_renomear_canal(${velho}, 'Renomeado pela porta antiga')`)
+  const v = (await linhas(`select nome, so_admins_editam, visibilidade from public.plt_chat_conversas where id = ${velho}`))[0]
+  conferir(v.nome === 'Renomeado pela porta antiga' && v.visibilidade === 'privado', 'as portas de setembro (criar e renomear grupo) seguem funcionando como hoje — o grupo nasce privado', JSON.stringify(v))
+  await comoChat('op1')
+  const env = (await linhas(`select * from public.plt_fn_chat_enviar(${CANAL}, 'O grupo de setembro segue vivo')`))[0]
+  conferir(env?.texto === 'O grupo de setembro segue vivo', 'o grupo criado em setembro segue recebendo mensagens pela porta antiga')
+  // aniversário: data forjada, com vários canais de avisos
+  await comoChat(null)
+  await bd.exec(`update public.plt_usuarios set data_nascimento = date '1990-03-15' where id = '${PESSOA.gc}'`)
+  const n = (await linhas(`select plt_privado.fn_chat_publicar_aniversarios(date '2026-03-15')::int as n`))[0].n
+  const onde = (await linhas(`select conversa_id::int as c from public.plt_chat_mensagens where tipo = 'aniversario' and sobre_usuario_id = '${PESSOA.gc}'`)).map((x) => x.c)
+  conferir(n >= 1 && onde.length === 1 && onde[0] === AVISOS, 'os parabéns (data forjada 15/03) vão para os Avisos gerais — mesmo com vários canais de avisos', JSON.stringify({ n, onde }))
+  conferir((await linhas(`select plt_privado.fn_chat_publicar_aniversarios(date '2026-03-15')::int as n`))[0].n === 0, '...uma vez só por dia')
+}
+
+titulo('SESSAO-65 · o ajuste de dados (separado): grupo SEM admin ativo ganha um; rodar de novo não faz nada')
+{
+  await comoChat('lider')
+  const orfao = (await linhas(`select public.plt_fn_chat_criar_grupo('Órfão 65', array['${PESSOA.op1}', '${PESSOA.op2}']::uuid[])::int as id`))[0].id
+  await comoChat(null)
+  // o cenário de antes: o único admin saiu "pela porta de trás" (como num grupo antigo)
+  await bd.exec(`update public.plt_chat_participantes set papel = 'membro', entrou_em = case when usuario_id = '${PESSOA.lider}' then now() - interval '1 day' else entrou_em end where conversa_id = ${orfao}`)
+  const sql = await readFile(path.join(MIGRATIONS, '20261201139000_plt_chat2_grupos_dados_existentes.sql'), 'utf8')
+  await bd.exec(sql)
+  const adm = await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${orfao} and papel = 'administrador'`)
+  conferir(adm.length === 1 && adm[0].usuario_id === PESSOA.lider, 'o membro mais antigo virou admin (com a mensagem de sistema)', JSON.stringify(adm))
+  const msgs = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${orfao}`))[0].n
+  await bd.exec(sql)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${orfao}`))[0].n === msgs, 'rodar o ajuste de novo não muda nada')
+  // cadastro arquivado: o grupo em que era o único admin ganha outro
+  await comoChat('ga')
+  await bd.exec(`select public.plt_fn_chat_definir_config('todos')`).catch(() => undefined)
+  await comoChat('admin')
+  await bd.exec(`select public.plt_fn_chat_definir_config('todos')`)
+  await comoChat('ga')
+  const daAna = (await linhas(`select public.plt_fn_chat_criar_grupo('Grupo da Ana', array['${PESSOA.gb}']::uuid[])::int as id`))[0].id
+  await comoChat('admin')
+  await bd.exec(`select public.plt_fn_chat_definir_config('lideres')`)
+  await comoChat(null)
+  await bd.exec(`update public.plt_usuarios set ativo = false, arquivado_em = now() where id = '${PESSOA.ga}'`)
+  const adm2 = await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${daAna} and papel = 'administrador' and usuario_id <> '${PESSOA.ga}'`)
+  conferir(adm2.length === 1 && adm2[0].usuario_id === PESSOA.gb, 'cadastro arquivado: o grupo em que era o único admin ganha outro (gatilho)', JSON.stringify(adm2))
+  await bd.exec(`update public.plt_usuarios set ativo = true, arquivado_em = null where id = '${PESSOA.ga}'`)
+}
+
+titulo('SESSAO-65 · quem não participa não lê, não grava e não ouve NADA das portas novas (papel simulado)')
+{
+  await comoChat('op2')
+  const fora = [
+    [`select public.plt_fn_chat_dados_conversa(${G65.canalSecc})`, 'dados do canal'],
+    [`select * from public.plt_fn_chat_membros_v2(${G65.canalSecc})`, 'membros'],
+    [`select * from public.plt_fn_chat_favoritas_conversa(${G65.canalSecc})`, 'favoritas da conversa'],
+    [`select public.plt_fn_chat_votar(${G65.enquete}, array[0]::smallint[])`, 'votar'],
+    [`select * from public.plt_fn_chat_votos(${G65.enquete})`, 'quem votou'],
+    [`select public.plt_fn_chat_ciente(${G65.aviso})`, 'ciência'],
+    [`select * from public.plt_fn_chat_ciencias(${G65.aviso})`, 'quem confirmou'],
+    [`select public.plt_fn_chat_lembrar_ciencia(${G65.aviso})`, 'lembrar'],
+    [`select public.plt_fn_chat_editar_conversa(${G65.canalSecc}, '{"nome":"x"}')`, 'mudar os dados'],
+    [`select public.plt_fn_chat_sair(${G65.canalSecc})`, 'sair'],
+  ]
+  for (const [sql, nome] of fora) {
+    await deveRecusar(sql, `fora do canal: ${nome} é recusado`, /não participa|não encontrad/i)
+  }
+  await bd.exec(`delete from realtime.messages`)
+  await bd.exec(`insert into realtime.messages (topic, event, payload) values ('plt-chat-c:${G65.canalSecc}', 'voto', '{}')`)
+  await bd.exec(`set role authenticated`)
+  conferir(!(await entraNoCanal('op2', `plt-chat-c:${G65.canalSecc}`)), 'e não ouve o websocket do canal (votos, ciências)')
+  await bd.exec(`reset role`)
+}
+
+titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal com ciência e enquete, lista')
+{
+  await comoChat(null)
+  await bd.exec(`alter table public.plt_chat_mensagens disable trigger plt_chat_mensagens_transmitir`)
+  // 3.000 pessoas num grupo grande; 1.200 grupos abertos; 600 avisos com ciência no canal da empresa
+  await bd.exec(`
+    insert into public.plt_usuarios (nome, email, cpf, usuario, papel)
+    select 'Pessoa Volume ' || lpad(g::text, 4, '0'), 'pv65.' || g || '@teste.com', lpad((96600000000 + g)::text, 11, '0'), 'pv65.' || g, 'operador'
+      from generate_series(1, 3000) g
+    on conflict do nothing;
+    insert into public.plt_chat_conversas (tipo, nome, visibilidade)
+    select 'canal', 'Aberto volume ' || lpad(g::text, 4, '0'), 'aberto' from generate_series(1, 1200) g;
+  `)
+  await comoChat('lider')
+  const grande = (await linhas(`select public.plt_fn_chat_criar_grupo('Grupo grande 65')::int as id`))[0].id
+  await comoChat(null)
+  await bd.exec(`
+    insert into public.plt_chat_participantes (conversa_id, usuario_id, papel)
+    select ${grande}, u.id, 'membro' from public.plt_usuarios u where u.usuario like 'pv65.%' on conflict do nothing;
+    insert into public.plt_chat_mensagens (conversa_id, autor_id, tipo, texto, dados)
+    select ${G65.canalOpc}, '${PESSOA.admin}', 'texto', 'Aviso de volume ' || g, case when g % 2 = 0 then '{"pedir_ciencia":true}'::jsonb end
+      from generate_series(1, 600) g;
+    insert into public.plt_chat_ciencias (mensagem_id, usuario_id)
+    select m.id, u.id from (select id from public.plt_chat_mensagens where conversa_id = ${G65.canalOpc} and dados->>'pedir_ciencia' = 'true' order by id desc limit 30) m
+      cross join (select id from public.plt_usuarios where usuario like 'pv65.%' limit 1000) u
+    on conflict do nothing;
+    insert into public.plt_chat_mensagens (conversa_id, autor_id, tipo, texto, dados)
+    select ${G65.canalOpc}, '${PESSOA.admin}', 'enquete', 'Enquete de volume ' || g, '{"opcoes":["a","b","c"],"multipla":false}'::jsonb
+      from generate_series(1, 5) g;
+    insert into public.plt_chat_votos (mensagem_id, usuario_id, opcao)
+    select m.id, u.id, (abs(hashtext(u.id::text)) % 3)::smallint
+      from (select id from public.plt_chat_mensagens where conversa_id = ${G65.canalOpc} and tipo = 'enquete') m
+      cross join (select id from public.plt_usuarios where usuario like 'pv65.%') u
+    on conflict do nothing;
+    analyze public.plt_chat_participantes; analyze public.plt_chat_conversas; analyze public.plt_chat_ciencias;
+    analyze public.plt_chat_votos; analyze public.plt_usuarios;
+  `)
+  await bd.exec(`alter table public.plt_chat_mensagens enable trigger plt_chat_mensagens_transmitir`)
+  await bd.exec(`vacuum analyze public.plt_chat_mensagens`)
+  const vol = (await linhas(`select (select count(*) from public.plt_chat_participantes where conversa_id = ${grande})::int as p,
+      (select count(*) from public.plt_chat_participantes where conversa_id = ${G65.canalOpc})::int as pc,
+      (select count(*) from public.plt_chat_ciencias)::int as ci, (select count(*) from public.plt_chat_votos)::int as vo`))[0]
+  console.log(`  volume: grupo com ${vol.p} pessoas, canal da empresa com ${vol.pc}, ${vol.ci} ciências, ${vol.vo} votos, 1.200 grupos abertos`)
+  async function medir65(nome, sql) {
+    const tempos = []
+    for (let i = 0; i < 7; i++) {
+      const t0 = performance.now()
+      await bd.query(sql)
+      tempos.push(performance.now() - t0)
+    }
+    tempos.sort((a, b) => a - b)
+    console.log(`  ⏱ ${nome}: mediana ${tempos[3].toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
+    return tempos[3]
+  }
+  await comoChat('lider')
+  const T = {}
+  T.membros = await medir65('membros, 1ª página (grupo de 3.000)', `select * from public.plt_fn_chat_membros_v2(${grande})`)
+  T.membrosBusca = await medir65('membros com busca "volume 12"', `select * from public.plt_fn_chat_membros_v2(${grande}, 'volume 12')`)
+  T.membrosCursor = await medir65('membros, página do meio (cursor)', `select * from public.plt_fn_chat_membros_v2(${grande}, null, 2::smallint, 'Pessoa Volume 1500', null)`)
+  await comoChat('op1')
+  T.explorar = await medir65('explorar grupos (1.200 abertos)', `select * from public.plt_fn_chat_explorar('grupos')`)
+  T.explorarBusca = await medir65('explorar grupos com busca', `select * from public.plt_fn_chat_explorar('grupos', 'volume 11')`)
+  await comoChat('lider')
+  T.paginaCanal = await medir65('página do canal da empresa (ciência, visto por N, enquete) — 3.000+ pessoas', `select public.plt_fn_chat_mensagens_v2(${G65.canalOpc})`)
+  await comoChat('admin')
+  T.ciencias = await medir65('quem falta (1ª página, 3.000+ no público)', `select * from public.plt_fn_chat_ciencias((select max(id) from public.plt_chat_mensagens where conversa_id = ${G65.canalOpc} and dados->>'pedir_ciencia' = 'true'), false)`)
+  await comoChat('op2')
+  T.lista = await medir65('lista 2.0 (120+ conversas, a mesma régua da fundação)', `select * from public.plt_fn_chat_conversas_v2()`)
+  T.abertura = await medir65('abertura do app inteira', `select public.plt_fn_abertura(null, false)`)
+  conferir(Object.values(T).every((t) => t < 400), 'toda porta nova/alterada responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
+  const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
+  const pMembros = await plano(`select x.usuario_id from public.plt_chat_participantes x where x.conversa_id = ${G65.grupo} and x.saiu_em is null`)
+  const pMembrosGrande = await plano(`select x.usuario_id from public.plt_chat_participantes x where x.conversa_id = ${grande} and x.saiu_em is null`)
+  console.log(`  --- EXPLAIN membros do grupo de 3.000 (o planejador lê a tabela: o grupo tem 1/4 de todas as linhas) ---\n${pMembrosGrande.split('\n').map((l) => '    ' + l).join('\n')}`)
+  const pExplorar = await plano(`select c.id from public.plt_chat_conversas c where c.tipo = 'canal' and c.visibilidade = 'aberto' and c.arquivada_em is null order by c.nome, c.id limit 20`)
+  const pCiencia = await plano(`select count(*) from public.plt_chat_ciencias ci where ci.mensagem_id = ${G65.aviso}`)
+  const pVotos = await plano(`select v.opcao, count(*) from public.plt_chat_votos v where v.mensagem_id = ${G65.enquete} group by v.opcao`)
+  for (const [nome, p] of [['membros da conversa', pMembros], ['explorar grupos abertos', pExplorar], ['ciências de um aviso', pCiencia], ['votos de uma enquete', pVotos]]) {
+    console.log(`  --- EXPLAIN ${nome} ---\n${p.split('\n').map((l) => '    ' + l).join('\n')}`)
+  }
+  conferir(/plt_chat_participantes_pkey/.test(pMembros) && !/Seq Scan on plt_chat_participantes/.test(pMembros), 'os membros de um grupo comum saem da chave (conversa, pessoa) — sem varrer a tabela', pMembros)
+  conferir(/plt_chat_conversas_abertas_idx/.test(pExplorar), '"Explorar" anda pelo índice dos abertos (nome, id)', pExplorar)
+  conferir(/plt_chat_ciencias_pkey/.test(pCiencia), 'as ciências de um aviso saem da chave (mensagem, pessoa)')
+  conferir(/plt_chat_votos_(pkey|opcao_idx)/.test(pVotos), 'os votos de uma enquete saem do índice (mensagem, …)')
+  const peso = (await linhas(`select pg_total_relation_size('public.plt_chat_ciencias')::bigint as ci, (select count(*) from public.plt_chat_ciencias)::bigint as nci,
+      pg_total_relation_size('public.plt_chat_votos')::bigint as vo, (select count(*) from public.plt_chat_votos)::bigint as nvo`))[0]
+  console.log(`  📦 ciências: ${(Number(peso.ci) / 1024).toFixed(0)} kB para ${peso.nci} (${(Number(peso.ci) / Number(peso.nci)).toFixed(0)} B/linha) · votos: ${(Number(peso.vo) / 1024).toFixed(0)} kB para ${peso.nvo} (${(Number(peso.vo) / Number(peso.nvo)).toFixed(0)} B/linha)`)
+  await comoChat(null)
+}
+// fim do bloco SESSAO-65
+
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
   `  tabelas plt_*: ${await contar(
