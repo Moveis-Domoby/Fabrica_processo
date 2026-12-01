@@ -133,9 +133,14 @@ export default function ImportarFigurinhas({
         })
       }
       // mostra aos poucos (um pacote de 30 não deixa a tela parada)
-      if (novos.length % 6 === 0) setItens((atual) => [...atual, ...novos.splice(0)])
+      // (o lote sai da lista ANTES: a função de atualizar pode rodar duas vezes)
+      if (novos.length % 6 === 0) {
+        const lote = novos.splice(0)
+        setItens((atual) => [...atual, ...lote])
+      }
     }
-    setItens((atual) => [...atual, ...novos])
+    const resto = novos.splice(0)
+    setItens((atual) => [...atual, ...resto])
     setLendo(false)
   }
 

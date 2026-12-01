@@ -146,7 +146,8 @@ export default function AbaFigurinhas({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-borda px-1.5 py-1" role="toolbar" aria-label="Seções das figurinhas">
+      <div className="flex items-center border-b border-borda">
+      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5 py-1" role="toolbar" aria-label="Seções das figurinhas">
         {botaoSecao('recentes', 'Recentes', <Clock aria-hidden className="size-5" />)}
         {botaoSecao('favoritas', 'Favoritas', <Star aria-hidden className="size-5" />)}
         {botaoSecao('minhas', 'Minhas figurinhas', <Sticker aria-hidden className="size-5" />)}
@@ -161,7 +162,9 @@ export default function AbaFigurinhas({
             ),
           ),
         )}
-        <span className="ml-auto flex shrink-0 items-center">
+      </div>
+        {/* as ações ficam sempre à vista (as seções rolam de lado) */}
+        <span className="flex shrink-0 items-center border-l border-borda px-0.5">
           <button
             type="button"
             onClick={() => setImportar('arquivos')}

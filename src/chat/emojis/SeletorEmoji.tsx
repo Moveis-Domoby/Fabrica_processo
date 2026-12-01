@@ -39,9 +39,12 @@ const COMPONENTES_DA_LISTA: EmojiPickerListComponents = {
       {children}
     </div>
   ),
+  // o seletor põe a pilha de fontes DELE no botão: tirada, vale a da casa
+  // (emoji-nativo, com a fonte das bandeiras no Windows)
   Emoji: ({ emoji, ...props }) => (
     <button
       {...props}
+      style={undefined}
       aria-label={emoji.label}
       className={cn(
         'emoji-nativo inline-flex size-11 items-center justify-center rounded-dm text-2xl leading-none',
