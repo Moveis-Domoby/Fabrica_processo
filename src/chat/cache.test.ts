@@ -40,7 +40,7 @@ function conversa(id: number, parcial: Partial<ConversaResumo> = {}): ConversaRe
 function cache(paginas: ConversaResumo[][], total = 0): CacheConversas {
   return {
     pageParams: paginas.map((_, i) => (i === 0 ? null : { em: 'x', id: i })),
-    pages: paginas.map((itens, i) => ({ itens, totalNaoLidas: i === 0 ? total : null, proximo: null })),
+    pages: paginas.map((itens, i) => ({ itens, totalNaoLidas: i === 0 ? total : null, arquivadas: i === 0 ? 0 : null, proximo: null })),
   }
 }
 

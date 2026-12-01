@@ -5,24 +5,36 @@ import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
   aplicarLida,
   aplicarMensagemNova,
+  aplicarPreferencias,
+  aplicarUltimaMudou,
   atualizarConversa,
   removerConversa,
   totalNaoLidas,
 } from './cache'
 import type { CacheConversas } from './cache'
+import { trocarMensagem } from './cacheMensagens'
+import type { CacheMensagens } from './cacheMensagens'
 import { ouvirCanal, topicoDaPessoa } from './canais'
-import { chaveConversa, chaveConversas, useConversas } from './consultas'
+import {
+  chaveConversa,
+  chaveConversas,
+  chaveFavoritas,
+  chaveMensagens,
+  mexerNasListas,
+  useConversas,
+} from './consultas'
 import { ContextoChat } from './contexto'
 import type { EstadoChat } from './contexto'
-import type { ConversaResumo, SinalMensagem } from './tipos'
+import { usePresenca } from './presenca'
+import type { ConversaResumo, PreviaDados, SinalMensagem } from './tipos'
 
 /**
- * O chat de quem está logado (SESSAO-26): UM canal de websocket por pessoa —
- * o dos sinais — mais a 1ª página da lista (é ela que acende o badge). Nada
- * de polling: o banco empurra, e o sinal atualiza a lista e o badge no
- * cache. Reconectou depois de cair (pode ter perdido sinal) → relê só a 1ª
- * página. Fica fora do /tablet (a casca do modo galpão nem monta isto).
- * Só existe com alguém logado (a casca monta dentro do ramo autenticado).
+ * O chat de quem está logado (SESSAO-26 → Chat 2.0): UM canal de websocket
+ * por pessoa — o dos sinais — mais a 1ª página da lista (é ela que acende o
+ * badge; ela já vem na abertura do app). Nada de polling: o banco empurra, e
+ * o sinal atualiza a lista e o badge no cache. Reconectou depois de cair
+ * (pode ter perdido sinal) → relê só a 1ª página. Liga também a presença
+ * ("online agora"), só com a aba à vista. Fica fora do /tablet.
  */
 export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode }) {
   const { perfil } = useSessao()
@@ -33,14 +45,15 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
   const [pronto, setPronto] = useState(false)
 
   const { data: lista } = useConversas(eu, pronto)
+  usePresenca(eu)
 
   useEffect(() => {
     const chaveLista = chaveConversas(eu)
     let caiu = false
     const desistir = setTimeout(() => setPronto(true), 4000)
-    const relerLista = () => void clienteQuery.resetQueries({ queryKey: chaveLista })
+    const relerLista = () => void clienteQuery.resetQueries({ queryKey: chaveLista, exact: true })
     const mexerNaLista = (mudar: (cache: CacheConversas) => CacheConversas) =>
-      clienteQuery.setQueryData<CacheConversas>(chaveLista, (atual) => (atual ? mudar(atual) : atual))
+      mexerNasListas(clienteQuery, eu, mudar)
 
     const parar = ouvirCanal(
       topicoDaPessoa(eu),
@@ -57,9 +70,48 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           const aVista = visivel.current === conversaId && document.visibilityState === 'visible'
           const { cache, achada } = aplicarMensagemNova(atual, sinal, { eu, visivel: aVista })
           if (achada) clienteQuery.setQueryData(chaveLista, cache)
-          else relerLista() // conversa fora das páginas carregadas: a 1ª página a traz
+          else relerLista() // conversa fora das páginas carregadas (ou arquivada que voltou)
+          // as listas filtradas (pílulas) seguem a principal onde a conversa já está
+          clienteQuery.setQueriesData<CacheConversas>(
+            { queryKey: chaveLista, exact: false, predicate: (q) => q.queryKey.length > 3 },
+            (c) => (c ? aplicarMensagemNova(c, sinal, { eu, visivel: aVista }).cache : c),
+          )
+        } else if (evento === 'mensagem_mudou') {
+          mexerNaLista((c) =>
+            aplicarUltimaMudou(c, conversaId, {
+              mensagem_id: Number(dados.mensagem_id),
+              apagada: dados.apagada === true,
+              previa: (dados.previa as string | null) ?? null,
+              previa_dados: (dados.previa_dados as PreviaDados | null) ?? null,
+            }),
+          )
         } else if (evento === 'lida') {
           mexerNaLista((c) => aplicarLida(c, conversaId, Number(dados.ultima_lida_id)))
+        } else if (evento === 'conversa_alterada') {
+          const estado = {
+            conversa_id: conversaId,
+            fixada_em: (dados.fixada_em as string | null) ?? null,
+            arquivada: dados.arquivada === true,
+            silenciada_ate: (dados.silenciada_ate as string | null) ?? null,
+            marcada_nao_lida: dados.marcada_nao_lida === true,
+          }
+          const atual = clienteQuery.getQueryData<CacheConversas>(chaveLista)
+          if (atual) {
+            const { cache, achada } = aplicarPreferencias(atual, estado)
+            if (achada) clienteQuery.setQueryData(chaveLista, cache)
+            else if (!estado.arquivada) relerLista() // desarquivada noutra aba: volta à lista
+          }
+          // a lista "Arquivadas" (se aberta) também acompanha
+          clienteQuery.setQueriesData<CacheConversas>(
+            { queryKey: [...chaveLista, 'arquivadas'] },
+            (c) => (c ? aplicarPreferencias(c, estado, 'arquivadas').cache : c),
+          )
+        } else if (evento === 'favorita') {
+          // a estrela na conversa aberta (outra aba) e a tela das favoritas
+          clienteQuery.setQueryData<CacheMensagens>(chaveMensagens(eu, conversaId), (c) =>
+            trocarMensagem(c, { id: Number(dados.mensagem_id), favorita: dados.favorita === true }),
+          )
+          void clienteQuery.invalidateQueries({ queryKey: chaveFavoritas(eu), refetchType: 'none' })
         } else if (evento === 'entrou') {
           relerLista()
         } else if (evento === 'saiu') {
@@ -76,6 +128,7 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           const pode = dados.pode_escrever === true
           mexerNaLista((c) => atualizarConversa(c, conversaId, { pode_escrever: pode }))
         }
+        // 'reacao' (a minha mensagem ganhou reação) é da frente de notificações.
       },
       (status) => {
         if (status === 'SUBSCRIBED') {

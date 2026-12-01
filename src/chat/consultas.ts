@@ -4,8 +4,24 @@ import type { InfiniteData } from '@tanstack/react-query'
 import { buscarConversa, buscarConversas, buscarMensagens, POR_PAGINA_MENSAGENS } from './api'
 import { acharConversa } from './cache'
 import type { CacheConversas } from './cache'
+import {
+  aplicarFixada,
+  aplicarMinLida,
+  aplicarReacao,
+  juntarMensagem,
+  trocarMensagem,
+} from './cacheMensagens'
+import type { CacheMensagens } from './cacheMensagens'
 import { ouvirCanal, topicoDaConversa } from './canais'
-import type { ConversaResumo, CursorConversas, MensagemChat, PaginaConversas } from './tipos'
+import type {
+  ConversaResumo,
+  CursorConversas,
+  FiltroConversas,
+  MensagemChat,
+  MensagemFixada,
+  PaginaConversas,
+  PaginaMensagens,
+} from './tipos'
 
 /**
  * As consultas do chat — um dado, um fetcher (E-22): cada chave tem UMA
@@ -15,31 +31,50 @@ import type { ConversaResumo, CursorConversas, MensagemChat, PaginaConversas } f
  */
 // A chave leva a pessoa: outra conta na mesma aba nunca lê o cache da anterior.
 export const chaveConversas = (eu: string) => ['chat', eu, 'conversas'] as const
+/** A lista com filtro ou busca (as pílulas): chave própria, debaixo da principal. */
+export const chaveConversasFiltradas = (eu: string, filtro: FiltroConversas, busca: string) =>
+  ['chat', eu, 'conversas', filtro, busca] as const
 export const chaveConversa = (eu: string, id: number) => ['chat', eu, 'conversa', id] as const
 export const chaveMensagens = (eu: string, id: number) => ['chat', eu, 'mensagens', id] as const
+export const chaveFavoritas = (eu: string) => ['chat', eu, 'favoritas'] as const
 
-const SEM_RELEITURA = {
+export const SEM_RELEITURA = {
   staleTime: Infinity,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
   refetchOnMount: false,
 } as const
 
-/** A lista, 5 por página. A 1ª página é a única leitura na abertura do app. */
-export function useConversas(eu: string, habilitado: boolean) {
+/** A lista principal é "Todas" sem busca — é ela que o websocket e o badge mantêm. */
+export function ehListaPrincipal(filtro: FiltroConversas, busca: string): boolean {
+  return filtro === 'todas' && busca.trim() === ''
+}
+
+/**
+ * A lista: as fixadas + 15 por página. A 1ª página da principal é a única
+ * leitura do chat na abertura do app (ela já vem na abertura). Com filtro ou
+ * busca, uma leitura por troca (1 por clique) — e o mesmo cache por cima.
+ */
+export function useConversas(
+  eu: string,
+  habilitado: boolean,
+  filtro: FiltroConversas = 'todas',
+  busca = '',
+) {
+  const principal = ehListaPrincipal(filtro, busca)
   return useInfiniteQuery<
     PaginaConversas,
     Error,
     InfiniteData<PaginaConversas, CursorConversas | null>,
-    ReturnType<typeof chaveConversas>,
+    readonly unknown[],
     CursorConversas | null
   >({
-    queryKey: chaveConversas(eu),
-    queryFn: ({ pageParam }) => buscarConversas(pageParam),
+    queryKey: principal ? chaveConversas(eu) : chaveConversasFiltradas(eu, filtro, busca.trim()),
+    queryFn: ({ pageParam }) => buscarConversas(pageParam, filtro, busca),
     initialPageParam: null,
     getNextPageParam: (ultima) => ultima.proximo,
     enabled: habilitado,
-    gcTime: Infinity,
+    gcTime: principal ? Infinity : 60_000,
     ...SEM_RELEITURA,
   })
 }
@@ -65,14 +100,24 @@ export function useResumoConversa(eu: string, conversaId: number | null, prontoP
   }
 }
 
-type CacheMensagens = InfiniteData<MensagemChat[], number | null>
+/** Mexe na lista principal E nas filtradas (o mesmo dado em várias telas). */
+export function mexerNasListas(
+  clienteQuery: ReturnType<typeof useQueryClient>,
+  eu: string,
+  mudar: (cache: CacheConversas) => CacheConversas,
+) {
+  clienteQuery.setQueriesData<CacheConversas>({ queryKey: chaveConversas(eu) }, (atual) =>
+    atual ? mudar(atual) : atual,
+  )
+}
 
 /**
- * As mensagens de UMA conversa aberta: 10 por página, a mais nova primeiro
- * (cada página vem em ordem decrescente). O canal da conversa é assinado
- * ANTES da 1ª leitura — assim nada escapa entre ler e começar a ouvir — e sai
- * quando a conversa fecha; o cache morre junto (reabrir = 1 página).
- * Quem usa monta com `key={conversaId}`.
+ * As mensagens de UMA conversa aberta: 30 por página, a mais nova primeiro.
+ * O canal da conversa é assinado ANTES da 1ª leitura — assim nada escapa
+ * entre ler e começar a ouvir — e sai quando a conversa fecha; o cache morre
+ * junto (reabrir = 1 página). Os eventos do websocket mudam o cache NO LUGAR:
+ * mensagem, mensagem_mudou, reacao, fixada, lida. Quem usa monta com
+ * `key={conversaId}`.
  */
 export function useMensagens(eu: string, conversaId: number) {
   const clienteQuery = useQueryClient()
@@ -80,35 +125,58 @@ export function useMensagens(eu: string, conversaId: number) {
 
   useEffect(() => {
     let caiu = false
+    const chave = chaveMensagens(eu, conversaId)
+    const mexer = (mudar: (c: CacheMensagens | undefined) => CacheMensagens | undefined) =>
+      clienteQuery.setQueryData<CacheMensagens>(chave, mudar)
     // Se o websocket não responder, a conversa abre mesmo assim (sem ao vivo).
     const desistir = setTimeout(() => setOuvindo(true), 4000)
     const parar = ouvirCanal(
       topicoDaConversa(conversaId),
       (evento, dados) => {
-        if (evento === 'mensagem_mudou') {
-          // SESSAO-31 (D-131): editada/apagada — troca no cache, sem reler.
-          const mudanca = dados as unknown as Pick<
-            MensagemChat,
-            'id' | 'texto' | 'editada_em' | 'apagada_em'
-          >
-          clienteQuery.setQueryData<CacheMensagens>(chaveMensagens(eu, conversaId), (atual) =>
-            trocarMensagem(atual, mudanca),
-          )
-          return
+        switch (evento) {
+          case 'mensagem':
+            mexer((c) => juntarMensagem(c, dados as unknown as MensagemChat))
+            return
+          case 'mensagem_mudou': {
+            // SESSAO-31 (D-131): editada/apagada — troca no cache, sem reler.
+            const mudanca = dados as unknown as Pick<MensagemChat, 'id'> & Partial<MensagemChat>
+            mexer((c) => trocarMensagem(c, mudanca))
+            return
+          }
+          case 'reacao': {
+            const usuario = String(dados.usuario_id ?? '')
+            mexer((c) =>
+              aplicarReacao(c, {
+                mensagem_id: Number(dados.mensagem_id),
+                emoji: (dados.emoji as string | null) ?? null,
+                anterior: (dados.anterior as string | null) ?? null,
+                minha: usuario === eu,
+              }),
+            )
+            return
+          }
+          case 'fixada':
+            mexer((c) =>
+              aplicarFixada(c, {
+                ...(dados as unknown as Partial<MensagemFixada>),
+                fixada: dados.fixada === true,
+                mensagem_id: Number(dados.mensagem_id),
+              }),
+            )
+            return
+          case 'lida':
+            mexer((c) => aplicarMinLida(c, Number(dados.min_lida ?? 0)))
+            return
         }
-        if (evento !== 'mensagem') return
-        const nova = dados as unknown as MensagemChat
-        clienteQuery.setQueryData<CacheMensagens>(chaveMensagens(eu, conversaId), (atual) =>
-          juntarMensagem(atual, nova),
-        )
       },
       (status) => {
         if (status === 'SUBSCRIBED') {
           clearTimeout(desistir)
           setOuvindo(true)
           if (caiu) {
+            // voltou depois de cair (pode ter perdido evento): só a 1ª página
             caiu = false
-            void clienteQuery.resetQueries({ queryKey: chaveMensagens(eu, conversaId) })
+            void clienteQuery.resetQueries({ queryKey: chave })
           }
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           caiu = true
@@ -122,7 +190,7 @@ export function useMensagens(eu: string, conversaId: number) {
   }, [eu, conversaId, clienteQuery])
 
   return useInfiniteQuery<
-    MensagemChat[],
+    PaginaMensagens,
     Error,
     CacheMensagens,
     ReturnType<typeof chaveMensagens>,
@@ -131,49 +199,15 @@ export function useMensagens(eu: string, conversaId: number) {
     queryKey: chaveMensagens(eu, conversaId),
     queryFn: ({ pageParam }) => buscarMensagens(conversaId, pageParam),
     initialPageParam: null,
-    getNextPageParam: (ultima) =>
-      ultima.length === POR_PAGINA_MENSAGENS ? ultima[ultima.length - 1].id : undefined,
+    getNextPageParam: (ultima) => {
+      const reais = ultima.mensagens.filter((m) => !m.local)
+      if (ultima.continua && reais.length > 0) return reais[reais.length - 1].id
+      return reais.length >= POR_PAGINA_MENSAGENS ? reais[reais.length - 1].id : undefined
+    },
     enabled: ouvindo,
     gcTime: 0,
     ...SEM_RELEITURA,
   })
 }
 
-/** Põe a mensagem nova no topo da 1ª página (sem repetir a que já está). */
-export function juntarMensagem(
-  atual: CacheMensagens | undefined,
-  nova: MensagemChat,
-): CacheMensagens | undefined {
-  if (!atual || atual.pages.length === 0) return atual
-  if (atual.pages.some((p) => p.some((m) => m.id === nova.id))) return atual
-  const [primeira, ...resto] = atual.pages
-  return { ...atual, pages: [[nova, ...primeira], ...resto] }
-}
-
-/**
- * SESSAO-31 (D-131): troca a mensagem já mostrada (editada ou apagada). A
- * apagada chega sem o texto — quem já o tinha (o admin) só ganha a marca.
- */
-export function trocarMensagem(
-  atual: CacheMensagens | undefined,
-  mudanca: Pick<MensagemChat, 'id'> & Partial<MensagemChat>,
-): CacheMensagens | undefined {
-  if (!atual) return atual
-  return {
-    ...atual,
-    pages: atual.pages.map((p) =>
-      p.map((m) =>
-        m.id === mudanca.id
-          ? {
-              ...m,
-              ...mudanca,
-              texto:
-                mudanca.texto === null && mudanca.apagada_em ? m.texto : (mudanca.texto ?? m.texto),
-            }
-          : m,
-      ),
-    ),
-  }
-}
-
-export type { CacheConversas }
+export type { CacheConversas, CacheMensagens }

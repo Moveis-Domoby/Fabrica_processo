@@ -2,30 +2,44 @@ import { supabase } from '@/lib/supabase'
 import type {
   ConversaResumo,
   CursorConversas,
+  FiltroConversas,
   MembroChat,
   MensagemChat,
+  MensagemFavorita,
   PaginaConversas,
+  PaginaMensagens,
   PapelNoChat,
   Pessoa,
+  ResultadoBusca,
+  TipoMensagem,
 } from './tipos'
 
 /**
- * A camada de dados do chat (SESSAO-26). Lei do dono para esta tela: a
- * comunicação é por websocket; LEITURA só por página — até 5 conversas e até
- * 10 mensagens (o teto também é do banco), carregando mais ao rolar. O resto é
- * POST. Erro de regra vem do banco já em português e é mostrado como veio.
+ * A camada de dados do chat (SESSAO-26 → Chat 2.0, SESSAO-60). Lei do dono: a
+ * comunicação é por websocket; LEITURA só por página. P1 (01/12): 15
+ * conversas (fora as fixadas, que vêm junto na 1ª página) e 30 mensagens por
+ * página — uma ida ao servidor abre a conversa. O resto é POST. Erro de regra
+ * vem do banco já em português e é mostrado como veio.
  */
-export const POR_PAGINA_CONVERSAS = 5
-export const POR_PAGINA_MENSAGENS = 10
+export const POR_PAGINA_CONVERSAS = 15
+export const POR_PAGINA_MENSAGENS = 30
 export const POR_PAGINA_PESSOAS = 10
+export const POR_PAGINA_FAVORITAS = 30
+export const POR_PAGINA_BUSCA = 20
 
 function falha(erro: { message: string }): Error {
   return new Error(erro.message)
 }
 
-/** Uma página da lista (5). A 1ª traz o total de não lidas — o badge do balão. */
-export async function buscarConversas(cursor: CursorConversas | null): Promise<PaginaConversas> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_conversas', {
+/** Uma página da lista. A 1ª traz as fixadas, o total (o badge) e quantas estão arquivadas. */
+export async function buscarConversas(
+  cursor: CursorConversas | null,
+  filtro: FiltroConversas = 'todas',
+  busca = '',
+): Promise<PaginaConversas> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_conversas_v2', {
+    p_filtro: filtro,
+    p_busca: busca.trim() || null,
     p_antes_em: cursor?.em ?? null,
     p_antes_id: cursor?.id ?? null,
     p_limite: POR_PAGINA_CONVERSAS,
@@ -36,16 +50,18 @@ export async function buscarConversas(cursor: CursorConversas | null): Promise<P
 
 /**
  * A página da lista a partir das linhas (uma regra só — a busca e a abertura
- * do app, que já traz a 1ª página, usam esta): a 1ª página leva o total de não
- * lidas; página cheia tem próxima.
+ * do app, que já traz a 1ª página, usam esta): a 1ª página leva o total e as
+ * arquivadas; a página normal (sem as fixadas) cheia tem próxima.
  */
 export function montarPaginaConversas(itens: ConversaResumo[], primeira: boolean): PaginaConversas {
-  const ultima = itens[itens.length - 1]
+  const normais = itens.filter((c) => !c.fixada_em)
+  const ultima = normais[normais.length - 1]
   return {
     itens,
     totalNaoLidas: primeira ? (itens[0]?.total_nao_lidas ?? 0) : null,
+    arquivadas: primeira ? (itens[0]?.arquivadas ?? 0) : null,
     proximo:
-      itens.length === POR_PAGINA_CONVERSAS && ultima
+      normais.length >= POR_PAGINA_CONVERSAS && ultima
         ? { em: ultima.atividade_em, id: ultima.conversa_id }
         : null,
   }
@@ -53,25 +69,37 @@ export function montarPaginaConversas(itens: ConversaResumo[], primeira: boolean
 
 /** O resumo de UMA conversa (abrir por link, ou particular recém-aberta). */
 export async function buscarConversa(conversaId: number): Promise<ConversaResumo | null> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_conversas', {
+  const { data, error } = await supabase.rpc('plt_fn_chat_conversas_v2', {
     p_conversa_id: conversaId,
   })
   if (error) throw falha(error)
   return ((data ?? []) as ConversaResumo[])[0] ?? null
 }
 
-/** Uma página de mensagens (10), da mais nova para a mais antiga. */
+/**
+ * Uma página de mensagens (30), da mais nova para a mais antiga. `ateId`:
+ * "ir até a mensagem" — tudo entre a página carregada e ela, de uma vez.
+ */
 export async function buscarMensagens(
   conversaId: number,
   antesId: number | null,
-): Promise<MensagemChat[]> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_mensagens', {
+  ateId: number | null = null,
+): Promise<PaginaMensagens> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_mensagens_v2', {
     p_conversa_id: conversaId,
     p_antes_id: antesId,
     p_limite: POR_PAGINA_MENSAGENS,
+    ...(ateId ? { p_ate_id: ateId } : {}),
   })
   if (error) throw falha(error)
-  return (data ?? []) as MensagemChat[]
+  const pagina = (data ?? {}) as Partial<PaginaMensagens>
+  return {
+    mensagens: pagina.mensagens ?? [],
+    fixadas: pagina.fixadas ?? null,
+    min_lida: Number(pagina.min_lida ?? 0),
+    ponteiro: Number(pagina.ponteiro ?? 0),
+    marcada_nao_lida: pagina.marcada_nao_lida ?? false,
+  }
 }
 
 /** SESSAO-31 (D-131): editar a própria mensagem (a versão anterior fica guardada). */
@@ -98,16 +126,167 @@ export async function versoesDaMensagem(
   return (data ?? []) as { texto: string; trocada_por: string | null; trocada_em: string }[]
 }
 
-/** POST: devolve a mensagem gravada — quem envia não relê nada. */
-export async function enviarMensagem(conversaId: number, texto: string): Promise<MensagemChat> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_enviar', {
+export interface Envio {
+  tipo?: TipoMensagem
+  texto: string
+  dados?: Record<string, unknown> | null
+  respostaA?: number | null
+  /** O id que o aparelho gerou: reenviar com o mesmo id não duplica. */
+  clienteId: string
+}
+
+/** POST: a porta única de envio — devolve a mensagem pronta (quem envia não relê nada). */
+export async function enviarMensagem(conversaId: number, envio: Envio): Promise<MensagemChat> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_enviar_v2', {
     p_conversa_id: conversaId,
-    p_texto: texto,
+    p_tipo: envio.tipo ?? 'texto',
+    p_texto: envio.texto,
+    p_dados: envio.dados ?? null,
+    p_resposta_a: envio.respostaA ?? null,
+    p_cliente_id: envio.clienteId,
   })
   if (error) throw falha(error)
-  const gravada = ((data ?? []) as MensagemChat[])[0]
-  if (!gravada) throw new Error('A mensagem não voltou do servidor. Tente de novo.')
-  return gravada
+  if (!data) throw new Error('A mensagem não voltou do servidor. Tente de novo.')
+  return data as MensagemChat
+}
+
+/** POST: encaminhar para até 5 conversas (o servidor copia a original). */
+export async function encaminharMensagem(
+  mensagemId: number,
+  conversas: number[],
+  clienteId: string,
+): Promise<{ conversa_id: number; mensagem_id: number }[]> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_encaminhar', {
+    p_mensagem_id: mensagemId,
+    p_conversas: conversas,
+    p_cliente_id: clienteId,
+  })
+  if (error) throw falha(error)
+  return (data ?? []) as { conversa_id: number; mensagem_id: number }[]
+}
+
+/** POST: reagir (o mesmo emoji de novo tira; outro troca). Devolve a reação que ficou. */
+export async function reagir(mensagemId: number, emoji: string | null): Promise<string | null> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_reagir', {
+    p_mensagem_id: mensagemId,
+    p_emoji: emoji,
+  })
+  if (error) throw falha(error)
+  return (data as string | null) ?? null
+}
+
+/** Quem reagiu (o toque no chip): 30 por vez, por nome. */
+export async function quemReagiu(
+  mensagemId: number,
+  depois: { nome: string; id: string } | null,
+): Promise<{ usuario_id: string; nome: string; foto_caminho: string | null; emoji: string; total: number }[]> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_reacoes', {
+    p_mensagem_id: mensagemId,
+    p_depois_nome: depois?.nome ?? null,
+    p_depois_id: depois?.id ?? null,
+  })
+  if (error) throw falha(error)
+  return (data ?? []) as {
+    usuario_id: string
+    nome: string
+    foto_caminho: string | null
+    emoji: string
+    total: number
+  }[]
+}
+
+/** POST: favoritar/desfavoritar (pessoal). */
+export async function favoritar(mensagemId: number, favorita: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_favoritar', {
+    p_mensagem_id: mensagemId,
+    p_favorita: favorita,
+  })
+  if (error) throw falha(error)
+  return Boolean(data)
+}
+
+/** As minhas favoritas de todas as conversas, a mais nova primeiro (cursor = id). */
+export async function buscarFavoritas(antesId: number | null): Promise<MensagemFavorita[]> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_favoritas', {
+    p_antes_id: antesId,
+    p_limite: POR_PAGINA_FAVORITAS,
+  })
+  if (error) throw falha(error)
+  return (data ?? []) as MensagemFavorita[]
+}
+
+/** POST: fixar/desafixar mensagem na conversa (P4: até 3). */
+export async function fixarMensagem(mensagemId: number, fixar: boolean): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_chat_fixar_mensagem', {
+    p_mensagem_id: mensagemId,
+    p_fixar: fixar,
+  })
+  if (error) throw falha(error)
+}
+
+export type AcaoConversa =
+  | 'fixar'
+  | 'desafixar'
+  | 'arquivar'
+  | 'desarquivar'
+  | 'silenciar'
+  | 'dessilenciar'
+  | 'nao_lida'
+  | 'lida'
+
+export interface EstadoPreferencias {
+  conversa_id: number
+  fixada_em: string | null
+  arquivada: boolean
+  silenciada_ate: string | null
+  marcada_nao_lida: boolean
+}
+
+/** POST: as preferências da pessoa na conversa. Devolve o estado novo. */
+export async function preferir(
+  conversaId: number,
+  acao: AcaoConversa,
+  ate: string | null = null,
+): Promise<EstadoPreferencias> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_preferir', {
+    p_conversa_id: conversaId,
+    p_acao: acao,
+    p_ate: ate,
+  })
+  if (error) throw falha(error)
+  return data as EstadoPreferencias
+}
+
+/** "Dados da mensagem": quem leu (lida = true) ou quem falta, 20 por vez. */
+export async function leitoresDaMensagem(
+  mensagemId: number,
+  lida: boolean,
+  depois: { nome: string; id: string } | null,
+): Promise<{ usuario_id: string; nome: string; foto_caminho: string | null; total: number }[]> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_leitores', {
+    p_mensagem_id: mensagemId,
+    p_lida: lida,
+    p_depois_nome: depois?.nome ?? null,
+    p_depois_id: depois?.id ?? null,
+  })
+  if (error) throw falha(error)
+  return (data ?? []) as { usuario_id: string; nome: string; foto_caminho: string | null; total: number }[]
+}
+
+/** A busca de mensagens (na conversa ou em todas), 20 por página, a mais nova primeiro. */
+export async function buscarNasMensagens(
+  termo: string,
+  conversaId: number | null,
+  antesId: number | null,
+): Promise<ResultadoBusca[]> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_buscar', {
+    p_termo: termo,
+    p_conversa_id: conversaId,
+    p_antes_id: antesId,
+    p_limite: POR_PAGINA_BUSCA,
+  })
+  if (error) throw falha(error)
+  return (data ?? []) as ResultadoBusca[]
 }
 
 /** POST: o ponteiro de leitura só anda para frente. */
@@ -227,4 +406,9 @@ export async function buscarPessoas(parametros: {
   const { data, error, count } = await consulta
   if (error) throw falha(error)
   return { pessoas: (data ?? []) as Pessoa[], total: count ?? 0 }
+}
+
+/** Um id novo para o envio (o reenvio usa o mesmo — o banco não duplica). */
+export function novoIdDeEnvio(): string {
+  return crypto.randomUUID()
 }

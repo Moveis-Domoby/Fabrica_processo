@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { juntarNaConversa, trocarNaConversa } from './conversa'
 import type { CacheConversa, ItemDaConversa } from './conversa'
-import { trocarMensagem } from '@/chat/consultas'
+import { trocarMensagem } from '@/chat/cacheMensagens'
 import type { MensagemChat } from '@/chat/tipos'
 
 function item(id: number, texto: string | null = `m${id}`): ItemDaConversa {
@@ -62,18 +62,18 @@ describe('o chat no cache (D-131)', () => {
       texto: 'oi',
       criada_em: '2026-10-14T03:00:00Z',
     }
-    const atual = { pages: [[msg]], pageParams: [null] }
+    const atual = { pages: [{ mensagens: [msg], fixadas: null, min_lida: 0, ponteiro: 0 }], pageParams: [null] }
     const apagada = trocarMensagem(atual, {
       id: 9,
       texto: null,
       apagada_em: '2026-10-14T03:01:00Z',
     })
-    expect(apagada?.pages[0][0]).toMatchObject({ texto: 'oi', apagada_em: '2026-10-14T03:01:00Z' })
+    expect(apagada?.pages[0].mensagens[0]).toMatchObject({ texto: 'oi', apagada_em: '2026-10-14T03:01:00Z' })
     const editada = trocarMensagem(atual, {
       id: 9,
       texto: 'oi, tudo bem?',
       editada_em: '2026-10-14T03:02:00Z',
     })
-    expect(editada?.pages[0][0].texto).toBe('oi, tudo bem?')
+    expect(editada?.pages[0].mensagens[0].texto).toBe('oi, tudo bem?')
   })
 })

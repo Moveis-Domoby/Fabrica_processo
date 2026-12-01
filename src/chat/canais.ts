@@ -156,5 +156,18 @@ export function ouvirCanal(
   }
 }
 
+/**
+ * SESSAO-60: transmite DO NAVEGADOR num tópico que a pessoa pode escrever —
+ * só os efêmeros da conversa (digitando / gravando áudio; o banco confere).
+ * Canal ainda não ouvindo: não manda (efêmero perdido não faz falta).
+ */
+export function transmitir(topico: string, evento: string, dados: Record<string, unknown>): void {
+  const entrada = registro.get(topico)
+  if (!entrada?.canal || entrada.status !== 'SUBSCRIBED') return
+  void entrada.canal.send({ type: 'broadcast', event: evento, payload: dados })
+}
+
 export const topicoDaPessoa = (usuarioId: string) => `plt-chat-u:${usuarioId}`
 export const topicoDaConversa = (conversaId: number) => `plt-chat-c:${conversaId}`
+/** SESSAO-60: os efêmeros da conversa (o participante escreve e ouve). */
+export const topicoDosEfemeros = (conversaId: number) => `plt-chat-e:${conversaId}`
