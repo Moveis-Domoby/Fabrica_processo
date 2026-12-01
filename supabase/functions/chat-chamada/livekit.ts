@@ -122,12 +122,18 @@ export async function conferirAviso(
     return { ok: false, motivo: 'assinatura ilegível' }
   }
   if (cabecalho.alg !== 'HS256') return { ok: false, motivo: 'algoritmo inesperado' }
-  const valida = await crypto.subtle.verify(
-    'HMAC',
-    await chaveHmac(segredo),
-    deBase64url(partes[2]),
-    codificador.encode(`${partes[0]}.${partes[1]}`),
-  )
+  // SESSAO-67 (auditoria): assinatura em base64 malformado vira recusa (era erro 500)
+  let valida = false
+  try {
+    valida = await crypto.subtle.verify(
+      'HMAC',
+      await chaveHmac(segredo),
+      deBase64url(partes[2]),
+      codificador.encode(`${partes[0]}.${partes[1]}`),
+    )
+  } catch {
+    return { ok: false, motivo: 'assinatura ilegível' }
+  }
   if (!valida) return { ok: false, motivo: 'assinatura não confere' }
   if (reivindicacoes.iss !== chave) return { ok: false, motivo: 'emissor diferente' }
   const agora = Math.floor(agoraMs / 1000)

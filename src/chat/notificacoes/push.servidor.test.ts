@@ -231,6 +231,27 @@ describe('chat-push: o pedido do banco até o serviço de push (simulado)', () =
     expect(JSON.stringify(g.corpo)).toMatch(/ainda não foram ligados/)
   })
 
+  it('SESSAO-67 (auditoria): 45 aparelhos — no máximo 20 envios ao mesmo tempo, todos chegam', async () => {
+    const { ambiente } = await cena((navs: Record<string, { p256dh: string; auth: string }>) => ({
+      conversa_id: 1, tipo_conversa: 'avisos', nome_conversa: 'Avisos gerais', autor_nome: 'Ana', tipo: 'texto', previa: 'oi',
+      destinos: Array.from({ length: 45 }, (_, i) => ({ usuario_id: `u${i}`, nao_lidas: 1, assinaturas: [ass(navs, 'bia', i + 1)] })),
+    }))
+    let agora = 0
+    let pico = 0
+    const enviarDeVerdade = ambiente.enviar
+    ambiente.enviar = async (url, init) => {
+      agora++
+      pico = Math.max(pico, agora)
+      await new Promise((r) => setTimeout(r, 1))
+      const r = await enviarDeVerdade(url, init)
+      agora--
+      return r
+    }
+    const r = await tratarPedido('POST', cabX, JSON.stringify({ mensagem_id: 9 }), ambiente)
+    expect(r.corpo).toEqual({ enviados: 45, mortas: 0, falhas: 0 })
+    expect(pico).toBeLessThanOrEqual(20)
+  })
+
   it('o serviço de push fora do ar (500/rede): conta como falha, não apaga a assinatura', async () => {
     const { ambiente, chamadasRpc } = await cena(
       (navs: Record<string, { p256dh: string; auth: string }>) => ({

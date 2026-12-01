@@ -16,6 +16,9 @@
 import { montarPedido } from './webpush.ts'
 import type { EnvioPush } from './webpush.ts'
 
+/** SESSAO-67 (auditoria): quantos envios ao serviço de push correm ao mesmo tempo. */
+export const LOTE_ENVIOS = 20
+
 export const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -213,12 +216,14 @@ export async function tratarPedido(
   const ok: number[] = []
   const mortas: number[] = []
   let falhas = 0
-  const tarefas: Promise<void>[] = []
+  // SESSAO-67 (auditoria): no máximo LOTE envios ao mesmo tempo (o canal
+  // "Avisos gerais" junta a empresa toda × até 10 aparelhos por pessoa)
+  const tarefas: Array<() => Promise<void>> = []
   for (const d of destinos) {
     const m = montar(d)
     for (const a of d.assinaturas ?? []) {
       tarefas.push(
-        (async () => {
+        async () => {
           if (!servicoDePushConhecido(a.endpoint)) {
             mortas.push(a.id)
             return
@@ -235,13 +240,16 @@ export async function tratarPedido(
             }
           } catch (e) {
             falhas++
-            ambiente.registro(`chat-push: não deu para enviar à assinatura ${a.id} — ${(e as Error).message}`)
+            // só o nome do erro: a mensagem do Deno costuma trazer o endereço inteiro do aparelho
+            ambiente.registro(`chat-push: não deu para enviar à assinatura ${a.id} — ${(e as Error)?.name ?? 'erro'}`)
           }
-        })(),
+        },
       )
     }
   }
-  await Promise.all(tarefas)
+  for (let i = 0; i < tarefas.length; i += LOTE_ENVIOS) {
+    await Promise.all(tarefas.slice(i, i + LOTE_ENVIOS).map((t) => t()))
+  }
   if (ok.length || mortas.length) {
     const fim = await ambiente.rpc('plt_fn_chat_push_resultado', { p_segredo: segredo, p_ok: ok, p_mortas: mortas })
     if (fim.error) ambiente.registro(`chat-push: não deu para gravar o resultado — ${fim.error.message}`)
