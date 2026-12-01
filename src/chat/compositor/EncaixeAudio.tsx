@@ -112,7 +112,7 @@ export function EncaixeAudio(props: PropsEncaixe) {
   function aoApertar(e: EventoPonteiro<HTMLButtonElement>) {
     if (props.desabilitado || e.pointerType === 'mouse' || modo !== 'inativo') return
     e.preventDefault()
-    e.currentTarget.setPointerCapture?.(e.pointerId)
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* ponteiro já solto */ }
     gesto.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, solto: false }
     setDeslize({ dx: 0, dy: 0 })
     setModo('segurando')

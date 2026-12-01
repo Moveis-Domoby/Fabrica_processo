@@ -40,8 +40,8 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   mencao: { Corpo: MensagemMencao, formato: 'centro' },
   // ↓ cada frente troca só a sua linha
   // SESSAO-61 (arquivos e áudio): pedaços próprios, só baixam quando a conversa tem o tipo
-  anexo: { Corpo: lazy(() => import('../midia/CorpoAnexo').then((m) => ({ default: m.CorpoAnexo }))), formato: 'bolha' },
-  audio: { Corpo: lazy(() => import('../midia/CorpoAudio').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
+  anexo: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAnexo }))), formato: 'bolha' },
+  audio: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
   figurinha: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
   enquete: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
   chamada: { Corpo: MensagemNaoSuportada, formato: 'bolha' },

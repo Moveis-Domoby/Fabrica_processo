@@ -21,10 +21,12 @@ export default function MiniReprodutor() {
     <div
       role="region"
       aria-label="Áudio tocando"
-      className="fixed top-[calc(env(safe-area-inset-top)+3.75rem)] left-1/2 z-[45] flex w-[min(24rem,calc(100vw-1rem))] -translate-x-1/2 flex-col overflow-hidden rounded-full bg-superficie-inversa text-texto-inverso shadow-xl"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-2 z-[45] flex w-[min(24rem,calc(100vw-6rem))] flex-col overflow-hidden rounded-full bg-superficie-inversa text-texto-inverso shadow-xl"
     >
       <div className="flex items-center gap-1 py-1 pr-1 pl-1.5">
-        <AvatarChat nome={f.autorNome} foto={f.autorFoto} tamanho="sm" />
+        <span className="hidden sm:inline-flex">
+          <AvatarChat nome={f.autorNome} foto={f.autorFoto} tamanho="sm" />
+        </span>
         <button
           type="button"
           className={botao}
@@ -35,13 +37,13 @@ export default function MiniReprodutor() {
         </button>
         <div className="min-w-0 flex-1 px-1">
           <p className="truncate text-sm font-semibold">{f.autorNome}</p>
-          <p className="text-xs tabular-nums opacity-80">
+          <p className="text-xs whitespace-nowrap tabular-nums opacity-80">
             {duracaoCurta(r.posicao)} / {duracaoCurta(f.duracao_s)}
           </p>
         </div>
         <button
           type="button"
-          className={cn(botao, 'w-12 text-sm font-semibold')}
+          className={cn(botao, 'w-11 text-sm font-semibold')}
           aria-label={`Velocidade ${String(r.velocidade).replace('.', ',')} vezes — tocar para trocar`}
           onClick={() => trocarVelocidade()}
         >

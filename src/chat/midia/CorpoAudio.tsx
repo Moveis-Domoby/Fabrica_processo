@@ -86,7 +86,8 @@ export function CorpoAudio({ mensagem, minha }: PropsCorpo) {
   const chave = chaveMensagens(eu, mensagem.conversa_id)
 
   /** O próximo áudio logo depois deste na conversa (o "tocar em sequência"). */
-  const seguinteDe = (id: number) => async (): Promise<ProximaFaixa | null> => {
+  const seguinte = async (acabou: Faixa): Promise<ProximaFaixa | null> => {
+    const id = acabou.mensagemId
     const lista = emOrdem(cliente.getQueryData<CacheMensagens>(chave)).filter((m) => !m.local && !m.apagada_em)
     const i = lista.findIndex((m) => m.id === id)
     const prox = i >= 0 ? lista[i + 1] : undefined
@@ -118,10 +119,10 @@ export function CorpoAudio({ mensagem, minha }: PropsCorpo) {
     }
     if (ativa && aPartirDe !== undefined) {
       pular(aPartirDe)
-      if (!r.tocando) tocar(f, url, { seguinte: seguinteDe(mensagem.id), aoComecar })
+      if (!r.tocando) tocar(f, url, { seguinte, aoComecar })
       return
     }
-    tocar(f, url, { seguinte: seguinteDe(mensagem.id), aoComecar }, aPartirDe ?? (ativa ? r.posicao : undefined))
+    tocar(f, url, { seguinte, aoComecar }, aPartirDe ?? (ativa ? r.posicao : undefined))
   }
 
   function pontoDaOnda(e: EventoPonteiro<HTMLDivElement>): number {
@@ -193,7 +194,7 @@ export function CorpoAudio({ mensagem, minha }: PropsCorpo) {
           onPointerDown={(e) => {
             if (!url) return
             arrastando.current = true
-            e.currentTarget.setPointerCapture?.(e.pointerId)
+            try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* ponteiro já solto */ }
             tocarOuPausar(pontoDaOnda(e))
           }}
           onPointerMove={(e) => {

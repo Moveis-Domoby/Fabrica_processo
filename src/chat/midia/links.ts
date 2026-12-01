@@ -62,7 +62,7 @@ export function pedirLink(caminho: string) {
   if (!agendado) {
     agendado = true
     // o próximo giro do navegador: todas as bolhas da página já pediram
-    setTimeout(() => void despachar(), 0)
+    setTimeout(() => void despachar(), 16)
   }
 }
 

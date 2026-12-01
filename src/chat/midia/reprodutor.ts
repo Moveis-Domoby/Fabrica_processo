@@ -24,8 +24,8 @@ export interface ProximaFaixa {
 }
 
 interface Opcoes {
-  /** O próximo áudio seguido (chamado ao acabar). */
-  seguinte?: () => Promise<ProximaFaixa | null>
+  /** O próximo áudio seguido depois da faixa que acabou (chamado ao acabar). */
+  seguinte?: (acabou: Faixa) => Promise<ProximaFaixa | null>
   /** Começou a tocar (a 1ª vez de um áudio dos outros marca "ouvido"). */
   aoComecar?: (faixa: Faixa) => void
 }
@@ -84,7 +84,7 @@ async function aoAcabar() {
   mudar({ tocando: false, posicao: 0 })
   if (!fim || !seguinte) return
   try {
-    const prox = await seguinte()
+    const prox = await seguinte(fim)
     // a pessoa pode ter tocado outro enquanto o próximo era procurado
     if (prox && estado.faixa?.mensagemId === fim.mensagemId) tocar(prox.faixa, prox.url, { ...opcoes })
   } catch {

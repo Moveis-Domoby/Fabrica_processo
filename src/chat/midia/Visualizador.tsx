@@ -143,7 +143,7 @@ export default function Visualizador({
 
   function aoApertar(e: EventoPonteiro<HTMLDivElement>) {
     if (video) return
-    e.currentTarget.setPointerCapture?.(e.pointerId)
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* ponteiro já solto */ }
     ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const pts = [...ponteiros.current.values()]
     const dist = pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0
@@ -193,7 +193,7 @@ export default function Visualizador({
   const botao = 'toque-seguro inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15'
   const fonte = atual.arquivo.local_url ?? original
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Foto de ${atual.autorNome}`} className="fixed inset-0 z-[70] flex flex-col bg-grafite-950/95 text-white">
+    <div role="dialog" aria-modal="true" aria-label={`Foto de ${atual.autorNome}`} className="fixed inset-0 z-[70] flex flex-col bg-grafite-950 text-white">
       <header className="flex items-center gap-1 px-2 py-1.5">
         <div className="min-w-0 flex-1 pl-2">
           <p className="truncate text-sm font-semibold">{atual.autorNome}</p>
@@ -282,14 +282,18 @@ export default function Visualizador({
           </>
         )}
         {(indice > 0 || !acabou) && (
-          <button type="button" className={`${botao} absolute left-2 bg-black/40`} aria-label="Foto anterior" onClick={() => ir(-1)}>
-            {buscando ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <ChevronLeft aria-hidden className="size-6" />}
-          </button>
+          <span className="absolute top-1/2 left-2 -translate-y-1/2">
+            <button type="button" className={`${botao} bg-black/40`} aria-label="Foto anterior" onClick={() => ir(-1)}>
+              {buscando ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <ChevronLeft aria-hidden className="size-6" />}
+            </button>
+          </span>
         )}
         {indice < itens.length - 1 && (
-          <button type="button" className={`${botao} absolute right-2 bg-black/40`} aria-label="Próxima foto" onClick={() => ir(1)}>
-            <ChevronRight aria-hidden className="size-6" />
-          </button>
+          <span className="absolute top-1/2 right-2 -translate-y-1/2">
+            <button type="button" className={`${botao} bg-black/40`} aria-label="Próxima foto" onClick={() => ir(1)}>
+              <ChevronRight aria-hidden className="size-6" />
+            </button>
+          </span>
         )}
       </div>
     </div>,

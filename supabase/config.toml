@@ -11,3 +11,8 @@
 [functions.saude]
 # chamada de fora pelo vigia do n8n, sem chave nenhuma
 verify_jwt = false
+
+[functions.chat-limpar-orfaos]
+# SESSAO-61: chamada pelo relógio do banco (pg_cron + pg_net) sem chave; só
+# apaga arquivos do chat que nunca viraram mensagem há mais de 24 h
+verify_jwt = false
