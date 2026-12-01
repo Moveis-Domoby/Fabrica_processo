@@ -4,14 +4,15 @@ import { useSessao } from '@/autenticacao/sessao-contexto'
 import { useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { ligarBandeiras } from '../emojis/bandeiras'
-import { carregarEmojis, emojisJaBaixadosNoAparelho, emojisNaMemoria } from '../emojis/dados'
-import { tomDePele, usarEmoji, usarFigurinha } from '../emojis/preferencias'
-import { atalhoAntesDoCursor, sugerirEmojis } from '../emojis/sugestoes'
+import { atalhoAntesDoCursor, emojisJaBaixadosNoAparelho } from '../emojis/atalho'
+import { usarEmoji, usarFigurinha } from '../emojis/preferencias'
 import type { FigurinhaEscolhida } from '../figurinhas/AbaFigurinhas'
 import type { PropsEncaixe } from './contrato'
 
 // o painel (seletor + figurinhas) é um pedaço próprio: só baixa no clique
 const PainelEmoji = lazy(() => import('../emojis/PainelEmoji'))
+// os dados e a busca do atalho `:` também: só quando a pessoa digita um atalho
+type MotorDoAtalho = typeof import('../emojis/motorDoAtalho')
 
 /**
  * ENCAIXE DA FRENTE DE EMOJIS E FIGURINHAS (SESSAO-62):
@@ -32,7 +33,7 @@ export function EncaixeEmoji(props: PropsEncaixe) {
   const notificar = useNotificacao()
   const [aberto, setAberto] = useState(false)
   const [ancora, setAncora] = useState<HTMLElement | null>(null)
-  const [dadosProntos, setDadosProntos] = useState(() => emojisNaMemoria() !== null)
+  const [motor, setMotor] = useState<MotorDoAtalho | null>(null)
   const [ativa, setAtiva] = useState(0)
   const [dispensado, setDispensado] = useState<string | null>(null)
   // onde está o cursor e onde está o compositor (lidos nos eventos do campo,
@@ -64,20 +65,22 @@ export function EncaixeEmoji(props: PropsEncaixe) {
 
   // --- o atalho `:` ----------------------------------------------------------
   const atalho = atalhoAntesDoCursor(texto, Math.min(cursor, texto.length))
-  const dados = dadosProntos ? emojisNaMemoria() : null
-  const sugestoes = atalho && dados && atalho.termo !== dispensado ? sugerirEmojis(dados, atalho.termo, tomDePele(eu)) : []
+  const termo = atalho?.termo ?? null
+  const dados = motor?.emojisNaMemoria() ?? null
+  const sugestoes = atalho && motor && dados && termo !== dispensado ? motor.sugerirEmojis(dados, atalho.termo, motor.tomDePele(eu)) : []
 
-  // o aparelho já baixou os emojis antes: carrega do cache do navegador
+  // o aparelho já baixou os emojis antes: o motor vem (pedaço pequeno) e os
+  // dados saem do cache do navegador — sem isso, o atalho não sugere nada
   useEffect(() => {
-    if (!atalho || dadosProntos || !emojisJaBaixadosNoAparelho()) return
+    if (!termo || motor || !emojisJaBaixadosNoAparelho()) return
     let vivo = true
-    carregarEmojis()
-      .then(() => vivo && setDadosProntos(true))
+    import('../emojis/motorDoAtalho')
+      .then((m) => m.carregarEmojis().then(() => vivo && setMotor(m)))
       .catch(() => undefined)
     return () => {
       vivo = false
     }
-  }, [atalho, dadosProntos])
+  }, [termo, motor])
 
   function escolherSugestao(emoji: string) {
     if (!atalho) return

@@ -87,6 +87,8 @@ beforeAll(async () => {
 beforeEach(() => {
   estado.chamadas.length = 0
   localStorage.clear()
+  // o aparelho já baixou os emojis uma vez (senão o atalho não sugere nada)
+  localStorage.setItem('chat-emojis-baixados', '1')
 })
 
 function Banco({ enviar, enviouTexto }: { enviar: (e: EnvioDoEncaixe) => Promise<void>; enviouTexto: () => void }) {
@@ -149,6 +151,15 @@ describe('o encaixe do emoji', () => {
     await u.keyboard('{Enter}')
     await waitFor(() => expect(campo.value).toBe('beleza 👍'))
     expect(enviouTexto).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('antes de o aparelho baixar os emojis, o atalho não sugere nada (nenhum download escondido)', async () => {
+    localStorage.removeItem('chat-emojis-baixados')
+    const u = userEvent.setup()
+    const { campo } = montar()
+    await u.type(campo, ':joi')
+    await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 

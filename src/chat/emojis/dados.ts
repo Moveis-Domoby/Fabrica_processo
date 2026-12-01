@@ -128,14 +128,7 @@ export function emojisNaMemoria(): DadosEmojis | null {
   return prontos
 }
 
-/** O aparelho já baixou os emojis alguma vez? (então o atalho `:` pode carregar do cache). */
-export function emojisJaBaixadosNoAparelho(): boolean {
-  try {
-    return localStorage.getItem(MARCA_BAIXADO) === '1'
-  } catch {
-    return false
-  }
-}
+export { emojisJaBaixadosNoAparelho } from './atalho'
 
 /** Só para os testes. */
 export function _zerarEmojis() {

@@ -10,13 +10,7 @@ export function semAcento(t: string): string {
   return t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
-/** O pedaço `:abc` logo antes do cursor (sem espaço no meio), ou null. */
-export function atalhoAntesDoCursor(texto: string, cursor: number): { inicio: number; termo: string } | null {
-  const antes = texto.slice(0, cursor)
-  const m = /(^|[\s(])(:([\p{L}\p{N}_+-]{2,24}))$/u.exec(antes)
-  if (!m) return null
-  return { inicio: cursor - m[2].length, termo: m[3] }
-}
+export { atalhoAntesDoCursor } from './atalho'
 
 interface Indexado {
   e: EmojiDado
