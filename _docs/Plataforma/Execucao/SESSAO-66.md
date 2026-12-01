@@ -72,3 +72,10 @@ Prints em `telas/domoby/sessao-66-chat-juncao-e-notificacoes/` (01 a 11). O serv
 ## 9. Erros da sessão (viraram lições)
 
 O `cd` escapou duas vezes (laço de leitura do cofre e de migrations) — E-334 de novo; o resolvedor de conflitos com nome com espaço; o texto vazio da mensagem de sistema; os gatilhos novos × a carga da bateria; o gatilho adiado × `alter table`. Ver [[Memoria - Chat 2.0 (noite de 01-12-2026)]].
+
+## 10. Rodada 2 (revisão r1)
+
+1. **Atender pela notificação** (`ProvedorChamadas.tsx`): o tipo, o nome e o vídeo agora são lidos antes de limpar o endereço — a chamada de grupo entrava como particular. 2 testes novos no provedor (atender pelo endereço entra como `canal` com o nome e a câmera; recusar só pede recusar). → [[Memoria - Chat 2.0 (noite de 01-12-2026)#E-380|E-380]]
+2. **Desligar o próprio aparelho** em Meu Perfil: `lerMeusAparelhos` marca `este` pelo fim do endereço; `desligarAparelho` usa `desativarPush()` quando é este (cancela no navegador + apaga no banco). 3 testes (`push.cliente.test.ts`). Na tela: "(este aparelho)". → E-381
+3. **Handoff:** o resumo do verificador escrito; o exemplo do passo 3 corrigido (na particular o nome vai no título); o passo 10 com "(este aparelho)".
+- Notas da revisão também feitas: cache só no GET com 200 da `chat-push`; endereços de push só dos serviços conhecidos (no banco — regra da tabela — e na função, segunda trava; teste e verificação na bateria); "publicar a função e ligar o push juntos" no Para ligar; a cota de chamadas das funções nos riscos. Fica: os dois ícones no aviso da gravação (ⓘ do sistema + ⏺ da frase da gravação) — enfeite, para a auditoria.

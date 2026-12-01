@@ -204,6 +204,16 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 - [2026-12-01] **E-371** (Claude Code, SESSAO-65, fila — tema: Testes e validação) · (Testes) · Verificação que depende de empate de horário: quem cria o grupo e os primeiros membros entram no MESMO `now()`; "o mais antigo" se desfaz pelo id, que muda a cada rodada — a verificação passava ou falhava por sorte. Correção: o cenário fixa a ordem.
 
+#### Front, telas e React (revisão r1 da junção)
+
+### E-380
+
+- [2026-12-01] **E-380** (Claude Code, SESSAO-66 r1, fila — tema: Front, telas e React) · **Parâmetro lido depois de apagado:** o "atender pela notificação" limpava o endereço (`q.delete('tc')`) e só depois lia `q.get('tc')` — a chamada de grupo entrava como particular. **Correção:** ler TUDO o que se usa antes de limpar; teste que abre pelo endereço e confere o tipo.
+
+### E-381
+
+- [2026-12-01] **E-381** (Claude Code, SESSAO-66 r1, fila — tema: Front, telas e React) · **Desligar só no banco deixa o navegador mentindo:** "Desligar" na lista de aparelhos apagava a linha do próprio aparelho sem cancelar a assinatura no navegador; a tela seguia "ligado" e, como a página não mostra aviso quando há assinatura (o push avisaria), o aparelho ficava sem aviso nenhum. **Correção:** a lista marca "este aparelho" (fim do endereço) e desligá-lo cancela no navegador e apaga no banco.
+
 ## 🟢 Acertos que viraram padrão (A-NNN)
 
 #### Banco e SQL

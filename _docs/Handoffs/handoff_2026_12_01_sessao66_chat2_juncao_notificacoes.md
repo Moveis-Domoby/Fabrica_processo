@@ -27,14 +27,14 @@ Prints (vitrine com dados de mentira): `telas/domoby/sessao-66-chat-juncao-e-not
 Você (A) no computador; a outra pessoa (B) no celular Android (ou um 2º computador).
 1. **A** abre Início → Chat. Aparece no topo "Receber avisos… com o sistema fechado? **Ativar**". Toque, aceite o pedido do navegador → "Avisos ligados neste aparelho". **B** faz o mesmo no celular.
 2. **A** abre uma conversa particular com **B** e manda "oi *teste*". Em **B** (com o chat em outra tela) toca o som; a lista mostra "oi teste" (sem asteriscos). O título da aba de **B** mostra "(1) Sistema Domoby".
-3. **B** fecha o navegador do celular. **A** manda duas mensagens e um áudio curto. No celular de **B** chega **um** aviso "Wellington: 🎤 Áudio 0:03 (+2)". Tocar abre a conversa.
+3. **B** fecha o navegador do celular. **A** manda duas mensagens e um áudio curto. No celular de **B** chega **um** aviso — título com o nome de **A**, texto "🎤 Áudio 0:03 (+2)" (na particular o nome vai só no título). Tocar abre a conversa.
 4. **B** silencia a conversa (⋮ → Silenciar 8 h). **A** manda mensagem: nada toca em **B**. Num grupo com os dois, **A** escreve "@B confere": em **B** toca (menção fura o silêncio). **B** tira o silêncio.
 5. **A** liga (📞) para **B** com o celular de **B** bloqueado: chega "📞 Chamada de voz chegando" com Atender/Recusar. **B** toca em Atender → abre a chamada. Conversem 1 min e desliguem. Na conversa aparece "📞 Chamada de voz · 1 min" para os dois, com "Ligar de volta".
 6. **A** liga de novo e **B** não atende por 45 s → em **B**: "Chamada perdida" (na conversa e no aviso). **B** toca em "Ligar de volta".
 7. Num grupo, **A** começa uma chamada; na conversa aparece "Chamada de voz em andamento — **Entrar**"; **B** entra por ali.
 8. Gravação (se a gravação estiver ligada): **A** grava 30 s e para → na conversa: "⏺ Você gravou a chamada… · enviada para contato@domoby.com.br"; para **B**: "⏺ A gravou…".
 9. Abra um canal de avisos: não há botão de ligar. No clipe 📎 de um grupo: Foto ou vídeo · Documento · **Enquete**. Dados do grupo → "Mídia, links e documentos".
-10. **B** em Meu Perfil → Avisos do chat → "Ver meus aparelhos" → "Desligar" o celular. **A** manda mensagem com o celular fechado: não chega mais.
+10. **B** em Meu Perfil → Avisos do chat → "Ver meus aparelhos": o celular dela aparece com "(este aparelho)". "Desligar" nele — a frase passa a "Desligados neste aparelho". **A** manda mensagem com o celular fechado: não chega mais.
 11. Teste rápido de cada frente (arquivos, emojis, grupos, enquete, ciência): os "Como testar" dos handoffs 61, 62 e 65.
 
 ## 3. Para ligar (em ordem) — ⛔ não nesta noite
@@ -61,6 +61,8 @@ Você (A) no computador; a outra pessoa (B) no celular Android (ou um 2º comput
 | 10 | `20261201150000_plt_chat_gravacao` (grava a 1ª linha da configuração NOVA) | `select to_regclass('public.plt_chat_gravacoes')` → nulo | `select count(*) from plt_chat_gravacao_config` → 1 |
 | 11 | `20261201160000_plt_chat2_juncao_notificacoes` (grava a 1ª linha da configuração NOVA, desligada) | `select to_regclass('public.plt_chat_push_assinaturas')` → nulo | `select ligado from plt_chat_push_config` → false; `select count(*) from pg_trigger where tgname in ('plt_chat_chamadas_na_conversa','plt_chat_gravacoes_na_conversa','plt_chat_mensagens_push','plt_chat_chamadas_push')` → 4; `select prosrc ~ 'plt_chat_ouvidos' and prosrc ~ 'fn_chat_resultado_enquete' from pg_proc where proname='plt_fn_chat_mensagens_v2'` → true |
 
+> ⚠️ **Publicar a `chat-push` com as 3 chaves e ligar o push (D, último item) no MESMO momento.** No intervalo, quem tocar em "Ativar" fica com o aparelho assinado mas sem push chegando (e, com a assinatura, a página deixa de mostrar o aviso do navegador com a aba escondida).
+
 **C. Funções do servidor** (todas com o portão de token desligado — já no `config.toml`): `chat-limpar-orfaos` (61), `chat-figurinhas-limpar` (62), `chat-chamada` (63), `chat-gravacao` (64), **`chat-push`** (66). Conferência da `chat-push`: abrir `https://<projeto>.supabase.co/functions/v1/chat-push` → `{"publica":"…"}`; um POST sem o cabeçalho de segredo → 401. Webhook do LiveKit: handoff 63 passo 5.
 
 **D. Dados — PRECISAM DA AUTORIZAÇÃO DO DONO (o dono não respondeu esta noite: NÃO autorizado — o publicador não aplica):**
@@ -81,7 +83,8 @@ Você (A) no computador; a outra pessoa (B) no celular Android (ou um 2º comput
 - **Banco 500 MB** (hoje ~232 MB): o chat cresce pouco (texto + metadados; mídia fica no armário). Assinaturas do push ~24 kB.
 - **Chamadas: 5.000 minutos-participante/mês** no LiveKit gratuito (2 pessoas × 1 h = 120 min). Passou, para até o mês virar ("atingiram o limite do mês"). Saída: servidor próprio na Hostinger (handoff 63 passo 7).
 - **Gravações** no Drive da empresa (15 GB gratuitos da conta Google).
-- **Push:** gratuito (serviços do Google/Mozilla/Apple/Microsoft); iPhone só com o app na tela inicial (iOS 16.4+).
+- **Push:** gratuito (serviços do Google/Mozilla/Apple/Microsoft); iPhone só com o app na tela inicial (iOS 16.4+). Só aceita endereços desses serviços.
+- **Chamadas das funções do servidor:** o plano gratuito da Supabase dá 500 mil por mês. Com o push ligado, **1 chamada por mensagem** — só quando alguém da conversa tem aparelho com aviso ligado — + 2 por chamada de voz/vídeo. 30 pessoas × 200 mensagens/dia ≈ 180 mil/mês: cabe, com folga de ~2×. Se apertar: juntar as mensagens de alguns segundos numa chamada só (a fila do banco já permite) ou o plano pago.
 
 ## 5. Decisões provisórias para o dono aprovar ou trocar
 
@@ -97,4 +100,4 @@ Todas em `Plataforma/Decisoes/`, **D-411 a D-485** (provisórias, área chat). A
 
 ## 7. Verificador do cofre
 
-`node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs`: ver o resumo no reporte da fila (zero erro exigido).
+`node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs` (rodada 2, 01/12): **✅ zero erro (13 avisos, todos antigos: o índice de memória acima do teto, 27 demandas/handoffs/diários de antes da dieta acima do teto, citações de id em texto em 2 notas, A-52 citado e inexistente).**
