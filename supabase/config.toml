@@ -22,3 +22,8 @@ verify_jwt = false
 # pelo LiveKit) e o token de quem liga é conferido DENTRO da função, com as
 # chaves públicas do projeto (sem ir ao servidor de login)
 verify_jwt = false
+
+[functions.chat-gravacao]
+# SESSAO-64: o token de quem grava é conferido DENTRO da função, com as chaves
+# públicas do projeto (como a chat-chamada). Sem token válido: 401.
+verify_jwt = false
