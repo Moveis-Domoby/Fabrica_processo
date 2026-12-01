@@ -132,8 +132,8 @@ export function ModalNovoCanal({
     <Modal
       aberto={aberto}
       aoFechar={(v) => !v && aoFechar()}
-      titulo="Novo canal"
-      descricao="Um canal de grupo. Você administra: muda o nome, põe e tira pessoas."
+      titulo="Novo grupo"
+      descricao="Uma conversa em grupo. Você administra: muda o nome, põe e tira pessoas."
       rodape={
         <>
           <Botao variante="secundaria" onClick={aoFechar}>
@@ -145,20 +145,20 @@ export function ModalNovoCanal({
             onClick={() => {
               setErro('')
               if (!nome.trim()) {
-                setErro('Dê um nome ao canal.')
+                setErro('Dê um nome ao grupo.')
                 return
               }
               criar.mutate()
             }}
           >
-            Criar canal
+            Criar grupo
           </Botao>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <Campo
-          rotulo="Nome do canal"
+          rotulo="Nome do grupo"
           prefixo={<Hash />}
           maxLength={60}
           value={nome}

@@ -14,6 +14,8 @@ import { PainelConversa } from '@/chat/componentes/PainelConversa'
 export function Chat() {
   const [parametros, setParametros] = useSearchParams()
   const selecionada = Number(parametros.get('c')) || null
+  // SESSAO-60: abrir já rolando até uma mensagem (as favoritas, a busca)
+  const irPara = Number(parametros.get('m')) || null
 
   function escolher(conversaId: number | null) {
     setParametros(conversaId ? { c: String(conversaId) } : {})
@@ -43,6 +45,7 @@ export function Chat() {
             <PainelConversa
               key={selecionada}
               conversaId={selecionada}
+              irParaInicial={irPara}
               aoVoltar={() => escolher(null)}
             />
           )}

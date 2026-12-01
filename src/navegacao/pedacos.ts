@@ -10,6 +10,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/inicio/meu-painel', () => import('@/paginas/MeuPainel')],
   ['/inicio/afazeres-do-time', () => import('@/paginas/AfazeresDoTime')],
   ['/inicio/afazeres', () => import('@/paginas/Afazeres')],
+  ['/inicio/chat/favoritas', () => import('@/paginas/ChatFavoritas')],
   ['/inicio/chat', () => import('@/paginas/Chat')],
   ['/inicio/meu-perfil', () => import('@/paginas/MeuPerfil')],
   ['/tech/sugestao-de-melhoria', () => import('@/paginas/SugestaoMelhoria')],

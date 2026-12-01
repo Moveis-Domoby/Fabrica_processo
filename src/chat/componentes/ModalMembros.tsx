@@ -82,7 +82,7 @@ export function ModalMembros({
     onSuccess: (_, novo) => {
       mexerNoResumo({ titulo: novo })
       setNome(null)
-      notificar({ titulo: 'Canal renomeado', tom: 'perfeito' })
+      notificar({ titulo: 'Grupo renomeado', tom: 'perfeito' })
     },
     onError: aoErro('Não deu para renomear'),
   })
@@ -125,10 +125,10 @@ export function ModalMembros({
     }
   }
 
-  const titulo = ehAvisos ? 'Quem escreve nos avisos' : 'Pessoas do canal'
+  const titulo = ehAvisos ? 'Quem escreve nos avisos' : 'Pessoas do grupo'
   const descricao = ehAvisos
     ? 'Todos leem os Avisos gerais. Os admins escrevem sempre; aqui ficam as outras pessoas liberadas.'
-    : `${resumo.membros} pessoa${resumo.membros === 1 ? '' : 's'} no canal.`
+    : `${resumo.membros} pessoa${resumo.membros === 1 ? '' : 's'} no grupo.`
 
   return (
     <Modal aberto={aberto} aoFechar={(v) => !v && aoFechar()} titulo={titulo} descricao={descricao}>
@@ -143,13 +143,13 @@ export function ModalMembros({
                 className="self-start"
                 onClick={() => setNome(resumo.titulo ?? '')}
               >
-                Mudar o nome do canal
+                Mudar o nome do grupo
               </Botao>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <Campo
-                    rotulo="Nome do canal"
+                    rotulo="Nome do grupo"
                     maxLength={60}
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
@@ -179,7 +179,7 @@ export function ModalMembros({
           {membros.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">Carregando…</li>}
           {!membros.isPending && lista.length === 0 && (
             <li className="px-3 py-4 text-sm text-texto-fraco">
-              {ehAvisos ? 'Por enquanto, só os admins escrevem.' : 'Ninguém no canal.'}
+              {ehAvisos ? 'Por enquanto, só os admins escrevem.' : 'Ninguém no grupo.'}
             </li>
           )}
           {lista.map((m) => (
@@ -194,7 +194,7 @@ export function ModalMembros({
                   {m.id === eu && ' (você)'}
                 </span>
                 {m.papel === 'administrador' && (
-                  <span className="text-xs text-texto-suave">administra o canal</span>
+                  <span className="text-xs text-texto-suave">administra o grupo</span>
                 )}
                 {!m.ativo && <span className="text-xs text-texto-fraco">arquivado</span>}
               </span>
@@ -203,7 +203,7 @@ export function ModalMembros({
                   variante="fantasma"
                   tamanho="sm"
                   icone={<UserMinus />}
-                  aria-label={ehAvisos ? `Tirar a liberação de ${m.nome}` : `Tirar ${m.nome} do canal`}
+                  aria-label={ehAvisos ? `Tirar a liberação de ${m.nome}` : `Tirar ${m.nome} do grupo`}
                   className="toque-seguro px-2"
                   carregando={tirar.isPending && tirar.variables === m.id}
                   onClick={() => tirar.mutate(m.id)}
@@ -252,7 +252,7 @@ export function ModalMembros({
                   disabled={escolhidos.length === 0}
                   onClick={() => adicionar.mutate(escolhidos)}
                 >
-                  {ehAvisos ? 'Liberar para escrever' : 'Adicionar ao canal'}
+                  {ehAvisos ? 'Liberar para escrever' : 'Adicionar ao grupo'}
                   {escolhidos.length > 0 ? ` (${escolhidos.length})` : ''}
                 </Botao>
               </div>

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { ProvedorNotificacao } from '@/componentes/ui'
@@ -7,13 +7,15 @@ import { ProvedorChat } from './ProvedorChat'
 import { BalaoChat } from './BalaoChat'
 
 /**
- * O critério de aceite da aba Network, provado em teste (SESSAO-26): o
- * Supabase é simulado e CONTA as leituras e os canais de websocket.
- *  - balão fechado: 1 canal (o da pessoa) e 1 leitura (a 1ª página da lista),
- *    e a leitura só depois de o canal ouvir;
+ * O critério de aceite da aba Network, provado em teste (SESSAO-26 → Chat 2.0,
+ * SESSAO-60): o Supabase é simulado e CONTA as leituras e os canais.
+ *  - balão fechado: o canal da pessoa (+ a presença) e 1 leitura (a 1ª página
+ *    da lista: as fixadas + 15), e a leitura só depois de o canal ouvir;
  *  - sinal do websocket muda o badge sem reler nada;
- *  - abrir uma conversa: +1 canal (o da conversa) e +1 leitura (10 mensagens);
- *  - mensagem nova da conversa chega pelo websocket, sem reler;
+ *  - abrir uma conversa: o canal dela (+ o dos efêmeros) e 1 leitura (30);
+ *  - mensagem, reação e "lida" chegam pelo websocket, sem reler;
+ *  - enviar é idempotente: caiu a rede → "Não enviada — tocar para reenviar"
+ *    com o MESMO id do aparelho; a bolha não duplica;
  *  - fechar a conversa desinscreve.
  */
 interface CanalFalso {
@@ -22,17 +24,20 @@ interface CanalFalso {
   removido: boolean
   ouvir: ((m: { event: string; payload: unknown }) => void) | null
   status: ((s: string) => void) | null
+  enviados: { event: string; payload: unknown }[]
   api: { topic: string }
 }
 
 const estado = vi.hoisted(() => ({
   chamadas: [] as { fn: string; args: Record<string, unknown> }[],
   canais: [] as CanalFalso[],
+  falharEnvio: 0,
 }))
 
-const LEITURAS = ['plt_fn_chat_conversas', 'plt_fn_chat_mensagens', 'plt_fn_chat_membros']
+const LEITURAS = ['plt_fn_chat_conversas_v2', 'plt_fn_chat_mensagens_v2', 'plt_fn_chat_membros']
 const leituras = () => estado.chamadas.filter((c) => LEITURAS.includes(c.fn))
 const posts = (fn: string) => estado.chamadas.filter((c) => c.fn === fn)
+const canal = (topico: string) => estado.canais.find((c) => c.topico === topico && !c.removido)
 
 const base = {
   foto_caminho: null,
@@ -43,9 +48,38 @@ const base = {
   membros: 30,
   ultima_autor_id: 'u2',
   ultima_autor_nome: 'Ana Souza',
+  ultima_tipo: 'texto',
+  ultima_previa_dados: null,
+  ultima_apagada: false,
+  mencoes_nao_lidas: 0,
+  fixada_em: null,
+  arquivada: false,
+  silenciada_ate: null,
+  marcada_nao_lida: false,
   total_nao_lidas: 3,
+  arquivadas: 1,
 }
 const CONVERSAS = [
+  {
+    ...base,
+    conversa_id: 3,
+    tipo: 'particular',
+    titulo: 'Bruno Lima',
+    outro_id: 'u3',
+    outro_ativo: true,
+    pode_escrever: true,
+    membros: 2,
+    fixada_em: '2026-09-20T10:00:00Z',
+    atividade_em: '2026-09-26T09:00:00Z',
+    ultima_id: 30,
+    ultima_previa: '',
+    ultima_tipo: 'audio',
+    ultima_previa_dados: { duracao_s: 42 },
+    ultima_autor_id: 'u3',
+    ultima_autor_nome: 'Bruno Lima',
+    ultima_lida_id: 30,
+    nao_lidas: 0,
+  },
   {
     ...base,
     conversa_id: 1,
@@ -72,49 +106,80 @@ const CONVERSAS = [
     nao_lidas: 1,
   },
 ]
-const MENSAGENS_DA_2 = [
-  { id: 20, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'texto', texto: 'Bom dia', criada_em: '2026-09-27T11:00:00Z' },
-  { id: 19, conversa_id: 2, autor_id: 'u1', autor_nome: 'Pessoa Um', autor_foto: null, tipo: 'texto', texto: 'Oi', criada_em: '2026-09-27T10:59:00Z' },
-]
+const MENSAGENS_DA_2 = {
+  mensagens: [
+    { id: 20, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'texto', texto: 'Bom *dia*', criada_em: '2026-09-27T11:00:00Z', reacoes: [], favorita: false },
+    { id: 19, conversa_id: 2, autor_id: 'u1', autor_nome: 'Pessoa Um', autor_foto: null, tipo: 'texto', texto: 'Oi', criada_em: '2026-09-27T10:59:00Z', reacoes: [], favorita: false },
+    { id: 18, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'anexo', texto: '', dados: { nome: 'x.pdf' }, criada_em: '2026-09-27T10:58:00Z', reacoes: [], favorita: false },
+  ],
+  fixadas: [],
+  min_lida: 18,
+  ponteiro: 19,
+}
 
 vi.mock('@/lib/supabase', () => {
   const respostas: Record<string, (a: Record<string, unknown>) => unknown> = {
-    plt_fn_chat_conversas: (a) => (a.p_antes_em ? [] : CONVERSAS),
-    plt_fn_chat_mensagens: () => MENSAGENS_DA_2,
+    plt_fn_chat_conversas_v2: (a) => (a.p_antes_em ? [] : CONVERSAS),
+    plt_fn_chat_mensagens_v2: () => MENSAGENS_DA_2,
     plt_fn_chat_marcar_lida: (a) => a.p_ate_id,
+    plt_fn_chat_reagir: (a) => a.p_emoji,
+    plt_fn_chat_enviar_v2: (a) => ({
+      id: 21,
+      conversa_id: a.p_conversa_id,
+      autor_id: 'u1',
+      autor_nome: 'Pessoa Um',
+      autor_foto: null,
+      tipo: 'texto',
+      texto: a.p_texto,
+      criada_em: '2026-09-27T13:10:00Z',
+      cliente_id: a.p_cliente_id,
+      reacoes: [],
+      favorita: false,
+    }),
   }
   return {
     supabase: {
       rpc: async (fn: string, args: Record<string, unknown>) => {
         estado.chamadas.push({ fn, args })
+        if (fn === 'plt_fn_chat_enviar_v2' && estado.falharEnvio > 0) {
+          estado.falharEnvio -= 1
+          return { data: null, error: { message: 'Sem conexão com a internet.' } }
+        }
         return { data: respostas[fn]?.(args) ?? null, error: null }
       },
       channel: (topico: string, params?: { config?: { private?: boolean } }) => {
-        const canal = {
+        const c = {
           topico,
           privado: params?.config?.private === true,
           removido: false,
           ouvir: null,
           status: null,
+          enviados: [],
         } as unknown as CanalFalso
         const api = {
           topic: `realtime:${topico}`,
-          on: (_tipo: string, _filtro: unknown, cb: CanalFalso['ouvir']) => {
-            canal.ouvir = cb
+          on: (tipo: string, _filtro: unknown, cb: CanalFalso['ouvir']) => {
+            if (tipo === 'broadcast') c.ouvir = cb
             return api
           },
           subscribe: (cb: CanalFalso['status']) => {
-            canal.status = cb
+            c.status = cb
             return api
           },
+          send: async (m: { event: string; payload: unknown }) => {
+            c.enviados.push(m)
+            return 'ok'
+          },
+          track: async () => 'ok',
+          presenceState: () => ({}),
         }
-        canal.api = api
-        estado.canais.push(canal)
+        c.api = api
+        estado.canais.push(c)
         return api
       },
       removeChannel: async (api: unknown) => {
-        const canal = estado.canais.find((c) => c.api === api)
-        if (canal) canal.removido = true
+        const c = estado.canais.find((x) => x.api === api)
+        if (c) c.removido = true
         return 'ok'
       },
       getChannels: () => estado.canais.filter((c) => !c.removido).map((c) => c.api),
@@ -125,7 +190,7 @@ vi.mock('@/lib/supabase', () => {
 
 vi.mock('@/autenticacao/sessao-contexto', () => ({
   useSessao: () => ({
-    perfil: { id: 'u1', nome: 'Pessoa Um', papel: 'operador' },
+    perfil: { id: 'u1', nome: 'Pessoa Um', papel: 'operador', foto_caminho: null },
     ehLider: false,
     vinculos: [],
   }),
@@ -133,10 +198,40 @@ vi.mock('@/autenticacao/sessao-contexto', () => ({
 
 beforeAll(() => {
   Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+  Element.prototype.scrollIntoView = vi.fn()
 })
 
-describe('chat: o que o balão e a conversa pedem ao servidor (critério da aba Network)', () => {
-  it('fechado custa 1 canal e 1 página; a conversa aberta, +1 canal e +1 página; fechar desinscreve', async () => {
+beforeEach(() => {
+  estado.chamadas.length = 0
+  estado.falharEnvio = 0
+})
+
+async function abrirBalaoNaMontagem() {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={cliente}>
+      <ProvedorNotificacao>
+        <MemoryRouter initialEntries={['/inicio/meu-painel']}>
+          <ProvedorChat eu="u1">
+            <BalaoChat />
+          </ProvedorChat>
+        </MemoryRouter>
+      </ProvedorNotificacao>
+    </QueryClientProvider>,
+  )
+  await waitFor(() => expect(canal('plt-chat-u:u1')).toBeDefined())
+  act(() => canal('plt-chat-u:u1')!.status!('SUBSCRIBED'))
+  const balao = await screen.findByRole('button', { name: /Chat: 3 mensagens não lidas/ })
+  fireEvent.keyDown(balao, { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('button', { name: /^Montagem/ }))
+  await waitFor(() => expect(canal('plt-chat-c:2')).toBeDefined())
+  act(() => canal('plt-chat-c:2')!.status!('SUBSCRIBED'))
+  await screen.findByText('dia')
+}
+
+describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da aba Network)', () => {
+  it('fechado: 1 leitura (fixadas + 15); a conversa: +1 leitura de 30; o websocket muda tudo no lugar', async () => {
+    estado.canais.length = 0
     const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={cliente}>
@@ -150,20 +245,21 @@ describe('chat: o que o balão e a conversa pedem ao servidor (critério da aba 
       </QueryClientProvider>,
     )
 
-    // 1 · o canal da PESSOA, privado — e nenhuma leitura antes de ele ouvir
-    await waitFor(() => expect(estado.canais).toHaveLength(1))
-    expect(estado.canais[0]).toMatchObject({ topico: 'plt-chat-u:u1', privado: true })
+    // 1 · o canal da PESSOA (privado) e o da presença — e nenhuma leitura antes de ouvir
+    await waitFor(() => expect(canal('plt-chat-u:u1')).toMatchObject({ privado: true }))
+    expect(canal('plt-chat-online')).toMatchObject({ privado: true })
+    expect(estado.canais).toHaveLength(2)
     expect(leituras()).toHaveLength(0)
-    act(() => estado.canais[0].status!('SUBSCRIBED'))
+    act(() => canal('plt-chat-u:u1')!.status!('SUBSCRIBED'))
 
-    // 2 · a 1ª página (5 por página) acende o badge — é a ÚNICA leitura
+    // 2 · a 1ª página (as fixadas + 15) acende o badge — é a ÚNICA leitura
     const balao = await screen.findByRole('button', { name: /Chat: 3 mensagens não lidas/ })
-    expect(leituras().map((c) => c.fn)).toEqual(['plt_fn_chat_conversas'])
-    expect(leituras()[0].args).toMatchObject({ p_antes_em: null, p_limite: 5 })
+    expect(leituras().map((c) => c.fn)).toEqual(['plt_fn_chat_conversas_v2'])
+    expect(leituras()[0].args).toMatchObject({ p_antes_em: null, p_limite: 15, p_filtro: 'todas' })
 
-    // 3 · sinal do websocket (aviso novo de outra pessoa): badge sobe, nada é relido
+    // 3 · sinal do websocket: badge sobe, nada é relido
     act(() =>
-      estado.canais[0].ouvir!({
+      canal('plt-chat-u:u1')!.ouvir!({
         event: 'mensagem',
         payload: {
           conversa_id: 1,
@@ -173,6 +269,7 @@ describe('chat: o que o balão e a conversa pedem ao servidor (critério da aba 
           autor_id: 'u2',
           autor_nome: 'Ana Souza',
           autor_foto: null,
+          tipo: 'texto',
           previa: 'Reunião às 16h',
           criada_em: '2026-09-27T13:00:00Z',
         },
@@ -181,33 +278,43 @@ describe('chat: o que o balão e a conversa pedem ao servidor (critério da aba 
     expect(await screen.findByRole('button', { name: /Chat: 4 mensagens não lidas/ })).toBe(balao)
     expect(leituras()).toHaveLength(1)
 
-    // 4 · abrir o painel não relê a lista (já está no cache)
+    // 4 · abrir o painel não relê a lista; a fixada vem no topo, com a prévia por tipo
     fireEvent.keyDown(balao, { key: 'Enter' })
-    const montagem = await screen.findByRole('button', { name: /Montagem/ })
+    const linhas = await screen.findAllByRole('listitem')
+    expect(linhas[0]).toHaveTextContent('Bruno Lima')
+    expect(within(linhas[0]).getByLabelText('Fixada')).toBeInTheDocument()
+    expect(screen.getByText('🎤 Áudio 0:42')).toBeInTheDocument()
     expect(screen.getByText('Ana: Reunião às 16h')).toBeInTheDocument()
     expect(leituras()).toHaveLength(1)
 
-    // 5 · abrir a conversa: +1 canal (o dela, privado) e, depois de ouvir, +1 página de 10
-    fireEvent.click(montagem)
-    await waitFor(() => expect(estado.canais).toHaveLength(2))
-    expect(estado.canais[1]).toMatchObject({ topico: 'plt-chat-c:2', privado: true })
+    // 5 · abrir a conversa: o canal dela + o dos efêmeros e, depois de ouvir, 1 página de 30
+    fireEvent.click(screen.getByRole('button', { name: /^Montagem/ }))
+    await waitFor(() => expect(canal('plt-chat-c:2')).toMatchObject({ privado: true }))
+    expect(canal('plt-chat-e:2')).toMatchObject({ privado: true })
     expect(leituras()).toHaveLength(1)
-    act(() => estado.canais[1].status!('SUBSCRIBED'))
-    expect(await screen.findByText('Bom dia')).toBeInTheDocument()
-    const paginaDeMensagens = leituras().filter((c) => c.fn === 'plt_fn_chat_mensagens')
-    expect(paginaDeMensagens).toHaveLength(1)
-    expect(paginaDeMensagens[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 10 })
+    act(() => canal('plt-chat-c:2')!.status!('SUBSCRIBED'))
+    // a formatação: *dia* em negrito
+    expect((await screen.findByText('dia')).tagName).toBe('STRONG')
+    const pagina = leituras().filter((c) => c.fn === 'plt_fn_chat_mensagens_v2')
+    expect(pagina).toHaveLength(1)
+    expect(pagina[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 30 })
+    // o tipo que esta versão ainda não desenha mostra o aviso (nada quebra)
+    expect(screen.getByText('Esta mensagem precisa de uma versão mais nova da plataforma.')).toBeInTheDocument()
+    // a divisória das não lidas (o ponteiro estava em 19)
+    expect(screen.getByText('1 mensagem não lida')).toBeInTheDocument()
+    // a minha mensagem 19 já está lida por todos (min_lida 18 < 19: ainda ✓)
+    expect(screen.getByLabelText('Enviada')).toBeInTheDocument()
 
     // 6 · lida (POST) até a última mensagem carregada
     await waitFor(() => expect(posts('plt_fn_chat_marcar_lida')).toHaveLength(1))
     expect(posts('plt_fn_chat_marcar_lida')[0].args).toMatchObject({ p_conversa_id: 2, p_ate_id: 20 })
 
-    // 7 · mensagem nova da conversa chega pelo websocket — sem reler nada
-    act(() =>
-      estado.canais[1].ouvir!({
+    // 7 · pelo websocket, sem reler: mensagem nova, a reação de alguém e o "lida" (✓✓)
+    act(() => {
+      canal('plt-chat-c:2')!.ouvir!({
         event: 'mensagem',
         payload: {
-          id: 21,
+          id: 22,
           conversa_id: 2,
           autor_id: 'u2',
           autor_nome: 'Ana Souza',
@@ -215,18 +322,107 @@ describe('chat: o que o balão e a conversa pedem ao servidor (critério da aba 
           tipo: 'texto',
           texto: 'Chegou a chapa',
           criada_em: '2026-09-27T13:05:00Z',
+          reacoes: [],
+          favorita: false,
         },
-      }),
-    )
+      })
+      canal('plt-chat-c:2')!.ouvir!({
+        event: 'reacao',
+        payload: { conversa_id: 2, mensagem_id: 19, usuario_id: 'u2', emoji: '❤️', anterior: null },
+      })
+      canal('plt-chat-c:2')!.ouvir!({ event: 'lida', payload: { conversa_id: 2, min_lida: 22 } })
+    })
     expect(await screen.findByText('Chegou a chapa')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /❤️ 1 pessoa reagiu/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Lida')).toBeInTheDocument()
     expect(leituras()).toHaveLength(2)
 
-    // 8 · voltar à lista: o canal da conversa sai (depois do respiro de 1,5 s);
-    // o da pessoa continua ouvindo
+    // 8 · "digitando…" de outra pessoa (efêmero): aparece no cabeçalho
+    act(() => canal('plt-chat-e:2')!.ouvir!({ event: 'digitando', payload: { usuario_id: 'u2', nome: 'Ana Souza' } }))
+    expect(await screen.findByText('Ana digitando…')).toBeInTheDocument()
+
+    // 9 · voltar à lista: os canais da conversa saem; o da pessoa continua
     fireEvent.click(screen.getByRole('button', { name: 'Voltar às conversas' }))
-    await waitFor(() => expect(estado.canais[1].removido).toBe(true), { timeout: 3000 })
-    expect(estado.canais[0].removido).toBe(false)
-    expect(estado.canais).toHaveLength(2)
+    await waitFor(() => expect(canal('plt-chat-c:2')).toBeUndefined(), { timeout: 3000 })
+    await waitFor(() => expect(canal('plt-chat-e:2')).toBeUndefined(), { timeout: 3000 })
+    expect(canal('plt-chat-u:u1')).toBeDefined()
     expect(leituras()).toHaveLength(2)
+  })
+
+  it('enviar é idempotente: caiu a rede → "tocar para reenviar" com o MESMO id; uma bolha só', async () => {
+    await abrirBalaoNaMontagem()
+    estado.falharEnvio = 1
+    const campo = screen.getByLabelText('Mensagem')
+    fireEvent.change(campo, { target: { value: 'Chapa chegou?' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    // a bolha aparece na hora (enviando) e falha
+    const reenviar = await screen.findByRole('button', { name: /Não enviada — tocar para reenviar/ })
+    expect(screen.getAllByText('Chapa chegou?')).toHaveLength(1)
+    fireEvent.click(reenviar)
+    await waitFor(() => expect(posts('plt_fn_chat_enviar_v2')).toHaveLength(2))
+    const [primeira, segunda] = posts('plt_fn_chat_enviar_v2')
+    expect(primeira.args.p_cliente_id).toBeTruthy()
+    expect(segunda.args.p_cliente_id).toBe(primeira.args.p_cliente_id)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /tocar para reenviar/ })).toBeNull())
+    // o eco do websocket da mesma mensagem não duplica a bolha
+    act(() =>
+      canal('plt-chat-c:2')!.ouvir!({
+        event: 'mensagem',
+        payload: { id: 21, conversa_id: 2, autor_id: 'u1', autor_nome: 'Pessoa Um', autor_foto: null, tipo: 'texto', texto: 'Chapa chegou?', criada_em: '2026-09-27T13:10:00Z', cliente_id: primeira.args.p_cliente_id },
+      }),
+    )
+    expect(screen.getAllByText('Chapa chegou?')).toHaveLength(1)
+  })
+
+  it('reagir pelo menu: na hora; o eco do websocket não soma de novo; responder põe a citação no compositor', async () => {
+    await abrirBalaoNaMontagem()
+    const acoes = screen.getAllByRole('button', { name: 'Ações da mensagem' })
+    fireEvent.click(acoes[acoes.length - 1]) // a da mensagem 20 (a mais nova)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reagir com 👍' }))
+    expect(await screen.findByRole('button', { name: /👍 1 pessoa reagiu, você também/ })).toBeInTheDocument()
+    await waitFor(() => expect(posts('plt_fn_chat_reagir')).toHaveLength(1))
+    expect(posts('plt_fn_chat_reagir')[0].args).toMatchObject({ p_mensagem_id: 20, p_emoji: '👍' })
+    act(() =>
+      canal('plt-chat-c:2')!.ouvir!({
+        event: 'reacao',
+        payload: { conversa_id: 2, mensagem_id: 20, usuario_id: 'u1', emoji: '👍', anterior: null },
+      }),
+    )
+    expect(screen.getByRole('button', { name: /👍 1 pessoa reagiu/ })).toBeInTheDocument()
+    // o "+" do seletor completo não aparece enquanto a frente de emojis não ligar
+    expect(screen.queryByRole('button', { name: 'Mais emojis' })).toBeNull()
+
+    fireEvent.click(acoes[acoes.length - 1])
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Responder' }))
+    expect(await screen.findByText('Respondendo a Ana Souza')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByLabelText('Mensagem'), { key: 'Escape' })
+    expect(screen.queryByText('Respondendo a Ana Souza')).toBeNull()
+  })
+
+  it('a pílula "Não lidas" pede 1 página com o filtro (1 leitura por clique)', async () => {
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={cliente}>
+        <ProvedorNotificacao>
+          <MemoryRouter initialEntries={['/inicio/meu-painel']}>
+            <ProvedorChat eu="u1">
+              <BalaoChat />
+            </ProvedorChat>
+          </MemoryRouter>
+        </ProvedorNotificacao>
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(canal('plt-chat-u:u1')).toBeDefined())
+    act(() => canal('plt-chat-u:u1')!.status!('SUBSCRIBED'))
+    fireEvent.keyDown(await screen.findByRole('button', { name: /Chat: 3/ }), { key: 'Enter' })
+    await screen.findByRole('button', { name: /^Montagem/ })
+    expect(leituras()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Não lidas' }))
+    await waitFor(() => expect(leituras()).toHaveLength(2))
+    expect(leituras()[1].args).toMatchObject({ p_filtro: 'nao_lidas', p_antes_em: null })
+    // a pasta "Arquivadas" aparece no fim da lista principal (a 1ª página diz quantas)
+    fireEvent.click(screen.getByRole('button', { name: 'Todas' }))
+    expect(await screen.findByRole('button', { name: /Arquivadas/ })).toBeInTheDocument()
+    expect(leituras()).toHaveLength(2) // voltar para "Todas" não relê (o cache)
   })
 })

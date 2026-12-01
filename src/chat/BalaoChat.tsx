@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Maximize2, MessageCircle, X } from 'lucide-react'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { rotuloContagem } from './cache'
-import { ListaConversas } from './componentes/ListaConversas'
-import { PainelConversa } from './componentes/PainelConversa'
 import { useChat } from './contexto'
 import {
   guardarPosicao,
@@ -15,6 +13,10 @@ import {
   posicaoPadrao,
 } from './posicao'
 import type { PosicaoBalao } from './posicao'
+
+// SESSAO-60: o painel (a lista e a conversa) é um pedaço próprio — só baixa
+// quando o balão abre. Fechado, o balão custa só o badge (Lei §9).
+const ConteudoDoBalao = lazy(() => import('./componentes/ConteudoDoBalao'))
 
 function tela() {
   return { largura: window.innerWidth, altura: window.innerHeight }
@@ -169,16 +171,11 @@ export function BalaoChat() {
             </button>
           </header>
           <div className="min-h-0 flex-1">
-            {conversa === null ? (
-              <ListaConversas selecionada={null} aoEscolher={setConversa} compacta />
-            ) : (
-              <PainelConversa
-                key={conversa}
-                conversaId={conversa}
-                aoVoltar={() => setConversa(null)}
-                compacto
-              />
-            )}
+            <Suspense
+              fallback={<p className="p-6 text-center text-sm text-texto-fraco">Abrindo o chat…</p>}
+            >
+              <ConteudoDoBalao conversa={conversa} aoEscolher={setConversa} />
+            </Suspense>
           </div>
         </div>
       )}

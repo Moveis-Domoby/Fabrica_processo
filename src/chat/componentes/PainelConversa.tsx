@@ -1,60 +1,71 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent, UIEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeft,
-  Cake,
-  History,
-  Pencil,
-  Pin,
-  SendHorizontal,
-  SquareArrowOutUpRight,
-  Trash2,
-  Users,
-} from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { UIEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Search, Users } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
   apagarMensagem,
+  buscarMensagens,
   editarMensagem,
   enviarMensagem,
+  favoritar,
+  fixarMensagem,
   marcarLida,
-  versoesDaMensagem,
+  novoIdDeEnvio,
+  reagir,
 } from '../api'
-import { useAbrirCard } from '@/kanban/janela/abrirCard'
-import { acharConversa, aplicarLida, aplicarMensagemNova } from '../cache'
+import type { Envio } from '../api'
+import { acharConversa, aplicarLida, aplicarMensagemNova, estaSilenciada } from '../cache'
 import type { CacheConversas } from '../cache'
 import {
-  chaveConversa,
-  chaveConversas,
-  chaveMensagens,
+  aplicarReacao,
+  emOrdem,
   juntarMensagem,
+  juntarTrecho,
+  marcarLocal,
+  mensagemLocal,
+  minhaReacao,
   trocarMensagem,
-  useMensagens,
-  useResumoConversa,
-} from '../consultas'
+} from '../cacheMensagens'
+import type { CacheMensagens } from '../cacheMensagens'
+import { Compositor } from '../compositor/Compositor'
+import type { EnvioDoEncaixe } from '../compositor/contrato'
+import { chaveConversa, chaveConversas, chaveMensagens, mexerNasListas, useMensagens, useResumoConversa } from '../consultas'
 import { useChat } from '../contexto'
-import { chaveDoDia, horaDaMensagem, rotuloDoDia } from '../formato'
+import { BuscaNaConversa } from '../conversa/BuscaNaConversa'
+import { FaixaFixadas } from '../conversa/FaixaFixadas'
+import { textoDeQuemDigita, useEfemeros, useQuemDigita } from '../efemeros'
+import { chaveDoDia, rotuloDoDia } from '../formato'
+import { Bolha } from '../mensagem/Bolha'
+import type { AcoesDaBolha } from '../mensagem/Bolha'
+import { useOnline } from '../presenca'
 import type { ConversaResumo, MensagemChat } from '../tipos'
+import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
+import { MenuDeAcoes } from './MenuDeAcoes'
+import { ModalApagar, ModalDadosMensagem, ModalEncaminhar, ModalQuemReagiu } from './ModaisDaMensagem'
 import { ModalMembros } from './ModalMembros'
 
 /**
- * Uma conversa aberta (SESSAO-26). Abrir = UMA assinatura de websocket (o
- * canal da conversa) + UMA página de 10 mensagens; "ver anteriores" traz a
- * página de antes; fechar desinscreve e joga o cache fora. Mensagem nova de
- * quem está do outro lado chega pelo websocket; a minha volta do próprio POST.
+ * Uma conversa aberta (SESSAO-26 → Chat 2.0). Abrir = UMA assinatura de
+ * websocket (o canal da conversa; + o dos efêmeros) + UMA página de 30
+ * mensagens; rolar ao topo traz a de antes; fechar desinscreve e joga o
+ * cache fora. O que chega pelo websocket muda o cache no lugar.
  * Quem usa monta com `key={conversaId}` (cada conversa nasce limpa).
+ * `irParaInicial`: abrir já rolando até uma mensagem (favoritas, busca).
  */
 export function PainelConversa({
   conversaId,
   aoVoltar,
   compacto = false,
+  irParaInicial = null,
 }: {
   conversaId: number
   aoVoltar?: () => void
   compacto?: boolean
+  irParaInicial?: number | null
 }) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
@@ -62,21 +73,57 @@ export function PainelConversa({
   const { pronto, definirConversaVisivel } = useChat()
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
+  const chave = chaveMensagens(eu, conversaId)
 
   const { resumo, carregando, erro } = useResumoConversa(eu, conversaId, pronto)
   const mensagens = useMensagens(eu, conversaId)
-  const paginas = mensagens.data?.pages
-  const ordenadas = useMemo(() => (paginas ?? []).flat().slice().reverse(), [paginas])
+  const cache = mensagens.data
+  const ordenadas = useMemo(() => emOrdem(cache), [cache])
+  const primeira = cache?.pages[0]
+  const minLida = primeira?.min_lida ?? 0
+  const fixadas = primeira?.fixadas ?? []
+  const reais = ordenadas.filter((m) => !m.local)
   const ultima = ordenadas[ordenadas.length - 1]
-  const ultimaId = ultima?.id ?? null
+  const ultimaRealId = reais[reais.length - 1]?.id ?? null
 
-  const [texto, setTexto] = useState('')
+  const avisar = useEfemeros(conversaId, eu, perfil?.nome ?? '')
+  const quemDigita = useQuemDigita(conversaId)
+  const outroOnline = useOnline(resumo?.tipo === 'particular' ? resumo.outro_id : null)
+  const acoesConversa = useAcoesDaConversa(eu)
+
+  const [resposta, setResposta] = useState<MensagemChat | null>(null)
+  const [editando, setEditando] = useState<MensagemChat | null>(null)
+  const [encaminhar, setEncaminhar] = useState<MensagemChat | null>(null)
+  const [dados, setDados] = useState<MensagemChat | null>(null)
+  const [reacoesDe, setReacoesDe] = useState<MensagemChat | null>(null)
+  const [apagar, setApagar] = useState<MensagemChat | null>(null)
+  const [buscando, setBuscando] = useState(false)
   const [membrosAberto, setMembrosAberto] = useState(false)
+  const [menuConversa, setMenuConversa] = useState<{ x: number; y: number } | null>(null)
+  const [destacada, setDestacada] = useState<number | null>(null)
+  const [focoPedido, setFocoPedido] = useState(0)
+  const [noFim, setNoFim] = useState(true)
+  // até onde a pessoa viu (o fim da conversa na última vez em que esteve lá)
+  const [vistoAte, setVistoAte] = useState<number | null>(null)
   const [abaVisivel, setAbaVisivel] = useState(() => document.visibilityState === 'visible')
+  const [alvo, setAlvo] = useState<number | null>(irParaInicial)
+
   const rolagem = useRef<HTMLDivElement>(null)
   const posicionou = useRef(false)
   const pertoDoFim = useRef(true)
   const antesDeCarregar = useRef<{ altura: number; topo: number } | null>(null)
+  const idProvisorio = useRef(-1)
+  const ultimaVista = useRef<number | null>(null)
+
+  // o meu ponteiro quando a 1ª página foi lida (os eventos não mexem nele):
+  // a divisória "N mensagens não lidas"
+  const ponteiroAoAbrir = primeira?.ponteiro ?? null
+  const divisoria = useMemo(() => {
+    const p = ponteiroAoAbrir
+    if (p === null) return null
+    const naoLidas = ordenadas.filter((m) => !m.local && m.id > p && m.autor_id !== eu)
+    return naoLidas.length > 0 ? { id: naoLidas[0].id, qtd: naoLidas.length } : null
+  }, [ordenadas, eu, ponteiroAoAbrir])
 
   // Esta conversa está à vista: mensagem nova nela não vira "não lida".
   useEffect(() => {
@@ -90,32 +137,38 @@ export function PainelConversa({
     return () => document.removeEventListener('visibilitychange', aoMudar)
   }, [])
 
-  // Lida (POST) quando há algo novo e a aba está à vista. O badge cai na hora.
+  // Lida (POST) quando há algo novo (ou a conversa estava "marcada como não
+  // lida") e a aba está à vista. O badge cai na hora.
   const ultimaLida = resumo?.ultima_lida_id ?? 0
+  const marcada = Boolean(resumo?.marcada_nao_lida)
   useEffect(() => {
-    if (ultimaId === null || !abaVisivel || ultimaId <= ultimaLida) return
+    if (ultimaRealId === null || !abaVisivel || (ultimaRealId <= ultimaLida && !marcada)) return
     const espera = setTimeout(() => {
-      clienteQuery.setQueryData<CacheConversas>(chaveConversas(eu), (c) =>
-        c ? aplicarLida(c, conversaId, ultimaId) : c,
-      )
+      mexerNasListas(clienteQuery, eu, (c) => aplicarLida(c, conversaId, ultimaRealId))
       clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
-        r ? { ...r, ultima_lida_id: Math.max(r.ultima_lida_id, ultimaId), nao_lidas: 0 } : r,
+        r
+          ? { ...r, ultima_lida_id: Math.max(r.ultima_lida_id, ultimaRealId), nao_lidas: 0, marcada_nao_lida: false }
+          : r,
       )
-      void marcarLida(conversaId, ultimaId).catch(() => {
+      void marcarLida(conversaId, ultimaRealId).catch(() => {
         // falhou: o ponteiro fica onde estava e a próxima leitura corrige
       })
     }, 400)
     return () => clearTimeout(espera)
-  }, [ultimaId, ultimaLida, abaVisivel, conversaId, eu, clienteQuery])
+  }, [ultimaRealId, ultimaLida, marcada, abaVisivel, conversaId, eu, clienteQuery])
 
-  // Rolagem: abre no fim; página antiga carregada não mexe no que se lê;
-  // mensagem nova desce sozinha se a pessoa já estava no fim (ou é dela).
+  // Rolagem: abre na divisória das não lidas (ou no fim); página antiga
+  // carregada não mexe no que se lê; mensagem nova desce sozinha se a pessoa
+  // já estava no fim (ou é dela) — senão o "↓" conta as novas.
   useLayoutEffect(() => {
     const caixa = rolagem.current
     if (!caixa || ordenadas.length === 0) return
     if (!posicionou.current) {
-      caixa.scrollTop = caixa.scrollHeight
+      const marco = divisoria && caixa.querySelector<HTMLElement>('[data-divisoria]')
+      if (marco) caixa.scrollTop = Math.max(0, marco.offsetTop - 48)
+      else caixa.scrollTop = caixa.scrollHeight
       posicionou.current = true
+      ultimaVista.current = ultima?.id ?? null
       return
     }
     const antes = antesDeCarregar.current
@@ -123,13 +176,53 @@ export function PainelConversa({
       caixa.scrollTop = caixa.scrollHeight - antes.altura + antes.topo
       antesDeCarregar.current = null
     }
-  }, [ordenadas.length])
+  }, [ordenadas.length, divisoria, ultima?.id])
 
   useLayoutEffect(() => {
     const caixa = rolagem.current
     if (!caixa || !posicionou.current || !ultima) return
+    if (ultimaVista.current === ultima.id) return
+    ultimaVista.current = ultima.id
     if (pertoDoFim.current || ultima.autor_id === eu) caixa.scrollTop = caixa.scrollHeight
   }, [ultima, eu])
+
+  // ir até uma mensagem: se ela já está carregada, rola e destaca; senão, o
+  // trecho que falta vem numa leitura só (até 300 — o banco avisa se passar)
+  const irPara = useCallback(
+    async (id: number) => {
+      const caixa = rolagem.current
+      const el = caixa?.querySelector<HTMLElement>(`[data-mensagem="${id}"]`)
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        setDestacada(id)
+        setTimeout(() => setDestacada((d) => (d === id ? null : d)), 1800)
+        return
+      }
+      const atual = clienteQuery.getQueryData<CacheMensagens>(chave)
+      const maisAntiga = emOrdem(atual).find((m) => !m.local)?.id ?? null
+      if (maisAntiga !== null && id > maisAntiga) return // já devia estar à vista
+      try {
+        const trecho = await buscarMensagens(conversaId, maisAntiga, id)
+        clienteQuery.setQueryData<CacheMensagens>(chave, (c) => juntarTrecho(c, trecho, maisAntiga))
+        setAlvo(id)
+      } catch (e) {
+        notificar({
+          titulo: 'Não deu para ir até a mensagem',
+          descricao: e instanceof Error ? e.message : undefined,
+          tom: 'atencao',
+        })
+      }
+    },
+    [clienteQuery, chave, conversaId, notificar],
+  )
+
+  // o alvo pedido (abrir pelas favoritas/busca, ou depois de trazer o trecho)
+  useEffect(() => {
+    if (alvo === null || ordenadas.length === 0 || !posicionou.current) return
+    const id = alvo
+    setAlvo(null)
+    void irPara(id)
+  }, [alvo, ordenadas.length, irPara])
 
   function carregarAnteriores() {
     const caixa = rolagem.current
@@ -140,18 +233,29 @@ export function PainelConversa({
 
   function aoRolar(evento: UIEvent<HTMLDivElement>) {
     const caixa = evento.currentTarget
-    pertoDoFim.current = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 120
+    const perto = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 120
+    pertoDoFim.current = perto
+    if (perto !== noFim) setNoFim(perto)
+    if (perto) setVistoAte(ultimaRealId)
+    else setVistoAte((v) => v ?? ultimaRealId)
     if (posicionou.current && caixa.scrollTop < 80) carregarAnteriores()
   }
 
-  const enviar = useMutation({
-    mutationFn: (conteudo: string) => enviarMensagem(conversaId, conteudo),
-    onSuccess: (msg: MensagemChat) => {
-      setTexto('')
-      clienteQuery.setQueryData(
-        chaveMensagens(eu, conversaId),
-        (atual: Parameters<typeof juntarMensagem>[0]) => juntarMensagem(atual, msg),
-      )
+  function descerAoFim() {
+    const caixa = rolagem.current
+    if (caixa) caixa.scrollTo({ top: caixa.scrollHeight, behavior: 'smooth' })
+    setVistoAte(ultimaRealId)
+  }
+
+  // --- enviar: a bolha aparece na hora; a gravada troca a local; caiu a rede →
+  // "Não enviada — tocar para reenviar" com o MESMO id (o banco não duplica)
+  const mexer = (mudar: (c: CacheMensagens | undefined) => CacheMensagens | undefined) =>
+    clienteQuery.setQueryData<CacheMensagens>(chave, mudar)
+
+  async function mandar(envio: Envio) {
+    try {
+      const gravada = await enviarMensagem(conversaId, envio)
+      mexer((c) => juntarMensagem(c, gravada))
       const lista = clienteQuery.getQueryData<CacheConversas>(chaveConversas(eu))
       if (lista && acharConversa(lista, conversaId)) {
         clienteQuery.setQueryData(
@@ -162,45 +266,171 @@ export function PainelConversa({
               conversa_id: conversaId,
               tipo_conversa: resumo?.tipo ?? 'particular',
               nome_conversa: resumo?.titulo ?? null,
-              mensagem_id: msg.id,
+              mensagem_id: gravada.id,
               autor_id: eu,
-              autor_nome: msg.autor_nome,
-              autor_foto: msg.autor_foto,
-              previa: (msg.texto ?? '').slice(0, 80),
-              criada_em: msg.criada_em,
+              autor_nome: gravada.autor_nome,
+              autor_foto: gravada.autor_foto,
+              previa: (gravada.texto ?? '').slice(0, 80),
+              criada_em: gravada.criada_em,
+              tipo: gravada.tipo,
             },
             { eu, visivel: true },
           ).cache,
         )
       }
-      // Conversa fora da lista (a particular nova aparece com a 1ª mensagem):
-      // o sinal da própria mensagem chega pelo websocket e relê a 1ª página —
-      // reler aqui também seria uma leitura a mais.
-    },
-    onError: (e: Error) =>
-      notificar({ titulo: 'Mensagem não enviada', descricao: e.message, tom: 'danificado' }),
-  })
-
-  function aoEnviar(evento?: FormEvent) {
-    evento?.preventDefault()
-    const conteudo = texto.trim()
-    if (!conteudo || enviar.isPending) return
-    enviar.mutate(conteudo)
+    } catch (e) {
+      mexer((c) => marcarLocal(c, envio.clienteId, 'falhou'))
+      notificar({
+        titulo: 'Mensagem não enviada',
+        descricao: e instanceof Error ? `${e.message} Toque na mensagem para reenviar.` : undefined,
+        tom: 'danificado',
+      })
+      throw e
+    }
   }
 
-  function aoTeclar(evento: KeyboardEvent<HTMLTextAreaElement>) {
-    if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent.isComposing) {
-      evento.preventDefault()
-      aoEnviar()
-    }
+  function enviarAgora(envio: Omit<Envio, 'clienteId'>) {
+    const clienteId = novoIdDeEnvio()
+    const citada = resposta
+    const local = mensagemLocal({
+      conversaId,
+      eu,
+      nome: perfil?.nome ?? '',
+      foto: perfil?.foto_caminho ?? null,
+      texto: envio.texto,
+      tipo: envio.tipo,
+      dados: envio.dados,
+      clienteId,
+      idProvisorio: idProvisorio.current--,
+      resposta: citada
+        ? {
+            id: citada.id,
+            autor_id: citada.autor_id,
+            autor_nome: citada.autor_nome,
+            tipo: citada.tipo,
+            texto: citada.texto,
+            previa_dados: null,
+            apagada: false,
+          }
+        : null,
+    })
+    mexer((c) =>
+      c && c.pages.length > 0
+        ? { ...c, pages: [{ ...c.pages[0], mensagens: [local, ...c.pages[0].mensagens] }, ...c.pages.slice(1)] }
+        : c,
+    )
+    setResposta(null)
+    pertoDoFim.current = true
+    return mandar({ ...envio, respostaA: citada?.id ?? null, clienteId })
+  }
+
+  const editar = useMutation({
+    mutationFn: ({ m, texto }: { m: MensagemChat; texto: string }) => editarMensagem(m.id, texto),
+    onSuccess: (_v, { m, texto }) => {
+      mexer((c) =>
+        trocarMensagem(c, {
+          id: m.id,
+          texto,
+          editada_em: new Date().toISOString(),
+          editada_vezes: (m.editada_vezes ?? 0) + 1,
+        }),
+      )
+      setEditando(null)
+    },
+    onError: (e: Error) => notificar({ titulo: 'Não deu para editar', descricao: e.message, tom: 'danificado' }),
+  })
+
+  const apagarMut = useMutation({
+    mutationFn: (m: MensagemChat) => apagarMensagem(m.id),
+    onSuccess: (_v, m) => {
+      mexer((c) => trocarMensagem(c, { id: m.id, apagada_em: new Date().toISOString(), ...(souAdmin ? {} : { texto: null }) }))
+      setApagar(null)
+    },
+    onError: (e: Error) => notificar({ titulo: 'Não deu para apagar', descricao: e.message, tom: 'danificado' }),
+  })
+
+  const acoes: AcoesDaBolha = {
+    responder: (m) => {
+      setEditando(null)
+      setResposta(m)
+      setFocoPedido((n) => n + 1)
+    },
+    reagir: (m, emoji) => {
+      const anterior = minhaReacao(m)
+      const novo = anterior === emoji ? null : emoji
+      mexer((c) => aplicarReacao(c, { mensagem_id: m.id, emoji: novo, anterior, minha: true }))
+      reagir(m.id, novo).catch((e: Error) => {
+        mexer((c) => aplicarReacao(c, { mensagem_id: m.id, emoji: anterior, anterior: novo, minha: true }))
+        notificar({ titulo: 'Não deu para reagir', descricao: e.message, tom: 'danificado' })
+      })
+    },
+    encaminhar: setEncaminhar,
+    favoritar: (m) => {
+      const nova = !m.favorita
+      mexer((c) => trocarMensagem(c, { id: m.id, favorita: nova }))
+      favoritar(m.id, nova).catch((e: Error) => {
+        mexer((c) => trocarMensagem(c, { id: m.id, favorita: !nova }))
+        notificar({ titulo: 'Não deu para favoritar', descricao: e.message, tom: 'danificado' })
+      })
+    },
+    fixar: (m, fixar) => {
+      fixarMensagem(m.id, fixar)
+        .then(() =>
+          notificar({ titulo: fixar ? 'Mensagem fixada no topo da conversa' : 'Mensagem desafixada', tom: 'perfeito' }),
+        )
+        .catch((e: Error) =>
+          notificar({ titulo: fixar ? 'Não deu para fixar' : 'Não deu para desafixar', descricao: e.message, tom: 'atencao' }),
+        )
+    },
+    dados: setDados,
+    editar: (m) => {
+      setResposta(null)
+      setEditando(m)
+      setFocoPedido((n) => n + 1)
+    },
+    apagar: setApagar,
+    reenviar: (m) => {
+      if (!m.cliente_id) return
+      mexer((c) => marcarLocal(c, m.cliente_id!, 'enviando'))
+      void mandar({
+        tipo: m.tipo,
+        texto: m.texto ?? '',
+        dados: m.dados ?? null,
+        respostaA: m.resposta?.id ?? null,
+        clienteId: m.cliente_id,
+      }).catch(() => undefined)
+    },
+    irPara: (id) => void irPara(id),
+    quemReagiu: setReacoesDe,
+    copiar: (m) => {
+      if (!navigator.clipboard) {
+        notificar({ titulo: 'Este navegador não deixa copiar daqui', descricao: 'Selecione o texto e copie pelo menu do aparelho.', tom: 'atencao' })
+        return
+      }
+      navigator.clipboard
+        .writeText(m.texto ?? '')
+        .then(() => notificar({ titulo: 'Texto copiado', tom: 'perfeito' }))
+        .catch(() =>
+          notificar({
+            titulo: 'O navegador não deixou copiar',
+            descricao: 'Libere a área de transferência para este site nas permissões do navegador, ou selecione o texto e copie.',
+            tom: 'atencao',
+          }),
+        )
+    },
+  }
+
+  function editarUltimaMinha(): boolean {
+    const minha = [...reais].reverse().find((m) => m.autor_id === eu && m.tipo === 'texto' && !m.apagada_em)
+    if (!minha) return false
+    acoes.editar(minha)
+    return true
   }
 
   if (erro && !resumo) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-texto-suave">
-          Esta conversa não está mais disponível para você.
-        </p>
+        <p className="text-sm text-texto-suave">Esta conversa não está mais disponível para você.</p>
         {aoVoltar && (
           <Botao variante="secundaria" icone={<ArrowLeft />} onClick={aoVoltar}>
             Voltar às conversas
@@ -211,160 +441,211 @@ export function PainelConversa({
   }
 
   const titulo = resumo?.titulo ?? (carregando ? 'Carregando…' : 'Conta excluída')
+  const digitando = textoDeQuemDigita(quemDigita, resumo?.tipo === 'particular')
   const subtitulo = !resumo
     ? ''
-    : resumo.tipo === 'canal'
-      ? `${resumo.membros} pessoa${resumo.membros === 1 ? '' : 's'} no canal`
+    : digitando
+      ? digitando
+      : resumo.tipo === 'canal'
+        ? `${resumo.membros} pessoa${resumo.membros === 1 ? '' : 's'} no grupo`
+        : resumo.tipo === 'avisos'
+          ? resumo.pode_escrever
+            ? 'Todos leem · você pode escrever'
+            : 'Todos leem · só quem o admin liberou escreve'
+          : resumo.outro_ativo === false
+            ? 'Esta pessoa não está mais ativa'
+            : outroOnline
+              ? 'online agora'
+              : 'Conversa particular — só vocês dois leem'
+  const mostraPessoas = resumo && (resumo.tipo === 'canal' || (resumo.tipo === 'avisos' && souAdmin))
+  const podeFixar = !resumo
+    ? false
+    : resumo.tipo === 'particular'
+      ? true
       : resumo.tipo === 'avisos'
         ? resumo.pode_escrever
-          ? 'Todos leem · você pode escrever'
-          : 'Todos leem · só quem o admin liberou escreve'
-        : resumo.outro_ativo === false
-          ? 'Esta pessoa não está mais ativa'
-          : 'Conversa particular — só vocês dois leem'
-  const mostraPessoas =
-    resumo && (resumo.tipo === 'canal' || (resumo.tipo === 'avisos' && souAdmin))
+        : resumo.administra
+  // as novas que chegaram enquanto a pessoa lia lá em cima (o contador do ↓)
+  const novasAbaixo = noFim || vistoAte === null ? 0 : reais.filter((m) => m.id > vistoAte && m.autor_id !== eu).length
+  const idsFixadas = new Set(fixadas.map((f) => f.mensagem_id))
+  const botaoIcone =
+    'toque-seguro inline-flex h-toque-md w-toque-md shrink-0 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil'
 
   return (
-    <section aria-label={`Conversa: ${titulo}`} className="flex h-full min-h-0 flex-col">
-      <header
-        className={cn(
-          'flex items-center gap-2 border-b border-borda',
-          compacto ? 'px-2 py-1.5' : 'px-3 py-2',
-        )}
-      >
+    <section aria-label={`Conversa: ${titulo}`} className="relative flex h-full min-h-0 flex-col">
+      <header className={cn('flex items-center gap-1.5 border-b border-borda', compacto ? 'px-1.5 py-1' : 'px-2 py-1.5')}>
         {aoVoltar && (
-          <button
-            type="button"
-            onClick={aoVoltar}
-            aria-label="Voltar às conversas"
-            className="toque-seguro inline-flex h-toque-md w-toque-md shrink-0 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
-          >
+          <button type="button" onClick={aoVoltar} aria-label="Voltar às conversas" className={botaoIcone}>
             <ArrowLeft aria-hidden className="size-5" />
           </button>
         )}
-        <AvatarChat tipo={resumo?.tipo ?? 'particular'} nome={titulo} foto={resumo?.foto_caminho} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-texto">{titulo}</p>
-          {subtitulo && <p className="truncate text-xs text-texto-suave">{subtitulo}</p>}
+        <span className="relative shrink-0">
+          <AvatarChat tipo={resumo?.tipo ?? 'particular'} nome={titulo} foto={resumo?.foto_caminho} />
+          {outroOnline && (
+            <span aria-hidden className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-superficie bg-perfeito-forte" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1 pl-1">
+          <p className="flex items-center gap-1 truncate text-sm font-semibold text-texto">
+            <span className="truncate">{titulo}</span>
+            {resumo && estaSilenciada(resumo) && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
+          </p>
+          {subtitulo && (
+            <p className={cn('truncate text-xs', digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave')} aria-live="polite">
+              {subtitulo}
+            </p>
+          )}
         </div>
+        <button
+          type="button"
+          onClick={() => setBuscando((b) => !b)}
+          aria-label="Buscar nesta conversa"
+          aria-pressed={buscando}
+          className={botaoIcone}
+        >
+          <Search aria-hidden className="size-5" />
+        </button>
         {mostraPessoas && (
-          <Botao
-            variante="fantasma"
-            tamanho="md"
-            icone={<Users />}
+          <button
+            type="button"
             onClick={() => setMembrosAberto(true)}
-            aria-label={resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do canal'}
+            aria-label={resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do grupo'}
+            className={botaoIcone}
           >
-            {/* no celular só o ícone (o título precisa do espaço); o nome acessível fica */}
-            {!compacto && (
-              <span className="hidden sm:inline">
-                {resumo.tipo === 'avisos' ? 'Quem escreve' : 'Pessoas'}
-              </span>
-            )}
-          </Botao>
+            <Users aria-hidden className="size-5" />
+          </button>
+        )}
+        {resumo && (
+          <button
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              setMenuConversa({ x: r.right - 240, y: r.bottom + 4 })
+            }}
+            aria-label="Opções da conversa"
+            aria-haspopup="menu"
+            className={botaoIcone}
+          >
+            <EllipsisVertical aria-hidden className="size-5" />
+          </button>
         )}
       </header>
+
+      {buscando && (
+        <BuscaNaConversa conversaId={conversaId} aoIrPara={(id) => void irPara(id)} aoFechar={() => setBuscando(false)} />
+      )}
+      <FaixaFixadas fixadas={fixadas} aoIrPara={(id) => void irPara(id)} />
 
       <div
         ref={rolagem}
         onScroll={aoRolar}
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-3"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-2 py-3 sm:px-3"
         aria-live="polite"
         aria-relevant="additions"
       >
         {mensagens.hasNextPage && (
           <div className="flex justify-center pb-2">
-            <Botao
-              variante="fantasma"
-              tamanho="md"
-              carregando={mensagens.isFetchingNextPage}
-              onClick={carregarAnteriores}
-            >
+            <Botao variante="fantasma" tamanho="md" carregando={mensagens.isFetchingNextPage} onClick={carregarAnteriores}>
               Ver mensagens anteriores
             </Botao>
           </div>
         )}
-        {mensagens.isPending && (
-          <p className="my-auto text-center text-sm text-texto-fraco">Abrindo a conversa…</p>
-        )}
+        {mensagens.isPending && <p className="my-auto text-center text-sm text-texto-fraco">Abrindo a conversa…</p>}
         {mensagens.isError && (
-          <p className="my-auto text-center text-sm text-danificado-texto">
-            {mensagens.error.message}
-          </p>
+          <div className="my-auto flex flex-col items-center gap-2 text-center">
+            <p className="text-sm text-danificado-texto">{mensagens.error.message}</p>
+            <Botao variante="secundaria" onClick={() => void mensagens.refetch()}>
+              Tentar de novo
+            </Botao>
+          </div>
         )}
         {!mensagens.isPending && ordenadas.length === 0 && !mensagens.isError && (
-          <p className="my-auto text-center text-sm text-texto-fraco">Nenhuma mensagem ainda.</p>
+          <p className="my-auto text-center text-sm text-texto-fraco">Nenhuma mensagem ainda. Diga um oi!</p>
         )}
         {ordenadas.map((m, indice) => {
           const anterior = ordenadas[indice - 1]
           const novoDia = !anterior || chaveDoDia(anterior.criada_em) !== chaveDoDia(m.criada_em)
           const emSequencia =
             !novoDia &&
+            divisoria?.id !== m.id &&
             anterior?.autor_id === m.autor_id &&
-            anterior?.tipo === 'texto' &&
-            m.tipo === 'texto'
+            anterior?.tipo !== 'sistema' &&
+            m.tipo !== 'sistema'
           return (
-            <div key={m.id} className="flex flex-col">
+            <div key={m.local ? `l${m.cliente_id}` : m.id} className="flex flex-col">
               {novoDia && (
-                <p className="my-2 self-center rounded-full bg-superficie-sutil px-3 py-0.5 text-xs text-texto-suave">
+                <p className="my-2 self-center rounded-full bg-superficie-sutil px-3 py-0.5 text-xs text-texto-suave first-letter:uppercase">
                   {rotuloDoDia(m.criada_em)}
+                </p>
+              )}
+              {divisoria?.id === m.id && (
+                <p data-divisoria className="my-2 self-stretch rounded bg-info-fundo py-1 text-center text-xs font-semibold text-info-texto">
+                  {divisoria.qtd === 1 ? '1 mensagem não lida' : `${divisoria.qtd} mensagens não lidas`}
                 </p>
               )}
               <Bolha
                 mensagem={m}
+                eu={eu}
                 minha={m.autor_id === eu}
                 mostrarAutor={!emSequencia && resumo?.tipo !== 'particular'}
                 mostrarAvatar={!emSequencia}
                 souAdmin={souAdmin}
-                aoMudar={(mudanca) =>
-                  clienteQuery.setQueryData(
-                    chaveMensagens(eu, conversaId),
-                    (atual: Parameters<typeof trocarMensagem>[0]) =>
-                      trocarMensagem(atual, { id: m.id, ...mudanca }),
-                  )
-                }
+                minLida={minLida}
+                podeFixar={podeFixar}
+                fixada={idsFixadas.has(m.id)}
+                podeResponder={Boolean(resumo?.pode_escrever)}
+                destacada={destacada === m.id}
+                acoes={acoes}
               />
             </div>
           )
         })}
       </div>
 
+      {!noFim && ordenadas.length > 0 && (
+        <button
+          type="button"
+          onClick={descerAoFim}
+          aria-label={novasAbaixo > 0 ? `Ir para o fim — ${novasAbaixo} mensagens novas` : 'Ir para o fim da conversa'}
+          className="absolute right-3 bottom-20 z-10 inline-flex size-11 items-center justify-center rounded-full border border-borda bg-superficie text-texto shadow-lg"
+        >
+          <ArrowDown aria-hidden className="size-5" />
+          {novasAbaixo > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-info-forte px-1 text-xs font-semibold text-white tabular-nums">
+              {novasAbaixo > 99 ? '99+' : novasAbaixo}
+            </span>
+          )}
+        </button>
+      )}
+
       {resumo && !resumo.pode_escrever ? (
         <p className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
           {resumo.tipo === 'avisos'
             ? 'Só quem o admin liberou escreve nos Avisos gerais.'
-            : 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'}
+            : resumo.tipo === 'particular'
+              ? 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'
+              : 'Neste grupo você só lê as mensagens.'}
         </p>
       ) : (
-        <form onSubmit={aoEnviar} className="flex items-end gap-2 border-t border-borda p-2">
-          <label htmlFor={`chat-texto-${conversaId}`} className="sr-only">
-            Mensagem
-          </label>
-          <textarea
-            id={`chat-texto-${conversaId}`}
-            rows={1}
-            maxLength={2000}
-            value={texto}
-            placeholder="Escreva uma mensagem"
-            onChange={(e) => setTexto(e.target.value)}
-            onInput={(e) => {
-              const campo = e.currentTarget
-              campo.style.height = 'auto'
-              campo.style.height = `${Math.min(campo.scrollHeight, 128)}px`
-            }}
-            onKeyDown={aoTeclar}
-            className="min-h-toque-md flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-fraco"
-          />
-          <Botao
-            type="submit"
-            aria-label="Enviar mensagem"
-            icone={<SendHorizontal />}
-            carregando={enviar.isPending}
-            disabled={!texto.trim()}
-            className="h-toque-md w-toque-md shrink-0 px-0"
-          />
-        </form>
+        <Compositor
+          key={editando ? `e${editando.id}` : `n${conversaId}`}
+          conversaId={conversaId}
+          eu={eu}
+          resposta={resposta}
+          aoCancelarResposta={() => setResposta(null)}
+          editando={editando}
+          aoEditar={async (m, texto) => {
+            await editar.mutateAsync({ m, texto })
+          }}
+          aoCancelarEdicao={() => setEditando(null)}
+          aoPedirEdicaoDaUltima={editarUltimaMinha}
+          enviarTexto={(texto) => void enviarAgora({ tipo: 'texto', texto }).catch(() => undefined)}
+          enviarDoEncaixe={(envio: EnvioDoEncaixe) =>
+            enviarAgora({ tipo: envio.tipo, texto: envio.texto, dados: envio.dados ?? null })
+          }
+          avisar={avisar}
+          focoPedido={focoPedido}
+        />
       )}
 
       {resumo && mostraPessoas && (
@@ -376,251 +657,25 @@ export function PainelConversa({
           aoFechar={() => setMembrosAberto(false)}
         />
       )}
+      <ModalEncaminhar eu={eu} mensagem={encaminhar} aoFechar={() => setEncaminhar(null)} aoEncaminhar={() => undefined} />
+      <ModalDadosMensagem mensagem={dados} aoFechar={() => setDados(null)} />
+      <ModalQuemReagiu mensagem={reacoesDe} aoFechar={() => setReacoesDe(null)} />
+      <ModalApagar
+        mensagem={apagar}
+        carregando={apagarMut.isPending}
+        aoConfirmar={() => apagar && apagarMut.mutate(apagar)}
+        aoFechar={() => setApagar(null)}
+      />
+      {resumo && (
+        <MenuDeAcoes
+          aberto={menuConversa !== null}
+          ancora={menuConversa}
+          rotulo="Opções da conversa"
+          itens={acoesConversa.itensDoMenu(resumo)}
+          aoFechar={() => setMenuConversa(null)}
+        />
+      )}
+      {acoesConversa.modalSilenciar}
     </section>
-  )
-}
-
-function Bolha({
-  mensagem,
-  minha,
-  mostrarAutor,
-  mostrarAvatar,
-  souAdmin,
-  aoMudar,
-}: {
-  mensagem: MensagemChat
-  minha: boolean
-  mostrarAutor: boolean
-  mostrarAvatar: boolean
-  souAdmin: boolean
-  aoMudar: (mudanca: Partial<MensagemChat>) => void
-}) {
-  const abrirCard = useAbrirCard()
-  const notificar = useNotificacao()
-  const [editando, setEditando] = useState(false)
-  const [texto, setTexto] = useState(mensagem.texto ?? '')
-  const [confirmando, setConfirmando] = useState(false)
-  const [verVersoes, setVerVersoes] = useState(false)
-  const apagada = Boolean(mensagem.apagada_em)
-  const versoes = useQuery({
-    queryKey: ['chat-versoes', mensagem.id],
-    queryFn: () => versoesDaMensagem(mensagem.id),
-    enabled: verVersoes,
-  })
-  const editar = useMutation({
-    mutationFn: () => editarMensagem(mensagem.id, texto.trim()),
-    onSuccess: () => {
-      aoMudar({
-        texto: texto.trim(),
-        editada_em: new Date().toISOString(),
-        editada_vezes: (mensagem.editada_vezes ?? 0) + 1,
-      })
-      setEditando(false)
-    },
-    onError: (e) =>
-      notificar({
-        titulo: 'Não deu para editar',
-        descricao: e instanceof Error ? e.message : undefined,
-        tom: 'danificado',
-      }),
-  })
-  const apagar = useMutation({
-    mutationFn: () => apagarMensagem(mensagem.id),
-    onSuccess: () => {
-      aoMudar({ apagada_em: new Date().toISOString(), ...(souAdmin ? {} : { texto: null }) })
-      setConfirmando(false)
-    },
-    onError: (e) =>
-      notificar({
-        titulo: 'Não deu para apagar',
-        descricao: e instanceof Error ? e.message : undefined,
-        tom: 'danificado',
-      }),
-  })
-
-  // SESSAO-31 (§3): o cartão "mencionou você no card" — como o do aniversário, com o card para abrir.
-  if (mensagem.tipo === 'mencao') {
-    return (
-      <div className="my-1 flex max-w-[92%] flex-col gap-1.5 self-center rounded-dm-lg border-2 border-acao-ativa bg-superficie px-3 py-2">
-        <div className="flex items-start gap-2">
-          <Pin aria-hidden className="mt-0.5 size-5 shrink-0 text-texto" />
-          <div className="min-w-0">
-            <p className="whitespace-pre-wrap break-words text-sm text-texto">
-              <span className="font-semibold">{mensagem.autor_nome}</span>{' '}
-              {apagada && !souAdmin ? 'Mensagem apagada' : mensagem.texto}
-            </p>
-            <p className="mt-0.5 text-xs text-texto-fraco">{horaDaMensagem(mensagem.criada_em)}</p>
-          </div>
-        </div>
-        {mensagem.card_id && (
-          <Botao
-            tamanho="sm"
-            variante="secundaria"
-            icone={<SquareArrowOutUpRight />}
-            className="self-start"
-            onClick={() => abrirCard(mensagem.card_id!)}
-          >
-            Abrir card
-          </Botao>
-        )}
-      </div>
-    )
-  }
-  if (mensagem.tipo === 'aniversario') {
-    return (
-      <div className="my-1 flex max-w-[92%] items-start gap-2 self-center rounded-dm-lg border-2 border-acao-ativa bg-superficie px-3 py-2">
-        <Cake aria-hidden className="mt-0.5 size-5 shrink-0 text-texto" />
-        <div className="min-w-0">
-          <p className="whitespace-pre-wrap break-words text-sm text-texto">{mensagem.texto}</p>
-          <p className="mt-0.5 text-xs text-texto-fraco">
-            Sistema · {horaDaMensagem(mensagem.criada_em)}
-          </p>
-        </div>
-      </div>
-    )
-  }
-  // SESSAO-31 (D-131): editada mostra "editada"; apagada vira "Mensagem apagada"
-  // para todos — o admin ainda vê o texto (só nas conversas de que participa).
-  const corpo = apagada ? (
-    <p className="text-sm italic opacity-75">
-      Mensagem apagada
-      {souAdmin && mensagem.texto && (
-        <span className="block line-through not-italic">“{mensagem.texto}”</span>
-      )}
-    </p>
-  ) : (
-    <p className="whitespace-pre-wrap break-words text-sm">{mensagem.texto}</p>
-  )
-  const rodape = (
-    <>
-      {horaDaMensagem(mensagem.criada_em)}
-      {mensagem.editada_em && !apagada && ' · editada'}
-    </>
-  )
-  const versoesDaBolha = souAdmin && (mensagem.editada_vezes ?? 0) > 0 && (
-    <span className="flex flex-col gap-1">
-      <button
-        type="button"
-        className="inline-flex min-h-8 items-center gap-1 text-xs underline-offset-2 hover:underline"
-        onClick={() => setVerVersoes((v) => !v)}
-      >
-        <History aria-hidden className="size-3.5" />
-        {verVersoes ? 'Esconder versões' : 'Versões anteriores'}
-      </button>
-      {verVersoes &&
-        versoes.data?.map((v, i) => (
-          <span key={i} className="text-xs opacity-80">
-            “{v.texto}”
-          </span>
-        ))}
-    </span>
-  )
-  if (minha) {
-    return (
-      <div className={cn('group flex flex-col items-end', mostrarAvatar && 'mt-1.5')}>
-        <div className="max-w-[80%] rounded-dm-lg rounded-br-sm bg-superficie-inversa px-3 py-2 text-texto-inverso">
-          {editando ? (
-            <form
-              className="flex flex-col gap-1"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (texto.trim()) editar.mutate()
-              }}
-            >
-              <textarea
-                className="min-h-16 rounded-dm bg-superficie p-2 text-sm text-texto"
-                maxLength={2000}
-                autoFocus
-                value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-                aria-label="Editar a mensagem"
-              />
-              <span className="flex justify-end gap-2">
-                <Botao
-                  type="button"
-                  variante="fantasma"
-                  tamanho="sm"
-                  className="text-texto-inverso"
-                  onClick={() => setEditando(false)}
-                >
-                  Cancelar
-                </Botao>
-                <Botao type="submit" tamanho="sm" carregando={editar.isPending}>
-                  Salvar
-                </Botao>
-              </span>
-            </form>
-          ) : (
-            corpo
-          )}
-          <p className="mt-0.5 text-right text-xs opacity-75">{rodape}</p>
-          {versoesDaBolha}
-        </div>
-        {!apagada && !editando && mensagem.tipo === 'texto' && (
-          <span className="mt-0.5 flex gap-1 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              icone={<Pencil />}
-              className="h-8 px-2 text-xs"
-              onClick={() => {
-                setTexto(mensagem.texto ?? '')
-                setEditando(true)
-              }}
-            >
-              Editar
-            </Botao>
-            {confirmando ? (
-              <>
-                <Botao
-                  variante="perigo"
-                  tamanho="sm"
-                  className="h-8 px-2 text-xs"
-                  carregando={apagar.isPending}
-                  onClick={() => apagar.mutate()}
-                >
-                  Apagar mesmo
-                </Botao>
-                <Botao
-                  variante="fantasma"
-                  tamanho="sm"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => setConfirmando(false)}
-                >
-                  Não
-                </Botao>
-              </>
-            ) : (
-              <Botao
-                variante="fantasma"
-                tamanho="sm"
-                icone={<Trash2 />}
-                className="h-8 px-2 text-xs"
-                onClick={() => setConfirmando(true)}
-              >
-                Apagar
-              </Botao>
-            )}
-          </span>
-        )}
-      </div>
-    )
-  }
-  return (
-    <div className={cn('flex items-end gap-2', mostrarAvatar && 'mt-1.5')}>
-      {mostrarAvatar ? (
-        <AvatarChat nome={mensagem.autor_nome} foto={mensagem.autor_foto} tamanho="sm" />
-      ) : (
-        <span aria-hidden className="w-8 shrink-0" />
-      )}
-      <div className="max-w-[80%] rounded-dm-lg rounded-bl-sm border border-borda bg-superficie-sutil px-3 py-2">
-        {mostrarAutor && (
-          <p className="text-xs font-semibold text-texto-suave">{mensagem.autor_nome}</p>
-        )}
-        <div className="text-texto">{corpo}</div>
-        <p className="mt-0.5 text-xs text-texto-fraco">{rodape}</p>
-        {versoesDaBolha}
-      </div>
-    </div>
   )
 }

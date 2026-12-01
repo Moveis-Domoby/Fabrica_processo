@@ -1,20 +1,40 @@
-import { useState } from 'react'
-import type { UIEvent } from 'react'
-import { Hash, MessageSquarePlus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as EventoPonteiro, UIEvent } from 'react'
+import { Link } from 'react-router'
+import { Archive, ArrowLeft, AtSign, BellOff, EllipsisVertical, Hash, MessageSquarePlus, Pin, Search, Star, X } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { rotuloContagem } from '../cache'
+import { estaSilenciada, rotuloContagem } from '../cache'
 import { useConversas } from '../consultas'
 import { useChat } from '../contexto'
+import { textoDeQuemDigita, useQuemDigita } from '../efemeros'
 import { horaNaLista, previaDaConversa } from '../formato'
+import { previaDoTipo } from '../mensagem/previa'
+import { useOnline } from '../presenca'
+import type { ConversaResumo, FiltroConversas } from '../tipos'
+import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
+import { MenuDeAcoes } from './MenuDeAcoes'
 import { ModalNovaConversa, ModalNovoCanal } from './ModaisNovos'
 
+const FILTROS: { valor: FiltroConversas; rotulo: string }[] = [
+  { valor: 'todas', rotulo: 'Todas' },
+  { valor: 'nao_lidas', rotulo: 'Não lidas' },
+  { valor: 'mencoes', rotulo: 'Menções' },
+  { valor: 'grupos', rotulo: 'Grupos' },
+  { valor: 'canais', rotulo: 'Canais' },
+  { valor: 'particulares', rotulo: 'Particulares' },
+]
+
+const TEMPO_SEGURAR_MS = 450
+
 /**
- * A lista de conversas (SESSAO-26): 5 por página, a mais recente no topo —
- * a próxima página só vem ao rolar até o fim ou tocar em "Ver mais" (lei do
- * dono). Tudo o que muda depois chega pelo websocket, sem reler.
+ * A lista de conversas 2.0 (SESSAO-60): as fixadas no topo (até 5, na ordem
+ * de fixação), 15 por página (a próxima só ao rolar até o fim ou no "Ver
+ * mais"), pílulas de filtro, busca pelo nome, a pasta "Arquivadas" no fim e o
+ * menu de cada conversa (⋮, botão direito ou segurar o dedo): fixar, não
+ * lida, silenciar, arquivar. Tudo o que muda depois chega pelo websocket.
  */
 export function ListaConversas({
   selecionada,
@@ -28,10 +48,23 @@ export function ListaConversas({
   const { perfil, ehLider } = useSessao()
   const chat = useChat()
   const eu = perfil?.id ?? ''
-  const conversas = useConversas(eu, chat.pronto && eu !== '')
+  const [filtro, setFiltro] = useState<FiltroConversas>('todas')
+  const [busca, setBusca] = useState('')
+  const [buscaFeita, setBuscaFeita] = useState('')
+  const [buscaAberta, setBuscaAberta] = useState(false)
+  const conversas = useConversas(eu, chat.pronto && eu !== '', filtro, buscaFeita)
   const itens = conversas.data?.pages.flatMap((p) => p.itens) ?? []
+  const arquivadas = conversas.data?.pages[0]?.arquivadas ?? 0
   const [novaConversa, setNovaConversa] = useState(false)
   const [novoCanal, setNovoCanal] = useState(false)
+  const [menu, setMenu] = useState<{ conversa: ConversaResumo; x: number; y: number } | null>(null)
+  const acoes = useAcoesDaConversa(eu)
+
+  // a busca vai ao servidor depois de uma pausa (uma leitura por intenção)
+  useEffect(() => {
+    const espera = setTimeout(() => setBuscaFeita(busca.trim()), 300)
+    return () => clearTimeout(espera)
+  }, [busca])
 
   function aoRolar(evento: UIEvent<HTMLUListElement>) {
     const alvo = evento.currentTarget
@@ -39,86 +72,155 @@ export function ListaConversas({
     if (perto && conversas.hasNextPage && !conversas.isFetchingNextPage) void conversas.fetchNextPage()
   }
 
+  const vendoArquivadas = filtro === 'arquivadas'
+  const fixadas = itens.filter((c) => c.fixada_em).length
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className={cn('flex flex-wrap items-center gap-2 border-b border-borda', compacta ? 'p-2' : 'p-3')}>
-        <Botao
-          variante="secundaria"
-          tamanho="md"
-          icone={<MessageSquarePlus />}
-          onClick={() => setNovaConversa(true)}
-        >
-          Nova conversa
-        </Botao>
-        {/* Canal: só líder e admin criam (resposta 2 do dono — o banco confere). */}
-        {ehLider && (
-          <Botao variante="secundaria" tamanho="md" icone={<Hash />} onClick={() => setNovoCanal(true)}>
-            Novo canal
-          </Botao>
+      <div className={cn('flex flex-col gap-2 border-b border-borda', compacta ? 'p-2' : 'p-3')}>
+        {vendoArquivadas ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setFiltro('todas')}
+              aria-label="Voltar para todas as conversas"
+              className="toque-seguro inline-flex h-toque-md w-toque-md items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
+            >
+              <ArrowLeft aria-hidden className="size-5" />
+            </button>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+              <Archive aria-hidden className="size-4" /> Arquivadas
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Botao variante="secundaria" tamanho="md" icone={<MessageSquarePlus />} onClick={() => setNovaConversa(true)}>
+              Nova conversa
+            </Botao>
+            {/* Grupo: só líder e admin criam (resposta 2 do dono — o banco confere). */}
+            {ehLider && (
+              <Botao
+                variante="secundaria"
+                tamanho="md"
+                icone={<Hash />}
+                onClick={() => setNovoCanal(true)}
+                aria-label="Novo grupo"
+              >
+                {!compacta && 'Novo grupo'}
+              </Botao>
+            )}
+            <span className="ml-auto flex items-center gap-1">
+              <Link
+                to="/inicio/chat/favoritas"
+                aria-label="Mensagens favoritas"
+                title="Mensagens favoritas"
+                className="toque-seguro inline-flex h-toque-md w-toque-md items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
+              >
+                <Star aria-hidden className="size-5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setBuscaAberta((b) => !b)
+                  setBusca('')
+                }}
+                aria-label="Buscar conversa"
+                aria-pressed={buscaAberta}
+                className="toque-seguro inline-flex h-toque-md w-toque-md items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
+              >
+                <Search aria-hidden className="size-5" />
+              </button>
+            </span>
+          </div>
+        )}
+        {buscaAberta && !vendoArquivadas && (
+          <div className="relative">
+            <label htmlFor="chat-busca-conversas" className="sr-only">
+              Buscar conversa pelo nome
+            </label>
+            <input
+              id="chat-busca-conversas"
+              type="search"
+              autoFocus
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setBusca('')
+                  setBuscaAberta(false)
+                }
+              }}
+              placeholder="Nome da conversa ou da pessoa"
+              className="min-h-toque-md w-full rounded-dm border border-borda-forte bg-superficie px-3 pr-10 text-base text-texto placeholder:text-texto-fraco"
+            />
+            {busca && (
+              <button
+                type="button"
+                onClick={() => setBusca('')}
+                aria-label="Limpar a busca"
+                className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            )}
+          </div>
+        )}
+        {!vendoArquivadas && (
+          <div role="group" aria-label="Filtrar conversas" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+            {FILTROS.map((f) => (
+              <button
+                key={f.valor}
+                type="button"
+                aria-pressed={filtro === f.valor}
+                onClick={() => setFiltro(f.valor)}
+                className={cn(
+                  'inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap',
+                  filtro === f.valor
+                    ? 'border-acao-ativa bg-acao font-semibold text-acao-texto'
+                    : 'border-borda bg-superficie text-texto-suave hover:bg-superficie-sutil',
+                )}
+              >
+                {f.rotulo}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
-      <ul onScroll={aoRolar} aria-label="Conversas" className="min-h-0 flex-1 overflow-y-auto">
+      <ul onScroll={aoRolar} aria-label={vendoArquivadas ? 'Conversas arquivadas' : 'Conversas'} className="min-h-0 flex-1 overflow-y-auto">
         {(conversas.isPending || !chat.pronto) && (
           <li className="px-3 py-6 text-center text-sm text-texto-fraco">Carregando conversas…</li>
         )}
         {conversas.isError && (
-          <li className="px-3 py-6 text-center text-sm text-danificado-texto">{conversas.error.message}</li>
+          <li className="flex flex-col items-center gap-2 px-3 py-6 text-center">
+            <span className="text-sm text-danificado-texto">{conversas.error.message}</span>
+            <Botao variante="secundaria" onClick={() => void conversas.refetch()}>
+              Tentar de novo
+            </Botao>
+          </li>
         )}
-        {itens.map((c) => {
-          const ativa = c.conversa_id === selecionada
-          const titulo = c.titulo ?? 'Conta excluída'
-          const previa = previaDaConversa({
-            tipo: c.tipo,
-            texto: c.ultima_previa,
-            autorId: c.ultima_autor_id,
-            autorNome: c.ultima_autor_nome,
-            eu,
-          })
-          return (
-            <li key={c.conversa_id}>
-              <button
-                type="button"
-                onClick={() => aoEscolher(c.conversa_id)}
-                aria-current={ativa ? 'true' : undefined}
-                className={cn(
-                  'flex w-full min-h-toque-lg items-center gap-3 border-b border-borda px-3 py-2.5 text-left transition-colors hover:bg-superficie-sutil',
-                  ativa && 'border-l-4 border-l-acao-ativa bg-superficie-sutil pl-2',
-                )}
-              >
-                <AvatarChat tipo={c.tipo} nome={titulo} foto={c.foto_caminho} />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span
-                      className={cn(
-                        'min-w-0 flex-1 truncate text-sm text-texto',
-                        c.nao_lidas > 0 ? 'font-bold' : 'font-medium',
-                      )}
-                    >
-                      {titulo}
-                    </span>
-                    <span className="shrink-0 text-xs text-texto-fraco tabular-nums">
-                      {horaNaLista(c.atividade_em)}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-xs text-texto-suave">
-                      {previa || ' '}
-                    </span>
-                    {c.nao_lidas > 0 && (
-                      <span
-                        className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-danificado-forte px-1.5 text-xs font-semibold text-white tabular-nums"
-                        aria-label={`${rotuloContagem(c.nao_lidas)} não lida${c.nao_lidas === 1 ? '' : 's'}`}
-                      >
-                        {rotuloContagem(c.nao_lidas)}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
+        {!conversas.isPending && !conversas.isError && itens.length === 0 && (
+          <li className="px-3 py-8 text-center text-sm text-texto-fraco">
+            {buscaFeita
+              ? 'Nenhuma conversa com esse nome.'
+              : vendoArquivadas
+                ? 'Nenhuma conversa arquivada.'
+                : filtro === 'todas'
+                  ? 'Nenhuma conversa ainda. Toque em “Nova conversa”.'
+                  : 'Nenhuma conversa neste filtro.'}
+          </li>
+        )}
+        {itens.map((c, i) => (
+          <LinhaConversa
+            key={c.conversa_id}
+            conversa={c}
+            eu={eu}
+            ativa={c.conversa_id === selecionada}
+            separarFixadas={fixadas > 0 && i === fixadas}
+            aoEscolher={aoEscolher}
+            aoAbrirMenu={(x, y) => setMenu({ conversa: c, x, y })}
+          />
+        ))}
         {conversas.hasNextPage && (
           <li className="p-2">
             <Botao
@@ -132,20 +234,187 @@ export function ListaConversas({
             </Botao>
           </li>
         )}
+        {filtro === 'todas' && !buscaFeita && !conversas.hasNextPage && arquivadas > 0 && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setFiltro('arquivadas')}
+              className="flex min-h-toque-lg w-full items-center gap-3 px-3 text-left text-sm text-texto-suave hover:bg-superficie-sutil"
+            >
+              <span className="inline-flex size-10 items-center justify-center">
+                <Archive aria-hidden className="size-5" />
+              </span>
+              <span className="flex-1 font-medium">Arquivadas</span>
+              <span className="tabular-nums">{arquivadas}</span>
+            </button>
+          </li>
+        )}
       </ul>
 
-      <ModalNovaConversa
-        eu={eu}
-        aberto={novaConversa}
-        aoFechar={() => setNovaConversa(false)}
-        aoAbrir={aoEscolher}
+      <MenuDeAcoes
+        aberto={menu !== null}
+        ancora={menu}
+        rotulo={`Opções da conversa ${menu?.conversa.titulo ?? ''}`}
+        itens={menu ? acoes.itensDoMenu(menu.conversa) : []}
+        aoFechar={() => setMenu(null)}
       />
-      <ModalNovoCanal
-        eu={eu}
-        aberto={novoCanal}
-        aoFechar={() => setNovoCanal(false)}
-        aoCriar={aoEscolher}
-      />
+      {acoes.modalSilenciar}
+      <ModalNovaConversa eu={eu} aberto={novaConversa} aoFechar={() => setNovaConversa(false)} aoAbrir={aoEscolher} />
+      <ModalNovoCanal eu={eu} aberto={novoCanal} aoFechar={() => setNovoCanal(false)} aoCriar={aoEscolher} />
     </div>
+  )
+}
+
+function LinhaConversa({
+  conversa: c,
+  eu,
+  ativa,
+  separarFixadas,
+  aoEscolher,
+  aoAbrirMenu,
+}: {
+  conversa: ConversaResumo
+  eu: string
+  ativa: boolean
+  separarFixadas: boolean
+  aoEscolher: (id: number) => void
+  aoAbrirMenu: (x: number, y: number) => void
+}) {
+  const online = useOnline(c.tipo === 'particular' ? c.outro_id : null)
+  const digitando = textoDeQuemDigita(useQuemDigita(c.conversa_id), c.tipo === 'particular')
+  const segurar = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number; abriu: boolean } | null>(null)
+  const titulo = c.titulo ?? 'Conta excluída'
+  const silenciada = estaSilenciada(c)
+  const textoPrevia = previaDoTipo({
+    tipo: c.ultima_tipo,
+    texto: c.ultima_previa,
+    previaDados: c.ultima_previa_dados,
+    apagada: c.ultima_apagada,
+  })
+  const previa = previaDaConversa({
+    tipo: c.tipo,
+    texto: c.ultima_id === null ? null : textoPrevia,
+    autorId: c.ultima_autor_id,
+    autorNome: c.ultima_autor_nome,
+    eu,
+    semAutor: c.ultima_tipo === 'sistema' || c.ultima_apagada === true,
+  })
+  const temMencao = (c.mencoes_nao_lidas ?? 0) > 0
+  const naoLida = c.nao_lidas > 0 || c.marcada_nao_lida
+
+  function aoApertar(e: EventoPonteiro<HTMLButtonElement>) {
+    if (e.pointerType !== 'touch') return
+    const x = e.clientX
+    const y = e.clientY
+    segurar.current = {
+      x,
+      y,
+      abriu: false,
+      t: setTimeout(() => {
+        if (segurar.current) segurar.current.abriu = true
+        aoAbrirMenu(x, y)
+      }, TEMPO_SEGURAR_MS),
+    }
+  }
+  function cancelarSegurar() {
+    if (segurar.current) clearTimeout(segurar.current.t)
+  }
+
+  return (
+    <li className={cn('group relative', separarFixadas && 'border-t-4 border-t-superficie-sutil')}>
+      <button
+        type="button"
+        onClick={() => {
+          if (segurar.current?.abriu) {
+            segurar.current = null
+            return
+          }
+          aoEscolher(c.conversa_id)
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          aoAbrirMenu(e.clientX, e.clientY)
+        }}
+        onPointerDown={aoApertar}
+        onPointerUp={cancelarSegurar}
+        onPointerCancel={cancelarSegurar}
+        onPointerMove={(e) => {
+          const s = segurar.current
+          if (s && (Math.abs(e.clientX - s.x) > 8 || Math.abs(e.clientY - s.y) > 8)) cancelarSegurar()
+        }}
+        aria-current={ativa ? 'true' : undefined}
+        className={cn(
+          'flex w-full min-h-toque-lg items-center gap-3 border-b border-borda py-2.5 pr-11 pl-3 text-left transition-colors select-none hover:bg-superficie-sutil',
+          ativa && 'border-l-4 border-l-acao-ativa bg-superficie-sutil pl-2',
+        )}
+      >
+        <span className="relative shrink-0">
+          <AvatarChat tipo={c.tipo} nome={titulo} foto={c.foto_caminho} />
+          {online && (
+            <span
+              aria-label="online agora"
+              className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-superficie bg-perfeito-forte"
+            />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className={cn('min-w-0 flex-1 truncate text-sm text-texto', naoLida ? 'font-bold' : 'font-medium')}>
+              {titulo}
+            </span>
+            <span className={cn('shrink-0 text-xs tabular-nums', naoLida && !silenciada ? 'font-semibold text-texto' : 'text-texto-fraco')}>
+              {horaNaLista(c.atividade_em)}
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span
+              className={cn(
+                'min-w-0 flex-1 truncate text-xs',
+                digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave',
+              )}
+            >
+              {digitando ?? (previa || ' ')}
+            </span>
+            {silenciada && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
+            {c.fixada_em && <Pin aria-label="Fixada" className="size-3.5 shrink-0 text-texto-fraco" />}
+            {temMencao && (
+              <span
+                aria-label="Menção a você"
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-info-forte text-white"
+              >
+                <AtSign aria-hidden className="size-3.5" />
+              </span>
+            )}
+            {c.nao_lidas > 0 ? (
+              <span
+                className={cn(
+                  'inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums',
+                  silenciada ? 'bg-grafite-400 text-white' : 'bg-danificado-forte text-white',
+                )}
+                aria-label={`${rotuloContagem(c.nao_lidas)} não lida${c.nao_lidas === 1 ? '' : 's'}`}
+              >
+                {rotuloContagem(c.nao_lidas)}
+              </span>
+            ) : (
+              c.marcada_nao_lida && (
+                <span aria-label="Marcada como não lida" className="size-3 shrink-0 rounded-full bg-danificado-forte" />
+              )
+            )}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          aoAbrirMenu(r.left - 200, r.bottom)
+        }}
+        aria-label={`Opções da conversa ${titulo}`}
+        aria-haspopup="menu"
+        className="toque-seguro absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave opacity-100 hover:bg-superficie focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+      >
+        <EllipsisVertical aria-hidden className="size-4" />
+      </button>
+    </li>
   )
 }
