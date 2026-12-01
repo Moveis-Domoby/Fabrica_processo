@@ -68,6 +68,10 @@ describe('a prévia por tipo (um lugar só)', () => {
     expect(previaDoTipo({ tipo: 'figurinha', texto: '' })).toBe('Figurinha')
     expect(previaDoTipo({ tipo: 'enquete', texto: 'Almoço às 12h?' })).toBe('📊 Enquete: Almoço às 12h?')
     expect(previaDoTipo({ tipo: 'chamada', texto: '', previaDados: { situacao: 'perdida' } })).toBe('📞 Chamada perdida')
+    // SESSAO-66: a prévia sem as marcas da formatação
+    expect(previaDoTipo({ tipo: 'texto', texto: 'confere a *FURAÇÃO* e o _PCP_ ~hoje~' })).toBe('confere a FURAÇÃO e o PCP hoje')
+    expect(previaDoTipo({ tipo: 'texto', texto: '```npm run``` ok' })).toBe('npm run ok')
+    expect(previaDoTipo({ tipo: 'texto', texto: '2 * 3 = 6' })).toBe('2 * 3 = 6')
     expect(previaDoTipo({ tipo: 'chamada', texto: '', previaDados: { video: true, duracao_s: 190 } })).toBe('📹 Chamada de vídeo · 3 min')
     expect(previaDoTipo({ tipo: 'texto', texto: 'oi', apagada: true })).toBe('🚫 Mensagem apagada')
     expect(duracaoCurta(605)).toBe('10:05')

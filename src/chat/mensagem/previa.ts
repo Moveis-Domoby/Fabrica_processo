@@ -19,6 +19,17 @@ function minutos(segundos: number): string {
   return min === 1 ? '1 min' : `${min} min`
 }
 
+/**
+ * O texto sem as marcas da formatação do WhatsApp (*negrito* _itálico_
+ * ~tachado~ ```código```) — a prévia da lista e da citação mostra só as
+ * palavras. Marca sem par (um asterisco solto) fica como está.
+ */
+export function semFormatacao(texto: string): string {
+  return texto
+    .replace(/```([\s\S]*?)```/g, '$1')
+    .replace(/(^|[\s(])([*_~])(?=\S)([^\n]*?\S)\2(?=$|[\s.,!?;:)])/g, '$1$3')
+}
+
 export function previaDoTipo(parametros: {
   tipo: TipoMensagem | null | undefined
   texto: string | null
@@ -56,7 +67,8 @@ export function previaDoTipo(parametros: {
       return previaDoSistema(d.acao, texto)
     case 'texto':
     default:
-      return texto ?? ''
+      // SESSAO-66: a prévia não mostra os asteriscos da formatação
+      return semFormatacao(texto ?? '')
   }
 }
 

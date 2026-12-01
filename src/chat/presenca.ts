@@ -30,8 +30,11 @@ export function useOnline(usuarioId: string | null | undefined): boolean {
 }
 
 /** Liga a presença da pessoa (uma vez, no provedor do chat). */
-export function usePresenca(eu: string) {
+export function usePresenca(eu: string, ligada = true) {
   useEffect(() => {
+    // SESSAO-66: a conta do tablet do setor não aparece como "online agora"
+    // (é um aparelho, não uma pessoa)
+    if (!ligada) return
     let canal: RealtimeChannel | null = null
     let saida: ReturnType<typeof setTimeout> | null = null
 
@@ -70,5 +73,5 @@ export function usePresenca(eu: string) {
       if (saida) clearTimeout(saida)
       sair()
     }
-  }, [eu])
+  }, [eu, ligada])
 }

@@ -22,6 +22,9 @@ export interface ContextoDaConversa {
   verCiencias: (m: MensagemChat) => void
   /** O resultado que a tela já mostrava (para voltar se o voto falhar). */
   trocarEnquete: (id: number, enquete: ResultadoEnquete) => void
+  /** SESSAO-66: o nome e a foto da conversa (o "Ligar de volta" da mensagem da chamada). */
+  titulo?: string
+  foto?: string | null
 }
 
 export const ContextoConversaGrupo = createContext<ContextoDaConversa | null>(null)

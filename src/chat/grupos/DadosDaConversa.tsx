@@ -437,8 +437,10 @@ function Conteudo({
         <ListaDeMembros eu={eu} dados={d} aoAbrirConversa={aoAbrirConversa} aoMudar={reler} />
       </Secao>
 
-      {/* mídia, links e documentos — o lugar da frente de arquivos (vazio até ela ligar) */}
-      <EncaixeMidiaDaConversa conversaId={d.conversa_id} />
+      {/* mídia, links e documentos — a tela da frente de arquivos, ligada na junção */}
+      <Secao titulo="Mídia da conversa">
+        <EncaixeMidiaDaConversa conversaId={d.conversa_id} titulo={d.nome ?? ''} aoIrPara={aoIrPara} />
+      </Secao>
 
       <Secao titulo="Mensagens favoritas desta conversa">
         <button

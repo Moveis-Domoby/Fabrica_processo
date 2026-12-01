@@ -37,6 +37,13 @@ export interface EstadoChamadas {
   /** Sair (ou cancelar, se ninguém atendeu ainda). */
   encerrar: () => void
   entrarNaViva: (conversa: ConversaParaLigar) => void
+  /**
+   * SESSAO-66: entrar numa chamada pelo número (a mensagem "em andamento —
+   * Entrar" da linha do tempo, ou o "Atender" da notificação do sistema).
+   */
+  entrarPorId: (conversa: ConversaParaLigar, chamadaId: number, video: boolean) => void
+  /** SESSAO-66: recusar pelo número (o "Recusar" da notificação do sistema). */
+  recusarPorId: (chamadaId: number) => void
   minimizar: (sim: boolean) => void
   /** A tela da chamada avisa: a conexão com a sala caiu de vez ou foi recusada. */
   falhou: (mensagem: string) => void

@@ -55,7 +55,9 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   audio: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
   figurinha: { Corpo: MensagemFigurinha, formato: 'bolha', semBalao: (m) => !m.apagada_em },
   enquete: { Corpo: MensagemEnqueteSobDemanda, formato: 'bolha' },
-  chamada: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
+  // SESSAO-66 (junção): a chamada na linha do tempo — pedaço próprio, só baixa
+  // quando a conversa tem chamada
+  chamada: { Corpo: lazy(() => import('../chamadas/MensagemChamada').then((m) => ({ default: m.MensagemChamada }))), formato: 'bolha' },
 }
 
 /** O desenho de um tipo (tipo desconhecido — banco mais novo que a tela — cai no aviso). */

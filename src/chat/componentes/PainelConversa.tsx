@@ -507,6 +507,8 @@ export function PainelConversa({
     },
     verCiencias: setCienciasDe,
     trocarEnquete: (id, enquete) => mexer((c) => trocarEnquete(c, id, enquete)),
+    titulo: resumo?.titulo ?? 'Chamada',
+    foto: resumo?.foto_caminho ?? null,
   }
 
   function editarUltimaMinha(): boolean {

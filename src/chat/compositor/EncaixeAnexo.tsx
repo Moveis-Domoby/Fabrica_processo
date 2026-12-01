@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { FileText, ImagePlus, Paperclip, Upload } from 'lucide-react'
+import { BarChart3, FileText, ImagePlus, Paperclip, Upload } from 'lucide-react'
 import { MenuDeAcoes } from '../componentes/MenuDeAcoes'
 import type { PropsEncaixe } from './contrato'
+import { ModalNovaEnqueteSobDemanda as ModalNovaEnquete } from '../grupos/sobDemanda'
 
 /**
  * ENCAIXE DOS ARQUIVOS — frente de arquivos (SESSAO-61): o clipe ("Foto ou
@@ -39,12 +40,17 @@ function comNome(arquivos: File[]): File[] {
   })
 }
 
-export function EncaixeAnexo(props: PropsEncaixe) {
+/**
+ * SESSAO-66 (junção): a ENQUETE (frente de grupos) entra como item do clipe,
+ * como no WhatsApp — `comEnquete` só nos grupos e canais, fora da edição.
+ */
+export function EncaixeAnexo(props: PropsEncaixe & { comEnquete?: boolean }) {
   const ancora = useRef<HTMLSpanElement>(null)
   const entradaMidia = useRef<HTMLInputElement>(null)
   const entradaDoc = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [escolhidos, setEscolhidos] = useState<File[] | null>(null)
+  const [enqueteAberta, setEnqueteAberta] = useState(false)
   const [soltando, setSoltando] = useState<HTMLElement | null>(null)
   const desabilitado = props.desabilitado
 
@@ -148,6 +154,9 @@ export function EncaixeAnexo(props: PropsEncaixe) {
         itens={[
           { rotulo: 'Foto ou vídeo', icone: <ImagePlus />, aoEscolher: () => entradaMidia.current?.click() },
           { rotulo: 'Documento', icone: <FileText />, aoEscolher: () => entradaDoc.current?.click() },
+          ...(props.comEnquete
+            ? [{ rotulo: 'Enquete', icone: <BarChart3 />, aoEscolher: () => setEnqueteAberta(true) }]
+            : []),
         ]}
         aoFechar={() => setMenu(null)}
       />
@@ -162,6 +171,9 @@ export function EncaixeAnexo(props: PropsEncaixe) {
           </div>,
           soltando,
         )}
+      {props.comEnquete && (
+        <ModalNovaEnquete aberto={enqueteAberta} aoFechar={() => setEnqueteAberta(false)} enviar={props.enviar} />
+      )}
       {escolhidos && (
         <Suspense fallback={null}>
           <TelaDeEnvio

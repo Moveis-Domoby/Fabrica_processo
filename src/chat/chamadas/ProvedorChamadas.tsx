@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { ContextoChamadas } from './contexto'
@@ -288,6 +288,81 @@ function ProvedorLigado({
     [vivas, conectar, atender],
   )
 
+  // SESSAO-66: pela mensagem da linha do tempo ou pela notificação do sistema
+  const entrarPorId = useCallback(
+    (conversa: ConversaParaLigar, chamadaId: number, video: boolean) => {
+      if (recebendoRef.current?.sinal.chamada_id === chamadaId) {
+        atender(video)
+        return
+      }
+      if (chamadaRef.current) {
+        if (chamadaRef.current.chamadaId !== chamadaId) {
+          aviso('Você já está numa chamada. Saia dela para entrar nesta.', 'atencao')
+        }
+        return
+      }
+      void conectar(
+        {
+          conversaId: conversa.conversa_id,
+          tipoConversa: conversa.tipo,
+          titulo: conversa.titulo,
+          foto: conversa.foto_caminho,
+          video,
+          souQuemLigou: false,
+          comCamera: video,
+        },
+        { acao: 'entrar', chamada_id: chamadaId },
+      )
+    },
+    [conectar, aviso, atender],
+  )
+
+  const recusarPorId = useCallback(
+    (chamadaId: number) => {
+      if (recebendoRef.current?.sinal.chamada_id === chamadaId) setRecebendo(null)
+      void servico.pedir({ acao: 'recusar', chamada_id: chamadaId }).catch(() => undefined)
+    },
+    [servico],
+  )
+
+  // SESSAO-66: o app foi aberto pela notificação da chamada (sistema fechado):
+  // "?chamada=31&acao=atender|recusar" — age uma vez e limpa o endereço.
+  const local = useLocation()
+  const navegar = useNavigate()
+  useEffect(() => {
+    const q = new URLSearchParams(local.search)
+    const id = Number(q.get('chamada'))
+    const acao = q.get('acao')
+    if (!id || (acao !== 'atender' && acao !== 'recusar')) return
+    const c = Number(q.get('c'))
+    q.delete('acao')
+    q.delete('chamada')
+    q.delete('video')
+    q.delete('tc')
+    q.delete('nome')
+    navegar({ pathname: local.pathname, search: q.toString() ? `?${q}` : '' }, { replace: true })
+    if (acao === 'recusar') recusarPorId(id)
+    else
+      entrarPorId(
+        { conversa_id: c, tipo: q.get('tc') || 'particular', titulo: new URLSearchParams(local.search).get('nome') || 'Chamada', foto_caminho: null },
+        id,
+        new URLSearchParams(local.search).get('video') === '1',
+      )
+  }, [local.search, local.pathname, navegar, entrarPorId, recusarPorId])
+
+  // SESSAO-66: o clique num aviso do sistema com a aba já aberta — o service
+  // worker manda a tela (sem recarregar a página)
+  useEffect(() => {
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
+    if (!sw) return
+    const aoMensagem = (e: MessageEvent) => {
+      const d = e.data as { tipo?: string; url?: string } | null
+      if (d?.tipo === 'domoby-abrir' && typeof d.url === 'string' && d.url.startsWith('/')) navegar(d.url)
+    }
+    sw.addEventListener('message', aoMensagem)
+    return () => sw.removeEventListener('message', aoMensagem)
+  }, [navegar])
+
   const minimizar = useCallback((sim: boolean) => setChamada((f) => (f ? { ...f, minimizada: sim } : f)), [])
 
   const falhou = useCallback(
@@ -300,8 +375,8 @@ function ProvedorLigado({
   )
 
   const valor = useMemo<EstadoChamadas>(
-    () => ({ eu, chamada, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, minimizar, falhou }),
-    [eu, chamada, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, minimizar, falhou],
+    () => ({ eu, chamada, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou }),
+    [eu, chamada, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou],
   )
 
   return (

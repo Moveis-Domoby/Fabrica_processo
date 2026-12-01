@@ -157,6 +157,8 @@ export interface MensagemChat {
    * azul); áudio dos outros — EU já ouvi.
    */
   ouvido?: boolean | null
+  /** SESSAO-66: na mensagem de chamada, o que EU fiz (atendeu, recusou, perdeu…). */
+  minha_resposta?: string | null
   /**
    * Só no aparelho: o envio ainda não voltou do servidor ("enviando") ou
    * falhou ("falhou" — "Não enviada — tocar para reenviar").

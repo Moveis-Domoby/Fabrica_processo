@@ -32,7 +32,7 @@ export class EnvioCancelado extends Error {
 
 /** O corpo da resposta diz "o arquivo já existe"? */
 export function jaExiste(corpo: string): boolean {
-  return /"statusCode"s*:s*"?409"?|Duplicate|already exists/i.test(corpo ?? '')
+  return /"statusCode"\s*:\s*"?409"?|Duplicate|already exists/i.test(corpo ?? '')
 }
 
 export async function subir(

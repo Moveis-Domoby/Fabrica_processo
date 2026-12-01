@@ -1,4 +1,5 @@
 import type { DadosSistema } from './tipos'
+import { textoDaGravacao } from '../chamadas/gravacao/regras'
 
 /**
  * A frase de uma mensagem de sistema (SESSAO-65), montada NA TELA a partir
@@ -92,6 +93,9 @@ export function fraseDoSistema(dados: DadosSistema | null | undefined, ctx: Cont
       return `${autor} mudou quem recebe este canal`
     case 'arquivou':
       return `${autor} arquivou o ${coisa} — ninguém envia mais mensagens`
+    case 'gravou_chamada':
+      // SESSAO-66: a gravação concluída (o texto é o da frente da gravação)
+      return `${textoDaGravacao({ souEu: ctx.autorId === ctx.eu, por_nome: ctx.autorNome, video: dados.video === true, situacao: 'concluida', duracao_s: dados.duracao_s ?? null })}${dados.destino ? ` · enviada para ${dados.destino}` : ''}`
     default:
       return textoGuardado ?? ''
   }
@@ -132,6 +136,8 @@ export function previaDoSistema(acao: string | undefined, textoGuardado: string 
       return 'As regras mudaram'
     case 'arquivou':
       return 'Grupo arquivado'
+    case 'gravou_chamada':
+      return '⏺ Chamada gravada'
     default:
       return textoGuardado ?? ''
   }

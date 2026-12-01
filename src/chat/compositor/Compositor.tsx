@@ -3,7 +3,6 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { CircleCheck, Pencil, Reply, SendHorizontal, X } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
-import { EncaixeEnquete } from '../grupos/EncaixeEnquete'
 import { useMencoes } from '../grupos/Mencoes'
 import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
 import type { MensagemChat, TipoConversa } from '../tipos'
@@ -240,8 +239,8 @@ export function Compositor({
       )}
       <form onSubmit={enviar} className="relative flex items-end gap-1.5 p-2">
         <EncaixeEmoji {...propsEncaixe} />
-        <EncaixeAnexo {...propsEncaixe} />
-        {emGrupo && !editando && <EncaixeEnquete {...propsEncaixe} />}
+        {/* SESSAO-66: a enquete (grupos e canais) é um item do clipe */}
+        <EncaixeAnexo {...propsEncaixe} comEnquete={emGrupo && !editando} />
         <label htmlFor={`chat-texto-${conversaId}`} className="sr-only">
           {editando ? 'Editar a mensagem' : 'Mensagem'}
         </label>

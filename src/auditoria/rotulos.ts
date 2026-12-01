@@ -155,6 +155,13 @@ export const ROTULO_ACAO: Record<string, string> = {
   chat_config_alterada: 'Mudou quem cria grupos no chat',
   chat_ciencia_lembrada: 'Lembrou quem falta confirmar um aviso',
   // SESSAO-64: a gravação das chamadas (o destino vai no contexto; nada do conteúdo)
+  // SESSAO-63/66: as chamadas e os avisos do sistema fechado
+  chat_chamada_iniciada: 'Ligou pelo chat',
+  chat_chamada_entrou: 'Atendeu ou entrou numa chamada do chat',
+  chat_chamada_recusada: 'Recusou uma chamada do chat',
+  chat_chamada_encerrada: 'Saiu ou encerrou uma chamada do chat',
+  chat_push_ligado: 'Ligou os avisos do chat neste aparelho',
+  chat_push_desligado: 'Desligou os avisos do chat num aparelho',
   chat_gravacao_iniciada: 'Começou a gravar uma chamada',
   chat_gravacao_parada: 'Parou de gravar uma chamada',
   chat_gravacao_concluida: 'Gravação de chamada enviada ao Drive',

@@ -129,4 +129,8 @@ export interface DadosSistema {
   ligado?: boolean
   valor?: string
   apagada?: boolean
+  /** SESSAO-66: a gravação de uma chamada (acao 'gravou_chamada'). */
+  video?: boolean
+  destino?: string
+  duracao_s?: number
 }
