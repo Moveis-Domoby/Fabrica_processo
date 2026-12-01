@@ -30,6 +30,11 @@ export class EnvioCancelado extends Error {
   }
 }
 
+/** O corpo da resposta diz "o arquivo já existe"? */
+export function jaExiste(corpo: string): boolean {
+  return /"statusCode"s*:s*"?409"?|Duplicate|already exists/i.test(corpo ?? '')
+}
+
 export async function subir(
   caminho: string,
   arquivo: Blob,
@@ -66,8 +71,10 @@ export async function subir(
         resolver()
         return
       }
-      // 409 = já está lá (o reenvio depois de a resposta se perder): serve
-      if (xhr.status === 409) {
+      // 409 = já está lá (o reenvio depois de a resposta se perder): serve. O
+      // armário da Supabase às vezes manda isso como 400 com "409"/"Duplicate"
+      // no corpo (revisão r1) — o corpo decide
+      if (xhr.status === 409 || (xhr.status === 400 && jaExiste(xhr.responseText))) {
         aoAndar(1)
         resolver()
         return
