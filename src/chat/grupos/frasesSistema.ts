@@ -95,7 +95,7 @@ export function fraseDoSistema(dados: DadosSistema | null | undefined, ctx: Cont
       return `${autor} arquivou o ${coisa} — ninguém envia mais mensagens`
     case 'gravou_chamada':
       // SESSAO-66: a gravação concluída (o texto é o da frente da gravação)
-      return `${textoDaGravacao({ souEu: ctx.autorId === ctx.eu, por_nome: ctx.autorNome, video: dados.video === true, situacao: 'concluida', duracao_s: dados.duracao_s ?? null })}${dados.destino ? ` · enviada para ${dados.destino}` : ''}`
+      return `${textoDaGravacao({ souEu: ctx.autorId === ctx.eu, por_nome: ctx.autorNome, video: dados.video === true, situacao: 'concluida', duracao_s: dados.duracao_s ?? null })}${dados.destino ? ` · enviada para ${dados.destino}` : ' · enviada ao Drive da empresa'}`
     default:
       return textoGuardado ?? ''
   }
