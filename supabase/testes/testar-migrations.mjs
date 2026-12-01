@@ -29024,7 +29024,6 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
   await comoChat(null)
 }
 // fim do bloco SESSAO-65
-=======
 // SESSAO-63 · chamadas de voz e vídeo — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
