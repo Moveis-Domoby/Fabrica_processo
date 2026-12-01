@@ -54,3 +54,10 @@ Painel "Dados do grupo" (lateral ≥ 640 px, tela inteira no celular e no balão
 
 - **Arquivos (61) / junção (66):** `EncaixeMidiaDaConversa` (mídia, links e documentos no painel) está vazio; o botão da enquete pode entrar no menu do clipe; a política do balde `plt-chat` desta frente cobre só a pasta `grupo/` — juntar com as do 61.
 - **Junção (66):** `plt_fn_chat_mensagens_v2`, `plt_fn_chat_enviar_v2` e `plt_fn_chat_conversas_v2` foram recriadas aqui — juntar com o que 61/62 mudarem (ordem de produção: fundação → frentes → junção). Notificação para `ciencia_lembrete`, menção e voto. Tirar a conta do tablet do público da presença (já fora da ciência e do "visto").
+
+## 7. Rodada 2 (revisão r1) — lições novas
+
+- **E-? (Banco e SQL)** · No PL/pgSQL, `FOUND` reflete o ÚLTIMO comando: um `perform` (até `perform set_config(...)`) entre o `update` e o `if not found` liga o `FOUND` — a função dizia que tirou alguém que já tinha saído, e gravava uma mensagem "removeu" falsa (permanente). Correção: `get diagnostics v_n = row_count` logo depois do `update`.
+- **E-? (Testes)** · Verificação que depende de empate de horário: quem cria o grupo e os primeiros membros entram no MESMO `now()`; "o mais antigo" se desfaz pelo id, que muda a cada rodada — a verificação passava ou falhava por sorte. Correção: o cenário fixa a ordem.
+- **E-? (Front)** · Consulta do React Query sem rede fica PAUSADA (`fetchStatus = 'paused'`), não com erro: a tela que só olha `isPending` mostra "Carregando…" para sempre. Correção: o texto de espera olha o `fetchStatus`.
+- **A-? (Testes)** · Suíte inteira em paralelo numa máquina carregada: espera do findBy de 4 s e `testTimeout` de 15 s no projeto; teste longo de propósito com tempo próprio e o motivo em comentário.

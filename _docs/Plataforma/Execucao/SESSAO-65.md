@@ -57,3 +57,18 @@ Regras da noite: ninguém publica; banco só no PGlite; o cofre compartilhado s�
 ## 6. Números (×100, PGlite)
 
 Membros 1ª página (grupo de 3.000) 14,9 ms · com busca 49,2 · cursor 11,5 · explorar (1.200 abertos) 5,1 · com busca 12,3 · página do canal da empresa (3.168 pessoas, ciência, visto, enquete) 50,4 · quem falta 23,8 · lista 30,5 · abertura 34,2. Peso: ciência 122 B/linha, voto 169 B/linha.
+
+## 7. Rodada 2 (revisão r1)
+
+1. **Tirar quem já saiu dizia que tirou** — `fn_chat_tirar_da_conversa` testava `FOUND` depois de um `perform set_config` (que liga o `FOUND`). Agora guarda o `row_count` do update antes. Bateria: remover quem já saiu é recusado e não grava "removeu" nem linha na trilha. Os outros `found` das portas vêm logo depois de `select … into` (conferido um a um).
+2. **Admin da plataforma tirando o único administrador** — `plt_fn_chat_remover_membro` chama `fn_chat_garantir_admin` no grupo. Bateria: o mais antigo assume, com a mensagem.
+3. **`npm test` inteiro verde** — `src/teste/setup.ts`: espera do findBy/waitFor de 1 → 4 s; `vite.config.ts`: `testTimeout` 15 s; o teste do chat que conta as requisições com tempo próprio de 20 s (ele espera de propósito os 1,5 s de saída de um canal). Duas rodadas inteiras seguidas: **135 arquivos, 961/961**.
+4. **Foto no "Novo canal de avisos"** — o seletor virou o componente `EscolherFoto` (com prévia; a URL local é revogada), o mesmo no novo grupo e no novo canal. A 1ª foto logo depois de criar não gera mais "mudou a foto" (nota da revisão).
+5. **"Adicionou 0 pessoas"** — ação que fala de alguém sem alvo cai no texto guardado (teste novo).
+6. **Vitrine** — "Entrar" no Explorar põe a conversa na lista; `?grupos=lento|erro|vazia|cinquenta` dá os estados das telas desta frente.
+7. **Achado nos prints novos:** sem internet, os painéis desta frente ficavam "Carregando…" para sempre (a consulta pausa). Agora: "Sem internet: aparece quando a conexão voltar." (`carregando.ts`).
+8. **Achado na bateria:** a verificação "o mais antigo vira admin" dependia da sorte (quem criou e os primeiros membros entram no mesmo instante; o empate se desfaz pelo id, que muda a cada rodada). O cenário agora deixa o líder explicitamente como o mais antigo.
+9. **EXPLAIN** colado em [[SESSAO-65 - explain]].
+10. **Prints:** 108 novos (`r2-*`), 36 cenas × 375/768/1280: dados do grupo e do canal (normal, carregando, erro, sem internet), membros (50 com nome comprido, ver mais, 1 achado, nenhum), explorar (normal, 50, vazio, carregando, erro, sem internet, entrou), novo grupo (passos 1 e 2, nome comprido, sem nome), novo canal, enquete, nova enquete, votos (normal, erro), quem falta (normal, vazio, carregando), menção, configurações (normal, carregando, erro), só admins, arquivado, canal (leitor), balão (dados, enquete).
+
+Resultados: bateria **2.421 ✔, 0 ✘**; lint 0; build "JS inicial: 230.2 KB"; `npm test` 961/961 duas vezes.

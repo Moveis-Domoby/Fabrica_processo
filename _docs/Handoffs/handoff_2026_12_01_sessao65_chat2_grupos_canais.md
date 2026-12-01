@@ -30,7 +30,7 @@ Antes: subir o banco desta frente (§6) junto com o site. Sem banco: a vitrine (
 2. Toque no nome do grupo → **Dados do grupo**: troque a descrição, ligue "Só administradores enviam mensagens": na conversa surge "Você mudou: só administradores enviam mensagens"; na conta de um membro, o campo vira "Só administradores podem enviar mensagens".
 3. No painel, ⋮ de uma pessoa → **Tornar administrador** / **Remover do grupo**; **Adicionar pessoas**; **Sair do grupo** (sendo o único admin, o mais antigo vira admin).
 4. Com outra conta: **+** → **Explorar grupos e canais** → o grupo aberto aparece → **Entrar**. Um grupo privado não aparece.
-5. Administrador: **+** → **Novo canal de avisos** → setores, "Obrigatório", quem publica. Quem é do setor recebe; mude alguém de setor em Gestão da equipe: entra/sai do canal sozinho.
+5. Administrador: **+** → **Novo canal de avisos** → foto, setores, "Obrigatório", quem publica. Quem é do setor recebe; mude alguém de setor em Gestão da equipe: entra/sai do canal sozinho.
 6. No canal, quem publica liga **Pedir ciência** e envia. Quem lê vê o aviso destacado e o botão **Li e estou ciente** (vira "Você confirmou"). Quem publicou toca em "N confirmaram · ver quem falta" → **Lembrar quem falta**.
 7. Canal obrigatório: ⋮ → Silenciar mostra só "8 horas"; não há "Sair".
 8. Num grupo, botão do gráfico → **Nova enquete** → opções → enviar; toque numa opção, troque; "Ver votos"; **Encerrar**.
@@ -47,7 +47,12 @@ Antes: subir o banco desta frente (§6) junto com o site. Sem banco: a vitrine (
 | ![[imagens/sessao65-20-so-admins-enviam-375.png]] | ![[imagens/sessao65-21-grupo-arquivado-375.png]] |
 | ![[imagens/sessao65-23-dados-do-grupo-375.png]] | ![[imagens/sessao65-24-explorar-grupos-375.png]] |
 | ![[imagens/sessao65-26-silenciar-obrigatorio-375.png]] | ![[imagens/sessao65-30-novo-canal-avisos-768.png]] |
-| ![[imagens/sessao65-31-configuracoes-chat-768.png]] | |
+| ![[imagens/sessao65-31-configuracoes-chat-768.png]] | ![[imagens/sessao65-r2-novo-canal-avisos-375.png]] |
+| ![[imagens/sessao65-r2-explorar-entrou-375.png]] | ![[imagens/sessao65-r2-dados-sem-rede-375.png]] |
+| ![[imagens/sessao65-r2-membros-50-nome-comprido-768.png]] | ![[imagens/sessao65-r2-quem-falta-vazio-768.png]] |
+| ![[imagens/sessao65-r2-balao-dados-do-grupo-1280.png]] | |
+
+Rodada 2: 108 prints `r2-*` na pasta da sala (36 cenas × 375/768/1280, com carregando, erro, sem internet, vazio, 1 e 50 itens, nome comprido e o balão).
 
 ## 4. Critérios de aceite
 
@@ -58,7 +63,7 @@ Antes: subir o banco desta frente (§6) junto com o site. Sem banco: a vitrine (
 - ✅ Menções e @todos com o filtro "Menções" — bateria + vitrine (digitando de verdade).
 - ✅ Enquetes (única, múltipla, mudar, encerrar, ao vivo) — bateria + vitrine.
 - ✅ Mensagens de sistema de cada ação.
-- ⚠️ Prints: os principais em 375/768/1280 (tabela acima); não todos os estados em todos os tamanhos.
+- ✅ Prints em 375/768/1280 de cada tela nova e dos estados (rodada 2).
 
 ## 5. Decisões
 
@@ -78,16 +83,19 @@ Provisórias, no pacote §1: quem cria grupo, aberto x privado, só admin põe/t
 
 ## 7. Desempenho
 
-Pacote inicial 229,2 → **230,2 KB**; pedaço do chat 20,6 → **23,1 KB**; sob demanda: dados do grupo 6,1, novos grupo/canal 3,4, enquete/votos/ciência 2,9, explorar 1,7, bolha da enquete 1,3, Configurações → Chat 1,2 KB. ×100 (PGlite): membros 15 ms, explorar 5 ms, página do canal com 3.168 pessoas **50 ms** (no limite — dívida), quem falta 24 ms, lista 31 ms, abertura 34 ms. Requisições: abrir o chat 1; abrir conversa 1 (+1 de links só se houver foto de grupo na tela); painel "Dados do grupo" 1; nada por relógio, nada de `postgres_changes`; eventos novos (`voto`, `ciencia`, `membros`, `conversa_alterada`, `ciencia_lembrete`) mudam o cache no lugar.
+Pacote inicial 229,2 → **230,2 KB**; pedaço do chat 20,6 → **23,1 KB**; sob demanda: dados do grupo 6,1, novos grupo/canal 3,4, enquete/votos/ciência 2,9, explorar 1,7, bolha da enquete 1,3, Configurações → Chat 1,2 KB. ×100 (PGlite): membros 15 ms, explorar 5 ms, página do canal com 3.168 pessoas **50–57 ms** entre as rodadas (acima do limite de 50 — dívida), quem falta 24 ms, lista 31 ms, abertura 34 ms. Requisições: abrir o chat 1; abrir conversa 1 (+1 de links só se houver foto de grupo na tela); painel "Dados do grupo" 1; nada por relógio, nada de `postgres_changes`; eventos novos (`voto`, `ciencia`, `membros`, `conversa_alterada`, `ciencia_lembrete`) mudam o cache no lugar.
 
 ## 8. Pendente
 
 - Mídia, links e documentos no painel: lugar reservado para a frente de arquivos (vazio).
 - O botão da enquete fica ao lado do campo; na junção pode ir para o menu do clipe.
 - Notificação do lembrete de ciência e das menções: junção.
-- Prints de todos os estados em todos os tamanhos.
-- `npm test` inteiro: estouros de tempo intermitentes com a máquina carregada (arquivos diferentes a cada rodada; todos passam sozinhos).
+- A página do canal da empresa com ~3.000 pessoas passa de 50 ms no ×100 (dívida).
 
 ## 9. Verificador do cofre
 
-Ver o reporte da fila (resumo do `verificar.mjs`).
+Ver o reporte da fila (resumo do `verificar.mjs`). EXPLAIN colado: [[SESSAO-65 - explain]].
+
+## 10. Rodada 2 (revisão r1)
+
+Remover quem já saiu agora é recusado (antes gravava "removeu" falso); o admin da plataforma que tira o único administrador faz o mais antigo assumir; foto no novo canal de avisos; sem "adicionou 0 pessoas"; sem internet os painéis dizem o que fazer; a vitrine põe na lista o grupo em que se entrou; `npm test` inteiro verde duas vezes (961/961); bateria 2.421 ✔, 0 ✘. Detalhe: [[SESSAO-65]] §7.
