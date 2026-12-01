@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CirclePlay, Package, Plus, Star } from 'lucide-react'
+import { CirclePlay, Package, Plus, Star, StarOff } from 'lucide-react'
 import { useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { MenuDeAcoes } from '../componentes/MenuDeAcoes'
 import type { ItemMenu } from '../componentes/MenuDeAcoes'
 import type { PropsCorpo } from '../mensagem/porTipo'
 import { acaoFigurinha, urlDaFigurinha } from './api'
-import { chaveFigurinhas } from './chaves'
+import type { AberturaFigurinhas } from './api'
+import { chaveAberturaFigurinhas, chaveFigurinhas } from './chaves'
 
 const VerPacote = lazy(() => import('./VerPacote'))
 
@@ -60,7 +61,7 @@ function QuadroParado({ url, rotulo }: { url: string; rotulo: string }) {
   return <canvas ref={tela} role="img" aria-label={rotulo} className="size-full object-contain" />
 }
 
-export function MensagemFigurinha({ mensagem }: PropsCorpo) {
+export function MensagemFigurinha({ mensagem, minha }: PropsCorpo) {
   const d = (mensagem.dados ?? {}) as DadosFigurinha
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
@@ -71,6 +72,9 @@ export function MensagemFigurinha({ mensagem }: PropsCorpo) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [pacote, setPacote] = useState(false)
   const [falhou, setFalhou] = useState(false)
+  // revisão r1: o menu mostra o ESTADO (como o WhatsApp). Sem ida ao servidor:
+  // o que a aba Figurinhas já trouxe (se a pessoa abriu) e o que este menu fez.
+  const [feito, setFeito] = useState<{ minha?: boolean; favorita?: boolean }>({})
 
   if (!d.sha256 || !d.figurinha_id) {
     return <p className="text-sm italic opacity-80">Figurinha indisponível</p>
@@ -79,9 +83,17 @@ export function MensagemFigurinha({ mensagem }: PropsCorpo) {
   const id = d.figurinha_id
   const parada = Boolean(d.animada) && menosMovimento && !animar
 
-  function fazer(acao: 'adicionar' | 'favoritar', ok: string) {
+  const daAba = clienteQuery
+    .getQueryData<AberturaFigurinhas>(chaveAberturaFigurinhas(eu))
+    ?.minhas.find((f) => f.id === id)
+  // a que eu mesmo enviei já é minha (saiu do meu painel) — a menos que a aba diga o contrário
+  const jaMinha = feito.minha ?? (daAba ? true : minha)
+  const jaFavorita = feito.favorita ?? daAba?.favorita ?? false
+
+  function fazer(acao: 'adicionar' | 'favoritar' | 'desfavoritar', ok: string) {
     acaoFigurinha(id, acao)
-      .then(() => {
+      .then((r) => {
+        setFeito({ minha: r.minha, favorita: r.favorita })
         // a aba Figurinhas relê na próxima vez que abrir (uma ida, no clique)
         clienteQuery.removeQueries({ queryKey: chaveFigurinhas(eu) })
         notificar({ titulo: ok, tom: 'perfeito' })
@@ -89,10 +101,14 @@ export function MensagemFigurinha({ mensagem }: PropsCorpo) {
       .catch((e: Error) => notificar({ titulo: 'Não deu certo', descricao: e.message, tom: 'danificado' }))
   }
 
-  const itens: ItemMenu[] = [
-    { rotulo: 'Adicionar às minhas', icone: <Plus />, aoEscolher: () => fazer('adicionar', 'Figurinha adicionada às suas') },
-    { rotulo: 'Favoritar', icone: <Star />, aoEscolher: () => fazer('favoritar', 'Figurinha favoritada') },
-  ]
+  const itens: ItemMenu[] = []
+  if (!jaMinha)
+    itens.push({ rotulo: 'Adicionar às minhas', icone: <Plus />, aoEscolher: () => fazer('adicionar', 'Figurinha adicionada às suas') })
+  itens.push(
+    jaFavorita
+      ? { rotulo: 'Tirar das favoritas', icone: <StarOff />, aoEscolher: () => fazer('desfavoritar', 'Figurinha tirada das favoritas') }
+      : { rotulo: 'Favoritar', icone: <Star />, aoEscolher: () => fazer('favoritar', 'Figurinha favoritada') },
+  )
   if (d.pacote_id) itens.push({ rotulo: 'Ver pacote', icone: <Package />, aoEscolher: () => setPacote(true) })
   if (parada) itens.push({ rotulo: 'Animar', icone: <CirclePlay />, aoEscolher: () => setAnimar(true) })
 

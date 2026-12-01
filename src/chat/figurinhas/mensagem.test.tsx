@@ -35,11 +35,11 @@ beforeEach(() => {
 const msg = (x: Partial<MensagemChat>) =>
   ({ id: 50, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana', tipo: 'figurinha', texto: '', criada_em: '2026-12-01T10:00:00Z', ...x }) as MensagemChat
 
-function montar(m: MensagemChat, Corpo = MensagemFigurinha) {
+function montar(m: MensagemChat, Corpo = MensagemFigurinha, minha = false) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ProvedorNotificacao>
-        <Corpo mensagem={m} minha={false} souAdmin={false} />
+        <Corpo mensagem={m} minha={minha} souAdmin={false} />
       </ProvedorNotificacao>
     </QueryClientProvider>,
   )
@@ -64,6 +64,18 @@ describe('a bolha da figurinha', () => {
     await u.click(screen.getByRole('button', { name: /Figurinha — opções/ }))
     await u.click(screen.getByRole('menuitem', { name: 'Favoritar' }))
     await waitFor(() => expect(estado.chamadas[1]).toMatchObject({ args: { p_acao: 'favoritar' } }))
+  })
+
+  it('revisão r1: o menu mostra o estado — a que eu enviei não oferece "Adicionar"; favoritada vira "Tirar das favoritas"', async () => {
+    const u = userEvent.setup()
+    montar(msg({ autor_id: 'u1', dados: { figurinha_id: 7, sha256: SHA, animada: false } }), MensagemFigurinha, true)
+    await u.click(screen.getByRole('button', { name: /Figurinha — opções/ }))
+    expect(screen.queryByRole('menuitem', { name: 'Adicionar às minhas' })).toBeNull()
+    await u.click(screen.getByRole('menuitem', { name: 'Favoritar' }))
+    await waitFor(() => expect(estado.chamadas[0]).toMatchObject({ args: { p_acao: 'favoritar' } }))
+    await u.click(screen.getByRole('button', { name: /Figurinha — opções/ }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Tirar das favoritas' }))
+    await waitFor(() => expect(estado.chamadas[1]).toMatchObject({ args: { p_acao: 'desfavoritar' } }))
   })
 
   it('veio do pacote da empresa: o menu oferece "Ver pacote"', async () => {
