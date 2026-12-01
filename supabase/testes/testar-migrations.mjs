@@ -18,6 +18,7 @@
  * Equivalente em Docker (Postgres oficial): supabase/testes/testar-migrations.sh
  */
 import { PGlite } from '@electric-sql/pglite'
+import { blocoS62 } from './bloco-s62-figurinhas.mjs'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28361,6 +28362,8 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
 
 // SESSAO-61 · arquivos, prints e áudio — o bloco mora num arquivo próprio (a junção não briga no arquivo grande)
 await (await import('./bloco-s61.mjs')).blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT })
+// SESSAO-62 · emojis e figurinhas: o bloco mora em arquivo próprio (frentes em paralelo não brigam neste arquivo)
+await blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, linhas, comoChat, PESSOA })
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
