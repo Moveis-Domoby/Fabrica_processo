@@ -1,0 +1,275 @@
+{
+  "name": "Gravação — repassar parte (plano B)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plt-gravacao/parte",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true,
+          "binaryPropertyName": "parte"
+        }
+      },
+      "id": "s64-webhook-1",
+      "name": "Webhook · parte",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "plt-gravacao-parte",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Segredo da gravação (x-plt-segredo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const h = $input.first().json.headers || {};\nconst sessao = h['x-plt-sessao'] || '';\nconst faixa = h['x-plt-faixa'] || '';\nif (!/^https:\\/\\/www\\.googleapis\\.com\\/upload\\/drive\\/v3\\/files\\?/.test(sessao)) throw new Error('Sessão que não é do Google');\nif (!/^bytes (\\d+-\\d+\\/(\\d+|\\*)|\\*\\/(\\d+|\\*))$/.test(faixa)) throw new Error('Faixa inválida');\nreturn [{ json: { sessao, faixa, tem_dados: !/^bytes \\*\\//.test(faixa) }, binary: $input.first().binary }];"
+      },
+      "id": "s64-code-2",
+      "name": "Conferir a parte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-3",
+              "leftValue": "={{ $json.tem_dados === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-4",
+      "name": "Tem dados?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.sessao }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "={{ $json.faixa }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "parte",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-5",
+      "name": "Repassar a parte ao Google",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.sessao }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "={{ $json.faixa }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-6",
+      "name": "Perguntar ou fechar (sem dados)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nconst m = /bytes=0-(\\d+)/.exec((r.headers && (r.headers.range || r.headers.Range)) || '');\nreturn [{ json: { status: r.statusCode, recebido_ate: m ? Number(m[1]) + 1 : null, arquivo_id: (r.body && r.body.id) || null } }];"
+      },
+      "id": "s64-code-7",
+      "name": "Resumir a resposta do Google",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s64-resp-8",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Gravação — repassar parte (PLANO B, SESSAO-64)\nSó é usado se o Google recusar o envio direto do navegador. Aí a plataforma liga o plano B (a chave GRAVACAO_ENVIO = n8n na Supabase) e cada parte da gravação (4 MB) passa por aqui: este fluxo só repassa ao Google e devolve o que ele respondeu.\n\n**Na importação:** webhook → credencial *Header Auth* **x-plt-segredo**. Este fluxo **não guarda nenhuma execução** (nem as com erro): as partes são binárias e encheriam o n8n.",
+        "height": 320,
+        "width": 620,
+        "color": 3
+      },
+      "id": "s64-nota-9",
+      "name": "Nota · como usar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -440
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook · parte": {
+      "main": [
+        [
+          {
+            "node": "Conferir a parte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir a parte": {
+      "main": [
+        [
+          {
+            "node": "Tem dados?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem dados?": {
+      "main": [
+        [
+          {
+            "node": "Repassar a parte ao Google",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Perguntar ou fechar (sem dados)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repassar a parte ao Google": {
+      "main": [
+        [
+          {
+            "node": "Resumir a resposta do Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perguntar ou fechar (sem dados)": {
+      "main": [
+        [
+          {
+            "node": "Resumir a resposta do Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumir a resposta do Google": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

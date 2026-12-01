@@ -1,0 +1,513 @@
+{
+  "name": "Gravação — abrir sessão no Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plt-gravacao/abrir",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "s64-webhook-1",
+      "name": "Webhook · abrir",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "plt-gravacao-abrir",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Segredo da gravação (x-plt-segredo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// O pedido da função chat-gravacao (a plataforma já conferiu a pessoa, a chamada e o e-mail).\nconst b = $input.first().json.body || {};\nconst ok = Number.isInteger(b.gravacao_id) && typeof b.nome_arquivo === 'string' && b.nome_arquivo.length < 300\n  && /^\\d{4}-\\d{2}$/.test(b.pasta_mes || '') && /^(audio|video)\\/(mp4|webm)$/.test(b.mime || '');\nif (!ok) throw new Error('Pedido de gravação incompleto');\nconst origem = /^https?:\\/\\/[a-z0-9.-]+(:\\d{1,5})?$/i.test(b.origem || '') ? b.origem : null;\nreturn [{ json: { gravacao_id: b.gravacao_id, nome: b.nome_arquivo, pasta_mes: b.pasta_mes, mime: b.mime, origem,\n  pasta_principal: 'Gravações de chamadas' } }];"
+      },
+      "id": "s64-code-2",
+      "name": "Conferir o pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "url": "={{ \"https://www.googleapis.com/drive/v3/files?q=\" + encodeURIComponent(\"name = '\" + $('Conferir o pedido').first().json.pasta_principal + \"' and mimeType = 'application/vnd.google-apps.folder' and '\" + 'root' + \"' in parents and trashed = false\") + \"&fields=files(id)&pageSize=1\" }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-3",
+      "name": "Achar a pasta \"Gravações de chamadas\"",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-4",
+              "leftValue": "={{ ($json.body?.files || []).length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-5",
+      "name": "A pasta existe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Conferir o pedido').first().json.pasta_principal, mimeType: 'application/vnd.google-apps.folder', parents: ['root'] }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-6",
+      "name": "Criar a pasta \"Gravações de chamadas\"",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json.body || {};\nconst id = (r.files && r.files[0] && r.files[0].id) || r.id;\nif (!id) throw new Error('Não achei nem criei a pasta das gravações');\nreturn [{ json: { pasta_id: id } }];"
+      },
+      "id": "s64-code-7",
+      "name": "Pasta principal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "url": "={{ \"https://www.googleapis.com/drive/v3/files?q=\" + encodeURIComponent(\"name = '\" + $('Conferir o pedido').first().json.pasta_mes + \"' and mimeType = 'application/vnd.google-apps.folder' and '\" + $json.pasta_id + \"' in parents and trashed = false\") + \"&fields=files(id)&pageSize=1\" }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-8",
+      "name": "Achar a pasta do mês",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-9",
+              "leftValue": "={{ ($json.body?.files || []).length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-10",
+      "name": "A pasta do mês existe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Conferir o pedido').first().json.pasta_mes, mimeType: 'application/vnd.google-apps.folder', parents: [$('Pasta principal').first().json.pasta_id] }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-11",
+      "name": "Criar a pasta do mês",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json.body || {};\nconst id = (r.files && r.files[0] && r.files[0].id) || r.id;\nif (!id) throw new Error('Não achei nem criei a pasta do mês');\nreturn [{ json: { pasta_id: id } }];"
+      },
+      "id": "s64-code-12",
+      "name": "Pasta do mês",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "={{ $('Conferir o pedido').first().json.mime }}"
+            },
+            {
+              "name": "Origin",
+              "value": "={{ $('Conferir o pedido').first().json.origem || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Conferir o pedido').first().json.nome, mimeType: $('Conferir o pedido').first().json.mime, parents: [$json.pasta_id] }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-13",
+      "name": "Abrir a sessão de envio no Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nconst sessao = (r.headers && (r.headers.location || r.headers.Location)) || null;\nif (r.statusCode !== 200 || !sessao) throw new Error('O Drive não abriu a sessão de envio (' + r.statusCode + ')');\nreturn [{ json: { sessao } }];"
+      },
+      "id": "s64-code-14",
+      "name": "Ler o endereço da sessão",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ sessao: $json.sessao }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s64-resp-15",
+      "name": "Responder com a sessão",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Gravação — abrir sessão no Drive (SESSAO-64)\nChamado pela função **chat-gravacao** da plataforma quando alguém toca **Gravar** numa chamada.\nAcha (ou cria) a pasta **Gravações de chamadas / AAAA-MM** no Drive da conta da empresa e abre uma **sessão de envio retomável** já com o nome do arquivo. Devolve só o endereço da sessão: o navegador manda as partes direto ao Google.\n\n**Na importação:** no nó do webhook, escolha a credencial *Header Auth* com o nome **x-plt-segredo** e o MESMO valor posto na Supabase como N8N_GRAVACAO_SEGREDO. Nos nós do Drive, escolha a credencial *Google Drive OAuth2* da conta da empresa. Ative o fluxo.\n\nNão salva os dados das execuções que deram certo (nada de lixo no n8n).",
+        "height": 420,
+        "width": 620,
+        "color": 3
+      },
+      "id": "s64-nota-16",
+      "name": "Nota · como usar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -480
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook · abrir": {
+      "main": [
+        [
+          {
+            "node": "Conferir o pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir o pedido": {
+      "main": [
+        [
+          {
+            "node": "Achar a pasta \"Gravações de chamadas\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Achar a pasta \"Gravações de chamadas\"": {
+      "main": [
+        [
+          {
+            "node": "A pasta existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A pasta existe?": {
+      "main": [
+        [
+          {
+            "node": "Pasta principal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Criar a pasta \"Gravações de chamadas\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar a pasta \"Gravações de chamadas\"": {
+      "main": [
+        [
+          {
+            "node": "Pasta principal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasta principal": {
+      "main": [
+        [
+          {
+            "node": "Achar a pasta do mês",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Achar a pasta do mês": {
+      "main": [
+        [
+          {
+            "node": "A pasta do mês existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A pasta do mês existe?": {
+      "main": [
+        [
+          {
+            "node": "Pasta do mês",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Criar a pasta do mês",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar a pasta do mês": {
+      "main": [
+        [
+          {
+            "node": "Pasta do mês",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasta do mês": {
+      "main": [
+        [
+          {
+            "node": "Abrir a sessão de envio no Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir a sessão de envio no Drive": {
+      "main": [
+        [
+          {
+            "node": "Ler o endereço da sessão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler o endereço da sessão": {
+      "main": [
+        [
+          {
+            "node": "Responder com a sessão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false
+  }
+}

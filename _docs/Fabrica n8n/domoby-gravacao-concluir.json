@@ -1,0 +1,610 @@
+{
+  "name": "Gravação — concluir (pasta, compartilhar, e-mail)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plt-gravacao/concluir",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "s64-webhook-1",
+      "name": "Webhook · concluir",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "plt-gravacao-concluir",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Segredo da gravação (x-plt-segredo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const b = $input.first().json.body || {};\nconst email = /^[a-z0-9._%+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$/;\nif (!Number.isInteger(b.gravacao_id) || !email.test(b.destino || '') || !email.test(b.email_padrao || '')) {\n  throw new Error('Pedido de conclusão incompleto');\n}\nconst sessaoOk = /^https:\\/\\/www\\.googleapis\\.com\\/upload\\/drive\\/v3\\/files\\?/.test(b.sessao || '');\nconst arquivo = /^[A-Za-z0-9_-]{10,200}$/.test(b.arquivo_id || '') ? b.arquivo_id : null;\nif (!arquivo && !sessaoOk) throw new Error('Sem o arquivo e sem a sessão');\nreturn [{ json: { ...b, arquivo_id: arquivo, sessao: sessaoOk ? b.sessao : null } }];"
+      },
+      "id": "s64-code-2",
+      "name": "Conferir o pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-3",
+              "leftValue": "={{ !!$json.arquivo_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-4",
+      "name": "Já tem o id do arquivo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.sessao }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "bytes */*"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-5",
+      "name": "Perguntar ao Google até onde chegou",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nconst range = (r.headers && (r.headers.range || r.headers.Range)) || '';\nconst m = /bytes=0-(\\d+)/.exec(range);\nif (r.statusCode === 200 || r.statusCode === 201) return [{ json: { arquivo_id: r.body && r.body.id, fechar: false } }];\nif (r.statusCode === 308 && m) return [{ json: { arquivo_id: null, fechar: true, total: Number(m[1]) + 1 } }];\nif (r.statusCode === 308) return [{ json: { arquivo_id: null, fechar: false, nada: true } }];\nthrow new Error('A sessão de envio não respondeu (' + r.statusCode + ')');"
+      },
+      "id": "s64-code-6",
+      "name": "Decidir: pronto ou fechar com o que chegou",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-7",
+              "leftValue": "={{ $json.fechar === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-8",
+      "name": "Precisa fechar o envio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Conferir o pedido').first().json.sessao }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "={{ 'bytes */' + $json.total }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-9",
+      "name": "Fechar o envio com o que chegou",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// junta os 3 caminhos: já tinha o id, a sessão já estava pronta, ou acabou de fechar\nconst p = $('Conferir o pedido').first().json;\nconst r = $input.first().json;\nconst id = p.arquivo_id || r.arquivo_id || (r.body && r.body.id) || null;\nreturn [{ json: { ...p, arquivo_id: id } }];"
+      },
+      "id": "s64-code-10",
+      "name": "O arquivo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-11",
+              "leftValue": "={{ !!$json.arquivo_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-12",
+      "name": "Tem arquivo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ arquivo_id: null }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s64-resp-13",
+      "name": "Responder: nada subiu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "url": "={{ \"https://www.googleapis.com/drive/v3/files/\" + $json.arquivo_id + \"?fields=id,name,webViewLink,size\" }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-14",
+      "name": "Ler o arquivo (nome e link)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s64-cond-15",
+              "leftValue": "={{ $('O arquivo').first().json.compartilhar === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s64-if-16",
+      "name": "Compartilhar com outro e-mail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "url": "={{ \"https://www.googleapis.com/drive/v3/files/\" + $('O arquivo').first().json.arquivo_id + \"/permissions?sendNotificationEmail=false\" }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ role: 'reader', type: 'user', emailAddress: $('O arquivo').first().json.destino }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "s64-http-17",
+      "name": "Compartilhar (leitura) com o e-mail digitado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        -140
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const p = $('O arquivo').first().json;\nconst arq = $('Ler o arquivo (nome e link)').first().json.body || {};\nconst link = arq.webViewLink || ('https://drive.google.com/file/d/' + p.arquivo_id + '/view');\nconst quando = new Date(p.iniciada_em).toLocaleString('pt-BR', { timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short' });\nconst min = p.duracao_s ? Math.max(1, Math.round(p.duracao_s / 60)) : null;\nconst esc = (s) => String(s || '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst tipo = p.video ? 'de vídeo' : 'de voz';\nconst assunto = (p.interrompida ? 'Gravação interrompida: ' : 'Gravação da chamada: ') + (arq.name || p.titulo);\nconst html = '<p>' + (p.interrompida\n    ? 'A gravação da chamada ' + tipo + ' foi interrompida antes do fim. O que chegou a subir está salvo:'\n    : 'A gravação da chamada ' + tipo + ' está pronta:') + '</p>'\n  + '<p><a href=\"' + esc(link) + '\">' + esc(arq.name || 'Abrir a gravação no Google Drive') + '</a></p>'\n  + '<ul><li><b>Quem gravou:</b> ' + esc(p.gravada_por) + '</li>'\n  + '<li><b>Quando:</b> ' + esc(quando) + '</li>'\n  + (min ? '<li><b>Duração:</b> ' + min + ' min</li>' : '')\n  + '<li><b>Quem participou:</b> ' + esc((p.participantes || []).join(', ')) + '</li>'\n  + '<li><b>Conversa:</b> ' + esc(p.titulo) + '</li></ul>'\n  + '<p>O arquivo fica no Google Drive da empresa' + (p.compartilhar ? ' e foi compartilhado com você (aparece em \"Compartilhados comigo\")' : '') + '.</p>'\n  + '<p style=\"color:#666\">Enviado pela plataforma Domoby.</p>';\nreturn [{ json: { para: p.destino, assunto, html, arquivo_id: p.arquivo_id, link } }];"
+      },
+      "id": "s64-code-18",
+      "name": "Montar o e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.assunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "s64-gmail-19",
+      "name": "Mandar o e-mail (Gmail da conta da empresa)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2860,
+        0
+      ],
+      "webhookId": "s64-gmail",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ arquivo_id: $('Montar o e-mail').first().json.arquivo_id, link: $('Montar o e-mail').first().json.link }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s64-resp-20",
+      "name": "Responder com o arquivo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Gravação — concluir (SESSAO-64)\nChamado pela função **chat-gravacao** quando a gravação termina (ou é interrompida).\n1. Acha o arquivo (o id que o navegador leu; senão pergunta à sessão de envio). Se a gravação foi **interrompida**, **fecha o envio com o que chegou** (nada do que subiu se perde).\n2. Se o e-mail escolhido **não é** o padrão: **compartilha** o arquivo (só leitura) com ele. O arquivo continua da empresa.\n3. Manda o **e-mail** pelo Gmail da conta da empresa com o link, quem gravou, quando, a duração e quem participou.\n\n**Na importação:** webhook → credencial *Header Auth* **x-plt-segredo**; nós do Drive → *Google Drive OAuth2* da conta da empresa; nó do Gmail → *Gmail OAuth2* da mesma conta. Nenhum e-mail fica escrito aqui: o padrão vem da plataforma (Configurações).",
+        "height": 460,
+        "width": 620,
+        "color": 3
+      },
+      "id": "s64-nota-21",
+      "name": "Nota · como usar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -520
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook · concluir": {
+      "main": [
+        [
+          {
+            "node": "Conferir o pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir o pedido": {
+      "main": [
+        [
+          {
+            "node": "Já tem o id do arquivo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Já tem o id do arquivo?": {
+      "main": [
+        [
+          {
+            "node": "O arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Perguntar ao Google até onde chegou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perguntar ao Google até onde chegou": {
+      "main": [
+        [
+          {
+            "node": "Decidir: pronto ou fechar com o que chegou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir: pronto ou fechar com o que chegou": {
+      "main": [
+        [
+          {
+            "node": "Precisa fechar o envio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precisa fechar o envio?": {
+      "main": [
+        [
+          {
+            "node": "Fechar o envio com o que chegou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "O arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fechar o envio com o que chegou": {
+      "main": [
+        [
+          {
+            "node": "O arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "O arquivo": {
+      "main": [
+        [
+          {
+            "node": "Tem arquivo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem arquivo?": {
+      "main": [
+        [
+          {
+            "node": "Ler o arquivo (nome e link)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: nada subiu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler o arquivo (nome e link)": {
+      "main": [
+        [
+          {
+            "node": "Compartilhar com outro e-mail?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compartilhar com outro e-mail?": {
+      "main": [
+        [
+          {
+            "node": "Compartilhar (leitura) com o e-mail digitado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar o e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compartilhar (leitura) com o e-mail digitado": {
+      "main": [
+        [
+          {
+            "node": "Montar o e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar o e-mail": {
+      "main": [
+        [
+          {
+            "node": "Mandar o e-mail (Gmail da conta da empresa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar o e-mail (Gmail da conta da empresa)": {
+      "main": [
+        [
+          {
+            "node": "Responder com o arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false
+  }
+}
