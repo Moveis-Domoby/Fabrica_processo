@@ -9,6 +9,7 @@ import type { ItemMenu } from '../componentes/MenuDeAcoes'
 import { definirPapel, membrosDaConversa, POR_PAGINA_MEMBROS, removerPessoa } from './api'
 import type { CursorMembros } from './api'
 import type { DadosConversa, MembroGrupo } from './tipos'
+import { textoCarregando } from './carregando'
 
 /**
  * Os membros do grupo/canal (SESSAO-65): busca no servidor (depois de uma
@@ -130,7 +131,7 @@ export function ListaDeMembros({
         autoComplete="off"
       />
       <ul className="flex flex-col rounded-dm border border-borda">
-        {membros.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">Carregando…</li>}
+        {membros.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(membros)}</li>}
         {membros.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{membros.error.message}</li>}
         {!membros.isPending && !membros.isError && lista.length === 0 && (
           <li className="px-3 py-4 text-sm text-texto-fraco">Ninguém com esse nome aqui.</li>

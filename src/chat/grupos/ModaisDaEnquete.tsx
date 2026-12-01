@@ -8,6 +8,7 @@ import type { EnvioDoEncaixe } from '../compositor/contrato'
 import type { MensagemChat } from '../tipos'
 import { lembrarQuemFalta, listaDeCiencia, POR_PAGINA_CIENCIA, POR_PAGINA_VOTOS, quemVotou } from './api'
 import type { DadosEnquete } from './tipos'
+import { textoCarregando } from './carregando'
 
 const MAX_OPCOES = 12
 
@@ -198,7 +199,7 @@ export function ModalVotos({ mensagem, aoFechar }: { mensagem: MensagemChat | nu
           ))}
         </div>
         <ul className="flex max-h-[min(22rem,50dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {votos.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">Carregando…</li>}
+          {votos.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(votos)}</li>}
           {votos.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{votos.error.message}</li>}
           {!votos.isPending && !votos.isError && lista.length === 0 && (
             <li className="px-3 py-4 text-sm text-texto-fraco">Ninguém votou nesta opção ainda.</li>
@@ -286,7 +287,7 @@ export function ModalCiencias({ mensagem, aoFechar }: { mensagem: MensagemChat |
           ]}
         />
         <ul id="chat-ciencia-painel" className="flex max-h-[min(22rem,50dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">Carregando…</li>}
+          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(lista)}</li>}
           {lista.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{lista.error.message}</li>}
           {!lista.isPending && !lista.isError && pessoas.length === 0 && (
             <li className="px-3 py-4 text-sm text-texto-fraco">

@@ -33,6 +33,10 @@ export function listaDeNomes(alvos: { id: string; nome: string }[], qtd: number,
 
 export function fraseDoSistema(dados: DadosSistema | null | undefined, ctx: Contexto, textoGuardado: string | null): string {
   if (!dados?.acao) return textoGuardado ?? ''
+  // revisão r1: ação que fala de alguém, mas sem alvo nenhum (mensagem de antes
+  // do formato novo): o texto guardado, nunca "adicionou 0 pessoas"
+  const precisaDeAlvo = /^(membro_|admin_|publicador_)/.test(dados.acao)
+  if (precisaDeAlvo && (dados.alvos?.length ?? 0) === 0 && !dados.qtd) return textoGuardado ?? ''
   const autor = quem(ctx.autorId, ctx.autorNome, ctx.eu)
   const alvos = listaDeNomes(dados.alvos ?? [], dados.qtd ?? dados.alvos?.length ?? 0, ctx.eu)
   const alvo1 = dados.alvos?.[0]

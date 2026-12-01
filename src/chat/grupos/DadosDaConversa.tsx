@@ -34,6 +34,7 @@ import { EncaixeMidiaDaConversa } from './EncaixeMidiaDaConversa'
 import { enviarFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
 import { ListaDeMembros } from './ListaDeMembros'
 import type { CamposDaConversa, DadosConversa } from './tipos'
+import { textoCarregando } from './carregando'
 
 /**
  * "Dados do grupo" / "Dados do canal" (SESSAO-65): painel lateral no
@@ -90,7 +91,7 @@ export function DadosDaConversa({
         <p className="text-sm font-semibold text-texto">{d?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'}</p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {dados.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando…</p>}
+        {dados.isPending && <p className="p-6 text-center text-sm text-texto-fraco">{textoCarregando(dados)}</p>}
         {dados.isError && (
           <div className="flex flex-col items-center gap-2 p-6 text-center">
             <p className="text-sm text-danificado-texto">{dados.error.message}</p>
@@ -452,7 +453,7 @@ function Conteudo({
         </button>
         {verFavoritas && (
           <ul className="flex flex-col gap-1">
-            {favoritas.isPending && <li className="text-sm text-texto-fraco">Carregando…</li>}
+            {favoritas.isPending && <li className="text-sm text-texto-fraco">{textoCarregando(favoritas)}</li>}
             {favoritas.isError && <li className="text-sm text-danificado-texto">{favoritas.error.message}</li>}
             {favoritas.data?.length === 0 && <li className="text-sm text-texto-fraco">Nenhuma favorita nesta conversa.</li>}
             {favoritas.data?.map((f) => (

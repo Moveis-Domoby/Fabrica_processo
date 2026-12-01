@@ -61,6 +61,11 @@ describe('frases das mensagens de sistema (montadas na tela)', () => {
     expect(fraseDoSistema({ acao: 'nome', nome: 'Montagem' }, c, null)).toBe('Ana mudou o nome para “Montagem”')
     expect(fraseDoSistema({ acao: 'acao_que_ainda_nao_existe' }, c, 'Atualização do grupo')).toBe('Atualização do grupo')
   })
+  it('ação com alguém mas sem alvo (mensagem antiga): o texto guardado, nunca "0 pessoas"', () => {
+    expect(fraseDoSistema({ acao: 'membro_adicionado' }, c, 'Ana Souza adicionou Davi Rocha')).toBe('Ana Souza adicionou Davi Rocha')
+    expect(fraseDoSistema({ acao: 'membro_removido', qtd: 0 }, c, 'Atualização do grupo')).toBe('Atualização do grupo')
+    expect(fraseDoSistema({ acao: 'criou', nome: 'X' }, c, null)).toBe('Ana criou o grupo “X”')
+  })
   it('a prévia da lista sai da ação (sem os nomes)', () => {
     expect(previaDoTipo({ tipo: 'sistema', texto: 'Atualização do grupo', previaDados: { acao: 'membro_adicionado' } })).toBe('Pessoas adicionadas')
   })

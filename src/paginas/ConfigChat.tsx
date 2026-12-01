@@ -5,6 +5,7 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { definirConfigChat, lerConfigChat } from '@/chat/grupos/api'
 import type { ConfigChat as Config } from '@/chat/grupos/tipos'
+import { textoCarregando } from '@/chat/grupos/carregando'
 
 const OPCOES: { valor: Config['criar_grupos']; titulo: string; ajuda: string }[] = [
   { valor: 'lideres', titulo: 'Líderes e administradores', ajuda: 'Como é hoje: quem lidera um setor e os administradores criam grupos.' },
@@ -35,7 +36,7 @@ export function ConfigChat() {
       <CabecalhoDaTela titulo="Chat" icone={<MessageCircle />} />
       <section className="flex flex-col gap-3 rounded-dm-lg border border-borda bg-superficie p-4">
         <h2 className="text-base font-semibold text-texto">Quem pode criar grupos</h2>
-        {config.isPending && <p className="text-sm text-texto-fraco">Carregando…</p>}
+        {config.isPending && <p className="text-sm text-texto-fraco">{textoCarregando(config)}</p>}
         {config.isError && <p className="text-sm text-danificado-texto">{config.error.message}</p>}
         {config.data && !config.data.sou_admin && (
           <p className="text-sm text-texto-suave">Só o administrador muda esta configuração.</p>

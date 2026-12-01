@@ -6,6 +6,7 @@ import { chaveConversas } from '../consultas'
 import { entrarNaConversa, explorar, POR_PAGINA_EXPLORAR } from './api'
 import { useFotoDoGrupo } from './fotoGrupo'
 import type { ConversaExplorada } from './tipos'
+import { textoCarregando } from './carregando'
 
 function Rosto({ c }: { c: ConversaExplorada }) {
   const foto = useFotoDoGrupo(c.foto_caminho)
@@ -97,7 +98,7 @@ export function ModalExplorar({
           autoComplete="off"
         />
         <ul id="chat-explorar-painel" className="flex max-h-[min(24rem,55dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">Carregando…</li>}
+          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(lista)}</li>}
           {lista.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{lista.error.message}</li>}
           {!lista.isPending && !lista.isError && itens.length === 0 && (
             <li className="px-3 py-4 text-sm text-texto-fraco">

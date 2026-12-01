@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Camera, Hash, Megaphone, X } from 'lucide-react'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
@@ -30,6 +30,83 @@ function resumoNovo(parcial: Partial<ConversaResumo> & Pick<ConversaResumo, 'con
     nao_lidas: 0,
     total_nao_lidas: null,
     ...parcial,
+  }
+}
+
+/**
+ * A foto escolhida antes de criar (revisão r1: a mesma no novo grupo e no
+ * novo canal de avisos): o círculo mostra a prévia; a URL local é revogada ao
+ * trocar ou fechar (sem vazar memória).
+ */
+function EscolherFoto({
+  rotulo,
+  foto,
+  aoEscolher,
+  aoErro,
+}: {
+  rotulo: string
+  foto: File | null
+  aoEscolher: (f: File | null) => void
+  aoErro: (msg: string) => void
+}) {
+  const previa = useMemo(() => (foto ? URL.createObjectURL(foto) : null), [foto])
+  useEffect(
+    () => () => {
+      if (previa) URL.revokeObjectURL(previa)
+    },
+    [previa],
+  )
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <label className="relative inline-flex size-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-borda bg-superficie-sutil text-texto-suave">
+        {previa ? (
+          <img src={previa} alt="" width={64} height={64} className="size-16 object-cover" />
+        ) : (
+          <Camera aria-hidden className="size-6" />
+        )}
+        <span className="sr-only">{rotulo}</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null
+            e.target.value = ''
+            if (!f) return
+            const problema = conferirArquivoDeFoto(f)
+            if (problema) return aoErro(problema)
+            aoEscolher(f)
+          }}
+        />
+      </label>
+      {foto && (
+        <button type="button" className="min-h-toque-md text-xs text-texto-suave underline" onClick={() => aoEscolher(null)}>
+          Tirar a foto
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Envia a foto da conversa recém-criada; se falhar, a conversa fica e o aviso diz onde tentar de novo. */
+async function fotoDaNova(
+  id: number,
+  foto: File | null,
+  notificar: ReturnType<typeof useNotificacao>,
+  onde: string,
+): Promise<string | null> {
+  if (!foto) return null
+  try {
+    const caminho = await enviarFotoDoGrupo(id, foto)
+    await editarConversa(id, { foto_caminho: caminho })
+    return caminho
+  } catch (e) {
+    notificar({
+      titulo: 'Foi criado, mas a foto não foi',
+      descricao: `${e instanceof Error ? e.message : ''} Tente de novo em “${onde}”.`,
+      tom: 'atencao',
+    })
+    return null
   }
 }
 
@@ -143,20 +220,7 @@ export function ModalNovoGrupo({
         soAdminsEnviam: soAdmins,
         soAdminsEditam: true,
       })
-      let fotoCaminho: string | null = null
-      if (foto) {
-        try {
-          fotoCaminho = await enviarFotoDoGrupo(id, foto)
-          await editarConversa(id, { foto_caminho: fotoCaminho })
-        } catch (e) {
-          notificar({
-            titulo: 'O grupo foi criado, mas a foto não foi',
-            descricao: `${e instanceof Error ? e.message : ''} Tente de novo em “Dados do grupo”.`,
-            tom: 'atencao',
-          })
-          fotoCaminho = null
-        }
-      }
+      const fotoCaminho = await fotoDaNova(id, foto, notificar, 'Dados do grupo')
       return { id, fotoCaminho }
     },
     onSuccess: ({ id, fotoCaminho }) => {
@@ -228,24 +292,8 @@ export function ModalNovoGrupo({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex items-end gap-3">
-            <label className="relative inline-flex size-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-borda bg-superficie-sutil text-texto-suave">
-              <Camera aria-hidden className="size-6" />
-              <span className="sr-only">Escolher a foto do grupo</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null
-                  e.target.value = ''
-                  if (!f) return
-                  const problema = conferirArquivoDeFoto(f)
-                  if (problema) return setErro(problema)
-                  setFoto(f)
-                }}
-              />
-            </label>
+          <div className="flex items-start gap-3">
+            <EscolherFoto rotulo="Escolher a foto do grupo" foto={foto} aoEscolher={setFoto} aoErro={setErro} />
             <div className="min-w-0 flex-1">
               <Campo
                 rotulo="Nome do grupo"
@@ -257,14 +305,6 @@ export function ModalNovoGrupo({
               />
             </div>
           </div>
-          {foto && (
-            <p className="flex items-center gap-2 text-xs text-texto-suave">
-              Foto escolhida: <span className="truncate">{foto.name}</span>
-              <button type="button" className="min-h-toque-md underline" onClick={() => setFoto(null)}>
-                tirar
-              </button>
-            </p>
-          )}
           <div className="flex flex-col gap-1">
             <label htmlFor="novo-grupo-descricao" className="text-sm font-medium text-texto">
               Descrição (opcional)
@@ -328,7 +368,9 @@ export function ModalNovoCanalAvisos({
   const [setores, setSetores] = useState<number[]>([])
   const [obrigatorio, setObrigatorio] = useState(true)
   const [escritores, setEscritores] = useState<Pessoa[]>([])
+  const [foto, setFoto] = useState<File | null>(null)
   const [erro, setErro] = useState('')
+  const notificar = useNotificacao()
 
   const listaSetores = useQuery({
     queryKey: ['chat-setores'],
@@ -344,23 +386,27 @@ export function ModalNovoCanalAvisos({
     setSetores([])
     setObrigatorio(true)
     setEscritores([])
+    setFoto(null)
     setErro('')
     aoFechar()
   }
 
   const criar = useMutation({
-    mutationFn: () =>
-      criarCanalAvisos({
+    mutationFn: async () => {
+      const id = await criarCanalAvisos({
         nome: nome.trim(),
         descricao,
         setores: publico === 'empresa' ? null : setores,
         obrigatorio,
         escritores: escritores.map((p) => p.id),
-      }),
-    onSuccess: (id) => {
+      })
+      const fotoCaminho = await fotoDaNova(id, foto, notificar, 'Dados do canal')
+      return { id, fotoCaminho }
+    },
+    onSuccess: ({ id, fotoCaminho }) => {
       clienteQuery.setQueryData(
         chaveConversa(eu, id),
-        resumoNovo({ conversa_id: id, tipo: 'avisos', titulo: nome.trim(), obrigatorio }),
+        resumoNovo({ conversa_id: id, tipo: 'avisos', titulo: nome.trim(), foto_caminho: fotoCaminho, obrigatorio }),
       )
       fechar()
       aoCriar(id)
@@ -395,7 +441,12 @@ export function ModalNovoCanalAvisos({
       }
     >
       <div className="flex flex-col gap-4">
-        <Campo rotulo="Nome do canal" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} erro={erro || undefined} autoFocus />
+        <div className="flex items-start gap-3">
+          <EscolherFoto rotulo="Escolher a foto do canal" foto={foto} aoEscolher={setFoto} aoErro={setErro} />
+          <div className="min-w-0 flex-1">
+            <Campo rotulo="Nome do canal" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} erro={erro || undefined} autoFocus />
+          </div>
+        </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="novo-canal-descricao" className="text-sm font-medium text-texto">
             Descrição (opcional)
