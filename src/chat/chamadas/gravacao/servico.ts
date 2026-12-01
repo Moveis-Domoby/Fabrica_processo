@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { ouvirCanal, topicoDaPessoa } from '../../canais'
+import { mensagemDeErro } from '../../rede'
 import type { Transporte } from './envioRetomavel'
 import type { Formato } from './regras'
 
@@ -135,7 +136,7 @@ export const CHAVE_PUBLICA = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 export const servicoReal: ServicoGravacao = {
   config: async () => {
     const { data, error } = await supabase.rpc('plt_fn_chat_gravacao_config')
-    if (error) throw new Error(error.message || SEM_REDE)
+    if (error) throw new Error(error.message ? mensagemDeErro(error.message) : SEM_REDE)
     return data as ConfigGravacao
   },
   iniciar: async (p) => {
@@ -208,7 +209,7 @@ export async function lerGravacoesDaConversa(conversaId: number, antesId: number
     p_antes_id: antesId,
     p_limite: 30,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(mensagemDeErro(error.message))
   return (data ?? []) as LinhaGravacao[]
 }
 
@@ -217,6 +218,6 @@ export async function salvarConfigGravacao(emailPadrao: string, permitirExterno:
     p_email_padrao: emailPadrao,
     p_permitir_externo: permitirExterno,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(mensagemDeErro(error.message))
   return data as ConfigGravacao
 }

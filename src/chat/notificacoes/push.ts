@@ -136,6 +136,11 @@ export async function ativarPush(): Promise<void> {
     })
     if (error) throw new Error(error.message)
   } catch (e) {
+    // SESSAO-67 (auditoria): a recusa do próprio navegador (serviço de avisos
+    // fora, Brave…) vinha em inglês; diz o que fazer
+    if (typeof DOMException !== 'undefined' && e instanceof DOMException) {
+      throw new Error('Este navegador não conseguiu ligar os avisos. Tente pelo Chrome ou pelo Edge atualizados.', { cause: e })
+    }
     throw new Error(mensagemDeErroDeRede(e, 'Não deu para ligar os avisos. Tente de novo.'), { cause: e })
   }
 }

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { ouvirCanal, topicoDaPessoa } from '../canais'
+import { mensagemDeErro } from '../rede'
 import type { ChamadaDaFuncao, LinhaHistorico, SinalChamada } from './tipos'
 
 /**
@@ -70,7 +71,7 @@ export async function lerChamadasDaConversa(conversaId: number, antesId: number 
     p_antes_id: antesId,
     p_limite: 30,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(mensagemDeErro(error.message))
   return (data ?? []) as LinhaHistorico[]
 }
 
@@ -79,6 +80,6 @@ export async function lerMinhasChamadas(antesId: number | null = null) {
     p_antes_id: antesId,
     p_limite: 30,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(mensagemDeErro(error.message))
   return (data ?? []) as LinhaHistorico[]
 }
