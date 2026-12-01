@@ -41,3 +41,12 @@ Demanda: [[SESSAO-59 - Troca de Pecas entre Pedidos]] · handoff: [[handoff_2026
 
 ## Validação na tela
 Navegador da fila, usuário de teste, servidor local na porta 5191, **com as respostas das portas novas simuladas no navegador** (as portas ainda não existem no banco de produção; o "Trocar" simulado devolve um erro, e o "Liberar peça" foi bloqueado no navegador) — nada foi gravado. Prints em `.escritorio/telas/domoby/sessao-59-…` (01 a 12): a opção no Mover, a janela com 2 peças, a escolhida com o resumo, o erro do banco na janela, o Tiny com as 3 saídas, o motivo de não dar, 375 e 768; a oferta na janela de liberar peça, o modo troca, 375 e 768.
+
+## Publicação pela fila (01/12/2026 ~03:00)
+- Autorização: a do dono de 24/11 (fila publica banco, funções e site pela porta do publicador). Nenhuma mudança de dados.
+- Antes de ligar: lint 0 erro, build ok, 930 testes de tela verdes, bateria do banco TUDO VERDE. A mesa já tinha a main mais nova.
+- Conferências de antes (só leitura): corpo vivo de `fn_recalcular_liberacao`, `plt_fn_liberar_peca_destino`, `fn_avisos_catalogo` igual ao das migrations de origem (md5); portas novas inexistentes; 0 `peca_trocada`; check validado.
+- `20261116010000_plt_sessao51_base.sql`: marcada como já aplicada (no ar desde 17/11; aqui só um comentário no lugar do `validate`) — não reaplicada.
+- `20261201100000_plt_troca_de_pecas.sql`: aplicada com `--so`; integração do Tiny intacta.
+- Conferências de depois: grants das portas certos, check validado com `peca_trocada`, `plt_fn_liberar_peca` e `fn_liberar_peca_avaliar` intocadas, aviso novo no catálogo, gatilhos ligados, 0 troca gravada. Regra lida num par real (14020 × 14030) sem trocar nada. Leitura ~25 ms.
+- Site: publicado em seguida. Conferência com login no ar: fica com o dono.
