@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import type { AvaliacaoTroca } from '@/kanban/troca'
 import type { Estado } from '@/componentes/ui'
 import type { VoltaPcp } from '@/kanban/tipos'
 import type { EntregueEmParte } from '@/rotas/api'
@@ -805,7 +806,8 @@ export async function arquivarCard(cardId: number, observacao?: string): Promise
 
 /** A conferência da janela: a peça e, com o número, o pedido de destino e a vaga — ou o motivo de não dar. */
 export type DestinoLiberacao =
-  | { ok: false; motivo: string }
+  // SESSAO-59: sem vaga no PCP e com o mesmo móvel em produção no destino, vem a oferta da troca
+  | { ok: false; motivo: string; troca?: AvaliacaoTroca }
   | {
       ok: true
       peca_id: number

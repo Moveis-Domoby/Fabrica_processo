@@ -120,6 +120,8 @@ const ROTULO_TIPO: Partial<Record<EventoLinhaTempo['tipo'], string>> = {
   entrega_parcial_decisao_revogada: 'Decisão da entrega parcial revogada',
   card_voltou_pcp: 'Devolvida ao PCP',
   peca_reaproveitada_pcp: 'Liberada de novo pelo PCP (a mesma peça)',
+  // SESSAO-59: trocou de pedido com outra peça igual (continua onde estava)
+  peca_trocada: 'Trocou de pedido com outra peça igual',
   // SESSAO-36 (D-146): o auxílio.
   auxilio_iniciado: 'Ajuda iniciada',
   auxilio_pausado: 'Ajuda pausada',

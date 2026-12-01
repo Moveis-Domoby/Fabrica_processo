@@ -49,6 +49,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   entrega_parcial_decisao_revogada: 'Revogou a decisão da entrega parcial',
   card_voltou_pcp: 'Devolveu a peça ao PCP',
   peca_reaproveitada_pcp: 'Liberou de novo a mesma peça que tinha voltado ao PCP',
+  // SESSAO-59: a troca de pedido entre duas peças iguais (um registro em cada peça)
+  peca_trocada: 'Trocou o pedido de duas peças iguais',
   pedido_entregue: 'Registrou a entrega do pedido',
   unidade_desvinculada: 'A peça ficou sem pedido',
   peca_alocada: 'Usou uma peça do estoque no pedido',
@@ -311,6 +313,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
       'entrega_parcial_decisao_revogada',
       'card_voltou_pcp',
       'peca_reaproveitada_pcp',
+      // SESSAO-59
+      'peca_trocada',
       'ajuste_aberto',
       'ajuste_concluido',
       'avulso_concluido',

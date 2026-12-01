@@ -20,6 +20,7 @@ import {
   Flag,
   Pencil,
   Play,
+  Repeat,
   RotateCcw,
   Save,
   SearchX,
@@ -71,6 +72,11 @@ const ModalVoltarPcp = lazy(() =>
   import('../componentes/ModalVoltarPcp').then((m) => ({ default: m.ModalVoltarPcp })),
 )
 import { mostraVoltarPcp } from '../voltaPcp'
+// SESSAO-59: "Trocar com peça de outro pedido" — pedaço próprio, só no clique.
+const ModalTrocarPeca = lazy(() =>
+  import('../componentes/ModalTrocarPeca').then((m) => ({ default: m.ModalTrocarPeca })),
+)
+import { mostraTrocar } from '../troca'
 import { AnexosDoCard } from './AnexosDoCard'
 import { ResponsaveisPorSetor } from './ResponsaveisPorSetor'
 import { ChipPrazo, PontoPrioridade, SeletorPrioridade } from '../componentes/MarcasDoCard'
@@ -373,6 +379,21 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
     ajuste: Boolean(card.ajuste_destino),
     destinoPendente: Boolean(card.destino_pendente_em),
   })
+  // SESSAO-59: "Trocar com peça de outro pedido" — logística, PCP e admin, fora do tablet,
+  // peça viva de pedido em setor de produção ou em PEDIDOS EM AGUARDO
+  const [trocando, setTrocando] = useState(false)
+  const podeTrocar = mostraTrocar({
+    tipo: card.tipo,
+    pedidoId: card.pedido_id,
+    vivo,
+    papelDoSetor: dados.setor?.papel_no_fluxo,
+    codigoDoSetor: dados.setor?.codigo,
+    tablet,
+    acessoLogistica,
+    cancelada: Boolean(card.cancelada_em),
+    ajuste: Boolean(card.ajuste_destino),
+    destinoPendente: Boolean(card.destino_pendente_em),
+  })
   const recuperar = useMutation({
     mutationFn: () => recuperarPecaCancelada(card.id),
     onSuccess: async (r) => {
@@ -487,6 +508,17 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
                 }
               >
                 Mover
+              </Botao>
+            )}
+            {/* SESSAO-59: sem o Mover (a logística, ou a peça em PEDIDOS EM AGUARDO), a troca tem botão próprio */}
+            {podeTrocar && !podeMover && !podeVoltarPcp && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<Repeat />}
+                onClick={() => setTrocando(true)}
+              >
+                Trocar com outro pedido
               </Botao>
             )}
             {permissoes.concluir && !tablet && (
@@ -1001,6 +1033,12 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         </Suspense>
       )}
 
+      {trocando && (
+        <Suspense fallback={null}>
+          <ModalTrocarPeca cardId={card.id} aoFechar={() => setTrocando(false)} />
+        </Suspense>
+      )}
+
       <ModalMoverParaFila
         key={movendo ? 'mover-aberto' : 'mover-fechado'}
         card={movendo ? card : null}
@@ -1014,6 +1052,14 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
             ? () => {
                 setMovendo(null)
                 setVoltandoPcp(true)
+              }
+            : undefined
+        }
+        aoEscolherTroca={
+          podeTrocar
+            ? () => {
+                setMovendo(null)
+                setTrocando(true)
               }
             : undefined
         }
