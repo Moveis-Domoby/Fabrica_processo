@@ -45,6 +45,19 @@ Antes: aplicar a atualização do banco, publicar a função da limpeza e subir 
 | ![[imagens/sessao62-14-criar-de-foto-recorte-1280.png]] | ![[imagens/sessao62-16-pacote-gerenciar-reordenar-1280.png]] |
 | ![[imagens/sessao62-21-seletor-375.png]] | ![[imagens/sessao62-23-minhas-figurinhas-375.png]] |
 
+### Rodada 2 (revisão r1)
+
+- **Privacidade:** ninguém pega pelo número uma figurinha que nunca viu (criou, já tem, pacote da empresa, mensagem numa conversa em que está, ou importou o mesmo arquivo). Provado no banco.
+- O menu da figurinha mostra o estado (sem "Adicionar" quando já é minha; "Tirar das favoritas").
+- Com a aba em erro, importar e criar de foto ficam desligados.
+- Prints de todos os estados (vazio, erro, 120 figurinhas, pacote vazio) em 375/768/1280.
+
+| | |
+|---|---|
+| ![[imagens/sessao62-r2-02-aba-erro-1280.png]] | ![[imagens/sessao62-r2-03-cento-e-vinte-figurinhas-1280.png]] |
+| ![[imagens/sessao62-r2-11-menu-da-minha-figurinha-768.png]] | ![[imagens/sessao62-r2-16-importar-768.png]] |
+| ![[imagens/sessao62-r2-20-aba-vazia-375.png]] | ![[imagens/sessao62-r2-23-pacote-vazio-375.png]] |
+
 ## 4. Critérios de aceite
 
 - ✅ Seletor completo, busca em português, tons, recentes; baixa só no clique (rede da vitrine: os dados chegam depois do clique); bandeiras no Chrome do Windows da mesa (print 03).
@@ -70,7 +83,7 @@ Nada no ar. **Depois da fundação** (as 3 dela antes), banco e site juntos:
 
 ## 7. Desempenho
 
-Abrir chat/conversa: sem ida a mais (figurinha por endereço público, calculado no navegador). Painel: 0 leitura do banco; os dados dos emojis 60,9 KB (brotli) uma vez, cache de 1 ano. Aba Figurinhas 1 leitura; pacote 1 no clique. Portas com volume ×100 (PGlite): 1,7–10 ms; planos por índice, sem varredura. JS inicial +0,2 KB; PainelEmoji 11,7 KB; figurinhas 2,5 + 5,9 + 4,5 KB; pedaço do chat 20,6 → 24,6 KB. Crescimento em 1 ano (30 pessoas, ~5 figurinhas novas/pessoa/mês, 2 mil envios/mês): ~1.800 figurinhas ≈ 0,5 MB no banco + ≈ 70 MB de arquivos no pior caso (40 kB média) — o painel de espaço da junção acompanha. Sem relógio buscando dado nem `postgres_changes`.
+Abrir chat/conversa: sem ida a mais (figurinha por endereço público, calculado no navegador). Painel: 0 leitura do banco; os dados dos emojis 60,9 KB (brotli) uma vez, cache de 1 ano. Aba Figurinhas 1 leitura; pacote 1 no clique. Portas com volume ×100 (PGlite): 1,7–10 ms; planos por índice, sem varredura. JS inicial +0,2 KB; PainelEmoji 11,7 KB; figurinhas 2,5 + grade 7,8 (com a aba ou o "Ver pacote") + importar 5,9 + tela 4,5 KB; pedaço do chat 20,6 → 24,6 KB. Crescimento em 1 ano (30 pessoas, ~5 figurinhas novas/pessoa/mês, 2 mil envios/mês): ~1.800 figurinhas ≈ 0,5 MB no banco + ≈ 70 MB de arquivos no pior caso (40 kB média) — o painel de espaço da junção acompanha. Sem relógio buscando dado nem `postgres_changes`.
 
 ## 8. O cofre
 

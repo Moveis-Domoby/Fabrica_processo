@@ -47,3 +47,9 @@ Painel do emoji (abas Emojis/Figurinhas) em cima do campo de escrever; no celula
 ## Mapa / Ordem das sessões
 
 Linha da SESSAO-62 no mapa do Chat e na ordem das sessões: "Chat 2.0 · emojis e figurinhas — na branch, esperando a validação do dono".
+
+## Rodada 2 (revisão r1)
+
+- **E-? · Id sequencial + porta que só confere "existe"** abre o conteúdo de todos (pegar figurinha alheia pelo número, mesmo com o arquivo de nome imprevisível). Correção: uma regra única de "quem vê" (criou, tem, pacote da empresa/dela, mensagem numa conversa em que está, ou importou o mesmo conteúdo) em toda porta que pega o item para si e no envio.
+- **A-? · Marca local de transação** (`set_config(..., true)`) para uma porta passar uma permissão a outra que ela chama, sem parâmetro exposto.
+- **Banco:** + `plt_privado.fn_chat_figurinha_visivel(bigint, uuid)`.
