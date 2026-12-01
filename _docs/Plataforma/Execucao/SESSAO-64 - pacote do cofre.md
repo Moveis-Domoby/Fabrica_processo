@@ -26,6 +26,8 @@ tags: [execucao, sessao-64, pacote-do-cofre, area/painel-chat-automacoes]
 
 ## Memória de aprendizado
 
+- **E-? (Processo · frentes em paralelo) · Formatador rodado num arquivo de outra frente vira conflito na junção.** O `prettier --write` em `TelaChamada.tsx` (das chamadas) reescreveu 266 linhas para um ajuste de 13. **Correção:** em arquivo alheio, só as linhas funcionais; o formatador roda só nos arquivos próprios da frente.
+
 - **E-? (Front · mídia) · O navegador diz que grava um formato e falha no 1º quadro.** `MediaRecorder.isTypeSupported('video/mp4;codecs=avc1…')` = verdadeiro no Chromium sem codificador H.264, e o gravador dá "encoder configuration is not supported" ao começar. **Correção:** testar de verdade (~0,4 s num canvas e num silêncio, sem câmera/microfone) cada formato aceito, na ordem de preferência, e guardar o vencedor para a página. Nunca confiar só no `isTypeSupported`.
 - **E-? (Front · mídia) · Destino de `AudioContext` sem fonte não gera dado** — o `MediaRecorder` fica parado (0 bytes) e o MP4/WebM nunca sai. **Correção:** um "silêncio vivo" (oscilador em volume zero) ligado ao destino. Vale para o teste do formato e para o misturador da chamada (todos com o microfone bloqueado).
 - **E-? (Banco · desempenho) · Cursor composto em junção precisa valer dos dois lados.** A lista de gravações por conversa (`chamadas ⋈ gravações`, ordem `c.id desc, g.id desc`) com o cursor só em `(g.chamada_id, g.id)` fazia o índice da conversa varrer 39 mil chamadas (47,6 ms ×100). Acrescentar `c.id <= cursor` derrubou para 0,7 ms.
