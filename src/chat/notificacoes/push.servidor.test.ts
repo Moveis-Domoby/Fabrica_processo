@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { b64url, cabecalhoVapid, cifrar, deB64url, montarPedido } from '../../../supabase/functions/chat-push/webpush.ts'
-import { previaDoAviso, tratarPedido } from '../../../supabase/functions/chat-push/nucleo.ts'
+import { previaDoAviso, servicoDePushConhecido, tratarPedido } from '../../../supabase/functions/chat-push/nucleo.ts'
 import type { AmbientePush, ConteudoPush } from '../../../supabase/functions/chat-push/nucleo.ts'
 
 /**
@@ -153,7 +153,7 @@ describe('chat-push: o pedido do banco até o serviço de push (simulado)', () =
   }
   const ass = (navs: Record<string, { p256dh: string; auth: string }>, nome: string, id: number) => ({
     id,
-    endpoint: `https://push.exemplo/send/${nome}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/${nome}`,
     p256dh: navs[nome].p256dh,
     auth: navs[nome].auth,
   })
@@ -242,5 +242,17 @@ describe('chat-push: o pedido do banco até o serviço de push (simulado)', () =
     const r = await tratarPedido('POST', cabX, JSON.stringify({ mensagem_id: 5 }), ambiente)
     expect(r.corpo).toEqual({ enviados: 0, mortas: 0, falhas: 1 })
     expect(chamadasRpc.some((x) => x.nome === 'plt_fn_chat_push_resultado')).toBe(false)
+  })
+})
+
+describe('só os serviços de push dos navegadores (revisão r1)', () => {
+  it('Google, Mozilla, Apple e Microsoft sim; qualquer outro endereço não', () => {
+    expect(servicoDePushConhecido('https://fcm.googleapis.com/fcm/send/abc')).toBe(true)
+    expect(servicoDePushConhecido('https://updates.push.services.mozilla.com/wpush/v2/abc')).toBe(true)
+    expect(servicoDePushConhecido('https://web.push.apple.com/abc')).toBe(true)
+    expect(servicoDePushConhecido('https://wns2-par02p.notify.windows.com/w/?token=abc')).toBe(true)
+    expect(servicoDePushConhecido('https://exemplo.com/fcm.googleapis.com/x')).toBe(false)
+    expect(servicoDePushConhecido('https://push.apple.com.exemplo.com/x')).toBe(false)
+    expect(servicoDePushConhecido('http://fcm.googleapis.com/x')).toBe(false)
   })
 })

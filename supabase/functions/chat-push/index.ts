@@ -41,6 +41,12 @@ Deno.serve(async (req) => {
   const r = await tratarPedido(req.method, req.headers, corpo, ambiente)
   return new Response(r.corpo === null ? null : JSON.stringify(r.corpo), {
     status: r.status,
-    headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
+    // revisão r1: só a chave pública (GET com 200) vai para o cache — o 503
+    // "ainda não ligado" e os POST nunca
+    headers: {
+      ...CORS,
+      'Content-Type': 'application/json',
+      'Cache-Control': req.method === 'GET' && r.status === 200 ? 'public, max-age=3600' : 'no-store',
+    },
   })
 })

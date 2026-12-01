@@ -22,6 +22,25 @@ export const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 }
 
+/**
+ * Revisão r1: só os serviços de push dos navegadores — o banco já recusa outro
+ * endereço; aqui é a segunda trava (a função nunca faz POST para qualquer lugar).
+ */
+export function servicoDePushConhecido(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint)
+    if (u.protocol !== 'https:') return false
+    return (
+      u.hostname === 'fcm.googleapis.com' ||
+      /(^|\.)push\.services\.mozilla\.com$/.test(u.hostname) ||
+      /(^|\.)push\.apple\.com$/.test(u.hostname) ||
+      /(^|\.)notify\.windows\.com$/.test(u.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
 export interface AmbientePush {
   vapid: { publica: string; privada: string; contato: string } | null
   rpc: (nome: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>
@@ -200,6 +219,10 @@ export async function tratarPedido(
     for (const a of d.assinaturas ?? []) {
       tarefas.push(
         (async () => {
+          if (!servicoDePushConhecido(a.endpoint)) {
+            mortas.push(a.id)
+            return
+          }
           const envio: EnvioPush = { endpoint: a.endpoint, p256dh: a.p256dh, auth: a.auth, conteudo: m.conteudo, ttl: m.ttl, urgencia: m.urgencia, topico: m.topico }
           try {
             const { url, init } = await montarPedido(envio, ambiente.vapid!)
