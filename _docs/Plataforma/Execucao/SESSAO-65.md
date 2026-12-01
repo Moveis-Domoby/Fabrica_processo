@@ -72,3 +72,10 @@ Membros 1ª página (grupo de 3.000) 14,9 ms · com busca 49,2 · cursor 11,5 ·
 10. **Prints:** 108 novos (`r2-*`), 36 cenas × 375/768/1280: dados do grupo e do canal (normal, carregando, erro, sem internet), membros (50 com nome comprido, ver mais, 1 achado, nenhum), explorar (normal, 50, vazio, carregando, erro, sem internet, entrou), novo grupo (passos 1 e 2, nome comprido, sem nome), novo canal, enquete, nova enquete, votos (normal, erro), quem falta (normal, vazio, carregando), menção, configurações (normal, carregando, erro), só admins, arquivado, canal (leitor), balão (dados, enquete).
 
 Resultados: bateria **2.421 ✔, 0 ✘**; lint 0; build "JS inicial: 230.2 KB"; `npm test` 961/961 duas vezes.
+
+## 8. Rodada 3 (revisão r2)
+
+1. **Vitrine: criar canal abria os Avisos gerais** — o falso de criar canal de avisos agora põe o canal novo no topo da lista, com a mensagem "criou", e devolve o id novo (a foto vai para ele).
+2. **A 1ª foto posta dias depois sumia do histórico** — a regra que evita o "mudou a foto" a mais vale só se o "criou" tiver até 2 minutos. Bateria: "criou" forjado 3 dias antes + 1ª foto → gera "mudou a foto".
+3. **Busca de membros acima de 50 ms** — registrada como dívida (pacote §8, explain), com o caminho.
+4. Texto: "Tirar a foto" → "Remover a foto" (nota da revisão).

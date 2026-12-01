@@ -61,3 +61,8 @@ Painel "Dados do grupo" (lateral ≥ 640 px, tela inteira no celular e no balão
 - **E-? (Testes)** · Verificação que depende de empate de horário: quem cria o grupo e os primeiros membros entram no MESMO `now()`; "o mais antigo" se desfaz pelo id, que muda a cada rodada — a verificação passava ou falhava por sorte. Correção: o cenário fixa a ordem.
 - **E-? (Front)** · Consulta do React Query sem rede fica PAUSADA (`fetchStatus = 'paused'`), não com erro: a tela que só olha `isPending` mostra "Carregando…" para sempre. Correção: o texto de espera olha o `fetchStatus`.
 - **A-? (Testes)** · Suíte inteira em paralelo numa máquina carregada: espera do findBy de 4 s e `testTimeout` de 15 s no projeto; teste longo de propósito com tempo próprio e o motivo em comentário.
+
+## 8. Rodada 3 (revisão r2) — dívida a mais
+
+- **Dívida ?** · Busca de membros pelo nome num grupo de 3.000 pessoas (×100, PGlite): mediana de 40 a 59 ms entre as rodadas (pior ~61 ms) — acima dos 50 ms de porta de tela. Motivo: o filtro tira o acento do nome de cada pessoa do grupo na hora (`fn_chat_sem_acento(u.nome) like …`), sem índice. Caminho se o uso crescer: guardar o nome sem acento numa coluna gerada de `plt_usuarios` com índice de trigramas (`pg_trgm`, já usado na casa) e buscar por ela; ou limitar a busca a partir de 2 letras. No tamanho real (30 pessoas) a busca é instantânea.
+- **E-? (Banco e SQL) — correção da rodada 2** · "Não gerar 'mudou a foto' logo depois de criar" olhando só "a última mensagem é o 'criou'" também apagava a 1ª foto posta dias depois. Correção: só no instante da criação (o "criou" de até 2 minutos). Regra que suprime histórico precisa de limite de tempo.

@@ -82,3 +82,8 @@ Leitura rápida:
   ✔ os votos de uma enquete saem do índice (mensagem, …)
   📦 ciências: 3808 kB para 30001 (130 B/linha) · votos: 2464 kB para 14999 (168 B/linha)
 ```
+
+## Rodada 3 (revisão r2) — dívidas acima de 50 ms
+
+- **Página do canal da empresa com 3.168 pessoas:** 50–57 ms entre as rodadas (já registrada).
+- **Busca de membros num grupo de 3.000 pessoas:** 40–59 ms de mediana entre as rodadas do executor e da revisão (pior ~61 ms). Sem índice no nome sem acento — caminho no pacote do cofre, §8.
