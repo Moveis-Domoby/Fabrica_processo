@@ -106,6 +106,39 @@ create index if not exists plt_chat_mensagens_figurinha_idx
   on public.plt_chat_mensagens (((dados ->> 'figurinha_id')::bigint))
   where tipo = 'figurinha';
 
+-- ↪️ revisão r1 (furo de privacidade): o id da figurinha é sequencial — só
+-- "existir" não basta. A pessoa VÊ a figurinha quando: foi ela que criou; já
+-- está nas dela; está num pacote da empresa (ou num pacote dela); apareceu
+-- numa mensagem de conversa em que ela está; ou acabou de subir o MESMO
+-- conteúdo nesta transação (quem tem o arquivo tem o conteúdo — a marca
+-- `plt.figurinha_importada` só a porta de importar escreve, e só vale até o
+-- fim da transação). Quem não vê recebe "não existe" — igual a quem errou o
+-- número. Uma regra só, usada em adicionar/favoritar/pôr/mover e no envio.
+create or replace function plt_privado.fn_chat_figurinha_visivel(p_figurinha_id bigint, p_eu uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select p_eu is not null and (
+       exists (select 1 from public.plt_chat_figurinhas f
+                where f.id = p_figurinha_id and f.criada_por = p_eu)
+    or exists (select 1 from public.plt_chat_minhas_figurinhas m
+                where m.usuario_id = p_eu and m.figurinha_id = p_figurinha_id)
+    or exists (select 1 from public.plt_chat_figurinha_pacote_itens i
+                 join public.plt_chat_figurinha_pacotes p on p.id = i.pacote_id
+                where i.figurinha_id = p_figurinha_id and (p.dono_id is null or p.dono_id = p_eu))
+    or exists (select 1 from public.plt_chat_mensagens x
+                 join public.plt_chat_participantes pa
+                   on pa.conversa_id = x.conversa_id and pa.usuario_id = p_eu
+                where x.tipo = 'figurinha' and (x.dados ->> 'figurinha_id')::bigint = p_figurinha_id)
+    or coalesce(current_setting('plt.figurinha_importada', true), '') = p_figurinha_id::text);
+$$;
+
+comment on function plt_privado.fn_chat_figurinha_visivel(bigint, uuid) is
+  'SESSAO-62 (revisão r1): a pessoa vê esta figurinha? (criou; já tem; pacote da empresa ou dela; mensagem numa conversa em que está; ou acabou de importar o mesmo conteúdo nesta transação). Quem não vê recebe "não existe".';
+
 -- ----------------------------------------------------------------------------
 -- 2 · O tipo `figurinha` ligado: completar os dados e validar
 -- ----------------------------------------------------------------------------
@@ -138,6 +171,11 @@ begin
   select * into v_f from public.plt_chat_figurinhas f where f.id = v_id;
   if not found then
     return new;
+  end if;
+  -- revisão r1: só envia (ou encaminha) quem VÊ a figurinha
+  if tg_op = 'INSERT' and new.autor_id is not null
+     and not plt_privado.fn_chat_figurinha_visivel(v_f.id, new.autor_id) then
+    raise exception 'Esta figurinha não existe mais.' using errcode = 'no_data_found';
   end if;
   if jsonb_typeof(new.dados -> 'pacote_id') = 'number' then
     begin
@@ -424,6 +462,10 @@ begin
     end if;
   end if;
 
+  -- quem subiu o MESMO conteúdo tem a figurinha: a marca vale só nesta
+  -- transação (revisão r1 — a regra de quem vê está em fn_chat_figurinha_visivel)
+  perform set_config('plt.figurinha_importada', v_f.id::text, true);
+
   if p_pacote_id is not null then
     perform public.plt_fn_chat_figurinha_acao(v_f.id, 'por_no_pacote', p_pacote_id);
     if exists (select 1 from public.plt_chat_figurinha_pacotes p where p.id = p_pacote_id and p.dono_id = v_eu) then
@@ -470,6 +512,12 @@ begin
   end if;
   if v_acao not in ('adicionar', 'favoritar', 'desfavoritar', 'remover', 'por_no_pacote', 'tirar_do_pacote', 'mover') then
     raise exception 'Ação de figurinha desconhecida.' using errcode = 'check_violation';
+  end if;
+  -- revisão r1: pegar para si (adicionar, favoritar, pôr, mover) só quem VÊ a
+  -- figurinha — senão o número sequencial abriria as figurinhas de todos
+  if v_acao in ('adicionar', 'favoritar', 'por_no_pacote', 'mover')
+     and not plt_privado.fn_chat_figurinha_visivel(p_figurinha_id, v_eu) then
+    raise exception 'Esta figurinha não existe mais.' using errcode = 'no_data_found';
   end if;
 
   -- o pacote de destino (pôr, tirar, mover)
@@ -798,6 +846,7 @@ $$;
 --     de serviço; a maquinaria fora da API.
 -- ----------------------------------------------------------------------------
 revoke all on function plt_privado.fn_chat_figurinha_completar() from public, anon, authenticated;
+revoke all on function plt_privado.fn_chat_figurinha_visivel(bigint, uuid) from public, anon, authenticated;
 revoke all on function plt_privado.fn_chat_validar_figurinha(jsonb) from public, anon, authenticated;
 revoke all on function plt_privado.fn_chat_figurinha_json(public.plt_chat_figurinhas) from public, anon, authenticated;
 revoke all on function plt_privado.fn_chat_pacote_visivel(bigint, uuid) from public, anon, authenticated;

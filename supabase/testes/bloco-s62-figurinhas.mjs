@@ -89,9 +89,48 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
     F.msg = m.id
   }
 
+  titulo('SESSAO-62 · revisão r1: ninguém pega figurinha que não viu (o número é sequencial)')
+  {
+    // op1 cria uma figurinha PESSOAL (de uma foto) e não manda para ninguém
+    await comoChat('op1')
+    F.c = (await linhas(`select (public.plt_fn_chat_figurinha_importar('${sha(0xc7)}', false, 30000, 512, 512)->>'id')::int as id`))[0].id
+    for (const quem of ['lider', 'op2']) {
+      await comoChat(quem)
+      await deveRecusar(`select public.plt_fn_chat_figurinha_acao(${F.c}, 'adicionar')`,
+        `${quem} NÃO adiciona pelo número a figurinha pessoal de outra pessoa que nunca viu`, /não existe mais/i)
+      await deveRecusar(`select public.plt_fn_chat_figurinha_acao(${F.c}, 'favoritar')`,
+        `${quem} NÃO favorita pelo número a figurinha que nunca viu`, /não existe mais/i)
+    }
+    await comoChat('lider')
+    await deveRecusar(`select public.plt_fn_chat_enviar_v2(${CONV}, 'figurinha', '', jsonb_build_object('figurinha_id', ${F.c}))`,
+      'NÃO envia (numa conversa em que está) a figurinha de outra pessoa que nunca viu', /não existe mais/i)
+    const naoTem = (await linhas(`select count(*)::int as n from public.plt_chat_minhas_figurinhas where figurinha_id = ${F.c} and usuario_id <> '${PESSOA.op1}'`))[0].n
+    conferir(naoTem === 0, 'nenhuma tentativa pôs a figurinha alheia na coleção de ninguém', String(naoTem))
+    // op1 manda na conversa em que a líder está: a líder passa a poder; op2 (fora da conversa) não
+    await comoChat('op1')
+    await linhas(`select public.plt_fn_chat_enviar_v2(${CONV}, 'figurinha', '', jsonb_build_object('figurinha_id', ${F.c}))`)
+    await comoChat('lider')
+    const rl = (await linhas(`select public.plt_fn_chat_figurinha_acao(${F.c}, 'adicionar') as r`))[0].r
+    conferir(rl.minha === true, 'depois que a dona ENVIA numa conversa em que a líder está, a líder pode adicionar', JSON.stringify(rl))
+    const ml = (await linhas(`select public.plt_fn_chat_enviar_v2(${CONV}, 'figurinha', '', jsonb_build_object('figurinha_id', ${F.c})) as m`))[0].m
+    conferir(ml.dados.figurinha_id === F.c, '…e reenviar (encaminhar) a recebida', JSON.stringify(ml.dados))
+    await comoChat('op2')
+    await deveRecusar(`select public.plt_fn_chat_figurinha_acao(${F.c}, 'favoritar')`,
+      'quem está FORA da conversa continua sem ver', /não existe mais/i)
+    // quem tem o arquivo tem o conteúdo: importar o mesmo resumo dá a figurinha
+    const imp = (await linhas(`select public.plt_fn_chat_figurinha_importar('${sha(0xc7)}', false, 30000, 512, 512) as f`))[0].f
+    conferir(imp.id === F.c && imp.minha === true, 'importar o MESMO conteúdo (quem tem o arquivo) dá a figurinha, sem duplicar', JSON.stringify(imp))
+    const vaza = (await linhas(`select current_setting('plt.figurinha_importada', true) as v`))[0].v
+    conferir(!vaza, 'a marca de "acabou de importar" não sobra depois da transação', String(vaza))
+  }
+
   titulo('SESSAO-62 · minhas figurinhas: adicionar a recebida, favoritar, página com favoritas primeiro, remover')
   {
+    // a figurinha B chega à líder por uma mensagem na conversa (revisão r1: só pega quem viu)
+    await comoChat('op1')
+    await linhas(`select public.plt_fn_chat_enviar_v2(${CONV}, 'figurinha', '', jsonb_build_object('figurinha_id', ${F.b}))`)
     await comoChat('lider')
+    await linhas(`select public.plt_fn_chat_figurinha_acao(${F.c}, 'remover')`)
     const r1 = (await linhas(`select public.plt_fn_chat_figurinha_acao(${F.b}, 'favoritar') as r`))[0].r
     conferir(r1.minha === true && r1.favorita === true, 'favoritar uma figurinha recebida já a põe nas minhas, como favorita', JSON.stringify(r1))
     const r2 = (await linhas(`select public.plt_fn_chat_figurinha_acao(${F.a}, 'adicionar') as r`))[0].r
@@ -161,7 +200,10 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
       'quem não é admin NÃO cria o pacote da empresa', /Só o admin/i)
     await comoChat('admin')
     const pe = (await linhas(`select public.plt_fn_chat_figurinha_pacote('criar', null, 'Domoby', true) as p`))[0].p
-    await linhas(`select public.plt_fn_chat_figurinha_acao(${F.a}, 'por_no_pacote', ${pe.id})`)
+    // o admin não está na conversa: ele põe pelo ARQUIVO (importar o mesmo conteúdo) — revisão r1
+    await deveRecusar(`select public.plt_fn_chat_figurinha_acao(${F.a}, 'por_no_pacote', ${pe.id})`,
+      'nem o admin põe no pacote da empresa, pelo número, figurinha que nunca viu', /não existe mais/i)
+    await linhas(`select public.plt_fn_chat_figurinha_importar('${sha(0xa1)}', false, 40000, 512, 512, ${pe.id})`)
     const naoMinha = (await linhas(`select count(*)::int as n from public.plt_chat_minhas_figurinhas where usuario_id = '${PESSOA.admin}' and figurinha_id = ${F.a}`))[0].n
     conferir(pe.empresa === true && naoMinha === 0, 'o admin cria o pacote da empresa e põe figurinha nele (sem entrar nas figurinhas pessoais dele)', JSON.stringify(pe))
     const trilha = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_figurinha_pacote_empresa' and (contexto->>'pacote_id')::bigint = ${pe.id}`))[0].n
@@ -287,6 +329,10 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
     T.acao = await medir('favoritar (escrita)', `select public.plt_fn_chat_figurinha_acao(${pag1[5].id}, 'favoritar')`)
     await comoChat(null)
     T.orfas = await medir('procurar órfãs (a limpeza)', `select * from plt_privado.fn_chat_figurinhas_orfas(100)`)
+    // revisão r1: quem vê a figurinha — o pior caso (ninguém deu nada à pessoa: todos os caminhos são olhados)
+    const alheia = (await linhas(`select id::int as id from public.plt_chat_figurinhas where sha256 = lpad(to_hex(1000000 + 4999), 64, '0')`))[0].id
+    T.visivel = await medir('quem vê a figurinha (pior caso: não vê)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op2}')`)
+    T.visivelMsg = await medir('quem vê a figurinha (pela mensagem da conversa)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op1}')`)
     conferir(Object.values(T).every((t) => t < 50), 'toda porta das figurinhas responde em menos de 50 ms com o volume ×100 (PGlite)', JSON.stringify(T))
 
     await comoChat('lider')
@@ -303,7 +349,11 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
          and not exists (select 1 from public.plt_chat_figurinha_pacote_itens i where i.figurinha_id = f.id)
          and not exists (select 1 from public.plt_chat_mensagens x where x.tipo = 'figurinha' and (x.dados ->> 'figurinha_id')::bigint = f.id)
        order by f.id limit 100`)
-    for (const [nome, p] of [['minhas (2ª página)', pMinhas], ['um pacote', pPacote], ['mensagens que citam a figurinha', pCita], ['procura das órfãs (a limpeza)', pOrfas]]) {
+    const pVisivel = await plano(`select 1 from public.plt_chat_mensagens x join public.plt_chat_participantes pa on pa.conversa_id = x.conversa_id and pa.usuario_id = '${PESSOA.op2}'
+       where x.tipo = 'figurinha' and (x.dados ->> 'figurinha_id')::bigint = ${alheia} limit 1`)
+    conferir(/plt_chat_mensagens_figurinha_idx/.test(pVisivel) && !/Seq Scan on plt_chat_mensagens/.test(pVisivel),
+      'quem vê a figurinha pela mensagem: índice parcial das figurinhas + participação — sem varrer as mensagens', pVisivel)
+    for (const [nome, p] of [['quem vê (pela mensagem)', pVisivel], ['minhas (2ª página)', pMinhas], ['um pacote', pPacote], ['mensagens que citam a figurinha', pCita], ['procura das órfãs (a limpeza)', pOrfas]]) {
       console.log(`  --- EXPLAIN ${nome} ---\n${p.split('\n').map((l) => '    ' + l).join('\n')}`)
     }
     conferir(/plt_chat_minhas_figurinhas_lista_idx/.test(pMinhas) && !/Seq Scan on plt_chat_minhas_figurinhas/.test(pMinhas),
