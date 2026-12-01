@@ -139,12 +139,21 @@ export const ROTULO_ACAO: Record<string, string> = {
   usuario_reativado: 'Reativou uma pessoa',
   usuario_excluido: 'Excluiu um cadastro',
   // chat (nunca o conteúdo das mensagens)
-  chat_canal_criado: 'Criou um canal no chat',
-  chat_canal_renomeado: 'Renomeou um canal do chat',
-  chat_membro_adicionado: 'Pôs uma pessoa num canal do chat',
-  chat_membro_removido: 'Tirou uma pessoa de um canal do chat',
+  chat_canal_criado: 'Criou um grupo no chat',
+  chat_canal_renomeado: 'Renomeou um grupo do chat',
+  chat_membro_adicionado: 'Pôs uma pessoa num grupo do chat',
+  chat_membro_removido: 'Tirou uma pessoa de um grupo do chat',
   chat_escritor_definido: 'Mudou quem escreve nos avisos gerais',
-  chat_aviso_publicado: 'Publicou nos avisos gerais',
+  chat_aviso_publicado: 'Publicou num canal de avisos',
+  // SESSAO-65 (grupos e canais de avisos)
+  chat_conversa_editada: 'Mudou os dados de um grupo do chat',
+  chat_papel_definido: 'Mudou quem administra ou publica num grupo do chat',
+  chat_saiu: 'Saiu de um grupo do chat',
+  chat_entrou: 'Entrou num grupo aberto do chat',
+  chat_grupo_arquivado: 'Arquivou um grupo do chat',
+  chat_canal_avisos_criado: 'Criou um canal de avisos',
+  chat_config_alterada: 'Mudou quem cria grupos no chat',
+  chat_ciencia_lembrada: 'Lembrou quem falta confirmar um aviso',
   // avisos do sino
   notificacao_enviada: 'Aviso enviado no sino',
   // automações, etiquetas e campos customizados (SESSAO-27)
@@ -488,6 +497,7 @@ const TELAS: Record<string, string> = {
   '/admin/auditoria': 'Super admin · Auditoria',
   // ↩️ 06/11 (varredura): as telas novas que apareciam pelo endereço na Atividade
   '/configuracoes/avisos': 'Configurações · Avisos',
+  '/configuracoes/chat': 'Configurações · Chat',
   '/dashboards/motivos': 'Dashboards · Motivos',
   '/dashboards/tempos-por-pessoa': 'Dashboards · Tempos por pessoa',
   '/tech/sugestao-de-melhoria': 'Tech · Sugestão de melhoria',

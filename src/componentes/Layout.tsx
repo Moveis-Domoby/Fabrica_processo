@@ -453,6 +453,8 @@ export function Layout({ children }: { children: ReactNode }) {
                           { para: '/configuracoes/produtos', rotulo: 'Móveis, insumos e peças' },
                           { para: '/configuracoes/api', rotulo: 'API e integrações' },
                           { para: '/configuracoes/caminhoes', rotulo: 'Caminhões' },
+                          // SESSAO-65: quem cria grupos no chat
+                          { para: '/configuracoes/chat', rotulo: 'Chat' },
                           { para: '/configuracoes/utilitarios', rotulo: 'Utilitários' },
                           // SESSAO-61 (P19): o espaço dos arquivos, com alerta em 80%
                           { para: '/configuracoes/espaco', rotulo: 'Espaço dos arquivos' },

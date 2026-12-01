@@ -51,6 +51,8 @@ const Utilitarios = pagina(() => import('@/paginas/Utilitarios'), 'Utilitarios')
 const Estrutura = pagina(() => import('@/paginas/Estrutura'), 'Estrutura')
 // D-202 (28/10): os avisos que cada pessoa recebe.
 const ConfigAvisos = pagina(() => import('@/paginas/ConfigAvisos'), 'ConfigAvisos')
+// SESSAO-65: Configurações → Chat (quem cria grupos)
+const ConfigChat = pagina(() => import('@/paginas/ConfigChat'), 'ConfigChat')
 const MeuPerfil = pagina(() => import('@/paginas/MeuPerfil'), 'MeuPerfil')
 const Chat = pagina(() => import('@/paginas/Chat'), 'Chat')
 // SESSAO-60: as mensagens favoritas (filha do chat, pai→filho)
@@ -288,6 +290,7 @@ export function App() {
                 <Route path="/configuracoes/produtos" element={<ClassificacaoProdutos />} />
                 <Route path="/configuracoes/api" element={<AdminApi />} />
                 <Route path="/configuracoes/caminhoes" element={<Caminhoes />} />
+                <Route path="/configuracoes/chat" element={<ConfigChat />} />
                 {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
                 <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
                 <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />
