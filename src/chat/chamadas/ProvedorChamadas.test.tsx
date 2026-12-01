@@ -202,7 +202,7 @@ describe('ProvedorChamadas (SESSAO-63)', () => {
       <ContextoSessao.Provider value={{ perfil: { id: EU } } as unknown as EstadoSessao}>
         <ProvedorNotificacao>
           <MemoryRouter>
-            <ProvedorChamadas servico={{ pedir: (async () => ({})) as ServicoChamadas['pedir'], ouvir: () => () => undefined }} telaChamada={TelaFalsa}>
+            <ProvedorChamadas servico={{ pedir: (async () => ({})) as unknown as ServicoChamadas['pedir'], ouvir: () => () => undefined }} telaChamada={TelaFalsa}>
               <BotoesChamada podeComecar={false} conversa={{ conversa_id: 3, tipo: 'canal', titulo: 'Montagem', foto_caminho: null }} />
             </ProvedorChamadas>
           </MemoryRouter>
