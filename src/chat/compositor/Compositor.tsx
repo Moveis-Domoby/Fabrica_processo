@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { Pencil, Reply, SendHorizontal, X } from 'lucide-react'
+import { CircleCheck, Pencil, Reply, SendHorizontal, X } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
+import { cn } from '@/lib/cn'
+import { EncaixeEnquete } from '../grupos/EncaixeEnquete'
+import { useMencoes } from '../grupos/Mencoes'
 import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
-import type { MensagemChat } from '../tipos'
+import type { MensagemChat, TipoConversa } from '../tipos'
 import type { EnvioDoEncaixe, PropsEncaixe } from './contrato'
 import { EncaixeAnexo } from './EncaixeAnexo'
 import { AUDIO_LIGADO, EncaixeAudio } from './EncaixeAudio'
@@ -32,6 +35,9 @@ export function Compositor({
   enviarDoEncaixe,
   avisar,
   focoPedido,
+  tipoConversa = 'particular',
+  podeMencionarTodos = false,
+  podePedirCiencia = false,
 }: {
   conversaId: number
   eu: string
@@ -42,17 +48,37 @@ export function Compositor({
   aoCancelarEdicao: () => void
   /** ↑ com o campo vazio: devolve se havia uma mensagem minha para editar. */
   aoPedirEdicaoDaUltima: () => boolean
-  enviarTexto: (texto: string) => void
+  /** SESSAO-65: + os dados do texto (menções, @todos, pedir ciência). */
+  enviarTexto: (texto: string, dados?: Record<string, unknown> | null) => void
   enviarDoEncaixe: (envio: EnvioDoEncaixe) => Promise<void>
   avisar: (evento: 'digitando' | 'gravando_audio' | 'parou') => void
   /** Muda quando a tela pede o foco (escolheu responder, editar…). */
   focoPedido: number
+  /** SESSAO-65: grupo e canal de avisos têm "@" (menções) e enquete. */
+  tipoConversa?: TipoConversa
+  podeMencionarTodos?: boolean
+  /** SESSAO-65: canal de avisos, para quem publica: "Pedir ciência". */
+  podePedirCiencia?: boolean
 }) {
   // editando: o texto da mensagem; senão, o rascunho guardado (a tela remonta o
   // compositor ao entrar e sair da edição — o rascunho já está no aparelho)
   const [texto, setTexto] = useState(() => (editando ? (editando.texto ?? '') : lerRascunho(eu, conversaId)))
   const [salvando, setSalvando] = useState(false)
   const campo = useRef<HTMLTextAreaElement>(null)
+  const [pedirCiencia, setPedirCiencia] = useState(false)
+  const emGrupo = tipoConversa !== 'particular'
+  const mencoes = useMencoes({
+    conversaId,
+    eu,
+    ligado: emGrupo && !editando,
+    podeTodos: podeMencionarTodos,
+    texto,
+    setTexto: (t) => {
+      setTexto(t)
+      guardarRascunho(eu, conversaId, t)
+    },
+    campo,
+  })
 
   // a tela pediu o foco (responder, editar): o cursor vai para o fim
   useEffect(() => {
@@ -88,7 +114,13 @@ export function Compositor({
       }
       return
     }
-    enviarTexto(conteudo)
+    const dados = {
+      ...(mencoes.dadosDoEnvio(conteudo) ?? {}),
+      ...(pedirCiencia && podePedirCiencia ? { pedir_ciencia: true } : {}),
+    }
+    enviarTexto(conteudo, Object.keys(dados).length > 0 ? dados : null)
+    mencoes.limpar()
+    setPedirCiencia(false)
     avisar('parou')
     setTexto('')
     guardarRascunho(eu, conversaId, '')
@@ -96,6 +128,10 @@ export function Compositor({
 
   function aoTeclar(evento: KeyboardEvent<HTMLTextAreaElement>) {
     if (evento.nativeEvent.isComposing) return
+    if (mencoes.aoTeclar(evento)) {
+      evento.preventDefault()
+      return
+    }
     if (evento.key === 'Enter' && !evento.shiftKey) {
       evento.preventDefault()
       void enviar()
@@ -149,7 +185,27 @@ export function Compositor({
   const mostrarAudio = AUDIO_LIGADO && !editando && texto.trim() === ''
 
   return (
-    <div className="border-t border-borda">
+    <div className="relative border-t border-borda">
+      {mencoes.lista}
+      {podePedirCiencia && !editando && (
+        <div className="flex items-center gap-2 border-b border-borda px-3 py-1">
+          <button
+            type="button"
+            aria-pressed={pedirCiencia}
+            onClick={() => setPedirCiencia((v) => !v)}
+            className={cn(
+              'inline-flex min-h-toque-md items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+              pedirCiencia ? 'border-acao-ativa bg-acao text-acao-texto' : 'border-borda-forte text-texto-suave',
+            )}
+          >
+            <CircleCheck aria-hidden className="size-4" />
+            Pedir ciência
+          </button>
+          <span className="text-xs text-texto-fraco">
+            {pedirCiencia ? 'Cada pessoa vai tocar em “Li e estou ciente”.' : 'Para regras e avisos importantes.'}
+          </span>
+        </div>
+      )}
       {(resposta || editando) && (
         <div className="flex items-start gap-2 border-b border-borda bg-superficie-sutil px-3 py-1.5">
           {editando ? (
@@ -185,6 +241,7 @@ export function Compositor({
       <form onSubmit={enviar} className="relative flex items-end gap-1.5 p-2">
         <EncaixeEmoji {...propsEncaixe} />
         <EncaixeAnexo {...propsEncaixe} />
+        {emGrupo && !editando && <EncaixeEnquete {...propsEncaixe} />}
         <label htmlFor={`chat-texto-${conversaId}`} className="sr-only">
           {editando ? 'Editar a mensagem' : 'Mensagem'}
         </label>
@@ -197,6 +254,7 @@ export function Compositor({
           placeholder={editando ? 'Edite a mensagem' : 'Escreva uma mensagem'}
           onChange={(e) => {
             setTexto(e.target.value)
+            mencoes.aoMudar(e.target.value, e.target.selectionStart ?? e.target.value.length)
             if (!editando) {
               guardarRascunho(eu, conversaId, e.target.value)
               avisar(e.target.value.trim() ? 'digitando' : 'parou')

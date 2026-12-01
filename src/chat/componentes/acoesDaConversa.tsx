@@ -110,10 +110,15 @@ export function useAcoesDaConversa(eu: string) {
       aberto={silenciar !== null}
       aoFechar={(v) => !v && setSilenciar(null)}
       titulo="Silenciar a conversa"
-      descricao="As mensagens continuam chegando, mas não somam no contador. Menção a você ainda avisa."
+      descricao={
+        silenciar?.obrigatorio
+          ? 'Este canal é obrigatório: dá para silenciar por até 8 horas. Menção a você ainda avisa.'
+          : 'As mensagens continuam chegando, mas não somam no contador. Menção a você ainda avisa.'
+      }
     >
       <div className="flex flex-col gap-2">
-        {OPCOES_SILENCIO.map((o) => (
+        {/* SESSAO-65 (P11): no canal obrigatório, só as 8 horas */}
+        {OPCOES_SILENCIO.filter((o) => !silenciar?.obrigatorio || o.ms === 8 * 3600_000).map((o) => (
           <Botao
             key={o.rotulo}
             variante="secundaria"
@@ -133,5 +138,5 @@ export function useAcoesDaConversa(eu: string) {
     </Modal>
   )
 
-  return { itensDoMenu, modalSilenciar, executar }
+  return { itensDoMenu, modalSilenciar, executar, silenciarConversa: setSilenciar }
 }

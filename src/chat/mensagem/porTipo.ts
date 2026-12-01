@@ -3,13 +3,9 @@ import type { ComponentType } from 'react'
 import type { MensagemChat, TipoMensagem } from '../tipos'
 import { MensagemFigurinha } from '../figurinhas/MensagemFigurinha'
 import { soEmojis } from '../emojis/soEmojis'
-import {
-  MensagemAniversario,
-  MensagemMencao,
-  MensagemNaoSuportada,
-  MensagemSistema,
-  MensagemTexto,
-} from './corpos'
+import { MensagemSistemaGrupo, MensagemTextoDoGrupo } from '../grupos/desenhos'
+import { MensagemEnqueteSobDemanda } from '../grupos/MensagemEnqueteSobDemanda'
+import { MensagemAniversario, MensagemMencao, MensagemNaoSuportada } from './corpos'
 
 /**
  * O desenho de cada TIPO de mensagem (SESSAO-60 · guia §4.6) — o registro
@@ -42,13 +38,15 @@ export interface DesenhoDoTipo {
 }
 
 export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
+  // SESSAO-65 (grupos): o texto ganha as menções destacadas, a ciência e o
+  // "visto por N" dos canais; o sistema monta a frase a partir dos dados.
   // SESSAO-62: só 1 a 3 emojis (sem citação) = grande e sem balão, como no WhatsApp
   texto: {
-    Corpo: MensagemTexto,
+    Corpo: MensagemTextoDoGrupo,
     formato: 'bolha',
     semBalao: (m) => !m.apagada_em && !m.resposta && soEmojis(m.texto) > 0,
   },
-  sistema: { Corpo: MensagemSistema, formato: 'centro' },
+  sistema: { Corpo: MensagemSistemaGrupo, formato: 'centro' },
   aniversario: { Corpo: MensagemAniversario, formato: 'centro' },
   mencao: { Corpo: MensagemMencao, formato: 'centro' },
   // ↓ cada frente troca só a sua linha
@@ -56,7 +54,7 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   anexo: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAnexo }))), formato: 'bolha' },
   audio: { Corpo: lazy(() => import('../midia/corpos').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
   figurinha: { Corpo: MensagemFigurinha, formato: 'bolha', semBalao: (m) => !m.apagada_em },
-  enquete: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
+  enquete: { Corpo: MensagemEnqueteSobDemanda, formato: 'bolha' },
   chamada: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
 }
 

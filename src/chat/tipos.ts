@@ -81,6 +81,12 @@ export interface ConversaResumo {
   total_nao_lidas: number | null
   /** Só na 1ª página: quantas conversas estão arquivadas. */
   arquivadas?: number | null
+  /** SESSAO-65: grupo em que só quem administra envia. */
+  so_admins_enviam?: boolean
+  /** SESSAO-65: grupo arquivado (ninguém escreve mais). */
+  conversa_arquivada?: boolean
+  /** SESSAO-65: canal de avisos obrigatório (não sai; silencia até 8 h). */
+  obrigatorio?: boolean
 }
 
 /** Cursor da lista: a atividade e o id da última conversa NÃO fixada da página. */
@@ -140,6 +146,12 @@ export interface MensagemChat {
   resposta?: CitacaoChat | null
   reacoes?: ReacaoAgregada[]
   favorita?: boolean
+  /** SESSAO-65: o resultado da enquete (só no tipo enquete). */
+  enquete?: { contagem: number[]; votantes: number; minhas: number[] }
+  /** SESSAO-65: o aviso que pede ciência — quantos confirmaram e se eu confirmei. */
+  ciencia?: { qtd: number; minha: boolean }
+  /** SESSAO-65: canal de avisos — quantas pessoas já viram (pelo ponteiro de leitura). */
+  vistos?: number
   /**
    * SESSAO-61 (só nos áudios): meu áudio — alguém já ouviu (o microfone
    * azul); áudio dos outros — EU já ouvi.

@@ -1,3 +1,4 @@
+import { previaDoSistema } from '../grupos/frasesSistema'
 import type { MensagemChat, PreviaDados, TipoMensagem } from '../tipos'
 
 /**
@@ -51,6 +52,8 @@ export function previaDoTipo(parametros: {
     case 'mencao':
       return `📌 ${texto ?? ''}`.trim()
     case 'sistema':
+      // SESSAO-65: a frase da mensagem de sistema sai da ação (a tela monta)
+      return previaDoSistema(d.acao, texto)
     case 'texto':
     default:
       return texto ?? ''

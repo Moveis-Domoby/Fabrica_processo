@@ -123,14 +123,30 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           clienteQuery.removeQueries({ queryKey: chaveConversa(eu, conversaId) })
         } else if (evento === 'renomeada') {
           const nome = String(dados.nome ?? '')
-          mexerNaLista((c) => atualizarConversa(c, conversaId, { titulo: nome }))
+          // SESSAO-65: o sinal leva também a foto nova do grupo
+          const mudanca: Partial<ConversaResumo> =
+            'foto_caminho' in dados
+              ? { titulo: nome, foto_caminho: (dados.foto_caminho as string | null) ?? null }
+              : { titulo: nome }
+          mexerNaLista((c) => atualizarConversa(c, conversaId, mudanca))
           clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
-            r ? { ...r, titulo: nome } : r,
+            r ? { ...r, ...mudanca } : r,
           )
         } else if (evento === 'permissao' && !souAdmin) {
           // admin escreve sempre nos avisos — o sinal só vale para os demais
           const pode = dados.pode_escrever === true
-          mexerNaLista((c) => atualizarConversa(c, conversaId, { pode_escrever: pode }))
+          // SESSAO-65: virou (ou deixou de ser) administrador do grupo
+          const mudanca: Partial<ConversaResumo> =
+            typeof dados.administra === 'boolean' ? { pode_escrever: pode, administra: dados.administra } : { pode_escrever: pode }
+          mexerNaLista((c) => atualizarConversa(c, conversaId, mudanca))
+          clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
+            r ? { ...r, ...mudanca } : r,
+          )
+        } else if (evento === 'ciencia_lembrete') {
+          // SESSAO-65: quem publicou pede a confirmação de um aviso — a conversa
+          // acende como "não lida" (o aviso não se duplica); a bolha mostra
+          // "Confirme que leu este aviso"
+          mexerNaLista((c) => atualizarConversa(c, conversaId, { marcada_nao_lida: true }))
         }
         // 'reacao' (a minha mensagem ganhou reação) é da frente de notificações.
       },

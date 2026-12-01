@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { UIEvent } from 'react'
+import type { KeyboardEvent, UIEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Images, Search, Users, WifiOff } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
@@ -49,12 +49,16 @@ import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
 import { MenuDeAcoes } from './MenuDeAcoes'
 import { ModalApagar, ModalDadosMensagem, ModalEncaminhar, ModalQuemReagiu } from './ModaisDaMensagem'
-import { ModalMembros } from './ModalMembros'
 import { ContextoMidia } from '../midia/contexto'
 import type { AcoesDaMidia } from '../midia/contexto'
 
 // SESSAO-61: "Mídia, links e documentos" — pedaço próprio, só no clique
 const ModalMidiaDaConversa = lazy(() => import('../midia/ModalMidiaDaConversa'))
+import { confirmarCiencia as confirmarCienciaApi, encerrarEnquete, votar } from '../grupos/api'
+import { aplicarCiencia, trocarEnquete, votoOtimista } from '../grupos/cacheGrupos'
+import { ContextoConversaGrupo } from '../grupos/contextoConversa'
+import type { ContextoDaConversa } from '../grupos/contextoConversa'
+import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
 
 /**
  * Uma conversa aberta (SESSAO-26 → Chat 2.0). Abrir = UMA assinatura de
@@ -69,11 +73,14 @@ export function PainelConversa({
   aoVoltar,
   compacto = false,
   irParaInicial = null,
+  aoAbrirConversa,
 }: {
   conversaId: number
   aoVoltar?: () => void
   compacto?: boolean
   irParaInicial?: number | null
+  /** SESSAO-65: abrir outra conversa (o "Mandar mensagem" dos membros). */
+  aoAbrirConversa?: (conversaId: number) => void
 }) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
@@ -107,8 +114,11 @@ export function PainelConversa({
   const [reacoesDe, setReacoesDe] = useState<MensagemChat | null>(null)
   const [apagar, setApagar] = useState<MensagemChat | null>(null)
   const [buscando, setBuscando] = useState(false)
-  const [membrosAberto, setMembrosAberto] = useState(false)
   const [midiaAberta, setMidiaAberta] = useState(false)
+  // SESSAO-65: o painel "Dados do grupo" e os da enquete/ciência
+  const [dadosAberto, setDadosAberto] = useState(false)
+  const [votosDe, setVotosDe] = useState<MensagemChat | null>(null)
+  const [cienciasDe, setCienciasDe] = useState<MensagemChat | null>(null)
   const [menuConversa, setMenuConversa] = useState<{ x: number; y: number } | null>(null)
   const [destacada, setDestacada] = useState<number | null>(null)
   const [focoPedido, setFocoPedido] = useState(0)
@@ -460,6 +470,43 @@ export function PainelConversa({
 
   // SESSAO-61: o visualizador de fotos encaminha e vai até a mensagem pelos mesmos caminhos
   const acoesDaMidia: AcoesDaMidia = { irPara: (id) => void irPara(id), encaminhar: setEncaminhar }
+  // SESSAO-65: o que os desenhos da enquete e do aviso com ciência usam
+  const contextoGrupo: ContextoDaConversa = {
+    eu,
+    conversaId,
+    tipo: resumo?.tipo ?? 'particular',
+    podePublicar: resumo?.tipo === 'avisos' && Boolean(resumo?.pode_escrever),
+    votar: (m, opcoes) => {
+      const antes = m.enquete ?? { contagem: [], votantes: 0, minhas: [] }
+      mexer((c) => trocarEnquete(c, m.id, votoOtimista(m, opcoes)))
+      votar(m.id, opcoes)
+        .then((res) => mexer((c) => trocarEnquete(c, m.id, res)))
+        .catch((e: Error) => {
+          mexer((c) => trocarEnquete(c, m.id, antes))
+          notificar({ titulo: 'Não deu para votar', descricao: e.message, tom: 'atencao' })
+        })
+    },
+    encerrarEnquete: (m) => {
+      encerrarEnquete(m.id)
+        .then(() => {
+          mexer((c) => trocarMensagem(c, { id: m.id, dados: { ...(m.dados ?? {}), encerrada: true } }))
+          notificar({ titulo: 'Enquete encerrada', tom: 'perfeito' })
+        })
+        .catch((e: Error) => notificar({ titulo: 'Não deu para encerrar', descricao: e.message, tom: 'atencao' }))
+    },
+    verVotos: setVotosDe,
+    confirmarCiencia: (m) => {
+      mexer((c) => aplicarCiencia(c, { mensagem_id: m.id, qtd: (m.ciencia?.qtd ?? 0) + 1, usuario_id: eu }, eu))
+      confirmarCienciaApi(m.id)
+        .then((r) => mexer((c) => aplicarCiencia(c, { mensagem_id: m.id, qtd: r.qtd, usuario_id: eu }, eu)))
+        .catch((e: Error) => {
+          mexer((c) => trocarMensagem(c, { id: m.id, ciencia: m.ciencia ?? { qtd: 0, minha: false } }))
+          notificar({ titulo: 'Não deu para confirmar', descricao: e.message, tom: 'danificado' })
+        })
+    },
+    verCiencias: setCienciasDe,
+    trocarEnquete: (id, enquete) => mexer((c) => trocarEnquete(c, id, enquete)),
+  }
 
   function editarUltimaMinha(): boolean {
     const minha = [...reais].reverse().find((m) => m.autor_id === eu && m.tipo === 'texto' && !m.apagada_em)
@@ -491,14 +538,16 @@ export function PainelConversa({
         ? `${resumo.membros} pessoa${resumo.membros === 1 ? '' : 's'} no grupo`
         : resumo.tipo === 'avisos'
           ? resumo.pode_escrever
-            ? 'Todos leem · você pode escrever'
-            : 'Todos leem · só quem o admin liberou escreve'
+            ? 'Canal de avisos · você publica'
+            : 'Canal de avisos · só quem publica escreve'
           : resumo.outro_ativo === false
             ? 'Esta pessoa não está mais ativa'
             : outroOnline
               ? 'online agora'
               : 'Conversa particular — só vocês dois leem'
-  const mostraPessoas = resumo && (resumo.tipo === 'canal' || (resumo.tipo === 'avisos' && souAdmin))
+  // SESSAO-65: grupo e canal de avisos têm o painel "Dados do grupo/canal"
+  const mostraPessoas = resumo && (resumo.tipo === 'canal' || resumo.tipo === 'avisos')
+  const rotuloDados = resumo?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'
   const podeFixar = !resumo
     ? false
     : resumo.tipo === 'particular'
@@ -513,6 +562,7 @@ export function PainelConversa({
     'toque-seguro inline-flex h-toque-md w-toque-md shrink-0 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil'
 
   return (
+    <ContextoConversaGrupo.Provider value={contextoGrupo}>
     <section aria-label={`Conversa: ${titulo}`} className="relative flex h-full min-h-0 flex-col">
       <header className={cn('flex items-center gap-1.5 border-b border-borda', compacto ? 'px-1.5 py-1' : 'px-2 py-1.5')}>
         {aoVoltar && (
@@ -526,7 +576,23 @@ export function PainelConversa({
             <span aria-hidden className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-superficie bg-perfeito-forte" />
           )}
         </span>
-        <div className="min-w-0 flex-1 pl-1">
+        <div
+          className={cn('min-w-0 flex-1 rounded-dm pl-1', mostraPessoas && 'cursor-pointer hover:bg-superficie-sutil')}
+          {...(mostraPessoas
+            ? {
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': `${rotuloDados}: ${titulo}`,
+                onClick: () => setDadosAberto(true),
+                onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setDadosAberto(true)
+                  }
+                },
+              }
+            : {})}
+        >
           <p className="flex items-center gap-1 truncate text-sm font-semibold text-texto">
             <span className="truncate">{titulo}</span>
             {resumo && estaSilenciada(resumo) && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
@@ -549,8 +615,8 @@ export function PainelConversa({
         {mostraPessoas && (
           <button
             type="button"
-            onClick={() => setMembrosAberto(true)}
-            aria-label={resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do grupo'}
+            onClick={() => setDadosAberto(true)}
+            aria-label={rotuloDados}
             className={cn(botaoIcone, compacto ? 'hidden' : 'hidden sm:inline-flex')}
           >
             <Users aria-hidden className="size-5" />
@@ -674,12 +740,16 @@ export function PainelConversa({
       )}
 
       {resumo && !resumo.pode_escrever ? (
-        <p className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
-          {resumo.tipo === 'avisos'
-            ? 'Só quem o admin liberou escreve nos Avisos gerais.'
-            : resumo.tipo === 'particular'
-              ? 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'
-              : 'Neste grupo você só lê as mensagens.'}
+        <p role="status" className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
+          {resumo.conversa_arquivada
+            ? 'Este grupo foi arquivado: o histórico fica, mas ninguém envia mais mensagens.'
+            : resumo.tipo === 'avisos'
+              ? 'Só quem publica pode escrever aqui. Você pode reagir aos avisos.'
+              : resumo.tipo === 'particular'
+                ? 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'
+                : resumo.so_admins_enviam
+                  ? 'Só administradores podem enviar mensagens.'
+                  : 'Neste grupo você só lê as mensagens.'}
         </p>
       ) : (
         <Compositor
@@ -694,7 +764,16 @@ export function PainelConversa({
           }}
           aoCancelarEdicao={() => setEditando(null)}
           aoPedirEdicaoDaUltima={editarUltimaMinha}
-          enviarTexto={(texto) => void enviarAgora({ tipo: 'texto', texto }).catch(() => undefined)}
+          enviarTexto={(texto, dadosTexto) =>
+            void enviarAgora({ tipo: 'texto', texto, dados: dadosTexto ?? null }).catch(() => undefined)
+          }
+          tipoConversa={resumo?.tipo}
+          podeMencionarTodos={
+            resumo?.tipo === 'avisos'
+              ? Boolean(resumo.pode_escrever)
+              : resumo?.tipo === 'canal' && (resumo.membros <= 10 || resumo.administra)
+          }
+          podePedirCiencia={resumo?.tipo === 'avisos' && Boolean(resumo.pode_escrever)}
           enviarDoEncaixe={(envio: EnvioDoEncaixe) =>
             enviarAgora({ tipo: envio.tipo, texto: envio.texto, dados: envio.dados ?? null, preparar: envio.preparar })
           }
@@ -703,15 +782,6 @@ export function PainelConversa({
         />
       )}
 
-      {resumo && mostraPessoas && (
-        <ModalMembros
-          eu={eu}
-          resumo={resumo}
-          souAdmin={souAdmin}
-          aberto={membrosAberto}
-          aoFechar={() => setMembrosAberto(false)}
-        />
-      )}
       <ModalEncaminhar eu={eu} mensagem={encaminhar} aoFechar={() => setEncaminhar(null)} aoEncaminhar={() => undefined} />
       <ModalDadosMensagem mensagem={dados} aoFechar={() => setDados(null)} />
       <ModalQuemReagiu mensagem={reacoesDe} aoFechar={() => setReacoesDe(null)} />
@@ -730,9 +800,9 @@ export function PainelConversa({
             // no celular o botão das pessoas mora aqui (o título precisa do espaço)
             ...(mostraPessoas
               ? [{
-                  rotulo: resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do grupo',
+                  rotulo: rotuloDados,
                   icone: <Users />,
-                  aoEscolher: () => setMembrosAberto(true),
+                  aoEscolher: () => setDadosAberto(true),
                 }]
               : []),
             // SESSAO-61: as fotos, os documentos e os links da conversa
@@ -753,6 +823,26 @@ export function PainelConversa({
           />
         </Suspense>
       )}
+      <ModalVotos mensagem={votosDe} aoFechar={() => setVotosDe(null)} />
+      <ModalCiencias mensagem={cienciasDe} aoFechar={() => setCienciasDe(null)} />
+      {dadosAberto && resumo && mostraPessoas && (
+        <DadosDaConversa
+          conversaId={conversaId}
+          eu={eu}
+          aoFechar={() => setDadosAberto(false)}
+          aoIrPara={(id) => {
+            setDadosAberto(false)
+            void irPara(id)
+          }}
+          aoAbrirConversa={aoAbrirConversa}
+          aoSilenciar={() => acoesConversa.silenciarConversa(resumo)}
+          aoSair={() => {
+            setDadosAberto(false)
+            aoVoltar?.()
+          }}
+        />
+      )}
     </section>
+    </ContextoConversaGrupo.Provider>
   )
 }

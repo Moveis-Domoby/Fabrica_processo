@@ -47,6 +47,7 @@ export function Chat() {
               conversaId={selecionada}
               irParaInicial={irPara}
               aoVoltar={() => escolher(null)}
+              aoAbrirConversa={escolher}
             />
           )}
         </div>

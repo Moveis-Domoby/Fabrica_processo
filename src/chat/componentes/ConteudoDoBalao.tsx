@@ -15,6 +15,6 @@ export default function ConteudoDoBalao({
   return conversa === null ? (
     <ListaConversas selecionada={null} aoEscolher={aoEscolher} compacta />
   ) : (
-    <PainelConversa key={conversa} conversaId={conversa} aoVoltar={() => aoEscolher(null)} compacto />
+    <PainelConversa key={conversa} conversaId={conversa} aoVoltar={() => aoEscolher(null)} aoAbrirConversa={aoEscolher} compacto />
   )
 }

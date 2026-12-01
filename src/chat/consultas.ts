@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InfiniteData } from '@tanstack/react-query'
 import { buscarConversa, buscarConversas, buscarMensagens, POR_PAGINA_MENSAGENS } from './api'
-import { acharConversa } from './cache'
+import { acharConversa, atualizarConversa } from './cache'
 import type { CacheConversas } from './cache'
 import {
   aplicarFixada,
@@ -13,6 +13,7 @@ import {
 } from './cacheMensagens'
 import type { CacheMensagens } from './cacheMensagens'
 import { ouvirCanal, topicoDaConversa } from './canais'
+import { aplicarCiencia, aplicarVoto, resumoComDadosNovos } from './grupos/cacheGrupos'
 import type {
   ConversaResumo,
   CursorConversas,
@@ -167,6 +168,48 @@ export function useMensagens(eu: string, conversaId: number) {
           case 'lida':
             mexer((c) => aplicarMinLida(c, Number(dados.min_lida ?? 0)))
             return
+          // SESSAO-65 (grupos): o resultado da enquete, a ciência do aviso, os
+          // dados do grupo e a contagem de pessoas — tudo no lugar, sem reler
+          case 'voto':
+            mexer((c) =>
+              aplicarVoto(
+                c,
+                {
+                  mensagem_id: Number(dados.mensagem_id),
+                  contagem: (dados.contagem as number[]) ?? [],
+                  votantes: Number(dados.votantes ?? 0),
+                  usuario_id: String(dados.usuario_id ?? ''),
+                  opcoes: (dados.opcoes as number[]) ?? [],
+                },
+                eu,
+              ),
+            )
+            return
+          case 'ciencia':
+            mexer((c) =>
+              aplicarCiencia(
+                c,
+                { mensagem_id: Number(dados.mensagem_id), qtd: Number(dados.qtd ?? 0), usuario_id: String(dados.usuario_id ?? '') },
+                eu,
+              ),
+            )
+            return
+          case 'conversa_alterada':
+          case 'membros': {
+            const mudar = (r: ConversaResumo): ConversaResumo =>
+              evento === 'membros'
+                ? typeof dados.membros === 'number'
+                  ? { ...r, membros: dados.membros }
+                  : r
+                : resumoComDadosNovos(r, dados)
+            mexerNasListas(clienteQuery, eu, (cache) => {
+              const atual = acharConversa(cache, conversaId)
+              return atual ? atualizarConversa(cache, conversaId, mudar(atual)) : cache
+            })
+            clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) => (r ? mudar(r) : r))
+            if (evento === 'conversa_alterada') void clienteQuery.invalidateQueries({ queryKey: ['chat-dados-conversa', conversaId], refetchType: 'none' })
+            return
+          }
         }
       },
       (status) => {

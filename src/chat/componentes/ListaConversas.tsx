@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro, UIEvent } from 'react'
 import { Link } from 'react-router'
-import { Archive, ArrowLeft, AtSign, BellOff, EllipsisVertical, Hash, MessageSquarePlus, Pin, Search, Star, WifiOff, X } from 'lucide-react'
-import { Botao } from '@/componentes/ui'
+import { Archive, ArrowLeft, AtSign, BellOff, Compass, EllipsisVertical, Hash, Megaphone, MessageSquarePlus, Pin, Plus, Search, Star, WifiOff, X } from 'lucide-react'
+import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { estaSilenciada, rotuloContagem } from '../cache'
@@ -17,7 +17,9 @@ import type { ConversaResumo, FiltroConversas } from '../tipos'
 import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
 import { MenuDeAcoes } from './MenuDeAcoes'
-import { ModalNovaConversa, ModalNovoCanal } from './ModaisNovos'
+import { ModalNovaConversa } from './ModaisNovos'
+import { lerConfigChat } from '../grupos/api'
+import { ModalExplorarSobDemanda as ModalExplorar, ModalNovoCanalAvisosSobDemanda as ModalNovoCanalAvisos, ModalNovoGrupoSobDemanda as ModalNovoGrupo } from '../grupos/sobDemanda'
 
 const FILTROS: { valor: FiltroConversas; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Todas' },
@@ -58,6 +60,30 @@ export function ListaConversas({
   const arquivadas = conversas.data?.pages[0]?.arquivadas ?? 0
   const [novaConversa, setNovaConversa] = useState(false)
   const [novoCanal, setNovoCanal] = useState(false)
+  // SESSAO-65: o "+" (novo grupo, explorar, novo canal de avisos)
+  const [menuMais, setMenuMais] = useState<{ x: number; y: number } | null>(null)
+  const [explorarAberto, setExplorarAberto] = useState(false)
+  const [novoAviso, setNovoAviso] = useState(false)
+  const notificar = useNotificacao()
+  const souAdmin = perfil?.papel === 'admin'
+
+  // P2: quem cria grupo sai da configuração (líder e admin sempre; os
+  // demais só se o admin liberou) — a pergunta só vai ao servidor no clique
+  async function pedirNovoGrupo() {
+    if (ehLider) return setNovoCanal(true)
+    try {
+      const cfg = await lerConfigChat()
+      if (cfg.pode_criar_grupo) setNovoCanal(true)
+      else
+        notificar({
+          titulo: 'Criar grupo está liberado só para líderes e administradores',
+          descricao: 'Peça a um líder para criar o grupo, ou ao administrador para liberar em Configurações → Chat.',
+          tom: 'atencao',
+        })
+    } catch (e) {
+      notificar({ titulo: 'Não deu para abrir', descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' })
+    }
+  }
   const [menu, setMenu] = useState<{ conversa: ConversaResumo; x: number; y: number } | null>(null)
   const acoes = useAcoesDaConversa(eu)
   const semRede = useSemRede()
@@ -99,18 +125,20 @@ export function ListaConversas({
             <Botao variante="secundaria" tamanho="md" icone={<MessageSquarePlus />} onClick={() => setNovaConversa(true)}>
               Nova conversa
             </Botao>
-            {/* Grupo: só líder e admin criam (resposta 2 do dono — o banco confere). */}
-            {ehLider && (
-              <Botao
-                variante="secundaria"
-                tamanho="md"
-                icone={<Hash />}
-                onClick={() => setNovoCanal(true)}
-                aria-label="Novo grupo"
-                title="Novo grupo"
-                className="w-toque-md px-0"
-              />
-            )}
+            {/* SESSAO-65: novo grupo (P2), explorar e, para o admin, novo canal de avisos */}
+            <Botao
+              variante="secundaria"
+              tamanho="md"
+              icone={<Plus />}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                setMenuMais({ x: r.left, y: r.bottom + 4 })
+              }}
+              aria-label="Novo grupo, explorar e canais"
+              aria-haspopup="menu"
+              title="Novo grupo, explorar e canais"
+              className="w-toque-md px-0"
+            />
             <span className="ml-auto flex items-center gap-1">
               <Link
                 to="/inicio/chat/favoritas"
@@ -272,7 +300,20 @@ export function ListaConversas({
       />
       {acoes.modalSilenciar}
       <ModalNovaConversa eu={eu} aberto={novaConversa} aoFechar={() => setNovaConversa(false)} aoAbrir={aoEscolher} />
-      <ModalNovoCanal eu={eu} aberto={novoCanal} aoFechar={() => setNovoCanal(false)} aoCriar={aoEscolher} />
+      <ModalNovoGrupo eu={eu} aberto={novoCanal} aoFechar={() => setNovoCanal(false)} aoCriar={aoEscolher} />
+      <ModalNovoCanalAvisos eu={eu} aberto={novoAviso} aoFechar={() => setNovoAviso(false)} aoCriar={aoEscolher} />
+      <ModalExplorar eu={eu} aberto={explorarAberto} aoFechar={() => setExplorarAberto(false)} aoAbrir={aoEscolher} />
+      <MenuDeAcoes
+        aberto={menuMais !== null}
+        ancora={menuMais}
+        rotulo="Novo grupo, explorar e canais"
+        itens={[
+          { rotulo: 'Novo grupo', icone: <Hash />, aoEscolher: () => void pedirNovoGrupo() },
+          { rotulo: 'Explorar grupos e canais', icone: <Compass />, aoEscolher: () => setExplorarAberto(true) },
+          ...(souAdmin ? [{ rotulo: 'Novo canal de avisos', icone: <Megaphone />, aoEscolher: () => setNovoAviso(true) }] : []),
+        ]}
+        aoFechar={() => setMenuMais(null)}
+      />
     </div>
   )
 }
