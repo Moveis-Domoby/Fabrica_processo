@@ -48,7 +48,9 @@ export function cronometro(ms: number): string {
  *   "📞 Chamada de voz · 4 min" · "🎥 Chamada de vídeo · 1 h 05 min"
  *   "📞 Chamada perdida" (eu fui chamado e não atendi)
  *   "📞 Chamada de voz · não atendida" (eu liguei e ninguém atendeu)
- *   "📞 Chamada de voz · recusada" · "📞 Chamada de voz · cancelada"
+ *   "📞 Chamada de voz · recusada"
+ *   "📞 Chamada de voz · cancelada" (eu liguei e desisti antes de atenderem;
+ *    para quem foi chamado, a mesma chamada é "📞 Chamada perdida")
  *   "📞 Chamada de voz em andamento"
  */
 export function textoDaChamada(
@@ -69,8 +71,10 @@ export function textoDaChamada(
       if (!liguei && c.minha_resposta === 'recusou') return `${icone} ${nome} · recusada`
       return `${icone} ${nome}${c.duracao_s != null ? ` · ${formatarDuracao(c.duracao_s)}` : ''}`
     case 'perdida':
-    case 'cancelada':
       return liguei ? `${icone} ${nome} · não atendida` : `${icone} Chamada perdida`
+    case 'cancelada':
+      // como no WhatsApp: quem desistiu antes de atenderem vê "cancelada"; quem foi chamado, "perdida"
+      return liguei ? `${icone} ${nome} · cancelada` : `${icone} Chamada perdida`
     case 'recusada':
       return `${icone} ${nome} · recusada`
   }

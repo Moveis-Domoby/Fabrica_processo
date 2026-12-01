@@ -41,6 +41,9 @@ describe('regras das chamadas (SESSAO-63)', () => {
       '📞 Chamada de voz · não atendida',
     )
     expect(textoDaChamada(c({ situacao: 'cancelada', minha_resposta: 'perdeu' }), EU)).toBe('📞 Chamada perdida')
+    expect(textoDaChamada(c({ situacao: 'cancelada', iniciada_por: EU, minha_resposta: 'ligou' }), EU)).toBe(
+      '📞 Chamada de voz · cancelada',
+    )
     expect(textoDaChamada(c({ situacao: 'recusada', iniciada_por: EU }), EU)).toBe('📞 Chamada de voz · recusada')
     expect(textoDaChamada(c({ situacao: 'em_andamento', video: true }), EU)).toBe('🎥 Chamada de vídeo em andamento')
     // grupo: outros falaram, eu não atendi
