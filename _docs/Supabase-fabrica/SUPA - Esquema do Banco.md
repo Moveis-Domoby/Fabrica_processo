@@ -42,9 +42,10 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 <<<<<<< HEAD
 ## Tabela → nota (104 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 ## Tabela → nota (105 tabelas criadas pelas migrations do repositório e pelo esquema-base)
-=======
 ## Tabela → nota (101 tabelas criadas pelas migrations do repositório e pelo esquema-base)
->>>>>>> 60b6e31 (SESSAO-63 cofre: diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; lista gerada do esquema)
+=======
+## Tabela → nota (103 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+>>>>>>> c6a3d74 (SESSAO-64 cofre: demanda, diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; testes das telas e do gravador; ajustes vistos na tela (selo no celular, formato testado de verdade, silêncio vivo))
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -151,9 +152,10 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 <<<<<<< HEAD
 **Tabelas que existem nas migrations e nenhuma nota cita (5):** `plt_chat_arquivos` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_ouvidos` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
 **Tabelas que existem nas migrations e nenhuma nota cita (6):** `plt_chat_ciencias` · `plt_chat_config` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_reacoes` · `plt_chat_votos` — documentar na nota do domínio quando a sessão tocar nelas.
-=======
 **Tabelas que existem nas migrations e nenhuma nota cita (2):** `plt_chat_chamada_participantes` · `plt_chat_chamadas` — documentar na nota do domínio quando a sessão tocar nelas.
->>>>>>> 60b6e31 (SESSAO-63 cofre: diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; lista gerada do esquema)
+=======
+**Tabelas que existem nas migrations e nenhuma nota cita (4):** `plt_chat_chamada_participantes` · `plt_chat_chamadas` · `plt_chat_gravacao_config` · `plt_chat_gravacoes` — documentar na nota do domínio quando a sessão tocar nelas.
+>>>>>>> c6a3d74 (SESSAO-64 cofre: demanda, diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; testes das telas e do gravador; ajustes vistos na tela (selo no celular, formato testado de verdade, silêncio vivo))
 <!-- gerado:fim -->
 
 ## O que NÃO existe (para ninguém inventar)

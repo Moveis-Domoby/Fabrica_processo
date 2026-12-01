@@ -22,7 +22,8 @@ import { ConnectionQuality, Track } from 'livekit-client'
 import type { LocalVideoTrack, Participant, RemoteTrack, VideoTrack } from 'livekit-client'
 
 /** O navegador deixa escolher onde sai o som (alto-falante, fone)? Chrome/Edge sim; Safari do iPhone não. */
-const escolheSaida = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
+const escolheSaida = () =>
+  typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '../componentes/AvatarChat'
 import { useChamadas } from './contexto'
@@ -81,18 +82,24 @@ function AvatarGrande({ chamada }: { chamada: NaChamada }) {
   )
 }
 
-function Conectada({ chamada, conexao }: { chamada: NaChamada; conexao: NonNullable<NaChamada['conexao']> }) {
+function Conectada({
+  chamada,
+  conexao,
+}: {
+  chamada: NaChamada
+  conexao: NonNullable<NaChamada['conexao']>
+}) {
   const ch = useChamadas()!
   const s = useSala(conexao, { comCamera: chamada.comCamera, aoFalhar: ch.falhou })
   const remotos = [...s.sala.remoteParticipants.values()]
   const chamando = chamada.situacao === 'tocando' && remotos.length === 0
 
   // o "tu… tu…" de quem liga, enquanto ninguém entrou
-  useEffect(() => (chamando && chamada.souQuemLigou && s.estado === 'conectada' ? tocar('chamando') : undefined), [
-    chamando,
-    chamada.souQuemLigou,
-    s.estado,
-  ])
+  useEffect(
+    () =>
+      chamando && chamada.souQuemLigou && s.estado === 'conectada' ? tocar('chamando') : undefined,
+    [chamando, chamada.souQuemLigou, s.estado],
+  )
 
   return (
     <>
@@ -165,7 +172,10 @@ function montarQuadros(s: SalaViva) {
     if (!temCamera) soAudio.push(p)
   }
   // tela compartilhada primeiro; depois quem fala; o resto na ordem de chegada
-  quadros.sort((a, b) => Number(b.tela) - Number(a.tela) || Number(b.pessoa.isSpeaking) - Number(a.pessoa.isSpeaking))
+  quadros.sort(
+    (a, b) =>
+      Number(b.tela) - Number(a.tela) || Number(b.pessoa.isSpeaking) - Number(a.pessoa.isSpeaking),
+  )
   return { quadros, soAudio }
 }
 
@@ -183,7 +193,8 @@ function QuadroVideo({ q, grande = false }: { q: Quadro; grande?: boolean }) {
       q.faixa.detach(el)
     }
   }, [q.faixa])
-  const espelho = q.local && !q.tela && q.faixa.mediaStreamTrack?.getSettings?.().facingMode !== 'environment'
+  const espelho =
+    q.local && !q.tela && q.faixa.mediaStreamTrack?.getSettings?.().facingMode !== 'environment'
   return (
     <figure
       className={cn(
@@ -196,11 +207,19 @@ function QuadroVideo({ q, grande = false }: { q: Quadro; grande?: boolean }) {
         ref={ref}
         muted={q.local}
         playsInline
-        className={cn('h-full w-full', q.tela ? 'object-contain' : 'object-cover', espelho && '-scale-x-100')}
+        className={cn(
+          'h-full w-full',
+          q.tela ? 'object-contain' : 'object-cover',
+          espelho && '-scale-x-100',
+        )}
       />
       <figcaption className="absolute bottom-1 left-1 flex max-w-[90%] items-center gap-1 truncate rounded bg-grafite-950/70 px-1.5 py-0.5 text-xs">
-        {!q.pessoa.isMicrophoneEnabled && !q.tela && <MicOff aria-label="Microfone desligado" className="size-3.5" />}
-        <span className="truncate">{q.tela ? `Tela de ${nomeDe(q.pessoa, q.local)}` : nomeDe(q.pessoa, q.local)}</span>
+        {!q.pessoa.isMicrophoneEnabled && !q.tela && (
+          <MicOff aria-label="Microfone desligado" className="size-3.5" />
+        )}
+        <span className="truncate">
+          {q.tela ? `Tela de ${nomeDe(q.pessoa, q.local)}` : nomeDe(q.pessoa, q.local)}
+        </span>
         <IndicadorRede q={q.pessoa.connectionQuality} />
       </figcaption>
     </figure>
@@ -208,8 +227,10 @@ function QuadroVideo({ q, grande = false }: { q: Quadro; grande?: boolean }) {
 }
 
 function IndicadorRede({ q }: { q: ConnectionQuality }) {
-  if (q === ConnectionQuality.Poor) return <SignalLow aria-label="rede fraca" className="size-3.5 text-atencao-borda" />
-  if (q === ConnectionQuality.Lost) return <WifiOff aria-label="sem rede" className="size-3.5 text-danificado-borda" />
+  if (q === ConnectionQuality.Poor)
+    return <SignalLow aria-label="rede fraca" className="size-3.5 text-atencao-borda" />
+  if (q === ConnectionQuality.Lost)
+    return <WifiOff aria-label="sem rede" className="size-3.5 text-danificado-borda" />
   return null
 }
 
@@ -228,14 +249,20 @@ function Grade({ s }: { s: SalaViva }) {
   const p = Math.min(pagina, paginas - 1)
   const visiveis = quadros.slice(p * QUADROS_POR_PAGINA, (p + 1) * QUADROS_POR_PAGINA)
   const remotosComVideo = quadros.filter((q) => !q.local)
-  const dupla = quadros.length === 2 && remotosComVideo.length === 1 && s.sala.remoteParticipants.size === 1
+  const dupla =
+    quadros.length === 2 && remotosComVideo.length === 1 && s.sala.remoteParticipants.size === 1
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4">
       {quadros.length === 0 ? (
         <div className="flex flex-1 flex-wrap content-center items-center justify-center gap-6 p-4">
           {soAudio.map((pessoa) => (
-            <PessoaSoAudio key={pessoa.identity} pessoa={pessoa} local={pessoa === s.sala.localParticipant} grande />
+            <PessoaSoAudio
+              key={pessoa.identity}
+              pessoa={pessoa}
+              local={pessoa === s.sala.localParticipant}
+              grande
+            />
           ))}
         </div>
       ) : dupla ? (
@@ -251,7 +278,12 @@ function Grade({ s }: { s: SalaViva }) {
             ))}
         </div>
       ) : (
-        <div className={cn('grid min-h-0 flex-1 content-center gap-2 overflow-y-auto', colunas(visiveis.length))}>
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 content-center gap-2 overflow-y-auto',
+            colunas(visiveis.length),
+          )}
+        >
           {visiveis.map((q) => (
             <QuadroVideo key={q.chave} q={q} />
           ))}
@@ -259,7 +291,12 @@ function Grade({ s }: { s: SalaViva }) {
       )}
       {paginas > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
-          <Controle pequeno rotulo="Quadros anteriores" onClick={() => setPagina(Math.max(0, p - 1))} disabled={p === 0}>
+          <Controle
+            pequeno
+            rotulo="Quadros anteriores"
+            onClick={() => setPagina(Math.max(0, p - 1))}
+            disabled={p === 0}
+          >
             <ChevronLeft aria-hidden className="size-5" />
           </Controle>
           <span className="tabular-nums">
@@ -288,18 +325,33 @@ function Grade({ s }: { s: SalaViva }) {
   )
 }
 
-function PessoaSoAudio({ pessoa, local, grande = false }: { pessoa: Participant; local: boolean; grande?: boolean }) {
+function PessoaSoAudio({
+  pessoa,
+  local,
+  grande = false,
+}: {
+  pessoa: Participant
+  local: boolean
+  grande?: boolean
+}) {
   const nome = nomeDe(pessoa, local)
   if (grande) {
     return (
       <div className="flex w-36 flex-col items-center gap-2 text-center">
-        <span className={cn('rounded-full p-1', pessoa.isSpeaking ? 'ring-4 ring-acao' : 'ring-4 ring-transparent')}>
+        <span
+          className={cn(
+            'rounded-full p-1',
+            pessoa.isSpeaking ? 'ring-4 ring-acao' : 'ring-4 ring-transparent',
+          )}
+        >
           <span className="block scale-150 p-3">
             <AvatarChat nome={local ? 'Você' : pessoa.name || '?'} />
           </span>
         </span>
         <span className="flex max-w-full items-center gap-1 truncate text-sm">
-          {!pessoa.isMicrophoneEnabled && <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />}
+          {!pessoa.isMicrophoneEnabled && (
+            <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />
+          )}
           <span className="truncate">{nome}</span>
         </span>
       </div>
@@ -314,7 +366,9 @@ function PessoaSoAudio({ pessoa, local, grande = false }: { pessoa: Participant;
     >
       <AvatarChat tamanho="sm" nome={local ? 'Você' : pessoa.name || '?'} />
       <span className="truncate">{nome}</span>
-      {!pessoa.isMicrophoneEnabled && <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />}
+      {!pessoa.isMicrophoneEnabled && (
+        <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />
+      )}
     </span>
   )
 }
@@ -350,12 +404,21 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           : (tempo ?? 'Na chamada')
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Chamada: ${chamada.titulo}`} className={FUNDO}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chamada: ${chamada.titulo}`}
+      className={FUNDO}
+    >
       <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{chamada.titulo}</p>
           <p className="flex items-center gap-1.5 text-sm text-grafite-300" aria-live="polite">
-            {chamada.video ? <Video aria-hidden className="size-4" /> : <Mic aria-hidden className="size-4" />}
+            {chamada.video ? (
+              <Video aria-hidden className="size-4" />
+            ) : (
+              <Mic aria-hidden className="size-4" />
+            )}
             <span className="tabular-nums">{situacao}</span>
           </p>
         </div>
@@ -371,10 +434,19 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
             s.redeFraca ? 'bg-atencao-forte text-white' : 'bg-grafite-800 text-grafite-200',
           )}
         >
-          {s.redeFraca ? <SignalLow aria-hidden className="size-4" /> : <Signal aria-hidden className="size-4" />}
+          {s.redeFraca ? (
+            <SignalLow aria-hidden className="size-4" />
+          ) : (
+            <Signal aria-hidden className="size-4" />
+          )}
           {s.redeFraca ? 'Rede fraca' : 'Rede boa'}
         </span>
-        <Controle pequeno rotulo="Dados da conexão" ativo={painelDados} onClick={() => setPainelDados((v) => !v)}>
+        <Controle
+          pequeno
+          rotulo="Dados da conexão"
+          ativo={painelDados}
+          onClick={() => setPainelDados((v) => !v)}
+        >
           <Activity aria-hidden className="size-5" />
         </Controle>
         <Controle pequeno rotulo="Minimizar a chamada" onClick={() => ch.minimizar(true)}>
@@ -388,7 +460,10 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
       {chamando ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <span className="relative">
-            <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-grafite-500/40" />
+            <span
+              aria-hidden
+              className="absolute inset-0 animate-ping rounded-full bg-grafite-500/40"
+            />
             <AvatarGrande chamada={chamada} />
           </span>
           <p className="text-xl font-semibold">{chamada.titulo}</p>
@@ -399,14 +474,23 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         <Grade s={s} />
       )}
 
-      <nav aria-label="Controles da chamada" className="flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-6 sm:gap-4">
+      <nav
+        aria-label="Controles da chamada"
+        className="flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-6 sm:gap-4"
+      >
         <Controle
-          rotulo={s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'}
+          rotulo={
+            s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'
+          }
           legenda="Microfone"
           desligado={!s.sala.localParticipant.isMicrophoneEnabled}
           onClick={() => void s.alternarMicrofone()}
         >
-          {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
+          {s.sala.localParticipant.isMicrophoneEnabled ? (
+            <Mic aria-hidden className="size-6" />
+          ) : (
+            <MicOff aria-hidden className="size-6" />
+          )}
         </Controle>
         <Controle
           rotulo={s.sala.localParticipant.isCameraEnabled ? 'Desligar câmera' : 'Ligar câmera'}
@@ -414,7 +498,11 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           desligado={!s.sala.localParticipant.isCameraEnabled}
           onClick={() => void s.alternarCamera()}
         >
-          {s.sala.localParticipant.isCameraEnabled ? <Video aria-hidden className="size-6" /> : <VideoOff aria-hidden className="size-6" />}
+          {s.sala.localParticipant.isCameraEnabled ? (
+            <Video aria-hidden className="size-6" />
+          ) : (
+            <VideoOff aria-hidden className="size-6" />
+          )}
         </Controle>
         {s.sala.localParticipant.isCameraEnabled && s.cameras.length > 1 && (
           <Controle rotulo="Trocar de câmera" legenda="Virar" onClick={() => void s.trocarCamera()}>
@@ -423,7 +511,11 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         )}
         {!ehAparelhoDeToque() && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
           <Controle
-            rotulo={s.sala.localParticipant.isScreenShareEnabled ? 'Parar de mostrar a tela' : 'Mostrar a minha tela'}
+            rotulo={
+              s.sala.localParticipant.isScreenShareEnabled
+                ? 'Parar de mostrar a tela'
+                : 'Mostrar a minha tela'
+            }
             legenda="Tela"
             ativo={s.sala.localParticipant.isScreenShareEnabled}
             onClick={() => void s.alternarTela()}
@@ -433,15 +525,24 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         )}
         {escolheSaida() && s.saidas.length > 1 && <EscolherSaida s={s} />}
         <Controle
-          rotulo={s.economia ? 'Desligar a economia de dados (voltar o vídeo)' : 'Economia de dados (só áudio)'}
+          rotulo={
+            s.economia
+              ? 'Desligar a economia de dados (voltar o vídeo)'
+              : 'Economia de dados (só áudio)'
+          }
           legenda="Economia"
           ativo={s.economia}
           onClick={() => s.definirEconomia(!s.economia)}
         >
           <WifiOff aria-hidden className="size-6" />
         </Controle>
-        {botaoGravar && chamada.chamadaId !== null &&
-          createElement(botaoGravar, { sala: s.sala, chamadaId: chamada.chamadaId, conversaId: chamada.conversaId })}
+        {botaoGravar &&
+          chamada.chamadaId !== null &&
+          createElement(botaoGravar, {
+            sala: s.sala,
+            chamadaId: chamada.chamadaId,
+            conversaId: chamada.conversaId,
+          })}
         <Controle
           rotulo={chamando && chamada.souQuemLigou ? 'Cancelar a chamada' : 'Sair da chamada'}
           legenda={chamando && chamada.souQuemLigou ? 'Cancelar' : 'Sair'}
@@ -461,7 +562,9 @@ function PreviaPropria({ s }: { s: SalaViva }) {
   if (!faixa || pub?.isMuted) return null
   return (
     <div className="mt-2 w-40 sm:w-56">
-      <QuadroVideo q={{ chave: 'previa', pessoa: s.sala.localParticipant, faixa, tela: false, local: true }} />
+      <QuadroVideo
+        q={{ chave: 'previa', pessoa: s.sala.localParticipant, faixa, tela: false, local: true }}
+      />
     </div>
   )
 }
@@ -495,8 +598,8 @@ function Avisos({ s }: { s: SalaViva }) {
   if (s.microfone === 'negado') {
     avisos.push(
       <span key="mic">
-        O navegador bloqueou o microfone: você está <b>só ouvindo</b>. Para falar, toque no cadeado ao lado do endereço
-        do site, permita o microfone e toque em{' '}
+        O navegador bloqueou o microfone: você está <b>só ouvindo</b>. Para falar, toque no cadeado
+        ao lado do endereço do site, permita o microfone e toque em{' '}
         <button type="button" className="underline" onClick={() => void s.tentarMicrofoneDeNovo()}>
           tentar de novo
         </button>
@@ -504,22 +607,27 @@ function Avisos({ s }: { s: SalaViva }) {
       </span>,
     )
   } else if (s.microfone === 'sem_aparelho') {
-    avisos.push(<span key="mic">Nenhum microfone encontrado neste aparelho: você está só ouvindo.</span>)
+    avisos.push(
+      <span key="mic">Nenhum microfone encontrado neste aparelho: você está só ouvindo.</span>,
+    )
   }
   if (s.camera === 'negado') {
     avisos.push(
       <span key="cam">
-        O navegador bloqueou a câmera: você segue <b>só com áudio</b>. Para aparecer, permita a câmera no cadeado ao lado do
-        endereço e toque no botão da câmera.
+        O navegador bloqueou a câmera: você segue <b>só com áudio</b>. Para aparecer, permita a
+        câmera no cadeado ao lado do endereço e toque no botão da câmera.
       </span>,
     )
   } else if (s.camera === 'sem_aparelho') {
-    avisos.push(<span key="cam">Nenhuma câmera encontrada neste aparelho: você segue só com áudio.</span>)
+    avisos.push(
+      <span key="cam">Nenhuma câmera encontrada neste aparelho: você segue só com áudio.</span>,
+    )
   }
   if (s.economiaAutomatica) {
     avisos.push(
       <span key="eco">
-        A rede ficou fraca: a chamada passou para <b>só áudio</b>. Quando melhorar, toque em “Economia” para voltar o vídeo.
+        A rede ficou fraca: a chamada passou para <b>só áudio</b>. Quando melhorar, toque em
+        “Economia” para voltar o vídeo.
       </span>,
     )
   }
@@ -578,22 +686,43 @@ function PainelDados({ s }: { s: SalaViva }) {
       for (const p of s.sala.remoteParticipants.values()) {
         for (const pub of p.trackPublications.values()) {
           const t = pub.track
-          const tipo = pub.source === Track.Source.Microphone ? 'áudio' : pub.source === Track.Source.ScreenShare ? 'tela' : 'vídeo'
+          const tipo =
+            pub.source === Track.Source.Microphone
+              ? 'áudio'
+              : pub.source === Track.Source.ScreenShare
+                ? 'tela'
+                : 'vídeo'
           if (!t) {
-            if (pub.kind === Track.Kind.Video) novas.push({ rotulo: `${p.name || 'Alguém'} · ${tipo} (desce)`, valor: 'não está vindo' })
+            if (pub.kind === Track.Kind.Video)
+              novas.push({
+                rotulo: `${p.name || 'Alguém'} · ${tipo} (desce)`,
+                valor: 'não está vindo',
+              })
             continue
           }
           let extra = ''
           if (t.kind === Track.Kind.Video) {
-            const st = await (t as unknown as { getReceiverStats?: () => Promise<{ frameWidth?: number; frameHeight?: number } | undefined> })
+            const st = await (
+              t as unknown as {
+                getReceiverStats?: () => Promise<
+                  { frameWidth?: number; frameHeight?: number } | undefined
+                >
+              }
+            )
               .getReceiverStats?.()
               .catch(() => undefined)
             if (st?.frameWidth) extra = ` · ${st.frameWidth}×${st.frameHeight}`
           }
-          novas.push({ rotulo: `${p.name || 'Alguém'} · ${tipo} (desce)`, valor: `${kbps(t.currentBitrate)}${extra}` })
+          novas.push({
+            rotulo: `${p.name || 'Alguém'} · ${tipo} (desce)`,
+            valor: `${kbps(t.currentBitrate)}${extra}`,
+          })
         }
       }
-      novas.push({ rotulo: 'Economia de dados', valor: s.economia ? 'ligada (só áudio)' : 'desligada' })
+      novas.push({
+        rotulo: 'Economia de dados',
+        valor: s.economia ? 'ligada (só áudio)' : 'desligada',
+      })
       if (vivo) setLinhas(novas)
     }
     void ler()
@@ -604,7 +733,10 @@ function PainelDados({ s }: { s: SalaViva }) {
     }
   }, [s.sala, s.economia])
   return (
-    <section aria-label="Dados da conexão" className="mx-2 rounded-dm bg-grafite-900 px-3 py-2 text-xs sm:mx-4">
+    <section
+      aria-label="Dados da conexão"
+      className="mx-2 rounded-dm bg-grafite-900 px-3 py-2 text-xs sm:mx-4"
+    >
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5" data-dados-conexao>
         {linhas.map((l) => (
           <div key={l.rotulo} className="contents">
@@ -681,23 +813,38 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
         </div>
       ) : (
         <div className="flex h-20 items-center justify-center">
-          <AvatarChat tipo={chamada.tipoConversa === 'particular' ? 'particular' : 'canal'} nome={chamada.titulo} foto={chamada.foto} />
+          <AvatarChat
+            tipo={chamada.tipoConversa === 'particular' ? 'particular' : 'canal'}
+            nome={chamada.titulo}
+            foto={chamada.foto}
+          />
         </div>
       )}
       <div className="flex items-center gap-1 px-2 py-1.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
           <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
-          {seloGravacao && chamada.chamadaId !== null &&
-            createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId, compacto: true })}
+          {seloGravacao &&
+            chamada.chamadaId !== null &&
+            createElement(seloGravacao, {
+              sala: s.sala,
+              chamadaId: chamada.chamadaId,
+              compacto: true,
+            })}
         </div>
         <Controle
           pequeno
-          rotulo={s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'}
+          rotulo={
+            s.sala.localParticipant.isMicrophoneEnabled ? 'Desligar microfone' : 'Ligar microfone'
+          }
           desligado={!s.sala.localParticipant.isMicrophoneEnabled}
           onClick={() => void s.alternarMicrofone()}
         >
-          {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-5" /> : <MicOff aria-hidden className="size-5" />}
+          {s.sala.localParticipant.isMicrophoneEnabled ? (
+            <Mic aria-hidden className="size-5" />
+          ) : (
+            <MicOff aria-hidden className="size-5" />
+          )}
         </Controle>
         <Controle pequeno rotulo="Voltar à tela cheia" onClick={() => ch.minimizar(false)}>
           <Maximize2 aria-hidden className="size-5" />

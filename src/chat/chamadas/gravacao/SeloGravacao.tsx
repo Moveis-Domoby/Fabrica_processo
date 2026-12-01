@@ -52,6 +52,14 @@ export function SeloGravacao({ sala, chamadaId, compacto = false }: PropsSeloGra
     detalhe = `${tamanhoLegivel(meu.enviado)} de ${tamanhoLegivel(meu.gravado)}`
   } else if (ativa) texto = `Gravando · ${ativa.por === eu ? 'você' : ativa.porNome}`
   if (!texto) return null
+  // na janelinha só cabe o essencial (quem grava aparece na tela cheia)
+  if (compacto)
+    texto =
+      souEu && meu.fase === 'terminando'
+        ? 'Enviando…'
+        : souEu && meu.fase === 'abrindo'
+          ? 'Iniciando…'
+          : 'Gravando'
 
   const vermelho = !(souEu && meu.fase !== 'gravando')
   return (

@@ -7,10 +7,18 @@
  * (servidorGoogleFalso.ts), que GRAVA O ARQUIVO NO DISCO da mesa. O envio das
  * partes usa o código DE VERDADE (envioRetomavel + transporteDireto).
  */
-import { ErroDeRede, respostaDoN8n, transporteDireto } from '../src/chat/chamadas/gravacao/envioRetomavel'
+import {
+  ErroDeRede,
+  respostaDoN8n,
+  transporteDireto,
+} from '../src/chat/chamadas/gravacao/envioRetomavel'
 import type { Transporte } from '../src/chat/chamadas/gravacao/envioRetomavel'
 import { ehDaEmpresa, emailValido, normalizarEmail } from '../src/chat/chamadas/gravacao/regras'
-import type { ConfigGravacao, ServicoGravacao, SinalGravacao } from '../src/chat/chamadas/gravacao/servico'
+import type {
+  ConfigGravacao,
+  ServicoGravacao,
+  SinalGravacao,
+} from '../src/chat/chamadas/gravacao/servico'
 import { ErroDaFuncao } from '../src/chat/chamadas/gravacao/servico'
 import { PESSOAS } from '../vitrine-s63/servicoFalso'
 
@@ -33,10 +41,17 @@ const gravar = (l: GravacaoFalsa[]) => localStorage.setItem(CHAVE, JSON.stringif
 export const configFalsa = (): ConfigGravacao =>
   JSON.parse(
     localStorage.getItem(CHAVE_CFG) ??
-      JSON.stringify({ email_padrao: 'contato@domoby.com.br', dominio_empresa: 'domoby.com.br', permitir_externo: true }),
+      JSON.stringify({
+        email_padrao: 'contato@domoby.com.br',
+        dominio_empresa: 'domoby.com.br',
+        permitir_externo: true,
+      }),
   )
 
-export function criarServicoGravacaoFalso(quem: string, opcoes: { planoB: boolean }): ServicoGravacao {
+export function criarServicoGravacaoFalso(
+  quem: string,
+  opcoes: { planoB: boolean },
+): ServicoGravacao {
   const eu = PESSOAS[quem]
   const ouvintes = new Set<(s: SinalGravacao) => void>()
   canal?.addEventListener('message', (e: MessageEvent<SinalGravacao>) => {
@@ -76,15 +91,23 @@ export function criarServicoGravacaoFalso(quem: string, opcoes: { planoB: boolea
       await rede()
       const cfg = configFalsa()
       const destino = normalizarEmail(p.destino || cfg.email_padrao)
-      if (!emailValido(destino)) throw new ErroDaFuncao('Confira o e-mail: ele não parece um endereço válido.', 409)
+      if (!emailValido(destino))
+        throw new ErroDaFuncao('Confira o e-mail: ele não parece um endereço válido.', 409)
       const fora = !ehDaEmpresa(destino, cfg.dominio_empresa)
       if (fora && !cfg.permitir_externo)
-        throw new ErroDaFuncao('O administrador não permite enviar gravações para e-mail de fora da empresa.', 409)
+        throw new ErroDaFuncao(
+          'O administrador não permite enviar gravações para e-mail de fora da empresa.',
+          409,
+        )
       if (fora && !p.confirmou_externo)
-        throw new ErroDaFuncao('Este e-mail não é da Domoby. Confirme para enviar mesmo assim.', 409)
+        throw new ErroDaFuncao(
+          'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.',
+          409,
+        )
       const l = ler()
       const viva = l.find((g) => g.chamada === p.chamada_id && g.situacao === 'gravando')
-      if (viva) throw new ErroDaFuncao(`${PESSOAS[viva.por].nome} já está gravando esta chamada.`, 409)
+      if (viva)
+        throw new ErroDaFuncao(`${PESSOAS[viva.por].nome} já está gravando esta chamada.`, 409)
       const video = true // a vitrine não sabe o tipo da chamada; o gravador usa o da própria chamada
       const g: GravacaoFalsa = {
         id: (l.reduce((m, x) => Math.max(m, x.id), 0) || 500) + 1,
@@ -105,12 +128,20 @@ export function criarServicoGravacaoFalso(quem: string, opcoes: { planoB: boolea
       try {
         const r = await fetch(`${GOOGLE_FALSO}/abrir`, {
           method: 'POST',
-          body: JSON.stringify({ gravacao_id: g.id, nome_arquivo: nome, mime: `video/${p.formato}`, origem: location.origin }),
+          body: JSON.stringify({
+            gravacao_id: g.id,
+            nome_arquivo: nome,
+            mime: `video/${p.formato}`,
+            origem: location.origin,
+          }),
         })
         sessao = ((await r.json()) as { sessao: string }).sessao
       } catch {
         mudar(g.id, 'falhou')
-        throw new ErroDaFuncao('Não consegui iniciar a gravação agora. A chamada continua normalmente.', 503)
+        throw new ErroDaFuncao(
+          'Não consegui iniciar a gravação agora. A chamada continua normalmente.',
+          503,
+        )
       }
       avisar(g, 'comecou')
       return {
@@ -168,9 +199,18 @@ export function criarServicoGravacaoFalso(quem: string, opcoes: { planoB: boolea
     transporte: async (modo, sessao): Promise<Transporte> => {
       if (modo === 'direto') return transporteDireto(sessao)
       // plano B: as partes vão à "função + n8n" (aqui, o mesmo servidor falso)
-      const enviar = async (inicio: number, dados: Blob, total: number | null, consulta = false) => {
+      const enviar = async (
+        inicio: number,
+        dados: Blob,
+        total: number | null,
+        consulta = false,
+      ) => {
         const fim = inicio + dados.size - 1
-        const faixa = consulta ? 'bytes */*' : dados.size === 0 ? `bytes */${total}` : `bytes ${inicio}-${fim}/${total ?? '*'}`
+        const faixa = consulta
+          ? 'bytes */*'
+          : dados.size === 0
+            ? `bytes */${total}`
+            : `bytes ${inicio}-${fim}/${total ?? '*'}`
         let r: Response
         try {
           r = await fetch(`${GOOGLE_FALSO}/parte`, {
@@ -184,7 +224,10 @@ export function criarServicoGravacaoFalso(quem: string, opcoes: { planoB: boolea
         if (!r.ok) throw new ErroDeRede(`http_${r.status}`)
         return respostaDoN8n(await r.json(), total === null ? inicio + dados.size : null)
       }
-      return { enviar: (i, d, t) => enviar(i, d, t), consultar: () => enviar(0, new Blob([]), null, true) }
+      return {
+        enviar: (i, d, t) => enviar(i, d, t),
+        consultar: () => enviar(0, new Blob([]), null, true),
+      }
     },
     ouvir: (_eu, aoSinal) => {
       ouvintes.add(aoSinal)

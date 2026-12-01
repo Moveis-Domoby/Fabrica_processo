@@ -52,7 +52,11 @@ createServer(async (req, res) => {
     return res.end()
   }
   if (url.pathname === '/abrir') {
-    const b = JSON.parse(Buffer.from(corpo).toString('utf8')) as { nome_arquivo: string; mime: string; origem?: string }
+    const b = JSON.parse(Buffer.from(corpo).toString('utf8')) as {
+      nome_arquivo: string
+      mime: string
+      origem?: string
+    }
     return json(200, { sessao: google.abrir(b.nome_arquivo, b.mime, b.origem ?? null) })
   }
   if (url.pathname === '/derrubar') {
@@ -62,7 +66,10 @@ createServer(async (req, res) => {
   if (url.pathname === '/concluir') {
     const b = JSON.parse(Buffer.from(corpo).toString('utf8'))
     emails.push({ quando: new Date().toISOString(), ...b })
-    return json(200, { arquivo_id: b.arquivo_id, link: `https://drive.google.com/file/d/${b.arquivo_id}/view` })
+    return json(200, {
+      arquivo_id: b.arquivo_id,
+      link: `https://drive.google.com/file/d/${b.arquivo_id}/view`,
+    })
   }
   if (url.pathname === '/estado') {
     return json(200, {
@@ -85,7 +92,11 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/parte') {
     // o plano B: a "função + n8n" repassam ao Google e devolvem o que ele disse
-    const r = responder('PUT', String(req.headers['x-plt-faixa'] ?? ''), String(req.headers['x-plt-sessao'] ?? ''))
+    const r = responder(
+      'PUT',
+      String(req.headers['x-plt-faixa'] ?? ''),
+      String(req.headers['x-plt-sessao'] ?? ''),
+    )
     if (r.perdida) return json(502, { erro: 'caiu' })
     const m = /bytes=0-(\d+)/.exec(r.cabecalhos.Range ?? '')
     return json(200, {
@@ -95,13 +106,23 @@ createServer(async (req, res) => {
     })
   }
   if (url.pathname.startsWith('/upload/')) {
-    const r = responder(req.method ?? 'PUT', (req.headers['content-range'] as string) ?? null, url.toString())
+    const r = responder(
+      req.method ?? 'PUT',
+      (req.headers['content-range'] as string) ?? null,
+      url.toString(),
+    )
     if (r.perdida) {
       req.socket.destroy() // a "rede" caiu: o navegador vê falha de rede
       return
     }
-    res.writeHead(r.status, { ...h, ...r.cabecalhos, ...(r.corpo ? { 'Content-Type': 'application/json' } : {}) })
+    res.writeHead(r.status, {
+      ...h,
+      ...r.cabecalhos,
+      ...(r.corpo ? { 'Content-Type': 'application/json' } : {}),
+    })
     return res.end(r.corpo ?? undefined)
   }
   json(404, { erro: 'nada aqui' })
-}).listen(porta, '127.0.0.1', () => console.log(`Google falso em http://127.0.0.1:${porta} → ${saida}`))
+}).listen(porta, '127.0.0.1', () =>
+  console.log(`Google falso em http://127.0.0.1:${porta} → ${saida}`),
+)

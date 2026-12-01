@@ -86,11 +86,17 @@ async function formatoTestado(video: boolean): Promise<FormatoEscolhido | null> 
         let bytes = 0
         let rec: MediaRecorder
         try {
-          rec = new MediaRecorder(new MediaStream([...(fluxoVideo?.getVideoTracks() ?? []), ...silencio.stream.getAudioTracks()]), {
-            mimeType: f.mime,
-            ...(video ? { videoBitsPerSecond: VIDEO_BITS } : {}),
-            audioBitsPerSecond: AUDIO_BITS,
-          })
+          rec = new MediaRecorder(
+            new MediaStream([
+              ...(fluxoVideo?.getVideoTracks() ?? []),
+              ...silencio.stream.getAudioTracks(),
+            ]),
+            {
+              mimeType: f.mime,
+              ...(video ? { videoBitsPerSecond: VIDEO_BITS } : {}),
+              audioBitsPerSecond: AUDIO_BITS,
+            },
+          )
         } catch {
           return pronto(false)
         }
@@ -186,7 +192,10 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
   const fmt = await fabricas.formato(o.video)
   if (!fmt) {
     atualizarGravador(null)
-    throw new Error(porqueNaoGrava(o.video) ?? 'Este navegador não consegue gravar chamadas. Use o Chrome ou o Edge (no computador ou no Android).')
+    throw new Error(
+      porqueNaoGrava(o.video) ??
+        'Este navegador não consegue gravar chamadas. Use o Chrome ou o Edge (no computador ou no Android).',
+    )
   }
   const servico = servicoGravacao()
   let r: Awaited<ReturnType<typeof servico.iniciar>>

@@ -24,6 +24,10 @@ import '../src/estilos/global.css'
 import { forcarWebm } from '../src/chat/chamadas/gravacao/regras'
 import { trocarServicoGravacao } from '../src/chat/chamadas/gravacao/servico'
 import { criarServicoGravacaoFalso } from './servicoGravacaoFalso'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ConfigChamadas } from '../src/paginas/ConfigChamadas'
+
+const consultas = new QueryClient()
 import { ProvedorNotificacao } from '../src/componentes/ui'
 import { ContextoSessao } from '../src/autenticacao/sessao-contexto'
 import type { EstadoSessao } from '../src/autenticacao/sessao-contexto'
@@ -49,16 +53,28 @@ function Conversas() {
   return (
     <ul className="flex flex-col gap-2">
       {minhas.map((c) => (
-        <li key={c.conversa_id} className="flex items-center gap-2 rounded-dm border border-borda bg-superficie px-3 py-2">
+        <li
+          key={c.conversa_id}
+          className="flex items-center gap-2 rounded-dm border border-borda bg-superficie px-3 py-2"
+        >
           <AvatarChat tipo={c.tipo as 'canal' | 'particular' | 'avisos'} nome={tituloDe(c)} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-texto">{tituloDe(c)}</p>
             <p className="truncate text-xs text-texto-suave">
-              {c.tipo === 'particular' ? 'Conversa particular' : c.tipo === 'avisos' ? 'Avisos (sem chamada)' : `${c.membros.length} pessoas`}
+              {c.tipo === 'particular'
+                ? 'Conversa particular'
+                : c.tipo === 'avisos'
+                  ? 'Avisos (sem chamada)'
+                  : `${c.membros.length} pessoas`}
             </p>
           </div>
           <BotoesChamada
-            conversa={{ conversa_id: c.conversa_id, tipo: c.tipo, titulo: tituloDe(c), foto_caminho: null }}
+            conversa={{
+              conversa_id: c.conversa_id,
+              tipo: c.tipo,
+              titulo: tituloDe(c),
+              foto_caminho: null,
+            }}
           />
         </li>
       ))}
@@ -70,7 +86,9 @@ function OutraTela() {
   return (
     <div className="rounded-dm border border-borda bg-superficie p-4 text-sm text-texto">
       <p className="font-semibold">Outra tela da plataforma</p>
-      <p className="mt-1 text-texto-suave">A chamada continua na janelinha: dá para arrastar, voltar à tela cheia ou sair.</p>
+      <p className="mt-1 text-texto-suave">
+        A chamada continua na janelinha: dá para arrastar, voltar à tela cheia ou sair.
+      </p>
       <p className="mt-3 h-[60vh] rounded-dm bg-superficie-sutil p-3">Conteúdo da tela…</p>
     </div>
   )
@@ -100,14 +118,29 @@ function Vitrine() {
               <header className="flex flex-wrap items-center gap-3 bg-grafite-700 px-4 py-2 text-white">
                 <span className="font-semibold">Vitrine da gravação · você é {eu.nome}</span>
                 <nav className="flex gap-2 text-sm">
-                  <Link className="rounded bg-grafite-800 px-2 py-1" to="/">Conversas</Link>
-                  <Link className="rounded bg-grafite-800 px-2 py-1" to="/outra-tela">Outra tela</Link>
+                  <Link className="rounded bg-grafite-800 px-2 py-1" to="/">
+                    Conversas
+                  </Link>
+                  <Link className="rounded bg-grafite-800 px-2 py-1" to="/outra-tela">
+                    Outra tela
+                  </Link>
+                  <Link className="rounded bg-grafite-800 px-2 py-1" to="/config">
+                    Configurações (só ver)
+                  </Link>
                 </nav>
               </header>
               <main className="mx-auto max-w-xl p-4">
                 <Routes>
                   <Route path="/" element={<Conversas />} />
                   <Route path="/outra-tela" element={<OutraTela />} />
+                  <Route
+                    path="/config"
+                    element={
+                      <QueryClientProvider client={consultas}>
+                        <ConfigChamadas />
+                      </QueryClientProvider>
+                    }
+                  />
                 </Routes>
               </main>
             </div>

@@ -67,7 +67,7 @@ export function BotaoGravar({ sala, chamadaId }: PropsBotaoGravar) {
         ? 'Iniciando'
         : ocupado
           ? 'Enviando'
-        : 'Gravar'
+          : 'Gravar'
 
   return (
     <span className="flex w-16 flex-col items-center gap-1">

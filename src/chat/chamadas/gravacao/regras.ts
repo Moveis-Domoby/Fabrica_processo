@@ -53,7 +53,10 @@ export function forcarWebm(sim: boolean) {
 }
 
 /** Todos os formatos que o navegador DIZ que grava, na ordem de preferência (o gravador testa de verdade). */
-export function formatosAceitos(video: boolean, suporta?: (mime: string) => boolean): FormatoEscolhido[] {
+export function formatosAceitos(
+  video: boolean,
+  suporta?: (mime: string) => boolean,
+): FormatoEscolhido[] {
   const teste =
     suporta ??
     ((m: string) =>
