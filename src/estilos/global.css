@@ -109,7 +109,12 @@
   --color-serie-6: var(--dm-serie-6);
 
   /* --- Tipografia ------------------------------------------------------- */
-  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* SESSAO-62 (P8): os emojis com o desenho do próprio aparelho, numa pilha só.
+     'Twemoji Country Flags' vem primeiro mas só existe no Windows (a fonte das
+     bandeiras, que cobre SÓ os caracteres de bandeira): o texto continua na
+     Inter e o resto dos emojis no desenho do aparelho. */
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', 'Android Emoji';
+  --font-sans: 'Twemoji Country Flags', 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', var(--font-emoji), sans-serif;
   --font-marca: 'Poppins', 'Inter Variable', system-ui, sans-serif;
 
   /* --- Alvos de toque (D-06 — tablet e celular do galpão) ---------------
@@ -343,6 +348,13 @@
 }
 
 @layer utilities {
+  /* SESSAO-62: um emoji sozinho (seletor, emoji grande, sugestões) — direto no
+     desenho do aparelho, sem passar pela Inter. */
+  .emoji-nativo {
+    font-family: 'Twemoji Country Flags', var(--font-emoji), sans-serif;
+    font-variant-emoji: emoji;
+  }
+
   /* Área de toque confortável mesmo em elemento visualmente pequeno. */
   .toque-seguro {
     position: relative;

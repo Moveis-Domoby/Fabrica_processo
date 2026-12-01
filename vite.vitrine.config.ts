@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { dadosEmojis } from './vite-dados-emojis.ts'
 
 /**
  * A vitrine do Chat 2.0 (SESSAO-60): as telas de verdade com o banco de
@@ -10,7 +11,7 @@ import tailwindcss from '@tailwindcss/vite'
  */
 export default defineConfig({
   root: fileURLToPath(new URL('./vitrine-s60', import.meta.url)),
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), dadosEmojis()],
   resolve: {
     alias: [
       { find: '@/lib/supabase', replacement: fileURLToPath(new URL('./vitrine-s60/supabaseFalso.ts', import.meta.url)) },
