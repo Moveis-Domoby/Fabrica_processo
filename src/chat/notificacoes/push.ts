@@ -156,17 +156,44 @@ export interface AparelhoAssinado {
   aparelho: string | null
   criada_em: string
   usada_em: string | null
+  /** o fim do endereço do aparelho (a porta nunca devolve o endereço inteiro) */
+  endpoint_fim?: string | null
+  /** revisão r1: é ESTE navegador (o fim do endereço bate com a assinatura daqui) */
+  este?: boolean
 }
 
-/** Os meus aparelhos com aviso ligado (só no clique, em Meu Perfil). */
+/** O endereço da assinatura DESTE navegador (sem rede: pergunta ao navegador). */
+async function enderecoDaqui(): Promise<string | null> {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration(SW)
+    return (await reg?.pushManager.getSubscription())?.endpoint ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Os meus aparelhos com aviso ligado (só no clique, em Meu Perfil) — marca este. */
 export async function lerMeusAparelhos(): Promise<AparelhoAssinado[]> {
   const { data, error } = await supabase.rpc('plt_fn_chat_push_meus')
   if (error) throw new Error(mensagemDeErroDeRede(error, 'Não deu para ler os aparelhos.'))
-  return (data ?? []) as AparelhoAssinado[]
+  const daqui = await enderecoDaqui()
+  return ((data ?? []) as AparelhoAssinado[]).map((a) => ({
+    ...a,
+    este: Boolean(daqui && a.endpoint_fim && daqui.endsWith(a.endpoint_fim)),
+  }))
 }
 
-export async function desligarAparelho(id: number): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_chat_push_cancelar', { p_id: id })
+/**
+ * Desliga um aparelho da lista. Revisão r1: se for ESTE, desliga de verdade
+ * (cancela no navegador e apaga no banco) — só apagar a linha deixava o
+ * navegador achando que recebia push, e ele ficava sem aviso nenhum.
+ */
+export async function desligarAparelho(a: Pick<AparelhoAssinado, 'id' | 'este'>): Promise<void> {
+  if (a.este) {
+    await desativarPush()
+    return
+  }
+  const { error } = await supabase.rpc('plt_fn_chat_push_cancelar', { p_id: a.id })
   if (error) throw new Error(mensagemDeErroDeRede(error, 'Não deu para desligar este aparelho.'))
 }
 

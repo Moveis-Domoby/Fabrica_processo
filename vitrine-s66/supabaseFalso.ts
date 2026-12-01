@@ -47,8 +47,8 @@ let semRede = false
 
 const estado = {
   aparelhos: [
-    { id: 3, aparelho: 'Chrome no Android', criada_em: new Date(Date.now() - 5 * 86_400_000).toISOString(), usada_em: new Date(Date.now() - 3_600_000).toISOString() },
-  ] as { id: number; aparelho: unknown; criada_em: string; usada_em: string | null }[],
+    { id: 3, aparelho: 'Chrome no Android', criada_em: new Date(Date.now() - 5 * 86_400_000).toISOString(), usada_em: new Date(Date.now() - 3_600_000).toISOString(), endpoint_fim: 'aparelho-de-outra-pessoa' },
+  ] as { id: number; aparelho: unknown; criada_em: string; usada_em: string | null; endpoint_fim: string }[],
   conversas: conversasDaCena(),
   arquivadas: structuredClone(ARQUIVADAS) as Dados[],
   mensagens: [...extrasDoGrupo(), ...mensagensDoGrupo()] as Dados[],
@@ -143,7 +143,7 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     return estado.aparelhos
   },
   async plt_fn_chat_push_assinar(a) {
-    estado.aparelhos = [{ id: 9, aparelho: a.p_aparelho, criada_em: new Date().toISOString(), usada_em: null }, ...estado.aparelhos.filter((x) => x.id !== 9)]
+    estado.aparelhos = [{ id: 9, aparelho: a.p_aparelho, criada_em: new Date().toISOString(), usada_em: null, endpoint_fim: String(a.p_endpoint).slice(-24) }, ...estado.aparelhos.filter((x) => x.id !== 9)]
     return { id: 9 }
   },
   async plt_fn_chat_push_cancelar(a) {

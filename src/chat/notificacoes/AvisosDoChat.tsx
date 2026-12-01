@@ -206,14 +206,17 @@ export function SecaoAvisosDoChat() {
             {aparelhos.map((a) => (
               <li key={a.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-texto">{a.aparelho ?? 'Aparelho'}</span>
+                  <span className="block truncate font-medium text-texto">
+                    {a.aparelho ?? 'Aparelho'}
+                    {a.este && <span className="ml-1.5 text-xs font-normal text-perfeito-texto">(este aparelho)</span>}
+                  </span>
                   <span className="block text-xs text-texto-suave">Último aviso: {quando(a.usada_em)}</span>
                 </span>
                 <Botao
                   variante="fantasma"
                   onClick={async () => {
                     try {
-                      await desligarAparelho(a.id)
+                      await desligarAparelho(a)
                       setAparelhos((l) => (l ? l.filter((x) => x.id !== a.id) : l))
                       setEstado(await estadoDoPush())
                     } catch (e) {
