@@ -279,7 +279,8 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
     conferir(midia.length === 1 && midia[0].arquivo.caminho === S.foto && midia[0].autor_nome === 'Chat Operador Um',
       'aba Mídia: a foto (sem a miniatura, sem documento, sem áudio)', JSON.stringify(midia))
     const docs = (await linhas(`select public.plt_fn_chat_midia(${S.grupo}, 'documento') as r`))[0].r
-    conferir(docs.length === 1 && docs[0].arquivo.nome === 'a.pdf', 'aba Documentos: o PDF')
+    conferir(docs.length === 3 && docs.some((d) => d.arquivo.nome === 'a.pdf') && docs.some((d) => d.arquivo.nome === 'IMG_0001.HEIC') && docs.some((d) => d.arquivo.nome === 'obra.mkv'),
+      'aba Documentos: o PDF, a foto de iPhone e o vídeo MKV', JSON.stringify(docs.map((d) => d.arquivo.nome)))
     const links = (await linhas(`select public.plt_fn_chat_midia(${S.grupo}, 'link', null, null, 2) as r`))[0].r
     conferir(links.length === 2 && links[0].links.length === 2 && links[0].links.includes('https://domoby.com.br/p/2'),
       'aba Links: os endereços achados no texto, 2 por página', JSON.stringify(links[0]))
