@@ -289,7 +289,7 @@ function Conteudo({
         {trocarFoto.isPending && <p className="text-xs text-texto-suave">Enviando a foto…</p>}
         {podeEditar && d.foto_caminho && !trocarFoto.isPending && (
           <Botao variante="fantasma" tamanho="sm" icone={<Trash2 />} onClick={() => editar.mutate({ foto_caminho: null })}>
-            Tirar a foto
+            Remover a foto
           </Botao>
         )}
 

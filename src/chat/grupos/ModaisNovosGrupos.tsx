@@ -81,7 +81,7 @@ function EscolherFoto({
       </label>
       {foto && (
         <button type="button" className="min-h-toque-md text-xs text-texto-suave underline" onClick={() => aoEscolher(null)}>
-          Tirar a foto
+          Remover a foto
         </button>
       )}
     </div>

@@ -101,7 +101,7 @@ export function fraseDoSistema(dados: DadosSistema | null | undefined, ctx: Cont
 export function previaDoSistema(acao: string | undefined, textoGuardado: string | null): string {
   switch (acao) {
     case 'criou':
-      return 'Grupo criado'
+      return 'Conversa criada' // vale para grupo e canal (a prévia não sabe o tipo)
     case 'membro_adicionado':
       return 'Pessoas adicionadas'
     case 'membro_removido':
