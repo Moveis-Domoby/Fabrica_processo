@@ -58,3 +58,16 @@ Fila do Escritório, noite de 01/12/2026 (Chat 2.0, guia comum `_escritorio/hand
 - `vi.mock` não pegou o `import()` preguiçoso da tela da chamada no Vitest (o teste usava a tela de verdade e falhava ao conectar) → o provedor aceita `telaChamada` (só para teste), como já aceita o `servico`.
 - `removeAllListeners()` na sala do LiveKit tiraria ouvintes internos da biblioteca → cada ouvinte registrado é guardado e tirado um a um.
 - Áudio subindo a 99 kbps (o padrão da biblioteca é música) → perfil de voz (24 kbps). Medido de novo (abaixo): 28 a 51 kbps com a redundância.
+
+## Rodada 2 (revisão r1, 01/12 ~03:40)
+
+1. **Defeito: a janela "chamada entrando" seguia tocando quando a pessoa entrava pelo "Entrar na chamada" do cabeçalho** (o sinal "atendida" que volta é da mesma aba, então nada a fechava; e "Atender" depois saía e entrava de novo). **Correção:** `entrarNaViva` e `ligar` viram `atender` quando a janela daquela chamada/conversa está aberta (fecha a janela, para o toque, um pedido só). Na particular, enquanto toca para mim, o cabeçalho segue com 📞🎥 (sem "Entrar") — e tocá-los atende. Testes: `ProvedorChamadas.test.tsx` (2 novos). Na vitrine: Bia tocando no grupo → "Entrar na chamada" no cabeçalho → janela some, Bia na chamada; Caio na particular tocando → sem "Entrar", 📞 atende (prints `r2-08`…`r2-10`).
+2. **Grupo só de voz com 3 abas** (critério de aceite): Ana liga 📞 no grupo, Bia atende (768), Caio recusa e depois "Entrar na chamada" (375); grade só de áudio com as 3 pessoas e o anel de quem fala; 2 áudios remotos tocando na aba da Ana; Ana sai → segue para Bia e Caio; o último sai → "encerrada"; **0 faixas vivas** nas 3 abas. Dados da conexão (Ana): sobe áudio 51 kbps, recebe Bia 51 e Caio 51 kbps, câmera desligada. Prints `r2-01`…`r2-07`.
+3. **Queda automática para só áudio** sem teste → `sala.test.ts` com o LiveKit simulado e relógio falso: rede fraca 6 s → economia + aviso, câmera desligada e vídeo dos outros desassinado; rede volta aos 3 s → nada; economia já ligada → não religa; desligar a economia volta a assinar; microfone negado → conectada "só ouvindo"; câmera negada/sem aparelho; limite do plano → a mensagem humana (8 testes).
+4. **Texto "cancelada"**: quem ligou e desistiu vê "📞 Chamada de voz · cancelada"; quem foi chamado, "📞 Chamada perdida" (como no WhatsApp). Comentário, código e teste alinhados.
+
+**Sobre o áudio de 51 kbps** (nota da revisão): o perfil de voz é 24 kbps; a redundância (RED) manda cada pedaço de novo junto do próximo, o que quase dobra o número — e o tom contínuo da mídia falsa nunca deixa a supressão de silêncio agir. Com fala de verdade (pausas) deve cair. Os 28 kbps medidos antes eram de uma janela de medição diferente; o número que vale citar é **~51 kbps com RED, ~24 kbps de voz**.
+
+**Sobre o EXPLAIN** (nota da revisão): o volume de teste põe metade das chamadas numa conversa só, por isso o plano usa a chave primária com filtro; com conversas pequenas entre 730 mil linhas o natural é o índice `(conversa_id, id desc)`. Tempos ótimos nos dois casos.
+
+Conferência: lint limpo; build ok (JS inicial 236,2 KB, igual); `npm test` 133 arquivos / **957** testes verdes.

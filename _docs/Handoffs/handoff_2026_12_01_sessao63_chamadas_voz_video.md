@@ -36,13 +36,15 @@ Prints: ![[sessao63-03-bia-recebendo-video-1280.png]] ![[sessao63-04-ana-na-cham
 
 ## 4. Critérios de aceite
 
-- ✅ 1:1 voz, 1:1 vídeo, grupo vídeo (3 abas) com a mídia passando pelo servidor local; grupo voz pelo mesmo caminho (o grupo de vídeo com economia ligada é o grupo de voz). Prints na pasta da sala.
+- ✅ 1:1 voz, 1:1 vídeo, grupo vídeo e **grupo voz** (3 abas cada, rodada 2) com a mídia passando pelo servidor local. Prints na pasta da sala.
 - ✅ Tocar, atender, recusar, cancelar, perdida (46 s), entrar depois numa chamada em andamento, atendida em outra aba — na vitrine e, as regras do banco, na bateria.
 - ✅ Minimizar e navegar sem cair a chamada (arrastar incluso).
-- ✅ Qualidade adaptativa e economia de dados — estatísticas no diário (ex.: celular sobe 640×360 + 320×180; com a economia, o vídeo chega a 0 kbps). ⏳ A queda **automática** para só áudio (rede fraca 6 s) está no código mas não foi provocada de verdade (o navegador da mesa não piora a rede da chamada).
+- ✅ Qualidade adaptativa e economia de dados — estatísticas no diário (ex.: celular sobe 640×360 + 320×180; com a economia, o vídeo chega a 0 kbps). A queda **automática** para só áudio (rede fraca 6 s) está provada em teste com a sala simulada (rodada 2); não foi provocada com rede ruim de verdade.
 - ✅ Credencial só para quem participa (bateria + testes da função); aviso do LiveKit com a assinatura conferida (corpo trocado, segredo errado e vencido são recusados); segredos só por nome.
 - ✅ Pacote inicial +2,9 KB (teto 5); a tela da chamada com o LiveKit é pedaço próprio (152 KB comprimidos, só quando toca ou liga).
 - ✅ Rubrica do crítico — prova no reporte da fila.
+
+**Rodada 2 (revisão):** entrar pelo cabeçalho com a chamada tocando agora fecha a janela e para o toque; "cancelada" para quem ligou e desistiu; testes da queda automática e das permissões; grupo só de voz validado com 3 abas. Detalhe no diário.
 
 ## 5. Decisões
 
