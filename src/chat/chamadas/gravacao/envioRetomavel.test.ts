@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { EnvioRetomavel, ErroFatal, lerRange, respostaDoN8n, transporteDireto } from './envioRetomavel'
+import {
+  EnvioRetomavel,
+  ErroFatal,
+  lerRange,
+  respostaDoN8n,
+  transporteDireto,
+} from './envioRetomavel'
 import { GoogleSimulado, MULTIPLO } from './googleSimulado'
 
 /**
@@ -18,9 +24,16 @@ function bytes(de: number, n: number) {
   return b
 }
 
-function montar(parte = 2 * MULTIPLO, opcoes: { tentativas?: number; memoriaMaxima?: number } = {}) {
+function montar(
+  parte = 2 * MULTIPLO,
+  opcoes: { tentativas?: number; memoriaMaxima?: number } = {},
+) {
   const google = new GoogleSimulado()
-  const sessao = google.abrir('2026-12-01 10h00 · Teste · vídeo.mp4', 'video/mp4', 'http://localhost:5141')
+  const sessao = google.abrir(
+    '2026-12-01 10h00 · Teste · vídeo.mp4',
+    'video/mp4',
+    'http://localhost:5141',
+  )
   const id = /upload_id=(\w+)/.exec(sessao)![1]
   const progresso: number[] = []
   const envio = new EnvioRetomavel(transporteDireto(sessao, google.buscar()), {
@@ -38,7 +51,8 @@ function montar(parte = 2 * MULTIPLO, opcoes: { tentativas?: number; memoriaMaxi
 }
 
 /** Comparação rápida (o toEqual byte a byte de 1 MB é lento). */
-const iguais = (a: Uint8Array, b: Uint8Array) => a.byteLength === b.byteLength && a.every((v, i) => v === b[i])
+const iguais = (a: Uint8Array, b: Uint8Array) =>
+  a.byteLength === b.byteLength && a.every((v, i) => v === b[i])
 
 const pausa = () => new Promise((r) => setTimeout(r, 0))
 async function assentar() {
@@ -141,8 +155,14 @@ describe('leitura das respostas', () => {
     expect(lerRange(null)).toBeNull()
   })
   it('plano B (o n8n devolve o que o Google disse)', () => {
-    expect(respostaDoN8n({ status: 308, recebido_ate: 10 }, null)).toEqual({ tipo: 'continua', recebidoAte: 10 })
-    expect(respostaDoN8n({ status: 200, arquivo_id: 'abc' }, null)).toEqual({ tipo: 'pronto', arquivoId: 'abc' })
+    expect(respostaDoN8n({ status: 308, recebido_ate: 10 }, null)).toEqual({
+      tipo: 'continua',
+      recebidoAte: 10,
+    })
+    expect(respostaDoN8n({ status: 200, arquivo_id: 'abc' }, null)).toEqual({
+      tipo: 'pronto',
+      arquivoId: 'abc',
+    })
     expect(respostaDoN8n({ status: 410 }, null)).toEqual({ tipo: 'expirou' })
     expect(() => respostaDoN8n({ status: 503 }, null)).toThrow(/http_503/)
     expect(() => respostaDoN8n({ status: 400 }, null)).toThrow(ErroFatal)

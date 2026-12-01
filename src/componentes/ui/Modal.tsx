@@ -16,6 +16,8 @@ export interface ModalProps {
    *  `tela` (SESSAO-31 — a janela do card): grande no computador, a tela
    *  inteira no celular; o conteúdo cuida da própria rolagem. */
   tamanho?: 'md' | 'galpao' | 'tela'
+  /** SESSAO-64: 'chamada' abre POR CIMA da tela da chamada (que fica acima do resto). */
+  camada?: 'normal' | 'chamada'
 }
 
 /**
@@ -30,14 +32,16 @@ export function Modal({
   children,
   rodape,
   tamanho = 'md',
+  camada = 'normal',
 }: ModalProps) {
   return (
     <Dialog.Root open={aberto} onOpenChange={aoFechar}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-grafite-950/60" />
+        <Dialog.Overlay className={cn('fixed inset-0 bg-grafite-950/60', camada === 'chamada' ? 'z-[59]' : 'z-40')} />
         <Dialog.Content
           className={cn(
-            'fixed z-50 flex flex-col bg-superficie shadow-2xl',
+            'fixed flex flex-col bg-superficie shadow-2xl',
+            camada === 'chamada' ? 'z-[59]' : 'z-50',
             tamanho === 'tela'
               ? 'inset-0 h-dvh sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(56rem,92dvh)] sm:w-[min(76rem,96vw)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-dm-lg'
               : 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-dm-lg sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-dm-lg',

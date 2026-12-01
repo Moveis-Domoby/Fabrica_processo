@@ -66,6 +66,7 @@ const Danificados = pagina(() => import('@/paginas/Danificados'), 'Danificados')
 const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
 // SESSAO-61 (P19): o espaço dos arquivos (chat, anexos, fotos) contra o plano
 const EspacoArquivos = pagina(() => import('@/paginas/EspacoArquivos'), 'EspacoArquivos')
+const ConfigChamadas = pagina(() => import('@/paginas/ConfigChamadas'), 'ConfigChamadas')
 const ProducaoSetor = pagina(() => import('@/navegacao/ProducaoSetor'), 'ProducaoSetor')
 const RedirecionarSetorAntigo = pagina(
   () => import('@/navegacao/ProducaoSetor'),
@@ -294,6 +295,8 @@ export function App() {
                 <Route path="/configuracoes/api" element={<AdminApi />} />
                 <Route path="/configuracoes/caminhoes" element={<Caminhoes />} />
                 <Route path="/configuracoes/chat" element={<ConfigChat />} />
+                {/* SESSAO-64: a gravação das chamadas (e-mail padrão, e-mail de fora) */}
+                <Route path="/configuracoes/chamadas" element={<ConfigChamadas />} />
                 {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
                 <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
                 <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />

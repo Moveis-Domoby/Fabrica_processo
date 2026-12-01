@@ -78,7 +78,8 @@ export class EnvioRetomavel {
   constructor(transporte: Transporte, opcoes: OpcoesEnvio) {
     this.transporte = transporte
     this.opcoes = opcoes
-    if (opcoes.parte <= 0 || opcoes.parte % PARTE_MINIMA !== 0) throw new Error('A parte tem de ser múltipla de 256 kB.')
+    if (opcoes.parte <= 0 || opcoes.parte % PARTE_MINIMA !== 0)
+      throw new Error('A parte tem de ser múltipla de 256 kB.')
     this.parte = opcoes.parte
     this.esperar = opcoes.esperar ?? esperarDeVerdade
     this.tentativas = opcoes.tentativas ?? 12
@@ -158,7 +159,11 @@ export class EnvioRetomavel {
       const ultima = this.terminando && pendente <= this.parte
       const tamanho = ultima ? pendente : this.parte
       try {
-        const r = await this.transporte.enviar(inicio, this.fatia(inicio, inicio + tamanho), ultima ? this.recebido : null)
+        const r = await this.transporte.enviar(
+          inicio,
+          this.fatia(inicio, inicio + tamanho),
+          ultima ? this.recebido : null,
+        )
         quedas = 0
         if (r.tipo === 'expirou') throw new ErroFatal('sessao_expirou')
         if (r.tipo === 'pronto') {
@@ -212,11 +217,22 @@ export function lerRange(valor: string | null): number | null {
 }
 
 /** O envio DIRETO ao Google, pelo navegador (padrão). */
-export function transporteDireto(sessao: string, buscar: typeof fetch = (...a) => fetch(...a)): Transporte {
-  const pedir = async (cabecalho: string, corpo: Blob | null, esperado: number | null): Promise<RespostaEnvio> => {
+export function transporteDireto(
+  sessao: string,
+  buscar: typeof fetch = (...a) => fetch(...a),
+): Transporte {
+  const pedir = async (
+    cabecalho: string,
+    corpo: Blob | null,
+    esperado: number | null,
+  ): Promise<RespostaEnvio> => {
     let r: Response
     try {
-      r = await buscar(sessao, { method: 'PUT', headers: { 'Content-Range': cabecalho }, body: corpo })
+      r = await buscar(sessao, {
+        method: 'PUT',
+        headers: { 'Content-Range': cabecalho },
+        body: corpo,
+      })
     } catch {
       throw new ErroDeRede('rede')
     }
@@ -235,25 +251,41 @@ export function transporteDireto(sessao: string, buscar: typeof fetch = (...a) =
       return { tipo: 'pronto', arquivoId: id }
     }
     if (r.status === 404 || r.status === 410) return { tipo: 'expirou' }
-    if (r.status >= 500 || r.status === 408 || r.status === 429) throw new ErroDeRede(`http_${r.status}`)
+    if (r.status >= 500 || r.status === 408 || r.status === 429)
+      throw new ErroDeRede(`http_${r.status}`)
     throw new ErroFatal(`http_${r.status}`)
   }
   return {
     enviar: (inicio, dados, total) => {
       const fim = inicio + dados.size - 1
-      const cabecalho = dados.size === 0 ? `bytes */${total}` : `bytes ${inicio}-${fim}/${total ?? '*'}`
-      return pedir(cabecalho, dados.size === 0 ? null : dados, total === null ? inicio + dados.size : null)
+      const cabecalho =
+        dados.size === 0 ? `bytes */${total}` : `bytes ${inicio}-${fim}/${total ?? '*'}`
+      return pedir(
+        cabecalho,
+        dados.size === 0 ? null : dados,
+        total === null ? inicio + dados.size : null,
+      )
     },
     consultar: () => pedir('bytes */*', null, null),
   }
 }
 
 /** A resposta do n8n no plano B: { status, recebido_ate?, arquivo_id? } */
-export function respostaDoN8n(d: { status?: number; recebido_ate?: number | null; arquivo_id?: string | null }, esperado: number | null): RespostaEnvio {
+export function respostaDoN8n(
+  d: { status?: number; recebido_ate?: number | null; arquivo_id?: string | null },
+  esperado: number | null,
+): RespostaEnvio {
   if (d.status === 308) return { tipo: 'continua', recebidoAte: d.recebido_ate ?? esperado ?? 0 }
-  if (d.status === 200 || d.status === 201) return { tipo: 'pronto', arquivoId: d.arquivo_id ?? null }
+  if (d.status === 200 || d.status === 201)
+    return { tipo: 'pronto', arquivoId: d.arquivo_id ?? null }
   if (d.status === 404 || d.status === 410) return { tipo: 'expirou' }
-  if (typeof d.status === 'number' && d.status >= 400 && d.status < 500 && d.status !== 408 && d.status !== 429) {
+  if (
+    typeof d.status === 'number' &&
+    d.status >= 400 &&
+    d.status < 500 &&
+    d.status !== 408 &&
+    d.status !== 429
+  ) {
     throw new ErroFatal(`http_${d.status}`)
   }
   throw new ErroDeRede(`http_${d.status ?? '?'}`)

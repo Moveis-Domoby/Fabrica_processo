@@ -27,3 +27,24 @@ export function registrarBotaoGravar(componente: ComponentType<PropsBotaoGravar>
 export function botaoGravarRegistrado(): ComponentType<PropsBotaoGravar> | null {
   return registrado
 }
+
+/**
+ * SESSAO-64: o SELO "● Gravando · Fulano" — no alto da tela cheia e na
+ * janelinha minimizada, para TODOS na chamada. Mesmo molde do botão: sem
+ * registro, nada aparece.
+ */
+export interface PropsSeloGravacao {
+  sala: Room
+  chamadaId: number
+  compacto?: boolean
+}
+
+let seloRegistrado: ComponentType<PropsSeloGravacao> | null = null
+
+export function registrarSeloGravacao(componente: ComponentType<PropsSeloGravacao> | null) {
+  seloRegistrado = componente
+}
+
+export function seloGravacaoRegistrado(): ComponentType<PropsSeloGravacao> | null {
+  return seloRegistrado
+}

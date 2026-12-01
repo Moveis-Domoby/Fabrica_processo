@@ -53,7 +53,16 @@ export class GoogleSimulado {
   abrir(nome: string, mime: string, origem: string | null = null): string {
     this.contador += 1
     const id = `sessaoTeste${this.contador}`
-    this.sessoes.set(id, { id, nome, mime, origem, partes: [], guardado: 0, arquivoId: null, pedidos: [] })
+    this.sessoes.set(id, {
+      id,
+      nome,
+      mime,
+      origem,
+      partes: [],
+      guardado: 0,
+      arquivoId: null,
+      pedidos: [],
+    })
     return `${this.base}/upload/drive/v3/files?uploadType=resumable&upload_id=${id}`
   }
 
@@ -77,7 +86,12 @@ export class GoogleSimulado {
     return tudo
   }
 
-  responder(metodo: string, url: string, cabecalhos: Record<string, string | null>, corpo: Uint8Array): RespostaSimulada {
+  responder(
+    metodo: string,
+    url: string,
+    cabecalhos: Record<string, string | null>,
+    corpo: Uint8Array,
+  ): RespostaSimulada {
     if (this.quedas > 0) {
       this.quedas -= 1
       return { status: 0, cabecalhos: {}, corpo: null, perdida: true }
@@ -101,16 +115,22 @@ export class GoogleSimulado {
 
   private aplicar(s: SessaoSimulada, faixa: string, corpo: Uint8Array): RespostaSimulada {
     if (s.arquivoId) {
-      return { status: 200, cabecalhos: {}, corpo: JSON.stringify({ id: s.arquivoId, name: s.nome, mimeType: s.mime }) }
+      return {
+        status: 200,
+        cabecalhos: {},
+        corpo: JSON.stringify({ id: s.arquivoId, name: s.nome, mimeType: s.mime }),
+      }
     }
     const consulta = /^bytes \*\/\*$/.exec(faixa)
     if (consulta) {
-      if (corpo.byteLength) return { status: 400, cabecalhos: {}, corpo: '{"error":"consulta com dados"}' }
+      if (corpo.byteLength)
+        return { status: 400, cabecalhos: {}, corpo: '{"error":"consulta com dados"}' }
       return { status: 308, cabecalhos: this.range(s), corpo: null }
     }
     const fechar = /^bytes \*\/(\d+)$/.exec(faixa)
     if (fechar) {
-      if (corpo.byteLength || Number(fechar[1]) !== s.guardado) return { status: 400, cabecalhos: {}, corpo: '{"error":"total"}' }
+      if (corpo.byteLength || Number(fechar[1]) !== s.guardado)
+        return { status: 400, cabecalhos: {}, corpo: '{"error":"total"}' }
       return this.concluir(s)
     }
     const m = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(faixa)
@@ -118,8 +138,10 @@ export class GoogleSimulado {
     const ini = Number(m[1])
     const fim = Number(m[2])
     const total = m[3] === '*' ? null : Number(m[3])
-    if (fim - ini + 1 !== corpo.byteLength) return { status: 400, cabecalhos: {}, corpo: '{"error":"tamanho"}' }
-    if (ini !== s.guardado) return { status: 400, cabecalhos: {}, corpo: '{"error":"fora de ordem"}' }
+    if (fim - ini + 1 !== corpo.byteLength)
+      return { status: 400, cabecalhos: {}, corpo: '{"error":"tamanho"}' }
+    if (ini !== s.guardado)
+      return { status: 400, cabecalhos: {}, corpo: '{"error":"fora de ordem"}' }
     if (total === null && corpo.byteLength % MULTIPLO !== 0) {
       return { status: 400, cabecalhos: {}, corpo: '{"error":"parte nao multipla de 256 kB"}' }
     }
@@ -134,7 +156,11 @@ export class GoogleSimulado {
 
   private concluir(s: SessaoSimulada): RespostaSimulada {
     s.arquivoId = `arquivoSimulado_${s.id}`
-    return { status: 200, cabecalhos: {}, corpo: JSON.stringify({ id: s.arquivoId, name: s.nome, mimeType: s.mime }) }
+    return {
+      status: 200,
+      cabecalhos: {},
+      corpo: JSON.stringify({ id: s.arquivoId, name: s.nome, mimeType: s.mime }),
+    }
   }
 
   /** Um `fetch` que fala com este Google (para o Vitest). */
@@ -142,8 +168,15 @@ export class GoogleSimulado {
     return (async (entrada: RequestInfo | URL, init?: RequestInit) => {
       const url = String(entrada)
       const cab = new Headers(init?.headers)
-      const corpo = init?.body ? new Uint8Array(await new Response(init.body as BodyInit).arrayBuffer()) : new Uint8Array()
-      const r = this.responder(init?.method ?? 'GET', url, { 'content-range': cab.get('Content-Range') }, corpo)
+      const corpo = init?.body
+        ? new Uint8Array(await new Response(init.body as BodyInit).arrayBuffer())
+        : new Uint8Array()
+      const r = this.responder(
+        init?.method ?? 'GET',
+        url,
+        { 'content-range': cab.get('Content-Range') },
+        corpo,
+      )
       if (r.perdida) throw new TypeError('Failed to fetch')
       return new Response(r.corpo, { status: r.status, headers: r.cabecalhos })
     }) as typeof fetch

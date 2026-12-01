@@ -72,30 +72,52 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
     const cab = new Headers(init?.headers)
     const caminho = url.split('/').at(-1)!
     if (n8nLento) {
-      await new Promise((_, rej) => init?.signal?.addEventListener('abort', () => rej(Object.assign(new Error('t'), { name: 'TimeoutError' }))))
+      await new Promise((_, rej) =>
+        init?.signal?.addEventListener('abort', () =>
+          rej(Object.assign(new Error('t'), { name: 'TimeoutError' })),
+        ),
+      )
     }
     if (n8nFora > 0) {
       n8nFora -= 1
       throw new TypeError('fetch failed')
     }
-    if (cab.get('x-plt-segredo') !== N8N.segredo) return new Response('{"erro":"segredo"}', { status: 403 })
+    if (cab.get('x-plt-segredo') !== N8N.segredo)
+      return new Response('{"erro":"segredo"}', { status: 403 })
     if (caminho === 'parte') {
       const bytes = new Uint8Array(await new Response(init!.body as BodyInit).arrayBuffer())
-      n8n.push({ caminho, segredo: cab.get('x-plt-segredo'), corpo: null, cabecalhos: cab, bytes: bytes.byteLength })
+      n8n.push({
+        caminho,
+        segredo: cab.get('x-plt-segredo'),
+        corpo: null,
+        cabecalhos: cab,
+        bytes: bytes.byteLength,
+      })
       // o fluxo "repassar parte" faz o PUT no Google e devolve o que ele disse
-      const r = google.responder('PUT', cab.get('x-plt-sessao')!, { 'content-range': cab.get('x-plt-faixa') }, bytes)
+      const r = google.responder(
+        'PUT',
+        cab.get('x-plt-sessao')!,
+        { 'content-range': cab.get('x-plt-faixa') },
+        bytes,
+      )
       if (r.perdida) return new Response(null, { status: 502 })
       const ate = /bytes=0-(\d+)/.exec(r.cabecalhos.Range ?? '')
       return Response.json({
         status: r.status,
         recebido_ate: ate ? Number(ate[1]) + 1 : null,
-        arquivo_id: r.corpo ? (JSON.parse(r.corpo) as { id?: string }).id ?? null : null,
+        arquivo_id: r.corpo ? ((JSON.parse(r.corpo) as { id?: string }).id ?? null) : null,
       })
     }
     const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>
     n8n.push({ caminho, segredo: cab.get('x-plt-segredo'), corpo, cabecalhos: cab, bytes: 0 })
     if (caminho === 'abrir') {
-      return Response.json({ sessao: google.abrir(String(corpo.nome_arquivo), String(corpo.mime), (corpo.origem as string) ?? null) })
+      return Response.json({
+        sessao: google.abrir(
+          String(corpo.nome_arquivo),
+          String(corpo.mime),
+          (corpo.origem as string) ?? null,
+        ),
+      })
     }
     if (caminho === 'concluir') {
       const id = (corpo.arquivo_id as string) ?? `arquivoAchadoPelaSessao_${n8n.length}`
@@ -108,11 +130,15 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
     rpc: async (nome, args) => {
       rpcs.push({ nome, args })
       const r = banco[nome]
-      if (r && typeof r === 'object' && 'erro' in (r as object)) return { data: null, error: (r as { erro: never }).erro }
+      if (r && typeof r === 'object' && 'erro' in (r as object))
+        return { data: null, error: (r as { erro: never }).erro }
       if (r !== undefined) return { data: r, error: null }
       if (nome === 'plt_fn_chat_gravacao_iniciar') return { data: LINHA, error: null }
       if (nome === 'plt_fn_chat_gravacao_dados') return { data: DADOS, error: null }
-      return { data: { gravacao_id: 42, situacao: nome.endsWith('concluir') ? 'concluida' : 'falhou' }, error: null }
+      return {
+        data: { gravacao_id: 42, situacao: nome.endsWith('concluir') ? 'concluida' : 'falhou' },
+        error: null,
+      }
     },
     n8n: N8N,
     modo: 'direto',
@@ -145,7 +171,13 @@ beforeEach(() => zerarDisjuntor())
 describe('chat-gravacao · iniciar', () => {
   it('sem token: 401 com mensagem humana; sem os segredos do n8n: 503 sem tocar no banco', async () => {
     const t = montar()
-    const r = await tratarPedido('POST', 'https://x/f', new Headers({ Authorization: 'Bearer ruim' }), '{}', t.amb)
+    const r = await tratarPedido(
+      'POST',
+      'https://x/f',
+      new Headers({ Authorization: 'Bearer ruim' }),
+      '{}',
+      t.amb,
+    )
     expect(r).toEqual({ status: 401, corpo: { erro: MSG_SEM_LOGIN } })
     const s = montar({ n8n: null })
     const r2 = await s.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' })
@@ -156,11 +188,22 @@ describe('chat-gravacao · iniciar', () => {
 
   it('confere no banco, pede a sessão ao n8n com a ORIGEM do site e o nome do arquivo; devolve a sessão do Google', async () => {
     const t = montar()
-    const r = await t.pedir({ acao: 'iniciar', chamada_id: 7, destino: 'Fulano@Gmail.com', confirmou_externo: true, formato: 'mp4' })
+    const r = await t.pedir({
+      acao: 'iniciar',
+      chamada_id: 7,
+      destino: 'Fulano@Gmail.com',
+      confirmou_externo: true,
+      formato: 'mp4',
+    })
     expect(r.status).toBe(200)
     expect(t.rpcs[0]).toEqual({
       nome: 'plt_fn_chat_gravacao_iniciar',
-      args: { p_auth: EU, p_chamada_id: 7, p_destino: 'Fulano@Gmail.com', p_confirmou_externo: true },
+      args: {
+        p_auth: EU,
+        p_chamada_id: 7,
+        p_destino: 'Fulano@Gmail.com',
+        p_confirmou_externo: true,
+      },
     })
     const abrir = t.n8n[0]
     expect(abrir.caminho).toBe('abrir')
@@ -179,11 +222,27 @@ describe('chat-gravacao · iniciar', () => {
   })
 
   it('o banco recusa (e-mail de fora sem confirmar, alguém já gravando…): a mensagem humana dele volta, sem chamar o n8n', async () => {
-    const t = montar({}, {
-      plt_fn_chat_gravacao_iniciar: { erro: { code: '23514', message: 'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.' } },
+    const t = montar(
+      {},
+      {
+        plt_fn_chat_gravacao_iniciar: {
+          erro: {
+            code: '23514',
+            message: 'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.',
+          },
+        },
+      },
+    )
+    const r = await t.pedir({
+      acao: 'iniciar',
+      chamada_id: 7,
+      destino: 'x@gmail.com',
+      formato: 'webm',
     })
-    const r = await t.pedir({ acao: 'iniciar', chamada_id: 7, destino: 'x@gmail.com', formato: 'webm' })
-    expect(r).toEqual({ status: 409, corpo: { erro: 'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.' } })
+    expect(r).toEqual({
+      status: 409,
+      corpo: { erro: 'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.' },
+    })
     expect(t.n8n).toHaveLength(0)
   })
 
@@ -195,7 +254,10 @@ describe('chat-gravacao · iniciar', () => {
     const r = await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' })
     expect(r).toEqual({ status: 503, corpo: { erro: MSG_N8N_FORA } })
     expect(esperas).toEqual([500, 1000])
-    expect(t.rpcs.map((x) => x.nome)).toEqual(['plt_fn_chat_gravacao_iniciar', 'plt_fn_chat_gravacao_falhar'])
+    expect(t.rpcs.map((x) => x.nome)).toEqual([
+      'plt_fn_chat_gravacao_iniciar',
+      'plt_fn_chat_gravacao_falhar',
+    ])
   })
 
   it('n8n lento: o tempo-limite corta (não segura a pessoa) e conta como falha', async () => {
@@ -217,7 +279,8 @@ describe('chat-gravacao · iniciar', () => {
 
   it('o n8n devolve um endereço que não é do Google: recusado (ninguém manda a gravação para outro lugar)', async () => {
     const t = montar({
-      buscar: (async () => Response.json({ sessao: 'https://malicioso.example/upload' })) as typeof fetch,
+      buscar: (async () =>
+        Response.json({ sessao: 'https://malicioso.example/upload' })) as typeof fetch,
     })
     const r = await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' })
     expect(r.status).toBe(503)
@@ -226,8 +289,13 @@ describe('chat-gravacao · iniciar', () => {
 
   it('sem a origem do site (Origin) no envio direto: 400 — sem ela o Google recusaria o navegador', async () => {
     const t = montar()
-    const r = await tratarPedido('POST', 'https://x/f', new Headers({ Authorization: 'Bearer token-bom' }),
-      JSON.stringify({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' }), t.amb)
+    const r = await tratarPedido(
+      'POST',
+      'https://x/f',
+      new Headers({ Authorization: 'Bearer token-bom' }),
+      JSON.stringify({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' }),
+      t.amb,
+    )
     expect(r.status).toBe(400)
   })
 
@@ -240,7 +308,13 @@ describe('chat-gravacao · iniciar', () => {
 describe('chat-gravacao · concluir e falhar', () => {
   it('concluir: o n8n compartilha com o e-mail digitado e manda o e-mail (com os dados da plataforma); grava o id', async () => {
     const t = montar()
-    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5000, duracao_s: 720.4, arquivo_id: 'arquivoDoGoogle_123' })
+    const r = await t.pedir({
+      acao: 'concluir',
+      gravacao_id: 42,
+      tamanho: 5000,
+      duracao_s: 720.4,
+      arquivo_id: 'arquivoDoGoogle_123',
+    })
     expect(r.status).toBe(200)
     const c = t.n8n.find((p) => p.caminho === 'concluir')!.corpo!
     expect(c).toMatchObject({
@@ -256,9 +330,16 @@ describe('chat-gravacao · concluir e falhar', () => {
     })
     expect(t.rpcs.at(-1)).toEqual({
       nome: 'plt_fn_chat_gravacao_concluir',
-      args: { p_auth: EU, p_gravacao_id: 42, p_tamanho_bytes: 5000, p_drive_arquivo_id: 'arquivoDoGoogle_123' },
+      args: {
+        p_auth: EU,
+        p_gravacao_id: 42,
+        p_tamanho_bytes: 5000,
+        p_drive_arquivo_id: 'arquivoDoGoogle_123',
+      },
     })
-    expect((r.corpo as { link: string }).link).toBe('https://drive.google.com/file/d/arquivoDoGoogle_123/view')
+    expect((r.corpo as { link: string }).link).toBe(
+      'https://drive.google.com/file/d/arquivoDoGoogle_123/view',
+    )
   })
 
   it('o navegador não leu o id (CORS): o n8n acha o arquivo pela sessão', async () => {
@@ -272,7 +353,12 @@ describe('chat-gravacao · concluir e falhar', () => {
   it('n8n fora no fim, com o id na mão: grava como concluída e avisa que o e-mail não saiu', async () => {
     const t = montar()
     t.foraDoAr(3)
-    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5000, arquivo_id: 'arquivoDoGoogle_123' })
+    const r = await t.pedir({
+      acao: 'concluir',
+      gravacao_id: 42,
+      tamanho: 5000,
+      arquivo_id: 'arquivoDoGoogle_123',
+    })
     expect(r.status).toBe(200)
     expect((r.corpo as { aviso: string }).aviso).toBe(MSG_EMAIL_NAO_SAIU)
   })
@@ -280,15 +366,34 @@ describe('chat-gravacao · concluir e falhar', () => {
   it('n8n fora no fim, sem o id: 502 para tentar de novo (nada marcado como concluído sem o arquivo)', async () => {
     const t = montar()
     t.foraDoAr(3)
-    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5000, sessao: t.google.abrir('a', 'video/mp4') })
+    const r = await t.pedir({
+      acao: 'concluir',
+      gravacao_id: 42,
+      tamanho: 5000,
+      sessao: t.google.abrir('a', 'video/mp4'),
+    })
     expect(r.status).toBe(502)
     expect((r.corpo as { tentar_de_novo: boolean }).tentar_de_novo).toBe(true)
     expect(t.rpcs.some((x) => x.nome === 'plt_fn_chat_gravacao_concluir')).toBe(false)
   })
 
   it('já concluída: devolve o link sem chamar o n8n de novo (idempotente)', async () => {
-    const t = montar({}, { plt_fn_chat_gravacao_dados: { ...DADOS, situacao: 'concluida', drive_arquivo_id: 'jaEstavaLa_1234' } })
-    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5, arquivo_id: 'jaEstavaLa_1234' })
+    const t = montar(
+      {},
+      {
+        plt_fn_chat_gravacao_dados: {
+          ...DADOS,
+          situacao: 'concluida',
+          drive_arquivo_id: 'jaEstavaLa_1234',
+        },
+      },
+    )
+    const r = await t.pedir({
+      acao: 'concluir',
+      gravacao_id: 42,
+      tamanho: 5,
+      arquivo_id: 'jaEstavaLa_1234',
+    })
     expect(r.status).toBe(200)
     expect(t.n8n).toHaveLength(0)
   })
@@ -298,12 +403,22 @@ describe('chat-gravacao · concluir e falhar', () => {
     const sessao = t.google.abrir('a', 'video/mp4')
     const r = await t.pedir({ acao: 'falhar', gravacao_id: 42, sessao })
     expect(r.status).toBe(200)
-    expect(t.rpcs.map((x) => x.nome)).toEqual(['plt_fn_chat_gravacao_dados', 'plt_fn_chat_gravacao_falhar'])
+    expect(t.rpcs.map((x) => x.nome)).toEqual([
+      'plt_fn_chat_gravacao_dados',
+      'plt_fn_chat_gravacao_falhar',
+    ])
     expect(t.n8n[0].corpo).toMatchObject({ interrompida: true, sessao })
   })
 
   it('gravação de outra pessoa: o banco recusa e a função devolve 403', async () => {
-    const t = montar({}, { plt_fn_chat_gravacao_dados: { erro: { code: '42501', message: 'Esta gravação não é sua.' } } })
+    const t = montar(
+      {},
+      {
+        plt_fn_chat_gravacao_dados: {
+          erro: { code: '42501', message: 'Esta gravação não é sua.' },
+        },
+      },
+    )
     const r = await t.pedir({ acao: 'falhar', gravacao_id: 42 })
     expect(r).toEqual({ status: 403, corpo: { erro: 'Esta gravação não é sua.' } })
   })
@@ -323,13 +438,19 @@ describe('chat-gravacao · plano B (as partes passam pela função e pelo n8n)',
       if (r.status !== 200) throw new ErroDeRede(`http_${r.status}`)
       return respostaDoN8n(r.corpo as never, total === null ? inicio + dados.size : null)
     }
-    return { enviar: (i, d, tt) => enviar(i, d, tt), consultar: () => enviar(0, new Blob([]), null, true) }
+    return {
+      enviar: (i, d, tt) => enviar(i, d, tt),
+      consultar: () => enviar(0, new Blob([]), null, true),
+    }
   }
 
   it('com a chave no plano B: a gravação inteira sobe pelo n8n, em partes de 256 kB × n, e retoma depois de queda', async () => {
     const t = montar({ modo: 'n8n' })
     const sessao = t.google.abrir('b.webm', 'video/webm')
-    const envio = new EnvioRetomavel(transporteB(t, sessao), { parte: 2 * MULTIPLO, esperar: async () => undefined })
+    const envio = new EnvioRetomavel(transporteB(t, sessao), {
+      parte: 2 * MULTIPLO,
+      esperar: async () => undefined,
+    })
     envio.acrescentar(new Blob([new Uint8Array(700 * 1024)]))
     await new Promise((r) => setTimeout(r, 20))
     t.foraDoAr(3) // uma volta inteira de tentativas do n8n cai
@@ -344,21 +465,38 @@ describe('chat-gravacao · plano B (as partes passam pela função e pelo n8n)',
   it('a parte do meio fora do múltiplo de 256 kB é recusada antes de ir ao n8n; no envio direto, "parte" nem existe', async () => {
     const t = montar({ modo: 'n8n' })
     const sessao = t.google.abrir('b', 'video/webm')
-    const r = await tratarPedido('POST', 'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=',
-      new Headers({ Authorization: 'Bearer token-bom', 'x-plt-sessao': sessao }), new Uint8Array(1000).buffer, t.amb)
+    const r = await tratarPedido(
+      'POST',
+      'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=',
+      new Headers({ Authorization: 'Bearer token-bom', 'x-plt-sessao': sessao }),
+      new Uint8Array(1000).buffer,
+      t.amb,
+    )
     expect(r.status).toBe(400)
     const d = montar()
-    const r2 = await tratarPedido('POST', 'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=',
-      new Headers({ Authorization: 'Bearer token-bom', 'x-plt-sessao': sessao }), new Uint8Array(MULTIPLO).buffer, d.amb)
+    const r2 = await tratarPedido(
+      'POST',
+      'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=',
+      new Headers({ Authorization: 'Bearer token-bom', 'x-plt-sessao': sessao }),
+      new Uint8Array(MULTIPLO).buffer,
+      d.amb,
+    )
     expect(r2.status).toBe(400)
     expect(d.n8n).toHaveLength(0)
   })
 
   it('a sessão que não é do Google é recusada (o n8n nunca busca outro endereço)', async () => {
     const t = montar({ modo: 'n8n' })
-    const r = await tratarPedido('POST', 'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=10',
-      new Headers({ Authorization: 'Bearer token-bom', 'x-plt-sessao': 'http://169.254.169.254/latest' }),
-      new Uint8Array(10).buffer, t.amb)
+    const r = await tratarPedido(
+      'POST',
+      'https://x/f?acao=parte&gravacao_id=42&inicio=0&total=10',
+      new Headers({
+        Authorization: 'Bearer token-bom',
+        'x-plt-sessao': 'http://169.254.169.254/latest',
+      }),
+      new Uint8Array(10).buffer,
+      t.amb,
+    )
     expect(r.status).toBe(400)
     expect(t.n8n).toHaveLength(0)
   })

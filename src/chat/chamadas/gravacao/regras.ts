@@ -52,12 +52,33 @@ export function forcarWebm(sim: boolean) {
   soWebm = sim
 }
 
-export function escolherFormato(video: boolean, suporta?: (mime: string) => boolean): FormatoEscolhido | null {
+/** Todos os formatos que o navegador DIZ que grava, na ordem de preferência (o gravador testa de verdade). */
+export function formatosAceitos(video: boolean, suporta?: (mime: string) => boolean): FormatoEscolhido[] {
   const teste =
     suporta ??
-    ((m: string) => typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
-      ? MediaRecorder.isTypeSupported(m)
-      : false)
+    ((m: string) =>
+      typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
+        ? MediaRecorder.isTypeSupported(m)
+        : false)
+  const lista: FormatoEscolhido[] = []
+  for (const mime of video ? CANDIDATOS_VIDEO : CANDIDATOS_AUDIO) {
+    const formato: Formato = mime.includes('mp4') ? 'mp4' : 'webm'
+    if (soWebm && formato === 'mp4') continue
+    if (teste(mime)) lista.push({ mime, formato })
+  }
+  return lista
+}
+
+export function escolherFormato(
+  video: boolean,
+  suporta?: (mime: string) => boolean,
+): FormatoEscolhido | null {
+  const teste =
+    suporta ??
+    ((m: string) =>
+      typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
+        ? MediaRecorder.isTypeSupported(m)
+        : false)
   for (const mime of video ? CANDIDATOS_VIDEO : CANDIDATOS_AUDIO) {
     const formato: Formato = mime.includes('mp4') ? 'mp4' : 'webm'
     if (soWebm && formato === 'mp4') continue
@@ -69,10 +90,12 @@ export function escolherFormato(video: boolean, suporta?: (mime: string) => bool
 /** O que falta para gravar aqui; null = dá para gravar. */
 export function porqueNaoGrava(video: boolean): string | null {
   const g = globalThis as unknown as Record<string, unknown>
-  const semAudio = typeof g.AudioContext === 'undefined' && typeof g.webkitAudioContext === 'undefined'
+  const semAudio =
+    typeof g.AudioContext === 'undefined' && typeof g.webkitAudioContext === 'undefined'
   const semCanvas =
     video &&
-    (typeof HTMLCanvasElement === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function')
+    (typeof HTMLCanvasElement === 'undefined' ||
+      typeof HTMLCanvasElement.prototype.captureStream !== 'function')
   if (typeof MediaRecorder === 'undefined' || semAudio || semCanvas || !escolherFormato(video)) {
     return 'Este navegador não consegue gravar chamadas. Use o Chrome ou o Edge (no computador ou no Android).'
   }
@@ -144,12 +167,14 @@ export function textoDaGravacao(d: DadosAvisoGravacao): string {
   if (d.situacao === 'gravando' || d.situacao === 'enviando') {
     return `⏺ ${quem} ${d.souEu ? 'está gravando' : 'está gravando'} a chamada ${tipo}`
   }
-  if (d.situacao === 'falhou') return `⏺ A gravação da chamada ${tipo} de ${quem === 'Você' ? 'você' : quem} foi interrompida`
+  if (d.situacao === 'falhou')
+    return `⏺ A gravação da chamada ${tipo} de ${quem === 'Você' ? 'você' : quem} foi interrompida`
   const duracao = d.duracao_s != null && d.duracao_s > 0 ? ` (${duracaoLegivel(d.duracao_s)})` : ''
   return `⏺ ${quem} gravou a chamada ${tipo}${duracao}`
 }
 
 /** Mensagem humana para o que a função devolveu (nada de código na tela). */
-export const MSG_GRAVADOR_FALHOU = 'A gravação parou por um problema neste aparelho. A chamada continua normalmente.'
+export const MSG_GRAVADOR_FALHOU =
+  'A gravação parou por um problema neste aparelho. A chamada continua normalmente.'
 export const MSG_ENVIO_FALHOU =
   'A internet caiu por muito tempo e a gravação não terminou de subir. O que já tinha subido foi salvo no Drive da empresa.'

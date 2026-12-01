@@ -154,6 +154,12 @@ export const ROTULO_ACAO: Record<string, string> = {
   chat_canal_avisos_criado: 'Criou um canal de avisos',
   chat_config_alterada: 'Mudou quem cria grupos no chat',
   chat_ciencia_lembrada: 'Lembrou quem falta confirmar um aviso',
+  // SESSAO-64: a gravação das chamadas (o destino vai no contexto; nada do conteúdo)
+  chat_gravacao_iniciada: 'Começou a gravar uma chamada',
+  chat_gravacao_parada: 'Parou de gravar uma chamada',
+  chat_gravacao_concluida: 'Gravação de chamada enviada ao Drive',
+  chat_gravacao_falhou: 'Gravação de chamada interrompida',
+  chat_gravacao_config: 'Mudou a gravação das chamadas (e-mail padrão, e-mail de fora)',
   // avisos do sino
   notificacao_enviada: 'Aviso enviado no sino',
   // automações, etiquetas e campos customizados (SESSAO-27)
@@ -484,6 +490,7 @@ const TELAS: Record<string, string> = {
   '/configuracoes/produtos': 'Configurações · Móveis, insumos e peças',
   '/configuracoes/api': 'Configurações · API e integrações',
   '/configuracoes/caminhoes': 'Configurações · Caminhões',
+  '/configuracoes/chamadas': 'Configurações · Chamadas',
   '/configuracoes/utilitarios': 'Configurações · Utilitários',
   '/configuracoes/espaco': 'Configurações · Espaço dos arquivos',
   '/super-admin/automacoes': 'Super admin · Automações',

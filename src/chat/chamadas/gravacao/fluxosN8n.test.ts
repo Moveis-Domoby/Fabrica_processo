@@ -28,11 +28,18 @@ const CONCLUIR = ler('domoby-gravacao-concluir.json')
 const PARTE = ler('domoby-gravacao-repassar-parte.json')
 
 /** Roda o código de um nó Code com o $input e o $('Nó') simulados. */
-function rodar(f: Fluxo, nome: string, entrada: Record<string, unknown>, outros: Record<string, unknown> = {}) {
+function rodar(
+  f: Fluxo,
+  nome: string,
+  entrada: Record<string, unknown>,
+  outros: Record<string, unknown> = {},
+) {
   const no = f.nodes.find((n) => n.name === nome)!
   const $input = { first: () => entrada }
   const $ = (n: string) => ({ first: () => ({ json: outros[n] }) })
-  return new Function('$input', '$', no.parameters.jsCode as string)($input, $) as Array<{ json: Record<string, unknown> }>
+  return new Function('$input', '$', no.parameters.jsCode as string)($input, $) as Array<{
+    json: Record<string, unknown>
+  }>
 }
 
 describe('os fluxos do n8n da gravação (arquivos para importar)', () => {
@@ -54,7 +61,8 @@ describe('os fluxos do n8n da gravação (arquivos para importar)', () => {
       const texto = JSON.stringify(f)
       expect(texto).not.toMatch(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/i)
       expect(texto).not.toMatch(/eyJ[a-zA-Z0-9_-]{10,}|sk_[a-z0-9]|AIza[0-9A-Za-z_-]{10,}/)
-      for (const n of f.nodes) for (const c of Object.values(n.credentials ?? {})) expect(c.id).toBe('')
+      for (const n of f.nodes)
+        for (const c of Object.values(n.credentials ?? {})) expect(c.id).toBe('')
     }
   })
 
@@ -67,32 +75,69 @@ describe('os fluxos do n8n da gravação (arquivos para importar)', () => {
 
   it('abrir: confere o pedido e passa a ORIGEM do site ao Google', () => {
     const ok = rodar(ABRIR, 'Conferir o pedido', {
-      json: { body: { gravacao_id: 1, nome_arquivo: 'a.mp4', pasta_mes: '2026-12', mime: 'video/mp4', origem: 'https://sistema-domoby.vercel.app' } },
+      json: {
+        body: {
+          gravacao_id: 1,
+          nome_arquivo: 'a.mp4',
+          pasta_mes: '2026-12',
+          mime: 'video/mp4',
+          origem: 'https://sistema-domoby.vercel.app',
+        },
+      },
     })
     expect(ok[0].json.origem).toBe('https://sistema-domoby.vercel.app')
-    expect(() => rodar(ABRIR, 'Conferir o pedido', { json: { body: { gravacao_id: 1, mime: 'text/html' } } })).toThrow()
+    expect(() =>
+      rodar(ABRIR, 'Conferir o pedido', { json: { body: { gravacao_id: 1, mime: 'text/html' } } }),
+    ).toThrow()
     const s = ABRIR.nodes.find((n) => n.name === 'Abrir a sessão de envio no Drive')!
     expect(JSON.stringify(s.parameters)).toContain('"name":"Origin"')
-    expect(rodar(ABRIR, 'Ler o endereço da sessão', { json: { statusCode: 200, headers: { location: 'https://www.googleapis.com/upload/x' } } })[0].json.sessao)
-      .toBe('https://www.googleapis.com/upload/x')
+    expect(
+      rodar(ABRIR, 'Ler o endereço da sessão', {
+        json: { statusCode: 200, headers: { location: 'https://www.googleapis.com/upload/x' } },
+      })[0].json.sessao,
+    ).toBe('https://www.googleapis.com/upload/x')
   })
 
   it('concluir: pronto → id; interrompida com dados → fecha com o que chegou; sem nada → nada', () => {
-    const d = (r: Record<string, unknown>) => rodar(CONCLUIR, 'Decidir: pronto ou fechar com o que chegou', { json: r })[0].json
-    expect(d({ statusCode: 200, body: { id: 'abc' } })).toMatchObject({ arquivo_id: 'abc', fechar: false })
-    expect(d({ statusCode: 308, headers: { range: 'bytes=0-1048575' } })).toMatchObject({ fechar: true, total: 1048576 })
+    const d = (r: Record<string, unknown>) =>
+      rodar(CONCLUIR, 'Decidir: pronto ou fechar com o que chegou', { json: r })[0].json
+    expect(d({ statusCode: 200, body: { id: 'abc' } })).toMatchObject({
+      arquivo_id: 'abc',
+      fechar: false,
+    })
+    expect(d({ statusCode: 308, headers: { range: 'bytes=0-1048575' } })).toMatchObject({
+      fechar: true,
+      total: 1048576,
+    })
     expect(d({ statusCode: 308, headers: {} })).toMatchObject({ fechar: false, nada: true })
     expect(() => d({ statusCode: 404 })).toThrow()
   })
 
   it('concluir: o e-mail escapa o que veio de fora (nome com <script> não vira HTML)', () => {
-    const e = rodar(CONCLUIR, 'Montar o e-mail', { json: {} }, {
-      'O arquivo': {
-        arquivo_id: 'arquivo_123456', destino: 'x@y.com', video: true, iniciada_em: '2026-12-01T17:05:00Z', duracao_s: 125,
-        gravada_por: '<script>alert(1)</script>', participantes: ['Ana', 'Bia'], titulo: 'Montagem', compartilhar: true,
+    const e = rodar(
+      CONCLUIR,
+      'Montar o e-mail',
+      { json: {} },
+      {
+        'O arquivo': {
+          arquivo_id: 'arquivo_123456',
+          destino: 'x@y.com',
+          video: true,
+          iniciada_em: '2026-12-01T17:05:00Z',
+          duracao_s: 125,
+          gravada_por: '<script>alert(1)</script>',
+          participantes: ['Ana', 'Bia'],
+          titulo: 'Montagem',
+          compartilhar: true,
+        },
+        'Ler o arquivo (nome e link)': {
+          body: {
+            name: '2026-12-01 14h05 · Montagem · vídeo.mp4',
+            webViewLink: 'https://drive.google.com/file/d/arquivo_123456/view',
+          },
+        },
       },
-      'Ler o arquivo (nome e link)': { body: { name: '2026-12-01 14h05 · Montagem · vídeo.mp4', webViewLink: 'https://drive.google.com/file/d/arquivo_123456/view' } },
-    })[0].json
+    )[0].json
     expect(String(e.html)).toContain('&lt;script&gt;')
     expect(String(e.html)).not.toContain('<script>')
     expect(String(e.html)).toContain('2 min')
@@ -101,10 +146,33 @@ describe('os fluxos do n8n da gravação (arquivos para importar)', () => {
   })
 
   it('parte (plano B): só repassa a sessão do Google, com a faixa certa', () => {
-    const cab = (sessao: string, faixa: string) => ({ json: { headers: { 'x-plt-sessao': sessao, 'x-plt-faixa': faixa } }, binary: {} })
-    expect(rodar(PARTE, 'Conferir a parte', cab('https://www.googleapis.com/upload/drive/v3/files?upload_id=1', 'bytes 0-262143/*'))[0].json.tem_dados).toBe(true)
-    expect(rodar(PARTE, 'Conferir a parte', cab('https://www.googleapis.com/upload/drive/v3/files?upload_id=1', 'bytes */*'))[0].json.tem_dados).toBe(false)
-    expect(() => rodar(PARTE, 'Conferir a parte', cab('http://169.254.169.254/', 'bytes */*'))).toThrow()
-    expect(() => rodar(PARTE, 'Conferir a parte', cab('https://www.googleapis.com/upload/drive/v3/files?x', 'bytes 0-1/2; rm'))).toThrow()
+    const cab = (sessao: string, faixa: string) => ({
+      json: { headers: { 'x-plt-sessao': sessao, 'x-plt-faixa': faixa } },
+      binary: {},
+    })
+    expect(
+      rodar(
+        PARTE,
+        'Conferir a parte',
+        cab('https://www.googleapis.com/upload/drive/v3/files?upload_id=1', 'bytes 0-262143/*'),
+      )[0].json.tem_dados,
+    ).toBe(true)
+    expect(
+      rodar(
+        PARTE,
+        'Conferir a parte',
+        cab('https://www.googleapis.com/upload/drive/v3/files?upload_id=1', 'bytes */*'),
+      )[0].json.tem_dados,
+    ).toBe(false)
+    expect(() =>
+      rodar(PARTE, 'Conferir a parte', cab('http://169.254.169.254/', 'bytes */*')),
+    ).toThrow()
+    expect(() =>
+      rodar(
+        PARTE,
+        'Conferir a parte',
+        cab('https://www.googleapis.com/upload/drive/v3/files?x', 'bytes 0-1/2; rm'),
+      ),
+    ).toThrow()
   })
 })

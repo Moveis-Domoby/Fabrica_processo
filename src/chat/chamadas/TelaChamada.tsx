@@ -27,7 +27,8 @@ import { cn } from '@/lib/cn'
 import { AvatarChat } from '../componentes/AvatarChat'
 import { useChamadas } from './contexto'
 import type { NaChamada } from './contexto'
-import { botaoGravarRegistrado } from './encaixeGravacao'
+import { botaoGravarRegistrado, seloGravacaoRegistrado } from './encaixeGravacao'
+import './gravacao/registrar'
 import { QUADROS_POR_PAGINA, cronometro } from './regras'
 import { ehAparelhoDeToque, useSala } from './sala'
 import type { SalaViva } from './sala'
@@ -336,6 +337,7 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
   const tempo = useCronometro(chamada.atendidaEm)
   const [painelDados, setPainelDados] = useState(false)
   const botaoGravar = botaoGravarRegistrado()
+  const seloGravacao = seloGravacaoRegistrado()
   const situacao =
     s.estado === 'reconectando'
       ? 'Rede instável: reconectando…'
@@ -349,7 +351,7 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Chamada: ${chamada.titulo}`} className={FUNDO}>
-      <header className="flex items-center gap-2 px-3 py-2 sm:px-4">
+      <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{chamada.titulo}</p>
           <p className="flex items-center gap-1.5 text-sm text-grafite-300" aria-live="polite">
@@ -357,6 +359,12 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
             <span className="tabular-nums">{situacao}</span>
           </p>
         </div>
+        {seloGravacao && chamada.chamadaId !== null && (
+          // no celular o selo desce para uma linha só dele (o nome não espreme)
+          <div className="order-last flex min-w-0 basis-full sm:order-none sm:basis-auto">
+            {createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId })}
+          </div>
+        )}
         <span
           className={cn(
             'hidden items-center gap-1 rounded-full px-2 py-1 text-xs sm:inline-flex',
@@ -629,6 +637,7 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
   const caixa = useRef<HTMLDivElement>(null)
   const { quadros } = useMemo(() => montarQuadros(s), [s])
   const destaque = quadros.find((q) => !q.local) ?? null
+  const seloGravacao = seloGravacaoRegistrado()
 
   const inicio = (e: EventoPonteiro<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return
@@ -679,6 +688,8 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
           <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
+          {seloGravacao && chamada.chamadaId !== null &&
+            createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId, compacto: true })}
         </div>
         <Controle
           pequeno
