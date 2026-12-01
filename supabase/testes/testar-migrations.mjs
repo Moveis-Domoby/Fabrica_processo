@@ -28359,6 +28359,9 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
 }
 // fim do bloco SESSAO-60
 
+// SESSAO-61 · arquivos, prints e áudio — o bloco mora num arquivo próprio (a junção não briga no arquivo grande)
+await (await import('./bloco-s61.mjs')).blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT })
+
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
   `  tabelas plt_*: ${await contar(
