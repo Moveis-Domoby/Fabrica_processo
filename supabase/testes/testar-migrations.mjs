@@ -27411,8 +27411,7 @@ titulo('SESSAO-58 · a hora do banco: só a chave de serviço executa, e devolve
   conferir(h?.igual === true, 'devolve o now() da transação')
 } // fim do bloco SESSAO-58
 
-// ============================================================================
-// SESSAO-59 · trocar peças entre pedidos, sem voltar ao PCP (20261201100000)
+// =====================================================================// SESSAO-59 · trocar peças entre pedidos, sem voltar ao PCP (20261201100000)
 // O caso do dono (PEDIDOS EM AGUARDO × FITAMENTO com alguém fitando), o do
 // suporte (FITAMENTO × LIMPEZA E EMBALAGEM), o pedido com 2 iguais, as
 // recusas, o toque repetido, a troca "ao mesmo tempo", o registro, a janela de
@@ -29025,6 +29024,10 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
   await comoChat(null)
 }
 // fim do bloco SESSAO-65
+=======
+// SESSAO-63 · chamadas de voz e vídeo — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
