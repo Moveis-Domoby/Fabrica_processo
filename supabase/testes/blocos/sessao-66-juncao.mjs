@@ -3,7 +3,7 @@
  *
  * Bloco próprio (arquivo separado, como os das chamadas e da gravação): o
  * `testar-migrations.mjs` só o chama, com uma linha. Pessoas próprias
- * (juncao.*), ids de sessão …cc0N. Tudo dentro de uma transação desfeita no fim.
+ * (juncao.*), ids de sessão …6606aN. Tudo dentro de uma transação desfeita no fim.
  *
  * Prova: a página de mensagens juntou as duas frentes (o "ouvido" do áudio e a
  * enquete/ciência dos grupos); a chamada vira UMA mensagem na conversa que anda
@@ -33,11 +33,11 @@ export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) 
   }
 
   const AUTH = {
-    ana: '00000000-0000-0000-0000-00000000cc01',
-    bia: '00000000-0000-0000-0000-00000000cc02',
-    caio: '00000000-0000-0000-0000-00000000cc03',
-    fora: '00000000-0000-0000-0000-00000000cc04',
-    tab: '00000000-0000-0000-0000-00000000cc05',
+    ana: '00000000-0000-0000-0000-0000006606a1',
+    bia: '00000000-0000-0000-0000-0000006606a2',
+    caio: '00000000-0000-0000-0000-0000006606a3',
+    fora: '00000000-0000-0000-0000-0000006606a4',
+    tab: '00000000-0000-0000-0000-0000006606a5',
   }
   const como = async (quem) =>
     bd.exec(`select set_config('request.jwt.claim.sub', '${quem ? AUTH[quem] : ''}', false)`)
@@ -69,14 +69,14 @@ export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) 
 
     await bd.exec(`
       insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id) values
-        ('Junção Ana',  'juncao.ana@teste.com',  '966.000.001-01', 'juncao.ana',  'lider',    '${AUTH.ana}'),
-        ('Junção Bia',  'juncao.bia@teste.com',  '966.000.002-02', 'juncao.bia',  'operador', '${AUTH.bia}'),
-        ('Junção Caio', 'juncao.caio@teste.com', '966.000.003-03', 'juncao.caio', 'operador', '${AUTH.caio}'),
-        ('Junção Fora', 'juncao.fora@teste.com', '966.000.004-04', 'juncao.fora', 'operador', '${AUTH.fora}'),
-        ('Junção Tablet', 'juncao.tab@teste.com', '966.000.005-05', 'juncao.tab', 'operador', '${AUTH.tab}')
-      on conflict do nothing;
+        ('Junção Ana',  'juncao.ana@teste.com',  '966.413.579-21', 'juncao.ana',  'lider',    '${AUTH.ana}'),
+        ('Junção Bia',  'juncao.bia@teste.com',  '966.852.741-32', 'juncao.bia',  'operador', '${AUTH.bia}'),
+        ('Junção Caio', 'juncao.caio@teste.com', '966.159.357-43', 'juncao.caio', 'operador', '${AUTH.caio}'),
+        ('Junção Fora', 'juncao.fora@teste.com', '966.753.951-54', 'juncao.fora', 'operador', '${AUTH.fora}'),
+        ('Junção Tablet', 'juncao.tab@teste.com', '966.246.813-65', 'juncao.tab', 'operador', '${AUTH.tab}');
     `)
     const P = {}
+    // (cada CPF termina diferente: o PIN de busca sai dos dígitos finais e é único)
     for (const k of Object.keys(AUTH)) {
       P[k] = (await um(`select id from public.plt_usuarios where usuario = 'juncao.${k}'`)).id
     }
@@ -158,6 +158,15 @@ export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) 
                           and dados->>'acao' = 'gravou_chamada'`)
     conferir(sis.length === 1 && sis[0].autor_id === P.ana && sis[0].dados.destino === 'contato@domoby.com.br' && sis[0].dados.video === true,
       'concluída: UM aviso "Ana gravou a chamada · enviada para contato@…" (concluir de novo não repete)', JSON.stringify(sis))
+    // e-mail digitado (de fora do padrão): o aviso a todos NÃO mostra o endereço
+    const C6 = Number((await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${PART}, false) as r`)).r.chamada_id)
+    await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${C6})`)
+    const g2 = (await um(`select public.plt_fn_chat_gravacao_iniciar('${AUTH.ana}', ${C6}, 'fulano@domoby.com.br', false) as r`)).r
+    await bd.exec(`select public.plt_fn_chat_gravacao_concluir('${AUTH.ana}', ${g2.gravacao_id}, 1000, 'arquivoJuncao_67890')`)
+    const sis2 = await linhas(`select dados from public.plt_chat_mensagens where conversa_id = ${PART} and tipo = 'sistema'
+                                 and dados->>'acao' = 'gravou_chamada' order by id desc limit 1`)
+    conferir(sis2.length === 1 && sis2[0].dados.destino == null,
+      'gravação para um e-mail digitado: o aviso a todos não mostra o endereço (só quem gravou sabe)', JSON.stringify(sis2))
 
     // ------------------------------------------------------------- push: portas
     titulo('SESSAO-66 · push: as portas (logado assina; só a chave de serviço envia)')

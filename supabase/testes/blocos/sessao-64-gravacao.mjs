@@ -320,6 +320,8 @@ export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }
     // cada chamada e pouco), o bastante para o plano escolher índice.
     const CF = Number((await um(`select coalesce(max(id), 0) as m from public.plt_chat_chamadas`)).m)
     await bd.exec(`
+      -- (SESSAO-66: o aviso do push fica adiado para o fim da transação — dispara o pendente antes de mexer na tabela)
+      set constraints all immediate;
       alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_guardar;
       -- SESSAO-66: o volume sintético não vira mensagem nem push (os gatilhos da junção ficam de fora só aqui)
       alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_na_conversa;

@@ -13,7 +13,8 @@
 --       chamada"; a situação e a duração vão nos dados (como a enquete
 --       encerrada), pela maquinaria do chat.
 --   3 · a gravação concluída vira um aviso de sistema na conversa
---       ("Ana gravou a chamada · enviada para …").
+--       ("Ana gravou a chamada · enviada para contato@…" — o e-mail só
+--       quando é o padrão da empresa; o digitado fica só para quem gravou).
 --   4 · as notificações com o sistema fechado (Web Push): as assinaturas por
 --       aparelho, a configuração (endereço + segredo da função `chat-push`) e
 --       os gatilhos que chamam a função PELO FATO (mensagem nova, chamada
@@ -286,8 +287,13 @@ begin
   if v_conversa is null then
     return null;
   end if;
-  perform plt_privado.fn_chat_inserir(v_conversa, new.gravada_por, 'sistema', '',
-    jsonb_build_object('acao', 'gravou_chamada', 'video', new.video, 'destino', new.destino,
+  -- o texto guardado é a frase de reserva (a tela monta a frase pelos dados)
+  perform plt_privado.fn_chat_inserir(v_conversa, new.gravada_por, 'sistema', 'gravou a chamada',
+    -- o e-mail só vai no aviso quando é o PADRÃO da empresa (decisão da frente
+    -- da gravação: o e-mail digitado só aparece para quem gravou)
+    jsonb_build_object('acao', 'gravou_chamada', 'video', new.video,
+                       'destino', (select c.email_padrao from public.plt_chat_gravacao_config c
+                                    where c.email_padrao = new.destino limit 1),
                        'duracao_s', round(extract(epoch from (coalesce(new.parou_em, now()) - new.iniciada_em)))::int));
   return null;
 end;

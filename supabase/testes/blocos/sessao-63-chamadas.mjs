@@ -357,6 +357,8 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
   // aqui, 200 mil chamadas na conversa de teste + participantes, o bastante
   // para o plano escolher índice e a medida valer.
   await bd.exec(`
+    -- (SESSAO-66: o aviso do push fica adiado para o fim da transação — dispara o pendente antes de mexer na tabela)
+    set constraints all immediate;
     alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_guardar;
       -- SESSAO-66: o volume sintético não vira mensagem nem push (os gatilhos da junção ficam de fora só aqui)
       alter table public.plt_chat_chamadas disable trigger plt_chat_chamadas_na_conversa;
