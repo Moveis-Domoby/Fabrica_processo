@@ -27406,6 +27406,585 @@ titulo('SESSAO-58 · a hora do banco: só a chave de serviço executa, e devolve
 } // fim do bloco SESSAO-58
 
 
+// ============================================================================
+// SESSAO-60 · Chat 2.0 · Fundação (20261201100000 · 101000 · 102000)
+// O bloco do chat de setembro (acima) reexecuta a migration 38 inteira e
+// recria as portas e o gatilho de antes — então este bloco reaplica as três
+// da fundação primeiro (E-81) e a porta de mensagens VIGENTE de hoje
+// (20261014180000), para provar que o site de hoje segue funcionando.
+// ============================================================================
+titulo('SESSAO-60 · as migrations da fundação de novo (idempotentes, por cima do bloco de setembro)')
+{
+  const MIG60 = [
+    '20261201100000_plt_chat2_fundacao_esquema.sql',
+    '20261201101000_plt_chat2_fundacao_portas.sql',
+    '20261201102000_plt_chat2_fundacao_abertura.sql',
+  ]
+  // a porta de mensagens de hoje (a vigente em produção), extraída da 20261014180000
+  const m31 = (await readFile(path.join(MIGRATIONS, '20261014180000_plt_conversa_do_card.sql'), 'utf8')).replace(/\r\n/g, '\n')
+  const iniM = m31.indexOf('drop function if exists public.plt_fn_chat_mensagens(bigint, bigint, integer);\ncreate function')
+  const fimM = m31.indexOf('$$;', iniM) + 3
+  await bd.exec(m31.slice(iniM, fimM))
+  for (const rodada of [1, 2]) {
+    for (const f of MIG60) {
+      try {
+        await bd.exec(await readFile(path.join(MIGRATIONS, f), 'utf8'))
+      } catch (erro) {
+        conferir(false, `${f} (rodada ${rodada})`, erro.message)
+      }
+    }
+  }
+  conferir(true, 'as três migrations da fundação rodaram duas vezes seguidas por cima do esquema inteiro')
+}
+
+titulo('SESSAO-60 · envio pela porta nova: idempotente, tipos, validador, menções e citação')
+const C60 = {}
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('lider')
+  C60.canal = (await linhas(`select public.plt_fn_chat_criar_canal('Chat 2.0 — Montagem', array['${PESSOA.op1}']::uuid[])::int as id`))[0].id
+  await comoChat('op1')
+  C60.particular = (await linhas(`select public.plt_fn_chat_abrir_particular('${PESSOA.op2}')::int as id`))[0].id
+
+  const ID_APARELHO = 'aaaaaaaa-0000-4000-8000-000000000060'
+  const m1 = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'Bom dia, você viu as mensagens da montagem?', null, null, '${ID_APARELHO}') as m`))[0].m
+  const m1b = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'Bom dia, você viu as mensagens da montagem?', null, null, '${ID_APARELHO}') as m`))[0].m
+  const qtd = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where cliente_id = '${ID_APARELHO}'`))[0].n
+  conferir(m1.id === m1b.id && qtd === 1, 'o MESMO envio duas vezes (rede que caiu e reenviou) = UMA mensagem, devolvida igual', JSON.stringify({ a: m1.id, b: m1b.id, qtd }))
+  conferir(m1.cliente_id === ID_APARELHO && m1.reacoes.length === 0 && m1.favorita === false && m1.encaminhada === false,
+    'a porta devolve a mensagem pronta para a tela (o formato da página): o id do aparelho, reações, favorita, encaminhada', JSON.stringify(m1))
+  C60.m1 = m1.id
+  await deveRecusar(
+    `select public.plt_fn_chat_enviar_v2(${C60.particular}, 'texto', 'outra', null, null, '${ID_APARELHO}')`,
+    'o mesmo id de envio noutra conversa é recusado', /já foi usado noutra conversa/i)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'anexo', 'foto', '{"nome":"x.png"}'::jsonb)`,
+    'tipo ainda não ligado (anexo) é RECUSADO pela função-filha do validador', /ainda não está ligado/i)
+  for (const t of ['audio', 'figurinha', 'enquete']) {
+    await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, '${t}', 'x', '{}'::jsonb)`,
+      `tipo ainda não ligado (${t}) é recusado`, /ainda não está ligado/i)
+  }
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'sistema', 'Fulano entrou', '{"acao":"entrou"}'::jsonb)`,
+    'mensagem de sistema NÃO se envia pela porta (só a maquinaria das frentes grava)', /não se envia por aqui/i)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'chamada', '', '{}'::jsonb)`,
+    'mensagem de chamada NÃO se envia pela porta', /não se envia por aqui/i)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'oi', '{"html":"<b>x</b>"}'::jsonb)`,
+    'texto com dados fora do formato é recusado (o validador do texto só aceita menções)', /só leva menções/i)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'oi', '{"todos":true}'::jsonb)`,
+    '@todos por quem não administra é recusado', /mencionar todos/i)
+  const mm = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', '@Líder @Dois olhem',
+      jsonb_build_object('mencoes', jsonb_build_array('${PESSOA.lider}', '${PESSOA.op2}', '${PESSOA.op1}'))) as m`))[0].m
+  conferir(JSON.stringify(mm.dados) === JSON.stringify({ mencoes: [PESSOA.lider] }),
+    'menção: só fica quem participa e não é o próprio autor (Dois não está no canal; eu mesmo saio)', JSON.stringify(mm.dados))
+  const sinalLider = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-u:${PESSOA.lider}' and event = 'mensagem' order by inserted_at desc limit 1`))[0]?.payload
+  conferir(sinalLider?.menciona === true && sinalLider?.tipo === 'texto', 'o sinal da pessoa mencionada diz "menciona" (o badge da conversa silenciada)', JSON.stringify(sinalLider))
+
+  // citação
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'resposta', null, ${AVISOS})`,
+    'responder citando mensagem de OUTRA conversa é recusado', /não está mais disponível/i)
+  const resp = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'Respondendo', null, ${C60.m1}) as m`))[0].m
+  conferir(resp.resposta?.id === C60.m1 && resp.resposta?.autor_nome === 'Chat Operador Um' && /mensagens da montagem/.test(resp.resposta?.texto),
+    'a resposta leva a prévia da citada (autor, tipo, trecho)', JSON.stringify(resp.resposta))
+  const aoVivo = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${C60.canal}' and event = 'mensagem' and (payload->>'id')::int = ${resp.id}`))[0]?.payload
+  conferir(aoVivo?.resposta?.id === C60.m1 && Array.isArray(aoVivo?.reacoes),
+    'a mensagem ao vivo (websocket da conversa) chega com a citada — quem recebe não relê', JSON.stringify(aoVivo))
+
+  // a maquinaria (frentes): sistema com e sem autor; texto vazio recusado
+  await comoChat(null)
+  await bd.exec(`select * from plt_privado.fn_chat_inserir(${C60.canal}, '${PESSOA.lider}', 'sistema', 'Chat Líder fixou as regras', '{"acao":"teste"}'::jsonb)`)
+  await deveRecusar(`select * from plt_privado.fn_chat_inserir(${C60.canal}, null, 'sistema', 'sem ação', '{}'::jsonb)`,
+    'mensagem de sistema sem a ação é recusada (validador do sistema)', /sem a ação/i)
+  await deveRecusar(`insert into public.plt_chat_mensagens (conversa_id, autor_id, tipo, texto, dados) values (${C60.canal}, '${PESSOA.op1}', 'anexo', '', '{"nome":"a.pdf"}')`,
+    'o validador vale até para quem grava direto na tabela (gatilho — M-14)', /ainda não está ligado/i)
+  await bd.exec(`set role authenticated`)
+  await deveRecusar(`select * from plt_privado.fn_chat_inserir(${C60.canal}, '${PESSOA.op1}', 'texto', 'x')`,
+    'a maquinaria de gravar NÃO é executável por quem tem login', /permission denied|permissão negada/i)
+  await bd.exec(`reset role`)
+}
+
+titulo('SESSAO-60 · o site de hoje funciona com o banco novo (as portas antigas vivem)')
+{
+  await comoChat('op1')
+  const antiga = (await linhas(`select * from public.plt_fn_chat_enviar(${C60.canal}, 'Pela porta antiga')`))[0]
+  conferir(antiga?.texto === 'Pela porta antiga' && antiga?.autor_nome === 'Chat Operador Um' && Object.keys(antiga).length === 8,
+    'a porta antiga de envio devolve as mesmas 8 colunas (e passa pela nova por dentro)', JSON.stringify(antiga))
+  const pagAntiga = await linhas(`select * from public.plt_fn_chat_mensagens(${C60.canal})`)
+  conferir(pagAntiga.length >= 5 && pagAntiga.some((m) => m.tipo === 'sistema') && 'editada_vezes' in pagAntiga[0],
+    'a página antiga de mensagens (a vigente) lê a conversa com tipo novo (sistema) sem quebrar', `${pagAntiga.length} linhas`)
+  const listaAntiga = await linhas(`select * from public.plt_fn_chat_conversas()`)
+  conferir(listaAntiga.length === 5 && listaAntiga[0].total_nao_lidas !== null,
+    'a lista antiga (5 por página, com o total) segue igual', `${listaAntiga.length}`)
+  const lida = (await linhas(`select public.plt_fn_chat_marcar_lida(${C60.canal}, ${antiga.id})::int as v`))[0].v
+  conferir(lida >= antiga.id, 'marcar como lida (recriada) segue devolvendo o ponteiro')
+}
+
+titulo('SESSAO-60 · reações: uma por pessoa; tocar de novo tira; outra troca; agregadas na página')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('lider')
+  const alvo = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'Reajam aqui') as m`))[0].m.id
+  C60.alvo = alvo
+  await comoChat('op1')
+  conferir((await linhas(`select public.plt_fn_chat_reagir(${alvo}, '👍') as e`))[0].e === '👍', 'reagir devolve a reação que ficou')
+  const evConv = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${C60.canal}' and event = 'reacao'`))
+  const evAutor = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-u:${PESSOA.lider}' and event = 'reacao'`))
+  conferir(evConv.length === 1 && evConv[0].payload.emoji === '👍' && evConv[0].payload.anterior === null
+    && evAutor.length === 1 && evAutor[0].payload.usuario_nome === 'Chat Operador Um',
+    'evento "reacao" na conversa (com o anterior, para o cache trocar no lugar) e, para o AUTOR, no canal dele', JSON.stringify({ evConv, evAutor }))
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_reagir(${alvo}, '❤️')`)
+  conferir((await linhas(`select count(*)::int as n from realtime.messages where topic = 'plt-chat-u:${PESSOA.lider}' and event = 'reacao'`))[0].n === 1,
+    'reagir à própria mensagem não avisa a si mesmo')
+  await comoChat('op1')
+  conferir((await linhas(`select public.plt_fn_chat_reagir(${alvo}, '👍') as e`))[0].e === null, 'o mesmo emoji de novo TIRA a reação')
+  await bd.exec(`select public.plt_fn_chat_reagir(${alvo}, '👍')`)
+  await bd.exec(`select public.plt_fn_chat_reagir(${alvo}, '😂')`)
+  const minhas = (await linhas(`select emoji from public.plt_chat_reacoes where mensagem_id = ${alvo} and usuario_id = '${PESSOA.op1}'`))
+  conferir(minhas.length === 1 && minhas[0].emoji === '😂', 'reação de outro emoji TROCA (continua uma só por pessoa)', JSON.stringify(minhas))
+  await deveRecusar(`select public.plt_fn_chat_reagir(${alvo}, 'abc')`, 'reação que não é emoji é recusada', /Reaja com um emoji/i)
+  await deveRecusar(`select public.plt_fn_chat_reagir(${alvo}, '<script>')`, 'reação com marcação é recusada', /Reaja com um emoji/i)
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${C60.canal}) as p`))[0].p
+  const naPag = pag.mensagens.find((m) => m.id === alvo)
+  const agreg = JSON.stringify(naPag?.reacoes)
+  conferir(naPag?.reacoes.length === 2 && naPag.reacoes.some((r) => r.emoji === '😂' && r.qtd === 1 && r.minha)
+    && naPag.reacoes.some((r) => r.emoji === '❤️' && r.qtd === 1 && !r.minha),
+    'na página, as reações vêm AGREGADAS (emoji, quantidade, se eu reagi) — sem uma linha por reação', agreg)
+  const quem = await linhas(`select * from public.plt_fn_chat_reacoes(${alvo})`)
+  conferir(quem.length === 2 && quem[0].total === 2, 'quem reagiu: a lista por nome, com o total', JSON.stringify(quem))
+}
+
+titulo('SESSAO-60 · favoritas (pessoal) e a lista "Mensagens favoritas" por cursor')
+{
+  await comoChat('op1')
+  await bd.exec(`select public.plt_fn_chat_favoritar(${C60.m1}, true)`)
+  await bd.exec(`select public.plt_fn_chat_favoritar(${C60.alvo}, true)`)
+  await bd.exec(`select public.plt_fn_chat_favoritar(${C60.alvo}, true)`)
+  const fav = await linhas(`select * from public.plt_fn_chat_favoritas()`)
+  conferir(fav.length === 2 && fav[0].mensagem_id === C60.alvo && fav[0].conversa_titulo === 'Chat 2.0 — Montagem',
+    'favoritar duas vezes não duplica; a lista vem da mais nova para a mais antiga, com o nome da conversa', JSON.stringify(fav))
+  const fav2 = await linhas(`select * from public.plt_fn_chat_favoritas(${C60.alvo}, 30)`)
+  conferir(fav2.length === 1 && fav2[0].mensagem_id === C60.m1, 'a próxima página (cursor) continua de onde parou')
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${C60.canal}) as p`))[0].p
+  conferir(pag.mensagens.find((m) => m.id === C60.alvo)?.favorita === true, 'na página, a minha estrela vem marcada')
+  await comoChat('lider')
+  conferir((await linhas(`select count(*)::int as n from public.plt_fn_chat_favoritas()`))[0].n === 0, 'a favorita é pessoal: a outra pessoa não vê')
+  const pagL = (await linhas(`select public.plt_fn_chat_mensagens_v2(${C60.canal}) as p`))[0].p
+  conferir(pagL.mensagens.find((m) => m.id === C60.alvo)?.favorita === false, '… nem na página dela')
+}
+
+titulo('SESSAO-60 · mensagens fixadas: até 3 por conversa; quem pode, pela regra da conversa')
+{
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('op1')
+  await deveRecusar(`select public.plt_fn_chat_fixar_mensagem(${C60.m1}, true)`,
+    'no grupo, membro NÃO fixa mensagem (P4: quem administra)', /só quem administra/i)
+  await comoChat('lider')
+  const ids = (await linhas(`select id::int as id from public.plt_chat_mensagens where conversa_id = ${C60.canal} and tipo = 'texto' order by id limit 4`)).map((r) => r.id)
+  for (const id of ids.slice(0, 3)) await bd.exec(`select public.plt_fn_chat_fixar_mensagem(${id}, true)`)
+  await deveRecusar(`select public.plt_fn_chat_fixar_mensagem(${ids[3]}, true)`,
+    'a 4ª mensagem fixada é RECUSADA, com o aviso', /já tem 3 mensagens fixadas/i)
+  const ev = await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${C60.canal}' and event = 'fixada'`)
+  conferir(ev.length === 3 && ev[0].payload.fixada === true && ev[0].payload.fixada_por_nome === 'Chat Líder',
+    'evento "fixada" na conversa, com quem fixou e a prévia (a faixa do topo muda ao vivo)', JSON.stringify(ev[0]))
+  const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${C60.canal}) as p`))[0].p
+  conferir(pag.fixadas.length === 3 && pag.fixadas[0].mensagem_id === ids[0],
+    'a 1ª página traz a faixa das fixadas, na ordem em que foram fixadas', JSON.stringify(pag.fixadas.map((f) => f.mensagem_id)))
+  const pag2 = (await linhas(`select public.plt_fn_chat_mensagens_v2(${C60.canal}, ${pag.mensagens.at(-1).id}) as p`))[0].p
+  conferir(pag2.fixadas === null, 'as páginas seguintes não repetem a faixa')
+  await bd.exec(`select public.plt_fn_chat_fixar_mensagem(${ids[0]}, false)`)
+  await bd.exec(`select public.plt_fn_chat_fixar_mensagem(${ids[3]}, true)`)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_fixadas where conversa_id = ${C60.canal}`))[0].n === 3,
+    'desafixar abre a vaga para outra')
+  await comoChat('op2')
+  const pm = (await linhas(`select public.plt_fn_chat_enviar_v2(${C60.particular}, 'texto', 'Oi, tudo certo?') as m`))[0].m.id
+  await bd.exec(`select public.plt_fn_chat_fixar_mensagem(${pm}, true)`)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_fixadas where conversa_id = ${C60.particular}`))[0].n === 1,
+    'na particular, os dois podem fixar')
+  C60.pm = pm
+}
+
+titulo('SESSAO-60 · lista 2.0: até 5 fixadas na ordem de fixação, a 6ª recusada; arquivar, silenciar, não lida, filtros e busca')
+{
+  await comoChat('lider')
+  C60.extras = []
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const id = (await linhas(`select public.plt_fn_chat_criar_canal('Lista 2.0 canal ${n}', array['${PESSOA.op1}']::uuid[])::int as id`))[0].id
+    await bd.exec(`select public.plt_fn_chat_enviar_v2(${id}, 'texto', 'Mensagem do canal ${n}')`)
+    C60.extras.push(id)
+  }
+  await comoChat('op1')
+  // fixa na ordem 3, 1, 5, 2, 4 — o topo segue essa ordem
+  const ordem = [2, 0, 4, 1, 3].map((i) => C60.extras[i])
+  for (const id of ordem) await bd.exec(`select public.plt_fn_chat_preferir(${id}, 'fixar')`)
+  await deveRecusar(`select public.plt_fn_chat_preferir(${C60.extras[5]}, 'fixar')`,
+    'a 6ª conversa fixada é RECUSADA, com o aviso (P3)', /já tem 5 conversas fixadas/i)
+  const p1 = await linhas(`select conversa_id::int as id, fixada_em, total_nao_lidas, arquivadas from public.plt_fn_chat_conversas_v2('todas', null, null, null, 3)`)
+  conferir(JSON.stringify(p1.slice(0, 5).map((c) => c.id)) === JSON.stringify(ordem) && p1.length === 8,
+    'a 1ª página: as 5 fixadas no topo NA ORDEM DE FIXAÇÃO + a página normal (aqui 3)', JSON.stringify(p1.map((c) => c.id)))
+  const ultimaNormal = p1.at(-1)
+  const ult = (await linhas(`select atividade_em::text as a from public.plt_fn_chat_conversas_v2('todas', null, null, null, 3) where conversa_id = ${ultimaNormal.id}`))[0].a
+  const p2 = await linhas(`select conversa_id::int as id, fixada_em, total_nao_lidas from public.plt_fn_chat_conversas_v2('todas', null, '${ult}'::timestamptz, ${ultimaNormal.id}, 3)`)
+  conferir(p2.every((c) => c.fixada_em === null) && p2.every((c) => !p1.some((x) => x.id === c.id)) && p2[0]?.total_nao_lidas === null,
+    'a 2ª página (cursor) não repete as fixadas nem a 1ª, e não recalcula o total', JSON.stringify(p2.map((c) => c.id)))
+  await bd.exec(`select public.plt_fn_chat_preferir(${C60.extras[2]}, 'desafixar')`)
+  await bd.exec(`select public.plt_fn_chat_preferir(${C60.extras[5]}, 'fixar')`)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_participantes where usuario_id = '${PESSOA.op1}' and fixada_em is not null and saiu_em is null`))[0].n === 5,
+    'desafixar uma abre a vaga para outra (continuam 5)')
+
+  // arquivar
+  const alvo = C60.extras[2]
+  await bd.exec(`select public.plt_fn_chat_preferir(${alvo}, 'arquivar')`)
+  const todas = (await linhas(`select conversa_id::int as id from public.plt_fn_chat_conversas_v2('todas', null, null, null, 30)`)).map((c) => c.id)
+  const arqs = await linhas(`select conversa_id::int as id, arquivada from public.plt_fn_chat_conversas_v2('arquivadas', null, null, null, 30)`)
+  const contagem = (await linhas(`select arquivadas from public.plt_fn_chat_conversas_v2('todas', null, null, null, 30) limit 1`))[0].arquivadas
+  conferir(!todas.includes(alvo) && arqs.length === 1 && arqs[0].id === alvo && arqs[0].arquivada && contagem === 1,
+    'arquivada sai de "Todas", aparece em "Arquivadas" e a 1ª página diz quantas estão lá', JSON.stringify({ arqs, contagem }))
+  await deveRecusar(`select public.plt_fn_chat_preferir(${AVISOS}, 'arquivar')`, 'os Avisos gerais não se arquivam', /não se arquivam/i)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_enviar_v2(${alvo}, 'texto', 'Mensagem nova no arquivado')`)
+  await comoChat('op1')
+  conferir((await linhas(`select count(*)::int as n from public.plt_fn_chat_conversas_v2('todas', null, null, null, 30) where conversa_id = ${alvo}`))[0].n === 1,
+    'mensagem nova traz a arquivada de volta para a lista (sem gravar nada no envio)')
+  await bd.exec(`select public.plt_fn_chat_preferir(${alvo}, 'arquivar')`)
+  await bd.exec(`select public.plt_fn_chat_preferir(${alvo}, 'silenciar', 'infinity')`)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_enviar_v2(${alvo}, 'texto', 'Outra no arquivado silenciado')`)
+  await comoChat('op1')
+  conferir((await linhas(`select count(*)::int as n from public.plt_fn_chat_conversas_v2('arquivadas', null, null, null, 30) where conversa_id = ${alvo}`))[0].n === 1,
+    '… mas se ela está silenciada, continua arquivada')
+
+  // silenciar × badge × menção
+  const silenciada = C60.extras[4]
+  await bd.exec(`select public.plt_fn_chat_marcar_lida(${silenciada}, 999999999)`)
+  const total0 = (await linhas(`select total_nao_lidas from public.plt_fn_chat_conversas_v2() limit 1`))[0].total_nao_lidas
+  await bd.exec(`select public.plt_fn_chat_preferir(${silenciada}, 'silenciar', now() + interval '8 hours')`)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_enviar_v2(${silenciada}, 'texto', 'sem menção')`)
+  await comoChat('op1')
+  const total1 = (await linhas(`select total_nao_lidas from public.plt_fn_chat_conversas_v2() limit 1`))[0].total_nao_lidas
+  const linhaSil = (await linhas(`select nao_lidas, mencoes_nao_lidas, silenciada_ate from public.plt_fn_chat_conversas_v2() where conversa_id = ${silenciada}`))[0]
+  conferir(total1 === total0 && linhaSil?.nao_lidas === 1 && linhaSil?.silenciada_ate !== null,
+    'silenciada NÃO soma no badge (a linha ainda mostra 1 não lida)', JSON.stringify({ total0, total1, linhaSil }))
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_enviar_v2(${silenciada}, 'texto', 'com menção', jsonb_build_object('mencoes', jsonb_build_array('${PESSOA.op1}')))`)
+  await comoChat('op1')
+  const total2 = (await linhas(`select total_nao_lidas from public.plt_fn_chat_conversas_v2() limit 1`))[0].total_nao_lidas
+  const mencoes = await linhas(`select conversa_id::int as id from public.plt_fn_chat_conversas_v2('mencoes')`)
+  conferir(total2 === total0 + 1 && mencoes.some((c) => c.id === silenciada),
+    '… MENOS a menção a você (soma 1) — e o filtro "Menções" acha a conversa', JSON.stringify({ total0, total2, mencoes }))
+  await deveRecusar(`select public.plt_fn_chat_preferir(${silenciada}, 'silenciar', now() - interval '1 hour')`,
+    'silenciar para o passado é recusado', /por quanto tempo/i)
+
+  // marcar como não lida
+  const naoLida = C60.extras[0]
+  await bd.exec(`select public.plt_fn_chat_marcar_lida(${naoLida}, 999999999)`)
+  await bd.exec(`select public.plt_fn_chat_preferir(${naoLida}, 'nao_lida')`)
+  const filtroNL = (await linhas(`select conversa_id::int as id, marcada_nao_lida from public.plt_fn_chat_conversas_v2('nao_lidas')`))
+  conferir(filtroNL.some((c) => c.id === naoLida && c.marcada_nao_lida), '"marcar como não lida" põe a bolinha e entra no filtro "Não lidas"')
+  const ev = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-u:${PESSOA.op1}' and event = 'conversa_alterada' order by inserted_at desc limit 1`))[0]?.payload
+  conferir(ev?.marcada_nao_lida === true, 'as outras abas da pessoa ficam sabendo (conversa_alterada)')
+  await bd.exec(`select public.plt_fn_chat_marcar_lida(${naoLida}, 999999999)`)
+  conferir((await linhas(`select marcada_nao_lida from public.plt_fn_chat_conversas_v2() where conversa_id = ${naoLida}`))[0].marcada_nao_lida === false,
+    'abrir a conversa (marcar como lida) tira a bolinha')
+
+  // filtros por tipo e busca
+  const grupos = await linhas(`select tipo from public.plt_fn_chat_conversas_v2('grupos', null, null, null, 30)`)
+  const canais = await linhas(`select tipo from public.plt_fn_chat_conversas_v2('canais', null, null, null, 30)`)
+  const parts = await linhas(`select tipo from public.plt_fn_chat_conversas_v2('particulares', null, null, null, 30)`)
+  conferir(grupos.length > 0 && grupos.every((c) => c.tipo === 'canal') && canais.every((c) => c.tipo === 'avisos') && canais.length === 1
+    && parts.length > 0 && parts.every((c) => c.tipo === 'particular'),
+    'filtros Grupos / Canais / Particulares trazem só o seu tipo')
+  const busca = await linhas(`select conversa_id::int as id from public.plt_fn_chat_conversas_v2('todas', 'CHAT 2.0 — MONTÁGEM', null, null, 30)`)
+  const buscaPessoa = await linhas(`select conversa_id::int as id from public.plt_fn_chat_conversas_v2('todas', 'operador dois', null, null, 30)`)
+  conferir(busca.length === 1 && busca[0].id === C60.canal && buscaPessoa.some((c) => c.id === C60.particular),
+    'a busca acha pelo nome da conversa (sem diferença de maiúscula/acento) e pelo nome da pessoa', JSON.stringify({ busca, buscaPessoa }))
+  await deveRecusar(`select * from public.plt_fn_chat_conversas_v2('qualquer')`, 'filtro desconhecido é recusado', /Filtro desconhecido/i)
+  const padrao = await linhas(`select conversa_id::int as id from public.plt_fn_chat_conversas_v2()`)
+  conferir(padrao.length <= 20, 'a página padrão: as fixadas (até 5) + 15', `${padrao.length}`)
+
+  // a abertura do app traz a lista nova (1 requisição)
+  const ab = (await linhas(`select public.plt_fn_abertura(null, false) as a`))[0].a
+  conferir(Array.isArray(ab.conversas) && ab.conversas.slice(0, 5).every((c) => c.fixada_em !== null) && 'mencoes_nao_lidas' in ab.conversas[0]
+    && ab.conversas[0].total_nao_lidas !== null,
+    'a abertura do app traz a 1ª página no formato novo (fixadas no topo + o total)', JSON.stringify(ab.conversas?.slice(0, 2)))
+}
+
+titulo('SESSAO-60 · página de mensagens 2.0: 30 por página, ✓/✓✓ pelo ponteiro, "ir até a mensagem"')
+{
+  await comoChat('op1')
+  const conv = C60.extras[1]
+  for (let i = 1; i <= 40; i++) {
+    await bd.exec(`select public.plt_fn_chat_enviar_v2(${conv}, 'texto', 'Linha ${i}')`)
+  }
+  const pag1 = (await linhas(`select public.plt_fn_chat_mensagens_v2(${conv}) as p`))[0].p
+  const pag2 = (await linhas(`select public.plt_fn_chat_mensagens_v2(${conv}, ${pag1.mensagens.at(-1).id}) as p`))[0].p
+  conferir(pag1.mensagens.length === 30 && pag2.mensagens.length === 11 && pag1.mensagens[0].id > pag1.mensagens[1].id,
+    'P1: 30 por página, a mais nova primeiro; a página seguinte pelo cursor', `${pag1.mensagens.length} + ${pag2.mensagens.length}`)
+  conferir((await linhas(`select jsonb_array_length(public.plt_fn_chat_mensagens_v2(${conv}, null, 500)->'mensagens')::int as n`))[0].n === 41,
+    'o teto do banco: no máximo 50 por página (pediu 500, vieram as 41 que existem)')
+  const ultimaMinha = pag1.mensagens[0].id
+  conferir(pag1.min_lida < ultimaMinha, 'minha mensagem nova: ✓ (enviada) — o ponteiro do outro ainda não chegou nela', `${pag1.min_lida} < ${ultimaMinha}`)
+  await bd.exec(`delete from realtime.messages`)
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_marcar_lida(${conv}, ${ultimaMinha})`)
+  const evLida = (await linhas(`select payload from realtime.messages where topic = 'plt-chat-c:${conv}' and event = 'lida'`))
+  await comoChat('op1')
+  const depois = (await linhas(`select public.plt_fn_chat_mensagens_v2(${conv}) as p`))[0].p
+  conferir(depois.min_lida >= ultimaMinha && evLida.length === 1 && Number(evLida[0].payload.min_lida) >= ultimaMinha,
+    'a outra pessoa leu: ✓✓ (lida por todos) — e o evento "lida" avisa quem está com a conversa aberta', JSON.stringify(evLida))
+  // ir até a mensagem
+  const primeira = pag2.mensagens.at(-1).id
+  const ate = (await linhas(`select public.plt_fn_chat_mensagens_v2(${conv}, ${pag1.mensagens.at(-1).id}, 30, ${primeira}) as p`))[0].p
+  conferir(ate.mensagens.length === 11 && ate.mensagens.at(-1).id === primeira,
+    '"ir até a mensagem": traz de uma vez tudo entre a página carregada e ela (sem buraco)')
+  await deveRecusar(`select public.plt_fn_chat_mensagens_v2(${conv}, null, 30, ${C60.m1})`,
+    '"ir até" uma mensagem de outra conversa é recusado', /não encontrada nesta conversa/i)
+  // dados da mensagem (quem leu) — no canal com o líder
+  const minhaNoCanal = C60.m1
+  const leram = await linhas(`select * from public.plt_fn_chat_leitores(${minhaNoCanal}, true)`)
+  const faltam = await linhas(`select * from public.plt_fn_chat_leitores(${minhaNoCanal}, false)`)
+  conferir(leram.length + faltam.length === 1, 'dados da mensagem: quem leu + quem falta = as outras pessoas da conversa', JSON.stringify({ leram, faltam }))
+  await comoChat('lider')
+  await deveRecusar(`select * from public.plt_fn_chat_leitores(${minhaNoCanal}, true)`,
+    'dados da mensagem são só das MINHAS mensagens', /só das suas mensagens/i)
+  C60.conv40 = conv
+}
+
+titulo('SESSAO-60 · encaminhar para até 5 conversas (marca "Encaminhada", idempotente)')
+{
+  await comoChat('op1')
+  const gesto = 'bbbbbbbb-0000-4000-8000-000000000060'
+  const r1 = (await linhas(`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${C60.extras[0]}, ${C60.extras[1]}]::bigint[], '${gesto}') as r`))[0].r
+  const r2 = (await linhas(`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${C60.extras[0]}, ${C60.extras[1]}]::bigint[], '${gesto}') as r`))[0].r
+  const copias = await linhas(`select encaminhada, texto, autor_id from public.plt_chat_mensagens where id in (${r1.map((x) => x.mensagem_id).join(',')})`)
+  conferir(r1.length === 2 && JSON.stringify(r1) === JSON.stringify(r2) && copias.every((c) => c.encaminhada && c.texto === 'Reajam aqui' && c.autor_id === PESSOA.op1),
+    'encaminhou para 2 conversas com a marca "Encaminhada"; repetir o gesto não duplica', JSON.stringify({ r1, r2 }))
+  await deveRecusar(`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${C60.extras.join(',')}]::bigint[])`,
+    'mais de 5 destinos é recusado', /no máximo 5/i)
+  await deveRecusar(`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${AVISOS}]::bigint[])`,
+    'encaminhar para onde não pode escrever (avisos) é recusado', /não pode enviar/i)
+}
+
+titulo('SESSAO-60 · busca de mensagens em português (sem acento, por prefixo), só onde participo')
+{
+  await comoChat('op1')
+  const r = await linhas(`select mensagem_id::int as id from public.plt_fn_chat_buscar('mensagem voce')`)
+  conferir(r.some((x) => x.id === C60.m1), '"mensagem voce" acha "Bom dia, você viu as mensagens…" (sem acento, plural)', JSON.stringify(r))
+  const dentro = await linhas(`select mensagem_id::int as id from public.plt_fn_chat_buscar('linha', ${C60.conv40}, null, 20)`)
+  const dentro2 = await linhas(`select mensagem_id::int as id from public.plt_fn_chat_buscar('linha', ${C60.conv40}, ${dentro.at(-1)?.id ?? 0}, 20)`)
+  conferir(dentro.length === 20 && dentro2.length === 20 && dentro2.every((x) => x.id < dentro.at(-1).id),
+    'busca dentro da conversa, 20 por página, por cursor')
+  await deveRecusar(`select * from public.plt_fn_chat_buscar('a')`, 'termo curto demais é recusado com o que fazer', /pelo menos 2 letras/i)
+  await comoChat('op2')
+  const fora = await linhas(`select mensagem_id::int as id from public.plt_fn_chat_buscar('montagem')`)
+  conferir(!fora.some((x) => x.id === C60.m1), 'quem não participa do canal NÃO acha a mensagem dele na busca geral')
+  await deveRecusar(`select * from public.plt_fn_chat_buscar('montagem', ${C60.canal})`,
+    '… nem buscando dentro dele', /não participa/i)
+  // a apagada some da busca
+  await comoChat('op1')
+  await bd.exec(`select public.plt_fn_chat_apagar(${C60.m1})`)
+  conferir(!(await linhas(`select mensagem_id::int as id from public.plt_fn_chat_buscar('mensagem voce')`)).some((x) => x.id === C60.m1),
+    'mensagem apagada não aparece na busca')
+}
+
+titulo('SESSAO-60 · quem não participa não lê NADA, por nenhuma porta (papel simulado)')
+{
+  await comoChat('op2')
+  const recusas = [
+    [`select public.plt_fn_chat_mensagens_v2(${C60.canal})`, 'mensagens'],
+    [`select public.plt_fn_chat_enviar_v2(${C60.canal}, 'texto', 'oi')`, 'enviar'],
+    [`select public.plt_fn_chat_reagir(${C60.alvo}, '👍')`, 'reagir'],
+    [`select * from public.plt_fn_chat_reacoes(${C60.alvo})`, 'quem reagiu'],
+    [`select public.plt_fn_chat_favoritar(${C60.alvo}, true)`, 'favoritar'],
+    [`select public.plt_fn_chat_fixar_mensagem(${C60.alvo}, true)`, 'fixar mensagem'],
+    [`select * from public.plt_fn_chat_leitores(${C60.alvo})`, 'dados da mensagem'],
+    [`select public.plt_fn_chat_preferir(${C60.canal}, 'fixar')`, 'fixar a conversa'],
+    [`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${C60.particular}]::bigint[])`, 'encaminhar a mensagem'],
+    [`select public.plt_fn_chat_marcar_lida(${C60.canal}, 1)`, 'marcar como lida'],
+  ]
+  for (const [sql, nome] of recusas) {
+    await deveRecusar(sql, `de fora da conversa: ${nome} é recusado`, /não participa|não encontrada/i)
+  }
+  conferir((await linhas(`select count(*)::int as n from public.plt_fn_chat_conversas_v2(null, null, null, null, 30, ${C60.canal})`))[0].n === 0,
+    'de fora: o resumo da conversa por link vem vazio')
+  conferir((await linhas(`select count(*)::int as n from public.plt_fn_chat_favoritas()`))[0].n === 0, 'de fora: nenhuma favorita alheia')
+  // as tabelas novas não se leem pela API (nem por quem participa)
+  await comoChat('op1')
+  await bd.exec(`set role authenticated`)
+  for (const t of ['plt_chat_reacoes', 'plt_chat_favoritas', 'plt_chat_fixadas']) {
+    await deveRecusar(`select * from public.${t} limit 1`, `a tabela ${t} não se lê pela API (só pelas portas)`, /permission denied|permissão negada/i)
+  }
+  await deveRecusar(`select silenciada_ate from public.plt_chat_participantes limit 1`,
+    'as preferências da pessoa (silenciada, arquivada…) não se leem pela API', /permission denied|permissão negada/i)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_participantes where conversa_id = ${C60.canal}`))[0].n >= 2,
+    'as colunas de sempre dos participantes seguem legíveis (o site de hoje)')
+  await bd.exec(`reset role`)
+  // saiu do canal: as favoritas dele somem da lista
+  await comoChat('lider')
+  await bd.exec(`select public.plt_fn_chat_remover_membro(${C60.canal}, '${PESSOA.op1}')`)
+  await comoChat('op1')
+  conferir(!(await linhas(`select mensagem_id::int as id from public.plt_fn_chat_favoritas()`)).some((x) => x.id === C60.alvo),
+    'quem saiu da conversa não vê mais as favoritas dela')
+  await deveRecusar(`select public.plt_fn_chat_mensagens_v2(${C60.canal})`, '… nem as mensagens', /não participa/i)
+}
+
+titulo('SESSAO-60 · websocket: o participante ESCREVE só nos efêmeros da conversa; presença "online agora"')
+{
+  await bd.exec(`
+    delete from realtime.messages;
+    insert into realtime.messages (topic, event, extension, payload) values
+      ('plt-chat-e:${C60.particular}', 'teste', 'broadcast', '{}'),
+      ('plt-chat-online', 'teste', 'presence', '{}');
+  `)
+  async function escreve(quem, topico, extensao = 'broadcast') {
+    await comoChat(quem)
+    await bd.exec(`select set_config('realtime.topic', '${topico}', false)`)
+    await bd.exec(`savepoint s60`)
+    try {
+      await bd.exec(`insert into realtime.messages (topic, event, extension, payload) values ('${topico}', 'digitando', '${extensao}', '{}')`)
+      await bd.exec(`rollback to savepoint s60`)
+      return true
+    } catch {
+      await bd.exec(`rollback to savepoint s60`)
+      return false
+    }
+  }
+  async function ouve(quem, topico, extensao = 'broadcast') {
+    await comoChat(quem)
+    await bd.exec(`select set_config('realtime.topic', '${topico}', false)`)
+    return (await linhas(`select count(*)::int as n from realtime.messages where topic = '${topico}' and extension = '${extensao}'`))[0].n > 0
+  }
+  await bd.exec(`grant insert on realtime.messages to authenticated`) // como no Supabase
+  await bd.exec(`begin`)
+  await bd.exec(`set local role authenticated`)
+  conferir(await escreve('op1', `plt-chat-e:${C60.particular}`), 'participante transmite "digitando…" nos efêmeros da conversa DELE')
+  conferir(!(await escreve('lider', `plt-chat-e:${C60.particular}`)), 'quem não participa NÃO transmite ali')
+  conferir(!(await escreve('op1', `plt-chat-c:${C60.particular}`)), 'ninguém transmite no tópico dos DADOS da conversa (não dá para forjar mensagem)')
+  conferir(!(await escreve('op1', `plt-chat-u:${PESSOA.op2}`)), 'nem no canal pessoal de outra pessoa')
+  conferir(await ouve('op2', `plt-chat-e:${C60.particular}`) && !(await ouve('lider', `plt-chat-e:${C60.particular}`)),
+    'ouvir os efêmeros: só quem participa')
+  conferir(await escreve('op1', 'plt-chat-online', 'presence') && await ouve('lider', 'plt-chat-online', 'presence'),
+    'presença "online agora": toda pessoa ativa entra e vê')
+  conferir(!(await escreve('arq', 'plt-chat-online', 'presence')) && !(await ouve('arq', 'plt-chat-online', 'presence')),
+    'cadastro arquivado não entra na presença')
+  await bd.exec(`rollback`)
+  await bd.exec(`select set_config('realtime.topic', '', false)`)
+  await comoChat(null)
+}
+
+titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçamento')
+{
+  // Volume: a pessoa op2 em 120 conversas, 36.000 mensagens (≈ 100× um mês
+  // real de 30 pessoas), 6.000 reações e 600 favoritas. O gatilho do
+  // websocket fica desligado só durante a carga (ele não é o que se mede).
+  await comoChat(null)
+  await bd.exec(`alter table public.plt_chat_mensagens disable trigger plt_chat_mensagens_transmitir`)
+  await bd.exec(`
+    insert into public.plt_chat_conversas (tipo, nome)
+    select 'canal', 'Volume ' || g from generate_series(1, 120) g;
+    insert into public.plt_chat_participantes (conversa_id, usuario_id, papel)
+    select c.id, u.id, 'membro'
+      from public.plt_chat_conversas c
+      cross join (select id from public.plt_usuarios where usuario in ('chat.op2', 'chat.lider')) u
+     where c.nome like 'Volume %'
+    on conflict do nothing;
+    insert into public.plt_chat_mensagens (conversa_id, autor_id, tipo, texto, criada_em)
+    select c.id, case when g % 3 = 0 then '${PESSOA.op2}'::uuid else '${PESSOA.lider}'::uuid end, 'texto',
+           'Mensagem de volume ' || g || ' sobre a montagem do guarda-roupa e a entrega da semana',
+           now() - make_interval(mins => 36000 - g)
+      from (select id, row_number() over (order by id) as n from public.plt_chat_conversas where nome like 'Volume %') c
+      cross join generate_series(1, 300) g;
+    insert into public.plt_chat_reacoes (mensagem_id, usuario_id, emoji)
+    select m.id, '${PESSOA.lider}', '👍' from public.plt_chat_mensagens m
+     join public.plt_chat_conversas c on c.id = m.conversa_id and c.nome like 'Volume %'
+     where m.id % 6 = 0 on conflict do nothing;
+    insert into public.plt_chat_favoritas (usuario_id, mensagem_id)
+    select '${PESSOA.op2}', m.id from public.plt_chat_mensagens m
+     join public.plt_chat_conversas c on c.id = m.conversa_id and c.nome like 'Volume %'
+     where m.id % 60 = 0 on conflict do nothing;
+    analyze public.plt_chat_mensagens; analyze public.plt_chat_participantes; analyze public.plt_chat_reacoes;
+    analyze public.plt_chat_favoritas; analyze public.plt_chat_conversas;
+  `)
+  await bd.exec(`alter table public.plt_chat_mensagens enable trigger plt_chat_mensagens_transmitir`)
+  const vol = (await linhas(`select (select count(*) from public.plt_chat_mensagens)::int as m,
+                                    (select count(*) from public.plt_chat_reacoes)::int as r,
+                                    (select count(*) from public.plt_chat_favoritas)::int as f`))[0]
+  console.log(`  volume: ${vol.m} mensagens, ${vol.r} reações, ${vol.f} favoritas`)
+  await comoChat('op2')
+  const convVol = (await linhas(`select id::int as id from public.plt_chat_conversas where nome = 'Volume 60'`))[0].id
+  const meio = (await linhas(`select id::int as id from public.plt_chat_mensagens where conversa_id = ${convVol} order by id limit 1 offset 150`))[0].id
+  async function medir(nome, sql) {
+    const tempos = []
+    for (let i = 0; i < 7; i++) {
+      const t0 = performance.now()
+      await bd.query(sql)
+      tempos.push(performance.now() - t0)
+    }
+    tempos.sort((a, b) => a - b)
+    const p50 = tempos[3]
+    console.log(`  ⏱ ${nome}: mediana ${p50.toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
+    return p50
+  }
+  const T = {}
+  T.lista = await medir('lista 2.0 (1ª página, 120+ conversas)', `select * from public.plt_fn_chat_conversas_v2()`)
+  T.listaFiltro = await medir('lista 2.0 filtro Não lidas + busca', `select * from public.plt_fn_chat_conversas_v2('nao_lidas', 'volume 6')`)
+  T.mensagens = await medir('página de 30 mensagens', `select public.plt_fn_chat_mensagens_v2(${convVol})`)
+  T.mensagensMeio = await medir('página de 30 no meio (cursor)', `select public.plt_fn_chat_mensagens_v2(${convVol}, ${meio})`)
+  T.favoritas = await medir('mensagens favoritas (30)', `select * from public.plt_fn_chat_favoritas()`)
+  T.busca = await medir('busca geral "guarda roupa"', `select * from public.plt_fn_chat_buscar('guarda roupa')`)
+  T.buscaConv = await medir('busca dentro da conversa', `select * from public.plt_fn_chat_buscar('entrega', ${convVol})`)
+  T.abertura = await medir('abertura do app inteira', `select public.plt_fn_abertura(null, false)`)
+  // PGlite roda em WebAssembly (bem mais lento que o Postgres de verdade): o
+  // teto aqui é largo; o número de verdade é o plano, conferido abaixo.
+  conferir(Object.values(T).every((t) => t < 400), 'toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
+
+  // Os planos das consultas por dentro das portas
+  const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
+  const pPagina = await plano(`select m.id from public.plt_chat_mensagens m where m.conversa_id = ${convVol} and m.id < ${meio} order by m.id desc limit 30`)
+  const pBusca = await plano(`select m.id from public.plt_chat_mensagens m
+     where m.apagada_em is null
+       and to_tsvector('portuguese', plt_privado.fn_chat_sem_acento(m.texto)) @@ plt_privado.fn_chat_consulta_busca('guarda roupa')
+       and m.conversa_id = any (array[${convVol}]::bigint[])
+     order by m.id desc limit 20`)
+  const pFav = await plano(`select f.mensagem_id from public.plt_chat_favoritas f where f.usuario_id = '${PESSOA.op2}' order by f.mensagem_id desc limit 30`)
+  const pReac = await plano(`select x.emoji, count(*) from public.plt_chat_reacoes x where x.mensagem_id = ${meio} group by x.emoji`)
+  const pLista = await plano(`select p.conversa_id from public.plt_chat_participantes p where p.usuario_id = '${PESSOA.op2}' and p.saiu_em is null`)
+  for (const [nome, p] of [['página de mensagens', pPagina], ['busca', pBusca], ['favoritas', pFav], ['reações agregadas', pReac], ['minhas conversas', pLista]]) {
+    console.log(`  --- EXPLAIN ${nome} ---\n${p.split('\n').map((l) => '    ' + l).join('\n')}`)
+  }
+  conferir(/Index (Only )?Scan.*plt_chat_mensagens_conversa_idx/.test(pPagina) && !/Seq Scan on plt_chat_mensagens/.test(pPagina),
+    'a página de mensagens anda pelo índice (conversa, id) — sem varrer a tabela')
+  conferir(/plt_chat_mensagens_busca_idx|plt_chat_mensagens_conversa_idx/.test(pBusca) && !/Seq Scan on plt_chat_mensagens/.test(pBusca),
+    'a busca usa índice (o GIN, ou o da conversa quando ela é uma só) — sem varrer a tabela', pBusca)
+  conferir(/Index (Only )?Scan/.test(pFav) && !/Seq Scan/.test(pFav), 'as favoritas andam por índice (com toda a carga de uma pessoa só, o planejador prefere o da mensagem, de trás para a frente) — sem varrer a tabela')
+  conferir(/plt_chat_reacoes_pkey/.test(pReac), 'as reações de uma mensagem saem da chave (mensagem, pessoa)')
+  const pBuscaGeral = await plano(`select m.id from public.plt_chat_mensagens m
+     where m.apagada_em is null
+       and to_tsvector('portuguese', plt_privado.fn_chat_sem_acento(m.texto)) @@ plt_privado.fn_chat_consulta_busca('volume 17')
+     order by m.id desc limit 20`)
+  console.log(`  --- EXPLAIN busca geral (sem filtro de conversa) ---\n${pBuscaGeral.split('\n').map((l) => '    ' + l).join('\n')}`)
+
+  // O peso: o índice da busca × o texto guardado; o tamanho médio por linha
+  // a carga em lote deixa a lista de pendências do GIN cheia; o tamanho de regime é o do índice refeito
+  await bd.exec(`reindex index public.plt_chat_mensagens_busca_idx`)
+  const peso = (await linhas(`
+    select pg_relation_size('public.plt_chat_mensagens_busca_idx')::bigint as idx_busca,
+           (select sum(pg_column_size(texto)) from public.plt_chat_mensagens)::bigint as texto,
+           pg_total_relation_size('public.plt_chat_mensagens')::bigint as msgs_total,
+           (select count(*) from public.plt_chat_mensagens)::bigint as msgs,
+           pg_total_relation_size('public.plt_chat_reacoes')::bigint as reac_total,
+           (select count(*) from public.plt_chat_reacoes)::bigint as reac,
+           pg_total_relation_size('public.plt_chat_favoritas')::bigint as fav_total,
+           (select count(*) from public.plt_chat_favoritas)::bigint as fav`))[0]
+  const kb = (n) => `${(Number(n) / 1024).toFixed(0)} kB`
+  console.log(`  📦 índice da busca ${kb(peso.idx_busca)} × texto ${kb(peso.texto)} (${(Number(peso.idx_busca) / Number(peso.texto)).toFixed(2)}×)`)
+  console.log(`  📦 mensagens: ${kb(peso.msgs_total)} para ${peso.msgs} linhas (${(Number(peso.msgs_total) / Number(peso.msgs)).toFixed(0)} B/linha com índices)`)
+  console.log(`  📦 reações: ${kb(peso.reac_total)} para ${peso.reac} (${(Number(peso.reac_total) / Number(peso.reac)).toFixed(0)} B/linha) · favoritas: ${kb(peso.fav_total)} para ${peso.fav}`)
+  conferir(Number(peso.idx_busca) <= Number(peso.texto) * 1.5, 'o índice da busca não pesa mais que 1,5× o texto que ele cobre',
+    `${peso.idx_busca} × ${peso.texto}`)
+  await comoChat(null)
+}
+// fim do bloco SESSAO-60
+
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
   `  tabelas plt_*: ${await contar(

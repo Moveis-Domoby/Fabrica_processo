@@ -133,7 +133,7 @@ immutable
 set search_path = public, pg_temp
 as $$
 begin
-  if p_dados is null or jsonb_typeof(p_dados -> 'acao') <> 'string'
+  if p_dados is null or coalesce(jsonb_typeof(p_dados -> 'acao'), '') <> 'string'
      or char_length(p_dados ->> 'acao') not between 1 and 40 then
     raise exception 'Mensagem do sistema sem a ação que aconteceu.' using errcode = 'check_violation';
   end if;
@@ -676,6 +676,10 @@ begin
       'card_id',       new.card_id,
       'criada_em',     new.criada_em,
       'encaminhada',   new.encaminhada,
+      -- o id do aparelho: a aba de quem enviou troca a bolha local pela gravada
+      -- mesmo quando o websocket chega antes da volta do envio (é um número ao
+      -- acaso, não diz nada a quem não enviou)
+      'cliente_id',    new.cliente_id,
       'resposta',      v_resposta,
       'editada_vezes', 0,
       'reacoes',       '[]'::jsonb,
