@@ -21,7 +21,7 @@ const TelaFalsa = () => <div data-testid="tela-chamada" />
 
 const EU = 'u-eu'
 
-function montar(rota = '/inicio/meu-painel') {
+function montar(rota = '/inicio/meu-painel', tipoConversa = 'canal') {
   let emitir: (s: SinalChamada) => void = () => undefined
   const pedidos: unknown[] = []
   const servico: ServicoChamadas = {
@@ -59,7 +59,7 @@ function montar(rota = '/inicio/meu-painel') {
       <ProvedorNotificacao>
         <MemoryRouter initialEntries={[rota]}>
           <ProvedorChamadas servico={servico} telaChamada={TelaFalsa}>
-            <BotoesChamada conversa={{ conversa_id: 3, tipo: 'canal', titulo: 'Montagem', foto_caminho: null }} />
+            <BotoesChamada conversa={{ conversa_id: 3, tipo: tipoConversa, titulo: 'Montagem', foto_caminho: null }} />
             <div data-testid="avisos-gerais">
               <BotoesChamada conversa={{ conversa_id: 1, tipo: 'avisos', titulo: 'Avisos gerais', foto_caminho: null }} />
             </div>
@@ -149,6 +149,30 @@ describe('ProvedorChamadas (SESSAO-63)', () => {
     await waitFor(() => expect(pedidos).toEqual([{ acao: 'entrar', chamada_id: 7, aparelho: APARELHO }]))
     emitir({ ...tocar, acao: 'encerrar', situacao: 'encerrada' })
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Entrar na chamada' })).toBeNull())
+  })
+
+  it('revisão r1 · grupo tocando + "Entrar na chamada" no cabeçalho: a janela some, o toque para e vai UM pedido só', async () => {
+    const { emitir, pedidos } = montar()
+    emitir(tocar)
+    await screen.findByRole('alertdialog')
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar na chamada' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(pedidos).toEqual([{ acao: 'entrar', chamada_id: 7, aparelho: APARELHO }]))
+    expect(await screen.findByTestId('tela-chamada')).toBeInTheDocument()
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50))
+    })
+    expect(pedidos).toHaveLength(1)
+  })
+
+  it('revisão r1 · particular tocando para mim: os botões seguem 📞🎥 (sem "Entrar") e tocá-los ATENDE (nada de "iniciar")', async () => {
+    const { emitir, pedidos } = montar('/inicio/meu-painel', 'particular')
+    emitir({ ...tocar, tipo_conversa: 'particular', nome_conversa: null })
+    await screen.findByRole('alertdialog')
+    expect(screen.queryByRole('button', { name: 'Entrar na chamada' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ligar (chamada de voz)' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(pedidos).toEqual([{ acao: 'entrar', chamada_id: 7, aparelho: APARELHO }]))
   })
 
   it('ligar pede "iniciar" UMA vez; ninguém atende em 45 s → pede o fim "sem resposta"', async () => {

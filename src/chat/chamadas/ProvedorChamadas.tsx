@@ -196,28 +196,6 @@ function ProvedorLigado({
     void servico.pedir({ acao: 'encerrar', chamada_id: atual.chamadaId, motivo }).catch(() => undefined)
   }, [servico])
 
-  const ligar = useCallback(
-    (conversa: ConversaParaLigar, video: boolean) => {
-      if (chamadaRef.current) {
-        aviso('Você já está numa chamada. Saia dela para ligar de novo.', 'atencao')
-        return
-      }
-      void conectar(
-        {
-          conversaId: conversa.conversa_id,
-          tipoConversa: conversa.tipo,
-          titulo: conversa.titulo,
-          foto: conversa.foto_caminho,
-          video,
-          souQuemLigou: true,
-          comCamera: video,
-        },
-        { acao: 'iniciar', conversa_id: conversa.conversa_id, video },
-      )
-    },
-    [conectar, aviso],
-  )
-
   const atender = useCallback(
     (comCamera: boolean) => {
       const r = recebendoRef.current
@@ -245,6 +223,33 @@ function ProvedorLigado({
     [conectar, sairDaAtual],
   )
 
+  const ligar = useCallback(
+    (conversa: ConversaParaLigar, video: boolean) => {
+      // está tocando para mim nesta conversa: ligar = atender (nada de segundo pedido)
+      if (recebendoRef.current?.sinal.conversa_id === conversa.conversa_id) {
+        atender(video)
+        return
+      }
+      if (chamadaRef.current) {
+        aviso('Você já está numa chamada. Saia dela para ligar de novo.', 'atencao')
+        return
+      }
+      void conectar(
+        {
+          conversaId: conversa.conversa_id,
+          tipoConversa: conversa.tipo,
+          titulo: conversa.titulo,
+          foto: conversa.foto_caminho,
+          video,
+          souQuemLigou: true,
+          comCamera: video,
+        },
+        { acao: 'iniciar', conversa_id: conversa.conversa_id, video },
+      )
+    },
+    [conectar, aviso, atender],
+  )
+
   const recusar = useCallback(() => {
     const r = recebendoRef.current
     if (!r) return
@@ -261,6 +266,12 @@ function ProvedorLigado({
     (conversa: ConversaParaLigar) => {
       const viva = vivas.get(conversa.conversa_id)
       if (!viva || chamadaRef.current) return
+      // a janela "chamada entrando" desta chamada está aberta: entrar = atender
+      // (fecha a janela e para o toque; um pedido só)
+      if (recebendoRef.current?.sinal.chamada_id === viva.chamadaId) {
+        atender(viva.video)
+        return
+      }
       void conectar(
         {
           conversaId: conversa.conversa_id,
@@ -274,7 +285,7 @@ function ProvedorLigado({
         { acao: 'entrar', chamada_id: viva.chamadaId },
       )
     },
-    [vivas, conectar],
+    [vivas, conectar, atender],
   )
 
   const minimizar = useCallback((sim: boolean) => setChamada((f) => (f ? { ...f, minimizada: sim } : f)), [])

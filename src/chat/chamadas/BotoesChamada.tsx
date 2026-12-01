@@ -21,7 +21,10 @@ export function BotoesChamada({ conversa, compacto = false }: { conversa: Conver
     compacto ? 'w-10' : 'w-toque-md',
   )
 
-  if (viva && !chamadas.chamada) {
+  // na particular, enquanto toca para mim, a janela "chamada entrando" já é o caminho:
+  // os botões seguem 📞🎥 (e tocá-los atende, sem segundo pedido)
+  const tocandoParaMim = chamadas.recebendo?.sinal.conversa_id === conversa.conversa_id
+  if (viva && !chamadas.chamada && !(tocandoParaMim && conversa.tipo === 'particular')) {
     return (
       <button
         type="button"
