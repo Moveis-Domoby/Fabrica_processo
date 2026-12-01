@@ -45,7 +45,7 @@ tags: [mapa, moc, area/tempos-paineis]
 - [[D-268 - A Visao do dia conta o que o QUADRO mostra a fila e a coluna|D-268]] · A Visão do dia conta o que o QUADRO mostra: a fila é a coluna da fila (com o card…
 - [[D-284 - Configurar painel em Tempos de producao uma configuracao|D-284]] · "Configurar painel" em Tempos de produção: uma configuração só, do admin, que vale para…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (30)
+## Provisórias ⏳ — valem até o dono dizer o contrário (31)
 
 - [[D-165 - O que nao contar o tempo quer dizer com precisao|D-165]] · O que "não contar o tempo" quer dizer, com precisão
 - [[D-166 - O tempo do CARD nao muda com a pausa especial|D-166]] · O tempo do CARD não muda com a pausa especial
@@ -77,6 +77,7 @@ tags: [mapa, moc, area/tempos-paineis]
 - [[D-359 - O periodo dos paineis e resolvido no banco|D-359]] · O período dos painéis é resolvido no banco
 - [[D-360 - O guardado dos paineis vale 30 segundos pelo endereco|D-360]] · O guardado dos painéis vale 30 segundos pelo endereço
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio
+- [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado
 
 ## Revisadas por outra (4) — só para a história
 

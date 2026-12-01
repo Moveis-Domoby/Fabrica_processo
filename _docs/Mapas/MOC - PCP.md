@@ -47,7 +47,7 @@ tags: [mapa, moc, area/pcp]
 - [[D-312 - O PCP nao libera direto numa coluna que cancela|D-312]] · O PCP não libera direto numa coluna que cancela
 - [[D-330 - Mover para o PCP a peca em producao volta ao PCP como vaga|D-330]] · "Mover para o PCP": a peça em produção volta ao PCP como vaga do pedido ou vira…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (20)
+## Provisórias ⏳ — valem até o dono dizer o contrário (24)
 
 - [[D-168 - O PCP ganha horario de expediente|D-168]] · O PCP ganha horário de expediente
 - [[D-169 - O stand-by no PCP|D-169]] · O STAND-BY no PCP
@@ -69,6 +69,10 @@ tags: [mapa, moc, area/pcp]
 - [[D-331 - A lista Volta ao PCP com 5 sementes|D-331]] · A lista "Volta ao PCP" com 5 sementes
 - [[D-332 - A reposicao que veio da producao|D-332]] · A reposição que veio da produção
 - [[D-333 - Usar a mesma peca ao liberar de novo|D-333]] · "Usar a mesma peça" ao liberar de novo
+- [[D-405 - Troca de pecas so entre pecas de pedido|D-405]] · A troca de peças é só entre duas peças de pedido; a de reposição de estoque fica fora
+- [[D-406 - Quem troca pecas entre pedidos a regua do Liberar peca|D-406]] · Quem troca peças entre pedidos: a mesma régua do Liberar peça (logística, PCP e admin)
+- [[D-407 - Duas pecas prontas nao trocam entre si|D-407]] · Duas peças prontas não trocam entre si
+- [[D-408 - Pedido programado nao fica com a peca menos adiantada|D-408]] · Pedido programado para a entrega não fica com a peça menos adiantada
 
 ## Revisadas por outra (4) — só para a história
 

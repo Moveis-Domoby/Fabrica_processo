@@ -32,12 +32,12 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Logistica ROTAS e Entregas 2]] (26.6 KB)
 - [[Banco - PCP e Liberacao 1]] (13.8 KB)
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
-- [[Banco - PCP e Liberacao 3]] (5.5 KB)
+- [[Banco - PCP e Liberacao 3]] (7.8 KB)
 - [[Banco - Plataforma - Visao Geral das Tabelas plt]] (8.0 KB)
 - [[Banco - Setores Etapas e Execucao]] (12.2 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
-- [[Banco - Usuarios Acesso e Logs]] (19.5 KB)
+- [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
 ## Tabela → nota (99 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 

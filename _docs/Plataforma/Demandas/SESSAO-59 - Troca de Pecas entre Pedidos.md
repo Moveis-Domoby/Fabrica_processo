@@ -1,7 +1,7 @@
 ---
 titulo: "SESSAO-59 — Trocar peças entre pedidos, sem voltar ao PCP"
 tipo: demanda
-status: em desenvolvimento
+status: entregue no ramo
 data: 2026-12-01
 atualizado: 2026-12-01
 tags: [plataforma, demanda, area/kanban-producao, area/pcp, area/expedicao]
@@ -184,4 +184,4 @@ Texto para o dono sempre em português de gente, sem códigos.
 
 ## Resultado (preencher ao entregar)
 
-*A preencher no fim — ver o handoff da sessão.*
+📦 Entregue no ramo em 01/12/2026 (fila do Escritório), esperando a revisão e a publicação: [[handoff_2026_12_01_sessao59_troca_de_pecas]] · diário [[SESSAO-59]] · provisórias [[D-405 - Troca de pecas so entre pecas de pedido|D-405]]…[[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]].

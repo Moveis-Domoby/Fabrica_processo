@@ -145,3 +145,7 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### A-267
 
 - [2026-11-25] **A-267** (Claude Code, cofre em dia de 25/11) · **O arquivo do esquema é carregado pela bateria do banco — o que é da plataforma entra nele só em comentário.** Ele é o retrato da integração que os testes rodam antes das migrations; pôr ali o corpo de uma função da plataforma faria a bateria criá-la antes da hora. *Forma:* uma seção numerada por subida, com cada atualização **na ordem em que foi aplicada em produção** (a ordem sai do relatório da publicação, não do nome do arquivo — ver [[Memoria - Migrations Aplicador e Ensaio 2#E-328|E-328]]) e a assinatura do que foi criado, recriado ou removido; o corpo mora na migration.
+
+### A-269
+
+- [2026-12-01] **A-269** (Claude Code, SESSAO-59) · **Trocar duas linhas de lugar num índice único NÃO adiável, sem fato falso.** `plt_cards_unidade_vaga_uq` (pedido, item, k, código, descrição) é checado linha a linha — trocar as vagas de duas peças direto estoura. O jeito: um fato em CADA peça; a projeção do 1º tira a OUTRA peça do caminho por um instante (`indice_unidade` negativo, na mesma transação, sem fato nenhum) e o 2º fato a põe na vaga nova; a conta derivada (o "liberado completo") só roda quando o par fechou (a outra peça já não está com k negativo). Ninguém de fora vê o estado intermediário e a história não diz "ficou sem pedido".
