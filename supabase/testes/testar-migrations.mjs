@@ -28470,6 +28470,13 @@ titulo('SESSAO-65 · criar grupo com nome, descrição, aberto/privado e regras;
   conferir(sinais === 3, 'cada um recebe o sinal "entrou" (a lista dele aparece o grupo)', String(sinais))
   await deveRecusar(`select public.plt_fn_chat_criar_grupo('', '{}')`, 'grupo sem nome é recusado', /Dê um nome/i)
   await deveRecusar(`select public.plt_fn_chat_criar_grupo('X', '{}', repeat('a', 501))`, 'descrição acima de 500 é recusada', /500/i)
+  // revisão r1: a foto posta logo depois de criar não gera "mudou a foto" a mais
+  {
+    const comFoto = (await linhas(`select public.plt_fn_chat_criar_grupo('Com foto 65')::int as id`))[0].id
+    await bd.exec(`select public.plt_fn_chat_editar_conversa(${comFoto}, '{"foto_caminho":"${comFoto}/grupo/2b0c4a8e-1111-4c2a-9f00-123456789abc.webp"}')`)
+    const acoesFoto = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${comFoto} order by id`)).map((x) => x.a)
+    conferir(JSON.stringify(acoesFoto) === '["criou"]', 'criar com foto: só "criou o grupo" (a 1ª foto logo depois não vira outra mensagem)', JSON.stringify(acoesFoto))
+  }
 }
 
 titulo('SESSAO-65 · mudar os dados: quem pode, uma mensagem de sistema por mudança, ao vivo')
@@ -28544,6 +28551,26 @@ titulo('SESSAO-65 · adicionar e remover depois de criado; promover e rebaixar; 
   await bd.exec(`select public.plt_fn_chat_remover_membro(${G65.grupo}, '${PESSOA.gc}')`)
   const rem = (await linhas(`select dados from public.plt_chat_mensagens where conversa_id = ${G65.grupo} and dados->>'acao' = 'membro_removido'`))[0]?.dados
   conferir(rem?.alvos?.[0]?.nome === 'Grupo Carla', 'remover gera "removeu" com o alvo', JSON.stringify(rem))
+  // revisão r1: remover quem já saiu é recusado e NÃO grava "removeu" falso
+  const antesDeRemoverDeNovo = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${G65.grupo}`))[0].n
+  const logsAntes = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_membro_removido'`))[0].n
+  await deveRecusar(`select public.plt_fn_chat_remover_membro(${G65.grupo}, '${PESSOA.gc}')`,
+    'remover quem JÁ SAIU é recusado ("não está no grupo")', /não está no grupo/i)
+  conferir((await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${G65.grupo}`))[0].n === antesDeRemoverDeNovo
+           && (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_membro_removido'`))[0].n === logsAntes,
+    '...e nenhuma mensagem de sistema nem linha na trilha nova (nada de "removeu" falso)')
+  // revisão r1: o admin da plataforma tira o ÚNICO administrador → o mais antigo assume
+  {
+    const soAdmin = (await linhas(`select public.plt_fn_chat_criar_grupo('Só um admin 65', array['${PESSOA.admin}', '${PESSOA.op2}']::uuid[])::int as id`))[0].id
+    await comoChat('admin')
+    await bd.exec(`select public.plt_fn_chat_remover_membro(${soAdmin}, '${PESSOA.lider}')`)
+    const adms = await linhas(`select p.usuario_id from public.plt_chat_participantes p join public.plt_usuarios u on u.id = p.usuario_id and u.ativo
+                                where p.conversa_id = ${soAdmin} and p.saiu_em is null and p.papel = 'administrador'`)
+    const auto = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${soAdmin} and dados->>'acao' = 'admin_automatico'`))[0].n
+    conferir(adms.length === 1 && auto === 1,
+      'o admin da plataforma tirou o único administrador do grupo → o membro mais antigo virou administrador (com a mensagem)', JSON.stringify({ adms, auto }))
+    await comoChat('lider')
+  }
   await deveRecusar(`select public.plt_fn_chat_remover_membro(${G65.grupo}, '${PESSOA.lider}')`,
     'quem administra não se tira — usa "Sair do grupo"', /Sair do grupo/i)
 
@@ -28558,6 +28585,13 @@ titulo('SESSAO-65 · adicionar e remover depois de criado; promover e rebaixar; 
   conferir(JSON.stringify(acoes) === JSON.stringify(['admin_promovido', 'admin_rebaixado']), 'virou admin / deixou de ser admin viram mensagens de sistema', JSON.stringify(acoes))
 
   // o último admin sai → o membro mais antigo vira admin
+  // (rodada 2: quem criou e os primeiros membros entram no MESMO instante — o
+  // empate se desfaz pelo id, que muda a cada rodada; o cenário deixa o líder
+  // explicitamente como o mais antigo, para a verificação não depender da sorte)
+  await comoChat(null)
+  await bd.exec(`update public.plt_chat_participantes set entrou_em = entrou_em - interval '1 day'
+                  where conversa_id = ${G65.grupo} and usuario_id = '${PESSOA.lider}'`)
+  await comoChat('op1')
   await bd.exec(`select public.plt_fn_chat_sair(${G65.grupo})`)
   const novo = (await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${G65.grupo} and saiu_em is null and papel = 'administrador'`))
   conferir(novo.length === 1 && novo[0].usuario_id === PESSOA.lider,
