@@ -101,3 +101,11 @@ Todas em `Plataforma/Decisoes/`, **D-411 a D-485** (provisórias, área chat). A
 ## 7. Verificador do cofre
 
 `node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs` (rodada 2, 01/12): **✅ zero erro (13 avisos, todos antigos: o índice de memória acima do teto, 27 demandas/handoffs/diários de antes da dieta acima do teto, citações de id em texto em 2 notas, A-52 citado e inexistente).**
+
+## 8. A auditoria final (SESSAO-67) — o que mudou e o que ficou
+
+Achados com prova: [[SESSAO-67 - Auditoria do Chat 2.0]] · handoff (com "Como testar" e números): [[handoff_2026_12_01_sessao67_chat2_auditoria_final]]. **A branch que sobe é `sessao-67-chat-auditoria-final`** (esta junção + as correções).
+
+- **Mudou:** 3 críticos (gravação × Drive, foto dos grupos, arquivada e silenciada tocando) e 17 importantes corrigidos — a lista no handoff da 67.
+- **Para ligar (muda o §3):** depois das 11, a **12ª** `20261201170000_plt_chat2_auditoria.sql` (só permissão — provisória D-487; antes `has_table_privilege('authenticated','public.plt_chat_mensagens','select')` → true, depois → false). As 11 mudaram por dentro (nenhuma estava no ar). Funções `chat-gravacao`, `chat-push`, `chat-chamada`, `chat-limpar-orfaos`: publicar as da branch 67. n8n: sem mudança. ⚠️ Nunca reaplicar sozinha uma das 11 do meio.
+- **Ficou:** quem sai do grupo continua na chamada em curso; o tamanho do banco no uso pesado (~800 MB/ano — retenção ou plano); reagir/votar em grupo arquivado (decisão); os detalhes ⏸️ da nota de auditoria.

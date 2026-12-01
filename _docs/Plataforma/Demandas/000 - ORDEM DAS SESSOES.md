@@ -89,7 +89,7 @@ tags: [plataforma, demandas, sessoes, roadmap]
 | 64º 🌙 | [[SESSAO-64 - Chat 2.0 - Gravacao das Chamadas]] | 📦 entregue no ramo (01/12, fila, noite do Chat 2.0) — nada publicado; juntada na 66 · [[handoff_2026_12_01_sessao64_gravacao_chamadas\|handoff]] · [[SESSAO-64\|diário]] |
 | 65º 🌙 | [[SESSAO-65 - Chat 2.0 - Grupos Canais de Avisos e Enquetes]] | 📦 entregue no ramo (01/12, fila, noite do Chat 2.0) — nada publicado; juntada na 66 · [[handoff_2026_12_01_sessao65_chat2_grupos_canais\|handoff]] · [[SESSAO-65\|diário]] |
 | 66º 🌙 | [[SESSAO-66 - Chat 2.0 - Juncao e Notificacoes]] | 📦 entregue no ramo (01/12, fila, noite do Chat 2.0) — nada publicado; juntada na 66 · [[handoff_2026_12_01_sessao66_chat2_juncao_notificacoes\|handoff]] · [[SESSAO-66\|diário]] |
-| 67º 🌙 | Chat 2.0 · auditoria final | depois da junção |
+| 67º 🌙 | [[SESSAO-67 - Chat 2.0 - Auditoria Final]] | 📦 entregue no ramo (01/12, fila, noite do Chat 2.0) — nada publicado; 3 críticos e 17 importantes corrigidos · [[SESSAO-67 - Auditoria do Chat 2.0\|achados]] · [[handoff_2026_12_01_sessao67_chat2_auditoria_final\|handoff]] · [[SESSAO-67\|diário]] |
 
 **Depois:** BOM/insumos (chapas MDF) e custo por móvel · migração dos cards vivos (Q-25) · app/fluxo do motorista (↪️ a tela do entregador entra na SESSAO-30) · central de notificações com preferências (o resto da antiga 17). ↪️ **18/11:** a **central de notificações com preferências já existe** (Configurações → Avisos, [[D-202 - OS AVISOS QUE CADA UM RECEBE ESCOLHIDOS EM CONFIGURACOES|D-202]]) e a **tela do entregador** está no ar desde a SESSAO-30; seguem futuros: BOM/insumos e custo por móvel, e a Q-25 (superada na prática pela limpa de 19/10 — falta o dono fechar).
 

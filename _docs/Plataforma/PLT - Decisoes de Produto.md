@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**442 decisões** · 162 vigentes · 235 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-486.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**446 decisões** · 162 vigentes · 239 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-490.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (34) — [[MOC - Kanban e Producao]]
 
@@ -334,7 +334,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (101) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (105) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -437,6 +437,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-483 - O push nasce DESLIGADO no banco|D-483]] · O push nasce DESLIGADO no banco ⏳
 - [[D-484 - A enquete virou item do clipe|D-484]] · A enquete virou item do clipe ⏳
 - [[D-485 - A conta do tablet nao aparece como online agora|D-485]] · A conta do tablet não aparece como 'online agora' ⏳
+- [[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]] · Começar chamada em grupo segue a regra de escrever ⏳
+- [[D-487 - A leitura direta das mensagens e conversas sai da API|D-487]] · A leitura direta das mensagens e conversas sai da API (só pelas portas) ⏳
+- [[D-488 - No celular e no tablet o Enter quebra a linha|D-488]] · No celular e no tablet o Enter quebra a linha (envia pelo botão) ⏳
+- [[D-489 - Online agora e digitando mais economicos|D-489]] · “Online agora” e “digitando…” mais econômicos (5 min e 5 s) ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 

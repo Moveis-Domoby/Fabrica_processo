@@ -109,3 +109,16 @@ Abrir o chat: sem mudança. Abrir a conversa: sem ida a mais (figurinha pelo end
 - A mensagem da chamada acha a mensagem pelo índice parcial `plt_chat_mensagens_chamada_idx` (só as de chamada) — o gatilho de "a chamada andou" não varre as mensagens.
 - Dívida: o cabeçalho da conversa no celular (390 px) com ligar + vídeo + busca + menu corta o nome do grupo cedo ("Mont…") — para a auditoria (SESSAO-67) decidir se a busca vai para o menu no celular.
 
+
+#### SESSAO-67 · a auditoria final (o conjunto)
+
+Medições com volume ×100 (a pessoa em 122 conversas, 36 mil mensagens): a tabela das 10 portas mais chamadas, antes e depois, está em [[SESSAO-67 - Auditoria do Chat 2.0]] §4. Todas ≤ 50 ms, menos a busca geral no pior caso.
+
+- ✅ A dívida do cabeçalho no celular (SESSAO-66): a lupa foi para o menu "⋮" no celular e no balão.
+- ✅ Busca geral com hífen ou aspas: 2,6 s → 0,2 s (a "frase" virou "todas as palavras").
+- ✅ Releituras inteiras depois de evento (conversa fora da página, "entrou", desarquivar, papel/remoção de membro) → leitura só da conversa ou mudança no lugar.
+- ✅ Realtime ≈ 2,7 → ≈ 1,6 milhão de mensagens/mês (presença sai após 5 min escondida; "digitando" a cada 5 s com freio geral; lida a cada 2 s; tablet fora do sinal de mensagem).
+- Dívida: **busca geral com uma palavra que está em quase todas as mensagens** — ~200 ms com ×100 (o normal: 2 ms). **Caminho:** limitar a busca geral aos últimos meses ou uma coluna de busca já calculada (~100 B por mensagem).
+- Dívida: **a mensagem chega duas vezes a quem está com a conversa aberta** (canal da conversa + canal pessoal) — ~0,3 milhão/mês do Realtime. **Caminho:** um canal só por pessoa com a mensagem completa (muda o contrato de websocket das frentes).
+- Dívida: **7 índices de `plt_chat_mensagens` criados sem `concurrently`** — hoje a tabela é pequena; ligar fora do expediente. **Caminho:** índice novo numa atualização própria com `concurrently` quando a tabela passar de ~1 milhão de linhas.
+- Dívida: **mandar foto = 4 idas** (foto e miniatura em série + a mensagem + o link assinado da própria foto). **Caminho:** subir as duas juntas e reaproveitar o endereço local no lugar do link.

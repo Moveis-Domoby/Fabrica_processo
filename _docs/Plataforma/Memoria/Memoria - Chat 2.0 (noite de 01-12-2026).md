@@ -8,7 +8,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 # 🧠 Memoria - Chat 2.0 (noite de 01-12-2026)
 
-> As lições das 7 frentes da noite do Chat 2.0 (SESSAO-60 a 66), coladas e numeradas pela junção (SESSAO-66) a partir dos pacotes do cofre de cada frente. Ficaram juntas numa nota própria (as notas dos temas já estavam perto do teto de tamanho); cada entrada diz o tema. Entrada nova de outro assunto continua indo para a nota do tema.
+> As lições das 7 frentes da noite do Chat 2.0 (SESSAO-60 a 66), coladas e numeradas pela junção (SESSAO-66), + as da auditoria final (SESSAO-67) a partir dos pacotes do cofre de cada frente. Ficaram juntas numa nota própria (as notas dos temas já estavam perto do teto de tamanho); cada entrada diz o tema. Entrada nova de outro assunto continua indo para a nota do tema.
 
 ## 🔴 Erros e correções (E-NNN)
 
@@ -214,6 +214,24 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 - [2026-12-01] **E-381** (Claude Code, SESSAO-66 r1, fila — tema: Front, telas e React) · **Desligar só no banco deixa o navegador mentindo:** "Desligar" na lista de aparelhos apagava a linha do próprio aparelho sem cancelar a assinatura no navegador; a tela seguia "ligado" e, como a página não mostra aviso quando há assinatura (o push avisaria), o aparelho ficava sem aviso nenhum. **Correção:** a lista marca "este aparelho" (fim do endereço) e desligá-lo cancela no navegador e apaga no banco.
 
+#### A auditoria final (SESSAO-67)
+
+### E-382
+
+- [2026-12-01] **E-382** (Claude Code, SESSAO-67, fila — tema: Segurança) · (Acesso Segurança e Credenciais) · **Id vindo do navegador repassado a uma automação que usa a credencial da EMPRESA** = o navegador age em nome da empresa sobre qualquer recurso: a gravação mandava ao n8n o id do arquivo do Drive que o navegador "recebeu", e o n8n compartilhava esse arquivo com o e-mail que a pessoa escolheu. Correção: o recurso criado pelo servidor (a sessão de envio) fica **ligado** ao registro no banco (resumo sha-256) e o servidor só aceita a mesma sessão; o id do navegador é ignorado (o n8n acha o arquivo pela sessão).
+
+### E-383
+
+- [2026-12-01] **E-383** (Claude Code, SESSAO-67, fila — tema: Banco e SQL) · (Banco e SQL) · **Limpeza "o que não está referenciado é órfão" num armário que duas frentes usam**: a limpeza dos anexos considerava órfão tudo fora da lista de anexos de mensagem, e a frente de grupos gravou a FOTO do grupo no mesmo armário (referência numa coluna da conversa) — toda foto sumiria na madrugada seguinte. Cada revisor de frente aprovou a sua; só a auditoria do conjunto viu. Correção: a limpeza lista TODAS as referências do armário (`not exists … foto_caminho`), e a bateria prova com um armário simulado.
+
+### E-384
+
+- [2026-12-01] **E-384** (Claude Code, SESSAO-67, fila — tema: Desempenho) · (Desempenho e Tempo Real) · `websearch_to_tsquery` transforma "guarda-roupa" e texto entre aspas em **frase** (`<->`); frase não sai do índice GIN e o banco recalcula o texto de CADA mensagem achada: 2,6 s com 36 mil mensagens. Correção: trocar `<->`/`<N>` por `&` antes do prefixo (204 ms no pior caso; 2 ms no normal).
+
+### E-385
+
+- [2026-12-01] **E-385** (Claude Code, SESSAO-67, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · `String.replace(a, b)` do Node com `b` contendo `$'` (a expressão regular do SQL `'^[0-9a-f]{64}$'`) **insere o resto do arquivo** no lugar: a atualização da gravação foi de 585 para 1.826 linhas. Correção: sempre `s.replace(a, () => b)` (função não interpreta `$`) e conferir `git diff --stat` depois de editar por roteiro.
+
 ## 🟢 Acertos que viraram padrão (A-NNN)
 
 #### Banco e SQL
@@ -322,3 +340,8 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 - [2026-12-01] **A-292** (Claude Code, SESSAO-66, fila — tema: Testes e validação) · (Testes e Validação ao Vivo) · Vitrine com raiz numa subpasta não serve a pasta `public/` do site: `publicDir` apontando para ela (o service worker e o som).
 
+#### A auditoria final (SESSAO-67)
+
+### A-294
+
+- [2026-12-01] **A-294** (Claude Code, SESSAO-67, fila — tema: Testes e validação) · (Testes e Validação ao Vivo) · **Auditoria hostil em frentes paralelas, só de leitura, e correção em arquivos separados**: quatro leituras ao mesmo tempo (banco com ataques de verdade num PGlite com as permissões da Supabase simuladas; rede e websocket contados no código; telas, textos e acessibilidade; funções do servidor) dão a lista com prova; depois as correções correm em paralelo com os ARQUIVOS divididos (ninguém edita o mesmo), e cada correção ganha uma verificação nova (bloco próprio na bateria, teste da função ou de componente).

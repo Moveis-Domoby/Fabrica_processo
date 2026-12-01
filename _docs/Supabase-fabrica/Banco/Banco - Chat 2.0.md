@@ -79,3 +79,20 @@ Portas recriadas por mais de uma frente (a junção conferiu): `plt_fn_chat_mens
 ### SESSAO-65 · 3. Esquema do banco (para a nota do domínio Chat)
 
 Bloco novo: colunas de `plt_chat_conversas` (descricao, foto_caminho, so_admins_enviam, so_admins_editam, visibilidade, obrigatorio, publico_setores, arquivada_em) com checks; sai `plt_chat_conversas_avisos_uq`, entram `plt_chat_conversas_avisos_idx` e `plt_chat_conversas_abertas_idx`; tabelas `plt_chat_config`, `plt_chat_votos`, `plt_chat_ciencias`; check `plt_chat_mensagens_enquete_ck`; gatilhos `plt_chat_participantes_obrigatorio`, `plt_usuario_setores_chat_publico`, `plt_usuarios_chat_arquivado`, `plt_chat_ciencias_imutavel`; políticas do armário `plt_chat_grupo_foto_gravar/ler`; as portas listadas no cabeçalho da `20261201131000`. `supabase-fabrica-schema.sql` não muda (só a integração mora lá).
+
+## SESSAO-67 · a auditoria final (correções no próprio arquivo de cada frente + 20261201170000)
+
+Nenhuma das 11 estava no ar: as correções foram feitas **no arquivo da frente** (recriar a mesma função em dois arquivos era um dos defeitos procurados). Só a permissão que já está no ar ganhou arquivo próprio.
+
+- **`20261201170000_plt_chat2_auditoria.sql`** (nova, a 12ª): `revoke select` de `plt_chat_mensagens` e `plt_chat_conversas` para `authenticated` (a leitura é só pelas portas; o texto apagado, o `dados` e o `cliente_id` não saem mais pela API). ⚠️ Mudança de permissão — o dono confirma ([[D-487 - A leitura direta das mensagens e conversas sai da API|D-487]]). Volta: `grant select on public.plt_chat_conversas, public.plt_chat_mensagens to authenticated`.
+- `plt_chat_gravacoes` + **`sessao_resumo text`** (sha-256 da sessão de envio do Drive, `^[0-9a-f]{64}$`, liga uma vez — a guarda não deixa trocar) + porta **`plt_fn_chat_gravacao_sessao(p_auth, p_gravacao_id, p_resumo)`** (só a chave de serviço); `plt_fn_chat_gravacao_dados` devolve `sessao_resumo` (`20261201150000`).
+- `plt_fn_chat_orfaos`: a foto atual de um grupo (`plt_chat_conversas.foto_caminho`) nunca é órfã (`20261201110000`).
+- `fn_chat_arquivo_bloqueado`: tira `.`/espaço do fim do nome; + `hta wsf vbe jse msc reg cpl pif scf` (`20261201110000`).
+- `fn_chat_transmitir_mensagem`: o sinal pessoal `mensagem` leva `arquivada` e `silenciada` de cada destinatário; a conta de tablet não recebe (`20261201100500`).
+- `fn_chat_consulta_busca`: `stable`; frase (`<->`, `<N>`) vira `&` antes do prefixo. `fn_chat_validar_dados`: `stable` (`20261201100500`).
+- `plt_fn_chat_chamada_iniciar`: em grupo, começar chamada exige `fn_chat_pode_escrever` (entrar na viva continua livre) ([[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]]) (`20261201140000`).
+- `plt_fn_chat_enviar_v2`: `encaminhada` sempre falso por ela (só a porta de encaminhar marca) (`20261201131000`).
+- `plt_fn_chat_push_assinar`: o endereço só troca de dono com as mesmas chaves (senão recusa); gatilho `plt_chat_mensagens_push` com `when (autor não nulo e tipo fora de sistema/chamada/aniversário)` (`20261201160000`).
+- `set local lock_timeout = '5s'` em `20261201140000` e `20261201160000`.
+- ⚠️ **Nunca reaplicar sozinha uma das 11 do meio** depois de todas aplicadas: os validadores da fundação nascem "recusando" e as portas antigas voltariam (se uma falhar, reaplicar dela até a última, em ordem).
+- Bateria: bloco `supabase/testes/blocos/sessao-67-auditoria.mjs` (17 verificações).
