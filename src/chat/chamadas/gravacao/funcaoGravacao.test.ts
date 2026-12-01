@@ -7,6 +7,7 @@ import {
   MSG_SEM_N8N,
   limparTitulo,
   nomeDoArquivo,
+  resumoDaSessao,
   sessaoDoGoogle,
   tratarPedido,
   zerarDisjuntor,
@@ -67,6 +68,8 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
   const n8n: PedidoN8n[] = []
   let n8nFora = 0
   let n8nLento = false
+  // SESSAO-67 (auditoria): o resumo da sessão que o banco guardou para a gravação
+  let resumoLigado: string | null = null
   const buscarN8n = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada)
     const cab = new Headers(init?.headers)
@@ -134,7 +137,11 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
         return { data: null, error: (r as { erro: never }).erro }
       if (r !== undefined) return { data: r, error: null }
       if (nome === 'plt_fn_chat_gravacao_iniciar') return { data: LINHA, error: null }
-      if (nome === 'plt_fn_chat_gravacao_dados') return { data: DADOS, error: null }
+      if (nome === 'plt_fn_chat_gravacao_dados') return { data: { ...DADOS, sessao_resumo: resumoLigado }, error: null }
+      if (nome === 'plt_fn_chat_gravacao_sessao') {
+        resumoLigado = String(args.p_resumo)
+        return { data: null, error: null }
+      }
       return {
         data: { gravacao_id: 42, situacao: nome.endsWith('concluir') ? 'concluida' : 'falhou' },
         error: null,
@@ -162,6 +169,11 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
     amb,
     pedir,
     foraDoAr: (n: number) => (n8nFora = n),
+    /** liga a sessão à gravação, como o "iniciar" faz no banco */
+    ligar: async (sessao: string) => {
+      resumoLigado = await resumoDaSessao(sessao)
+      return sessao
+    },
     lento: () => (n8nLento = true),
   }
 }
@@ -299,6 +311,16 @@ describe('chat-gravacao · iniciar', () => {
     expect(r.status).toBe(400)
   })
 
+  it('SESSAO-67 (auditoria): ao iniciar, a sessão do Google fica ligada à gravação pelo resumo sha-256', async () => {
+    const t = montar()
+    const r = await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'mp4' })
+    expect(r.status).toBe(200)
+    const sessao = (r.corpo as { sessao: string }).sessao
+    const ligou = t.rpcs.find((x) => x.nome === 'plt_fn_chat_gravacao_sessao')!
+    expect(ligou.args).toEqual({ p_auth: EU, p_gravacao_id: 42, p_resumo: await resumoDaSessao(sessao) })
+    expect(String(ligou.args.p_resumo)).toMatch(/^[0-9a-f]{64}$/)
+  })
+
   it('formato desconhecido: 400', async () => {
     const t = montar()
     expect((await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'avi' })).status).toBe(400)
@@ -308,19 +330,23 @@ describe('chat-gravacao · iniciar', () => {
 describe('chat-gravacao · concluir e falhar', () => {
   it('concluir: o n8n compartilha com o e-mail digitado e manda o e-mail (com os dados da plataforma); grava o id', async () => {
     const t = montar()
+    const sessao = await t.ligar(t.google.abrir('a.mp4', 'video/mp4'))
     const r = await t.pedir({
       acao: 'concluir',
       gravacao_id: 42,
       tamanho: 5000,
       duracao_s: 720.4,
+      // SESSAO-67 (auditoria): o id que o navegador manda é ignorado
       arquivo_id: 'arquivoDoGoogle_123',
+      sessao,
     })
     expect(r.status).toBe(200)
     const c = t.n8n.find((p) => p.caminho === 'concluir')!.corpo!
     expect(c).toMatchObject({
       gravacao_id: 42,
       interrompida: false,
-      arquivo_id: 'arquivoDoGoogle_123',
+      arquivo_id: null,
+      sessao,
       destino: 'fulano@gmail.com',
       email_padrao: 'contato@domoby.com.br',
       compartilhar: true,
@@ -334,33 +360,39 @@ describe('chat-gravacao · concluir e falhar', () => {
         p_auth: EU,
         p_gravacao_id: 42,
         p_tamanho_bytes: 5000,
-        p_drive_arquivo_id: 'arquivoDoGoogle_123',
+        p_drive_arquivo_id: 'arquivoAchadoPelaSessao_1',
       },
     })
     expect((r.corpo as { link: string }).link).toBe(
-      'https://drive.google.com/file/d/arquivoDoGoogle_123/view',
+      'https://drive.google.com/file/d/arquivoAchadoPelaSessao_1/view',
     )
   })
 
   it('o navegador não leu o id (CORS): o n8n acha o arquivo pela sessão', async () => {
     const t = montar()
-    const sessao = t.google.abrir('a.mp4', 'video/mp4')
+    const sessao = await t.ligar(t.google.abrir('a.mp4', 'video/mp4'))
     const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 10, sessao })
     expect(r.status).toBe(200)
     expect(String(t.rpcs.at(-1)!.args.p_drive_arquivo_id)).toMatch(/^arquivoAchadoPelaSessao_/)
   })
 
-  it('n8n fora no fim, com o id na mão: grava como concluída e avisa que o e-mail não saiu', async () => {
+  it('SESSAO-67 (auditoria): só o id do arquivo, sem a sessão desta gravação, não conclui nem chama o n8n', async () => {
     const t = montar()
-    t.foraDoAr(3)
-    const r = await t.pedir({
-      acao: 'concluir',
-      gravacao_id: 42,
-      tamanho: 5000,
-      arquivo_id: 'arquivoDoGoogle_123',
-    })
-    expect(r.status).toBe(200)
-    expect((r.corpo as { aviso: string }).aviso).toBe(MSG_EMAIL_NAO_SAIU)
+    await t.ligar(t.google.abrir('a.mp4', 'video/mp4'))
+    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5000, arquivo_id: 'arquivoDoGoogle_123' })
+    expect(r.status).toBe(400)
+    expect(t.n8n).toHaveLength(0)
+    expect(MSG_EMAIL_NAO_SAIU).toMatch(/Drive/)
+  })
+
+  it('SESSAO-67 (auditoria): a sessão de OUTRA gravação é recusada (403) sem chamar o n8n', async () => {
+    const t = montar()
+    await t.ligar(t.google.abrir('minha.mp4', 'video/mp4'))
+    const alheia = t.google.abrir('alheia.mp4', 'video/mp4')
+    const r = await t.pedir({ acao: 'concluir', gravacao_id: 42, tamanho: 5000, sessao: alheia })
+    expect(r.status).toBe(403)
+    expect(t.n8n).toHaveLength(0)
+    expect(t.rpcs.some((x) => x.nome === 'plt_fn_chat_gravacao_concluir')).toBe(false)
   })
 
   it('n8n fora no fim, sem o id: 502 para tentar de novo (nada marcado como concluído sem o arquivo)', async () => {
@@ -370,7 +402,7 @@ describe('chat-gravacao · concluir e falhar', () => {
       acao: 'concluir',
       gravacao_id: 42,
       tamanho: 5000,
-      sessao: t.google.abrir('a', 'video/mp4'),
+      sessao: await t.ligar(t.google.abrir('a', 'video/mp4')),
     })
     expect(r.status).toBe(502)
     expect((r.corpo as { tentar_de_novo: boolean }).tentar_de_novo).toBe(true)
@@ -392,7 +424,7 @@ describe('chat-gravacao · concluir e falhar', () => {
       acao: 'concluir',
       gravacao_id: 42,
       tamanho: 5,
-      arquivo_id: 'jaEstavaLa_1234',
+      sessao: t.google.abrir('a', 'video/mp4'),
     })
     expect(r.status).toBe(200)
     expect(t.n8n).toHaveLength(0)
@@ -400,14 +432,25 @@ describe('chat-gravacao · concluir e falhar', () => {
 
   it('falhar (a aba fechou no meio): marca no banco e pede ao n8n para fechar o que chegou e avisar', async () => {
     const t = montar()
-    const sessao = t.google.abrir('a', 'video/mp4')
+    const sessao = await t.ligar(t.google.abrir('a', 'video/mp4'))
     const r = await t.pedir({ acao: 'falhar', gravacao_id: 42, sessao })
     expect(r.status).toBe(200)
     expect(t.rpcs.map((x) => x.nome)).toEqual([
       'plt_fn_chat_gravacao_dados',
       'plt_fn_chat_gravacao_falhar',
     ])
-    expect(t.n8n[0].corpo).toMatchObject({ interrompida: true, sessao })
+    expect(t.n8n[0].corpo).toMatchObject({ interrompida: true, sessao, arquivo_id: null })
+  })
+
+  it('SESSAO-67 (auditoria): "falhar" de novo (já terminada) ou com sessão alheia não chama o n8n', async () => {
+    const t = montar({}, { plt_fn_chat_gravacao_dados: { ...DADOS, situacao: 'falhou' } })
+    const sessao = t.google.abrir('a', 'video/mp4')
+    expect((await t.pedir({ acao: 'falhar', gravacao_id: 42, sessao })).status).toBe(200)
+    expect(t.n8n).toHaveLength(0)
+    const u = montar()
+    await u.ligar(u.google.abrir('minha', 'video/mp4'))
+    expect((await u.pedir({ acao: 'falhar', gravacao_id: 42, sessao: u.google.abrir('alheia', 'video/mp4') })).status).toBe(200)
+    expect(u.n8n).toHaveLength(0)
   })
 
   it('gravação de outra pessoa: o banco recusa e a função devolve 403', async () => {
@@ -446,7 +489,7 @@ describe('chat-gravacao · plano B (as partes passam pela função e pelo n8n)',
 
   it('com a chave no plano B: a gravação inteira sobe pelo n8n, em partes de 256 kB × n, e retoma depois de queda', async () => {
     const t = montar({ modo: 'n8n' })
-    const sessao = t.google.abrir('b.webm', 'video/webm')
+    const sessao = await t.ligar(t.google.abrir('b.webm', 'video/webm'))
     const envio = new EnvioRetomavel(transporteB(t, sessao), {
       parte: 2 * MULTIPLO,
       esperar: async () => undefined,

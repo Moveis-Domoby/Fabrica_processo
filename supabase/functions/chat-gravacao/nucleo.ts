@@ -79,6 +79,8 @@ export const MSG_CONCLUIR_DEPOIS =
 
 /** O envio do Google aceita partes múltiplas de 256 kB (a última pode ser menor). */
 export const PARTE_MINIMA = 256 * 1024
+/** SESSAO-67 (auditoria): teto de cada parte no plano B (32 × 256 kB = 8 MB). */
+export const PARTE_MAXIMA = 32 * PARTE_MINIMA
 const TEMPO_LIMITE_N8N_MS = 8000
 const TENTATIVAS = 3
 const ESPERA_BASE_MS = 500
@@ -98,6 +100,21 @@ const erro = (status: number, mensagem: string, extra: Record<string, unknown> =
 })
 
 export const sessaoDoGoogle = (s: unknown): s is string => typeof s === 'string' && s.length < 2000 && SESSAO_GOOGLE.test(s)
+
+/**
+ * SESSAO-67 (auditoria): o resumo sha-256 (hex) da sessão de envio. O banco
+ * guarda o resumo da sessão que o n8n abriu para a gravação; concluir,
+ * interromper e cada parte só valem com a MESMA sessão — o navegador não
+ * consegue mais apontar o n8n para o arquivo ou a sessão de outra gravação.
+ */
+export async function resumoDaSessao(sessao: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sessao)))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function sessaoDaGravacao(d: { sessao_resumo?: string | null }, sessao: unknown): Promise<boolean> {
+  return !!d.sessao_resumo && sessaoDoGoogle(sessao) && (await resumoDaSessao(sessao)) === d.sessao_resumo
+}
 
 /** O link do arquivo no Drive (calculado do id — o banco não guarda o link). */
 export const linkDoDrive = (id: string) => `https://drive.google.com/file/d/${id}/view`
@@ -220,6 +237,7 @@ interface DadosGravacao {
   iniciada_em: string
   parou_em: string | null
   drive_arquivo_id: string | null
+  sessao_resumo?: string | null
   email_padrao: string
   titulo: string
   gravada_por_nome: string
@@ -285,6 +303,16 @@ export async function tratarPedido(
       await amb.rpc('plt_fn_chat_gravacao_falhar', { p_auth: sub, p_gravacao_id: g.gravacao_id })
       return erro(503, MSG_N8N_FORA)
     }
+    // SESSAO-67 (auditoria): a sessão fica ligada a esta gravação (pelo resumo)
+    const ligou = await amb.rpc('plt_fn_chat_gravacao_sessao', {
+      p_auth: sub,
+      p_gravacao_id: g.gravacao_id,
+      p_resumo: await resumoDaSessao(sessao),
+    })
+    if (ligou.error) {
+      await amb.rpc('plt_fn_chat_gravacao_falhar', { p_auth: sub, p_gravacao_id: g.gravacao_id })
+      return erroDoBanco(ligou.error, amb)
+    }
     return { status: 200, corpo: { gravacao: g, sessao, modo: amb.modo, nome_arquivo: nome, mime } }
   }
 
@@ -300,12 +328,14 @@ export async function tratarPedido(
   if (acao === 'falhar') {
     const dados = await amb.rpc('plt_fn_chat_gravacao_dados', { p_auth: sub, p_gravacao_id: gravacaoId })
     if (dados.error) return erroDoBanco(dados.error, amb)
+    const d = dados.data as DadosGravacao
     const res = await amb.rpc('plt_fn_chat_gravacao_falhar', { p_auth: sub, p_gravacao_id: gravacaoId })
     if (res.error) return erroDoBanco(res.error, amb)
     // o que já subiu não se perde: o n8n fecha o envio com o que chegou e avisa
-    // por e-mail que a gravação foi interrompida (o melhor possível, sem segurar)
-    if (sessaoDoGoogle(corpo.sessao)) {
-      const d = dados.data as DadosGravacao
+    // por e-mail que a gravação foi interrompida (o melhor possível, sem segurar).
+    // SESSAO-67 (auditoria): só UMA vez (a gravação ainda estava viva) e só com
+    // a sessão desta gravação — repetir "falhar" não manda e-mail de novo.
+    if ((d.situacao === 'gravando' || d.situacao === 'enviando') && (await sessaoDaGravacao(d, corpo.sessao))) {
       await chamarN8n(amb, 'concluir', JSON.stringify(corpoConcluir(d, corpo, true)), { 'Content-Type': 'application/json' }, 1)
     }
     return { status: 200, corpo: { gravacao: res.data } }
@@ -314,8 +344,11 @@ export async function tratarPedido(
   if (acao === 'concluir') {
     const tamanho = corpo.tamanho
     if (typeof tamanho !== 'number' || !Number.isSafeInteger(tamanho) || tamanho < 0) return erro(400, 'Pedido incompleto.')
-    const arquivoDoNavegador = typeof corpo.arquivo_id === 'string' && ARQUIVO.test(corpo.arquivo_id) ? corpo.arquivo_id : null
-    if (!arquivoDoNavegador && !sessaoDoGoogle(corpo.sessao)) return erro(400, 'Pedido incompleto.')
+    // SESSAO-67 (auditoria): o id do arquivo que o navegador diz ter recebido
+    // NÃO vale mais (dava para mandar o id de qualquer arquivo do Drive da
+    // empresa e o n8n o compartilhava). Quem acha o arquivo é o n8n, pela
+    // sessão de envio — e ela tem de ser a desta gravação.
+    if (!sessaoDoGoogle(corpo.sessao)) return erro(400, 'Pedido incompleto.')
     const dados = await amb.rpc('plt_fn_chat_gravacao_dados', { p_auth: sub, p_gravacao_id: gravacaoId })
     if (dados.error) return erroDoBanco(dados.error, amb)
     const d = dados.data as DadosGravacao
@@ -323,11 +356,12 @@ export async function tratarPedido(
     if (d.situacao === 'concluida' && d.drive_arquivo_id) {
       return { status: 200, corpo: { gravacao: d, link: linkDoDrive(d.drive_arquivo_id) } }
     }
+    if (!(await sessaoDaGravacao(d, corpo.sessao))) return erro(403, 'Esta sessão de envio não é desta gravação.')
     const r = await chamarN8n(amb, 'concluir', JSON.stringify(corpoConcluir(d, corpo, false)), {
       'Content-Type': 'application/json',
     })
     const doN8n = r.ok && typeof r.dados.arquivo_id === 'string' && ARQUIVO.test(r.dados.arquivo_id) ? r.dados.arquivo_id : null
-    const arquivo = doN8n ?? arquivoDoNavegador
+    const arquivo = doN8n
     if (!arquivo) return erro(502, MSG_CONCLUIR_DEPOIS, { tentar_de_novo: true })
     const fim = await amb.rpc('plt_fn_chat_gravacao_concluir', {
       p_auth: sub,
@@ -355,7 +389,8 @@ function corpoConcluir(d: DadosGravacao, corpo: Record<string, unknown>, interro
   return {
     gravacao_id: d.gravacao_id,
     interrompida,
-    arquivo_id: typeof corpo.arquivo_id === 'string' && ARQUIVO.test(corpo.arquivo_id) ? corpo.arquivo_id : null,
+    // SESSAO-67 (auditoria): nunca o id vindo do navegador — o n8n acha pela sessão
+    arquivo_id: null,
     sessao: sessaoDoGoogle(corpo.sessao) ? corpo.sessao : null,
     tamanho: typeof corpo.tamanho === 'number' ? corpo.tamanho : null,
     // o e-mail padrão vem da plataforma (nada fixo no fluxo do n8n)
@@ -398,10 +433,13 @@ async function parte(
   if (!consulta && total === null && (bytes.byteLength === 0 || bytes.byteLength % PARTE_MINIMA !== 0)) {
     return erro(400, 'Parte com tamanho fora do padrão.')
   }
+  if (bytes.byteLength > PARTE_MAXIMA) return erro(413, 'Parte grande demais.')
   const dados = await amb.rpc('plt_fn_chat_gravacao_dados', { p_auth: sub, p_gravacao_id: gravacaoId })
   if (dados.error) return erroDoBanco(dados.error, amb)
   const d = dados.data as DadosGravacao
   if (d.situacao !== 'gravando' && d.situacao !== 'enviando') return erro(409, 'Esta gravação já terminou.')
+  // SESSAO-67 (auditoria): a parte só sobe pela sessão desta gravação
+  if (!(await sessaoDaGravacao(d, sessao))) return erro(403, 'Esta sessão de envio não é desta gravação.')
   const fim = inicio + bytes.byteLength - 1
   const faixa = consulta
     ? 'bytes */*'

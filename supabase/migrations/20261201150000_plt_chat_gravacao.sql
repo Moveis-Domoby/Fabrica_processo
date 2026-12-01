@@ -77,6 +77,11 @@ create table if not exists public.plt_chat_gravacoes (
   parou_em         timestamptz,
   tamanho_bytes    bigint,
   drive_arquivo_id text,
+  -- SESSAO-67 (auditoria): o resumo (sha-256) da sessão de envio que o n8n
+  -- abriu para ESTA gravação — concluir, interromper e cada parte só aceitam a
+  -- mesma sessão (nada de usar a sessão ou o arquivo de outra pessoa)
+  sessao_resumo    text,
+  constraint plt_chat_gravacoes_sessao_ck check (sessao_resumo is null or sessao_resumo ~ '^[0-9a-f]{64}$'),
   constraint plt_chat_gravacoes_situacao_ck check (
     situacao in ('gravando', 'enviando', 'concluida', 'falhou')),
   constraint plt_chat_gravacoes_destino_ck check (
@@ -132,6 +137,10 @@ begin
   end if;
   if old.parou_em is not null and new.parou_em is distinct from old.parou_em then
     raise exception 'A hora em que a gravação parou não muda.';
+  end if;
+  -- SESSAO-67 (auditoria): a sessão de envio se liga UMA vez e não troca
+  if old.sessao_resumo is not null and new.sessao_resumo is distinct from old.sessao_resumo then
+    raise exception 'A sessão de envio da gravação não muda.';
   end if;
   return new;
 end;
@@ -376,6 +385,7 @@ begin
     'iniciada_em',      v_g.iniciada_em,
     'parou_em',         v_g.parou_em,
     'drive_arquivo_id', v_g.drive_arquivo_id,
+    'sessao_resumo',    v_g.sessao_resumo,
     'email_padrao',     (select c.email_padrao from public.plt_chat_gravacao_config c where c.id = 1),
     'titulo',           plt_privado.fn_chat_gravacao_titulo(v_conversa),
     'gravada_por_nome', (select u.nome from public.plt_usuarios u where u.id = v_g.gravada_por),
@@ -384,6 +394,28 @@ begin
         from public.plt_chat_chamada_participantes p
         join public.plt_usuarios u on u.id = p.usuario_id
        where p.chamada_id = v_g.chamada_id and p.entrou_em is not null), '[]'::jsonb));
+end;
+$$;
+
+-- 4.3b · SESSAO-67 (auditoria): liga a sessão de envio (o resumo sha-256 do
+-- endereço que o n8n devolveu) à gravação — só a função chat-gravacao, só
+-- enquanto grava e só uma vez.
+create or replace function public.plt_fn_chat_gravacao_sessao(p_auth uuid, p_gravacao_id bigint, p_resumo text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_g public.plt_chat_gravacoes%rowtype := plt_privado.fn_chat_gravacao_minha(p_auth, p_gravacao_id);
+begin
+  if p_resumo is null or p_resumo !~ '^[0-9a-f]{64}$' then
+    raise exception 'Sessão de envio inválida.' using errcode = 'check_violation';
+  end if;
+  if v_g.situacao <> 'gravando' or v_g.sessao_resumo is not null then
+    raise exception 'Esta gravação já tem a sessão de envio.' using errcode = 'check_violation';
+  end if;
+  update public.plt_chat_gravacoes set sessao_resumo = p_resumo where id = p_gravacao_id;
 end;
 $$;
 
@@ -564,11 +596,13 @@ $$;
 revoke all on function public.plt_fn_chat_gravacao_iniciar(uuid, bigint, text, boolean) from public, anon, authenticated;
 revoke all on function public.plt_fn_chat_gravacao_parar(uuid, bigint)                  from public, anon, authenticated;
 revoke all on function public.plt_fn_chat_gravacao_dados(uuid, bigint)                  from public, anon, authenticated;
+revoke all on function public.plt_fn_chat_gravacao_sessao(uuid, bigint, text)           from public, anon, authenticated;
 revoke all on function public.plt_fn_chat_gravacao_concluir(uuid, bigint, bigint, text) from public, anon, authenticated;
 revoke all on function public.plt_fn_chat_gravacao_falhar(uuid, bigint)                 from public, anon, authenticated;
 grant execute on function public.plt_fn_chat_gravacao_iniciar(uuid, bigint, text, boolean) to service_role;
 grant execute on function public.plt_fn_chat_gravacao_parar(uuid, bigint)                  to service_role;
 grant execute on function public.plt_fn_chat_gravacao_dados(uuid, bigint)                  to service_role;
+grant execute on function public.plt_fn_chat_gravacao_sessao(uuid, bigint, text)           to service_role;
 grant execute on function public.plt_fn_chat_gravacao_concluir(uuid, bigint, bigint, text) to service_role;
 grant execute on function public.plt_fn_chat_gravacao_falhar(uuid, bigint)                 to service_role;
 
