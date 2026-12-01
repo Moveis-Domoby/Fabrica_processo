@@ -1,8 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { urlDaFoto } from '@/perfil/api'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
+  acharConversa,
+  estaSilenciada,
   aplicarLida,
   aplicarMensagemNova,
   aplicarPreferencias,
@@ -27,6 +31,7 @@ import { ContextoChat } from './contexto'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
 import { useMiniAtivo } from './midia/miniAtivo'
+import { avisoDaMensagem, comoAvisar, mostrarAvisoNavegador, tituloComContador, tocarSom } from './notificacoes/avisosNoApp'
 
 // SESSAO-61: o mini reprodutor de áudio só baixa depois que algum áudio tocou
 const MiniReprodutor = lazy(() => import('./midia/MiniReprodutor'))
@@ -45,11 +50,16 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
   const souAdmin = perfil?.papel === 'admin'
   const clienteQuery = useQueryClient()
   const visivel = useRef<number | null>(null)
+  const navegar = useNavigate()
+  const navegarRef = useRef(navegar)
+  useEffect(() => {
+    navegarRef.current = navegar
+  }, [navegar])
   // Assina primeiro, lê depois: nenhuma mensagem escapa entre os dois.
   const [pronto, setPronto] = useState(false)
 
   const { data: lista } = useConversas(eu, pronto)
-  usePresenca(eu)
+  usePresenca(eu, perfil?.conta_tablet !== true)
 
   useEffect(() => {
     const chaveLista = chaveConversas(eu)
@@ -72,6 +82,22 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
             mensagem_id: Number(dados.mensagem_id),
           }
           const aVista = visivel.current === conversaId && document.visibilityState === 'visible'
+          // SESSAO-66 (P18): som e aviso do navegador — só para sinal NOVO
+          // (a reprise depois de reconectar não toca de novo)
+          const conversa = acharConversa(atual, conversaId)
+          if (!conversa || conversa.ultima_id === null || sinal.mensagem_id > conversa.ultima_id) {
+            const decisao = comoAvisar({
+              sinal,
+              eu,
+              conversaAberta: visivel.current === conversaId,
+              abaVisivel: document.visibilityState === 'visible',
+              silenciada: conversa ? estaSilenciada(conversa) : false,
+            })
+            if (decisao.som) tocarSom()
+            if (decisao.navegador) {
+              void mostrarAvisoNavegador(avisoDaMensagem(sinal, urlDaFoto), (url) => navegarRef.current(url))
+            }
+          }
           const { cache, achada } = aplicarMensagemNova(atual, sinal, { eu, visivel: aVista })
           if (achada) clienteQuery.setQueryData(chaveLista, cache)
           else relerLista() // conversa fora das páginas carregadas (ou arquivada que voltou)
@@ -185,6 +211,13 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     () => ({ pronto, totalNaoLidas: totalNaoLidas(lista), definirConversaVisivel }),
     [pronto, lista, definirConversaVisivel],
   )
+
+  // SESSAO-66 (P18): "(3) Sistema Domoby" — o contador no título da aba
+  const total = totalNaoLidas(lista)
+  useEffect(() => {
+    document.title = tituloComContador(document.title, total)
+  }, [total])
+  useEffect(() => () => void (document.title = tituloComContador(document.title, 0)), [])
 
   const miniAtivo = useMiniAtivo()
   return (

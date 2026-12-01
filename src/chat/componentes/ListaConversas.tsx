@@ -13,6 +13,7 @@ import { horaNaLista, previaDaConversa } from '../formato'
 import { previaDoTipo } from '../mensagem/previa'
 import { useOnline } from '../presenca'
 import { useSemRede } from '../rede'
+import { ConviteAvisos } from '../notificacoes/AvisosDoChat'
 import type { ConversaResumo, FiltroConversas } from '../tipos'
 import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
@@ -217,6 +218,8 @@ export function ListaConversas({
         )}
       </div>
 
+      {/* SESSAO-66 (P18): o convite discreto para os avisos com o sistema fechado */}
+      {!semRede && <ConviteAvisos />}
       {semRede && (
         <p role="status" className="flex items-center gap-2 border-b border-atencao-borda bg-atencao-fundo px-3 py-1.5 text-xs font-medium text-atencao-texto">
           <WifiOff aria-hidden className="size-4 shrink-0" />

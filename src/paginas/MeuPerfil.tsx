@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { AtSign, Cake, Camera, Check, IdCard, KeyRound, Phone, Trash2, UserRound } from 'lucide-react'
 import { Botao, Campo, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
+import { SecaoAvisosDoChat } from '@/chat/notificacoes/AvisosDoChat'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { lembrarLogin, lerUltimoLogin } from '@/autenticacao/ultimoLogin'
@@ -395,6 +396,9 @@ export function MeuPerfil() {
           </div>
         </form>
       </section>
+
+      {/* SESSAO-66: os avisos do chat (som, sistema fechado, meus aparelhos) */}
+      <SecaoAvisosDoChat />
 
       {/* Tema */}
       <section
