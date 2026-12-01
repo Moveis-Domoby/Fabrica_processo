@@ -168,18 +168,20 @@ export default function AbaFigurinhas({
           <button
             type="button"
             onClick={() => setImportar('arquivos')}
+            disabled={!abertura.data}
             aria-label="Importar figurinhas"
             title="Importar figurinhas"
-            className="inline-flex size-11 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
+            className="inline-flex size-11 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil disabled:opacity-40"
           >
             <FileUp aria-hidden className="size-5" />
           </button>
           <button
             type="button"
             onClick={() => setImportar('foto')}
+            disabled={!abertura.data}
             aria-label="Criar figurinha de uma foto"
             title="Criar de uma foto"
-            className="inline-flex size-11 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil"
+            className="inline-flex size-11 items-center justify-center rounded-dm text-texto-suave hover:bg-superficie-sutil disabled:opacity-40"
           >
             <ImagePlus aria-hidden className="size-5" />
           </button>

@@ -5,7 +5,7 @@
  * figurinhas respondem daqui; o "armazenamento" guarda o que a tela sobe só
  * na memória da aba.
  *
- * Na URL: ?cena=figurinhas-vazia (ninguém tem figurinha) · ?cena=muitas (120
+ * Na URL: ?cena=figurinhas-vazia (ninguém tem figurinha) · ?cena=figurinhas-erro (a aba não carrega) · ?cena=muitas (120
  * nas minhas, para ver a grade e o "Ver mais") · ?admin=1 (o admin mexe no
  * pacote da empresa).
  */
@@ -79,6 +79,7 @@ const estado = {
           { id: 900, nome: 'Domoby', empresa: true },
           { id: 901, nome: 'Galpão', empresa: false },
           { id: 902, nome: 'Risadas da semana com um nome comprido de pacote', empresa: false },
+          { id: 903, nome: 'Obra nova', empresa: false },
         ] as Dados[]),
   itens: new Map<number, number[]>([
     [900, [100, 105, 106, 107]],
@@ -95,12 +96,15 @@ function pacoteJson(p: Dados) {
 }
 
 export const respostasFigurinhas: Record<string, (a: Dados) => unknown> = {
-  plt_fn_chat_figurinhas_abrir: () => ({
+  plt_fn_chat_figurinhas_abrir: () => {
+    if (cena === 'figurinhas-erro') throw new Error('Não deu para carregar as figurinhas. Confira a internet e tente de novo.')
+    return {
     admin: ADMIN,
     limite: 60,
     pacotes: estado.pacotes.map(pacoteJson),
     minhas: [...estado.minhas].sort((a, b) => Number(b.favorita) - Number(a.favorita)).slice(0, 60),
-  }),
+    }
+  },
   plt_fn_chat_figurinhas_minhas: (a) => {
     const ordem = [...estado.minhas].sort((x, y) => Number(y.favorita) - Number(x.favorita))
     const i = ordem.findIndex((f) => f.id === a.p_antes_id)
