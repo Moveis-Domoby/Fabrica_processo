@@ -1,6 +1,9 @@
 -- ============================================================================
 -- SESSAO-60 · Chat 2.0 · Fundação — 1/3: o esquema, o validador por tipo e a
 -- maquinaria de gravar mensagem (branch sessao-59-chat-base; faixa 20261201100000–109999)
+-- ↪️ renumerada de 20261201100000 para 20261201100500: a troca de peças
+-- (SESSAO-59, já no ar) ocupou a 20261201100000 — duas com a mesma versão
+-- confundem o registro do aplicador.
 --
 -- O vocabulário inteiro do chat novo nasce aqui; as frentes de arquivos,
 -- emojis e grupos só PREENCHEM os encaixes (guia comum §4.2):
@@ -80,6 +83,24 @@ alter table public.plt_chat_mensagens validate constraint plt_chat_mensagens_tex
 -- envio idempotente: um cliente_id por autor
 create unique index if not exists plt_chat_mensagens_cliente_uq
   on public.plt_chat_mensagens (autor_id, cliente_id) where cliente_id is not null;
+-- revisão r1: o índice da página e da última mensagem — (conversa, id) — passa
+-- a levar o autor junto (INCLUDE): a contagem das não lidas da lista e da
+-- abertura lê só o índice, sem tocar na mensagem. Recriado só se ainda não
+-- tem o autor (rodar de novo não refaz). É a MESMA chave de setembro (o nome
+-- também): nenhum índice a mais.
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+     where schemaname = 'public' and indexname = 'plt_chat_mensagens_conversa_idx'
+       and indexdef ilike '%include%autor_id%') then
+    drop index if exists public.plt_chat_mensagens_conversa_idx;
+    create index plt_chat_mensagens_conversa_idx
+      on public.plt_chat_mensagens (conversa_id, id desc) include (autor_id);
+  end if;
+end;
+$$;
+
 -- a chave estrangeira da citada (parcial: só as respostas)
 create index if not exists plt_chat_mensagens_resposta_idx
   on public.plt_chat_mensagens (resposta_a) where resposta_a is not null;

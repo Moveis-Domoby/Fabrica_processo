@@ -200,6 +200,13 @@ begin
              case when p_cliente_id is null then null
                   else md5(p_cliente_id::text || ':' || v_destino::text)::uuid end,
              true);
+    -- D-40: aviso encaminhado para os Avisos gerais também vai para a trilha —
+    -- sem o conteúdo, uma vez só (o mesmo registro da porta de envio)
+    if v_r.nova and exists (select 1 from public.plt_chat_conversas c where c.id = v_destino and c.tipo = 'avisos') then
+      insert into public.plt_logs_atividade (usuario_id, acao, contexto)
+      values (v_eu, 'chat_aviso_publicado',
+              jsonb_build_object('conversa_id', v_destino, 'mensagem_id', (v_r.mensagem).id, 'encaminhada', true));
+    end if;
     v_saida := v_saida || jsonb_build_object('conversa_id', v_destino, 'mensagem_id', (v_r.mensagem).id);
   end loop;
   return v_saida;
@@ -592,6 +599,7 @@ begin
           from public.plt_chat_participantes y
           join public.plt_usuarios x on x.id = y.usuario_id
          where mi.tipo = 'particular'
+           and v_busca is not null      -- revisão r1: sem busca, só as linhas da página procuram (no fim)
            and y.conversa_id = mi.id
            and y.usuario_id <> v_eu
          limit 1
@@ -601,22 +609,39 @@ begin
   ), contadas as (
     select b.*,
            case when b.tipo = 'particular' then b.o_nome else b.nome end as tit,
-           n.qtd as nl, n.mencoes as mn
+           n.qtd as nl,
+           -- as menções só se contam onde fazem falta já aqui: a silenciada (o
+           -- badge) e o filtro "Menções"; as linhas da página contam no fim
+           mm.qtd as mn,
+           ((b.silenciada or v_filtro = 'mencoes') and n.qtd > 0) as mn_contado
       from base b
+      -- revisão r1: as não lidas saem SÓ do índice (conversa, id) com o autor
+      -- incluído — sem ler a mensagem (Index Only Scan)
       cross join lateral (
-        select count(*)::int as qtd,
-               count(*) filter (where x.menciona)::int as mencoes
-          from (select (m.tipo = 'mencao'
-                        or coalesce((m.dados ->> 'todos')::boolean, false)
-                        or coalesce(m.dados -> 'mencoes' ? v_eu::text, false)) as menciona
+        select count(*)::int as qtd
+          from (select 1
                   from public.plt_chat_mensagens m
                  where m.conversa_id = b.id
                    and m.id > b.ultima_lida_id
                    and m.autor_id is distinct from v_eu
                  limit 100) x
       ) n
+      cross join lateral (
+        select count(*)::int as qtd
+          from (select 1
+                  from public.plt_chat_mensagens m
+                 where (b.silenciada or v_filtro = 'mencoes')
+                   and n.qtd > 0
+                   and m.conversa_id = b.id
+                   and m.id > b.ultima_lida_id
+                   and m.autor_id is distinct from v_eu
+                   and (m.tipo = 'mencao'
+                     or coalesce((m.dados ->> 'todos')::boolean, false)
+                     or coalesce(m.dados -> 'mencoes' ? v_eu::text, false))
+                 limit 100) y
+      ) mm
   ), totais as (
-    select coalesce(sum(case when k.silenciada then k.mn else k.nl end), 0)::int
+    select coalesce(sum(case when k.silenciada then coalesce(k.mn, 0) else k.nl end), 0)::int
              + count(*) filter (where k.marcada_nao_lida and k.nl = 0 and not k.silenciada)::int as total,
            count(*) filter (where k.arquivada_ef)::int as arq
       from contadas k
@@ -645,10 +670,10 @@ begin
   )
   select f.id,
          f.tipo,
-         f.tit,
-         case when f.tipo = 'particular' then f.o_foto end,
-         f.o_id,
-         f.o_ativo,
+         case when f.tipo = 'particular' then op.nome else f.nome end,
+         case when f.tipo = 'particular' then op.foto_caminho end,
+         op.id,
+         op.ativo,
          f.papel,
          plt_privado.fn_chat_pode_escrever(f.id, v_eu),
          plt_privado.fn_chat_administra(f.id, v_eu),
@@ -664,7 +689,18 @@ begin
          f.u_apagada is not null,
          f.ultima_lida_id,
          f.nl,
-         f.mn,
+         case when f.mn_contado or f.nl = 0 then coalesce(f.mn, 0)
+              else (select count(*)::int
+                      from (select 1
+                              from public.plt_chat_mensagens m
+                             where m.conversa_id = f.id
+                               and m.id > f.ultima_lida_id
+                               and m.autor_id is distinct from v_eu
+                               and (m.tipo = 'mencao'
+                     or coalesce((m.dados ->> 'todos')::boolean, false)
+                     or coalesce(m.dados -> 'mencoes' ? v_eu::text, false))
+                             limit 100) z)
+         end,
          f.fixada_em,
          f.arquivada_ef,
          f.silenciada_ate,
@@ -673,6 +709,15 @@ begin
          case when v_primeira then (select t.arq from totais t) end
     from filtradas f
     left join public.plt_usuarios ua on ua.id = f.u_autor
+    left join lateral (
+      select x.id, x.nome, x.foto_caminho, x.ativo
+        from public.plt_chat_participantes y
+        join public.plt_usuarios x on x.id = y.usuario_id
+       where f.tipo = 'particular'
+         and y.conversa_id = f.id
+         and y.usuario_id <> v_eu
+       limit 1
+    ) op on true
    where f.fixada_em is not null and p_conversa_id is null and v_primeira
       or f.rn <= v_lim
       or p_conversa_id is not null
