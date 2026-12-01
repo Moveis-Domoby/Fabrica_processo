@@ -285,13 +285,16 @@ begin
   if v_novo.foto_caminho is distinct from v_c.foto_caminho then
     v_mudou := array_append(v_mudou, 'foto');
     -- revisão r1: a 1ª foto posta logo depois de criar (a última mensagem é o
-    -- "criou" de quem criou) não vira um "mudou a foto" a mais
+    -- "criou" de quem criou) não vira um "mudou a foto" a mais. Revisão r2: só
+    -- no instante da criação (o "criou" de até 2 minutos) — a 1ª foto posta
+    -- dias depois é uma mudança de verdade e fica no histórico
     if not (v_c.foto_caminho is null and exists (
-              select 1 from (select m.autor_id, m.dados ->> 'acao' as acao
+              select 1 from (select m.autor_id, m.dados ->> 'acao' as acao, m.criada_em
                                from public.plt_chat_mensagens m
                               where m.conversa_id = p_conversa_id
                               order by m.id desc limit 1) u
-               where u.acao = 'criou' and u.autor_id = v_eu)) then
+               where u.acao = 'criou' and u.autor_id = v_eu
+                 and u.criada_em > now() - interval '2 minutes')) then
       perform plt_privado.fn_chat_sistema(p_conversa_id, v_eu, 'foto', jsonb_build_object('apagada', v_novo.foto_caminho is null));
     end if;
   end if;
