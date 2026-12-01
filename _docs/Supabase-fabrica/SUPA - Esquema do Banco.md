@@ -40,6 +40,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
 ## Tabela → nota (104 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (105 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -144,6 +145,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `webhook_eventos_crm` → [[Banco - Comercial]]
 
 **Tabelas que existem nas migrations e nenhuma nota cita (5):** `plt_chat_arquivos` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_ouvidos` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
+**Tabelas que existem nas migrations e nenhuma nota cita (6):** `plt_chat_ciencias` · `plt_chat_config` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_reacoes` · `plt_chat_votos` — documentar na nota do domínio quando a sessão tocar nelas.
 <!-- gerado:fim -->
 
 ## O que NÃO existe (para ninguém inventar)
