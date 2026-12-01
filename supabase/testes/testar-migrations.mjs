@@ -27762,7 +27762,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
 titulo('SESSAO-60 · as migrations da fundação de novo (idempotentes, por cima do bloco de setembro)')
 {
   const MIG60 = [
-    '20261201100000_plt_chat2_fundacao_esquema.sql',
+    '20261201100500_plt_chat2_fundacao_esquema.sql',
     '20261201101000_plt_chat2_fundacao_portas.sql',
     '20261201102000_plt_chat2_fundacao_abertura.sql',
   ]
@@ -28108,6 +28108,21 @@ titulo('SESSAO-60 · encaminhar para até 5 conversas (marca "Encaminhada", idem
     'mais de 5 destinos é recusado', /no máximo 5/i)
   await deveRecusar(`select public.plt_fn_chat_encaminhar(${C60.alvo}, array[${AVISOS}]::bigint[])`,
     'encaminhar para onde não pode escrever (avisos) é recusado', /não pode enviar/i)
+  // revisão r1: encaminhar PARA os Avisos gerais deixa o mesmo registro da porta de envio (sem o conteúdo, uma vez só)
+  await comoChat('admin')
+  const partAdmin = (await linhas(`select public.plt_fn_chat_abrir_particular('${PESSOA.op1}')::int as id`))[0].id
+  const origemAviso = (await linhas(`select public.plt_fn_chat_enviar_v2(${partAdmin}, 'texto', 'Recado que vira aviso geral') as m`))[0].m.id
+  const gestoAviso = 'cccccccc-0000-4000-8000-000000000060'
+  const antesLog = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_aviso_publicado'`))[0].n
+  const encAviso = (await linhas(`select public.plt_fn_chat_encaminhar(${origemAviso}, array[${AVISOS}]::bigint[], '${gestoAviso}') as r`))[0].r
+  await bd.exec(`select public.plt_fn_chat_encaminhar(${origemAviso}, array[${AVISOS}]::bigint[], '${gestoAviso}')`)
+  const logsAviso = await linhas(`select contexto from public.plt_logs_atividade where acao = 'chat_aviso_publicado' order by id desc limit 1`)
+  const depoisLog = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_aviso_publicado'`))[0].n
+  conferir(depoisLog === antesLog + 1 && Number(logsAviso[0]?.contexto?.mensagem_id) === encAviso[0].mensagem_id
+    && logsAviso[0]?.contexto?.encaminhada === true && !JSON.stringify(logsAviso[0]?.contexto).includes('Recado'),
+    'encaminhar para os Avisos gerais grava "aviso publicado" na trilha — uma vez (o gesto repetido não duplica), sem o conteúdo',
+    JSON.stringify({ antesLog, depoisLog, logsAviso }))
+  await comoChat('op1')
 }
 
 titulo('SESSAO-60 · busca de mensagens em português (sem acento, por prefixo), só onde participo')
@@ -28251,6 +28266,8 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
     analyze public.plt_chat_favoritas; analyze public.plt_chat_conversas;
   `)
   await bd.exec(`alter table public.plt_chat_mensagens enable trigger plt_chat_mensagens_transmitir`)
+  // revisão r1: o autovacuum de produção mantém o mapa de visibilidade em dia (a contagem lê só o índice)
+  await bd.exec(`vacuum analyze public.plt_chat_mensagens`)
   const vol = (await linhas(`select (select count(*) from public.plt_chat_mensagens)::int as m,
                                     (select count(*) from public.plt_chat_reacoes)::int as r,
                                     (select count(*) from public.plt_chat_favoritas)::int as f`))[0]
@@ -28279,6 +28296,17 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
   T.busca = await medir('busca geral "guarda roupa"', `select * from public.plt_fn_chat_buscar('guarda roupa')`)
   T.buscaConv = await medir('busca dentro da conversa', `select * from public.plt_fn_chat_buscar('entrega', ${convVol})`)
   T.abertura = await medir('abertura do app inteira', `select public.plt_fn_abertura(null, false)`)
+  // revisão r1: as réguas de HOJE (a main) no MESMO volume, lado a lado
+  const migAberturaHoje = (await readFile(path.join(MIGRATIONS, '20261111050000_plt_abertura_motivo.sql'), 'utf8')).replace(/\r\n/g, '\n')
+  const iniHoje = migAberturaHoje.indexOf('create or replace function public.plt_fn_abertura(')
+  const fimHoje = migAberturaHoje.indexOf('$$;', migAberturaHoje.indexOf('return v_ret;')) + 3
+  await bd.exec(migAberturaHoje.slice(iniHoje, fimHoje).replace('function public.plt_fn_abertura(', 'function public.plt_fn_abertura_hoje_s60('))
+  const R = {}
+  R.listaHoje = await medir('HOJE · lista de setembro (5 por página)', `select * from public.plt_fn_chat_conversas()`)
+  R.lista5 = await medir('2.0 · lista nova pedindo 5 (a mesma página de hoje)', `select * from public.plt_fn_chat_conversas_v2('todas', null, null, null, 5)`)
+  R.aberturaHoje = await medir('HOJE · abertura do app (a da main)', `select public.plt_fn_abertura_hoje_s60(null, false)`)
+  console.log(`  📏 lado a lado: lista hoje ${R.listaHoje.toFixed(1)} × 2.0 com 5 ${R.lista5.toFixed(1)} × 2.0 com fixadas+15 ${T.lista.toFixed(1)} ms · abertura hoje ${R.aberturaHoje.toFixed(1)} × 2.0 ${T.abertura.toFixed(1)} ms`)
+  await bd.exec(`drop function public.plt_fn_abertura_hoje_s60(text, boolean, jsonb)`)
   // PGlite roda em WebAssembly (bem mais lento que o Postgres de verdade): o
   // teto aqui é largo; o número de verdade é o plano, conferido abaixo.
   conferir(Object.values(T).every((t) => t < 400), 'toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
