@@ -282,7 +282,7 @@ export function PainelConversa({
       mexer((c) => marcarLocal(c, envio.clienteId, 'falhou'))
       notificar({
         titulo: 'Mensagem não enviada',
-        descricao: e instanceof Error ? `${e.message} Toque na mensagem para reenviar.` : undefined,
+        descricao: e instanceof Error ? `${e.message} Toque em “Não enviada” para tentar de novo.` : undefined,
         tom: 'danificado',
       })
       throw e
@@ -510,7 +510,7 @@ export function PainelConversa({
             type="button"
             onClick={() => setMembrosAberto(true)}
             aria-label={resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do grupo'}
-            className={botaoIcone}
+            className={cn(botaoIcone, compacto ? 'hidden' : 'hidden sm:inline-flex')}
           >
             <Users aria-hidden className="size-5" />
           </button>
@@ -671,7 +671,17 @@ export function PainelConversa({
           aberto={menuConversa !== null}
           ancora={menuConversa}
           rotulo="Opções da conversa"
-          itens={acoesConversa.itensDoMenu(resumo)}
+          itens={[
+            // no celular o botão das pessoas mora aqui (o título precisa do espaço)
+            ...(mostraPessoas
+              ? [{
+                  rotulo: resumo.tipo === 'avisos' ? 'Quem escreve nos avisos' : 'Pessoas do grupo',
+                  icone: <Users />,
+                  aoEscolher: () => setMembrosAberto(true),
+                }]
+              : []),
+            ...acoesConversa.itensDoMenu(resumo),
+          ]}
           aoFechar={() => setMenuConversa(null)}
         />
       )}

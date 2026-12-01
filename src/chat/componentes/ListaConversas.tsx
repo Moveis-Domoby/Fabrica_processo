@@ -105,9 +105,9 @@ export function ListaConversas({
                 icone={<Hash />}
                 onClick={() => setNovoCanal(true)}
                 aria-label="Novo grupo"
-              >
-                {!compacta && 'Novo grupo'}
-              </Botao>
+                title="Novo grupo"
+                className="w-toque-md px-0"
+              />
             )}
             <span className="ml-auto flex items-center gap-1">
               <Link
@@ -344,7 +344,7 @@ function LinhaConversa({
         }}
         aria-current={ativa ? 'true' : undefined}
         className={cn(
-          'flex w-full min-h-toque-lg items-center gap-3 border-b border-borda py-2.5 pr-11 pl-3 text-left transition-colors select-none hover:bg-superficie-sutil',
+          'flex w-full min-h-toque-lg items-center gap-3 border-b border-borda py-2.5 pr-12 pl-3 text-left transition-colors select-none hover:bg-superficie-sutil',
           ativa && 'border-l-4 border-l-acao-ativa bg-superficie-sutil pl-2',
         )}
       >
@@ -411,7 +411,7 @@ function LinhaConversa({
         }}
         aria-label={`Opções da conversa ${titulo}`}
         aria-haspopup="menu"
-        className="toque-seguro absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave opacity-100 hover:bg-superficie focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+        className="absolute top-1/2 right-0.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-dm text-texto-suave opacity-100 hover:bg-superficie focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
       >
         <EllipsisVertical aria-hidden className="size-4" />
       </button>

@@ -196,7 +196,10 @@ vi.mock('@/autenticacao/sessao-contexto', () => ({
   }),
 }))
 
-beforeAll(() => {
+beforeAll(async () => {
+  // o painel do balão é um pedaço carregado sob demanda: já carregado aqui, o
+  // teste não depende da velocidade da máquina para transformar o arquivo
+  await import('./componentes/ConteudoDoBalao')
   Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
   Element.prototype.scrollIntoView = vi.fn()
 })
