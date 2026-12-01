@@ -39,8 +39,12 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
+<<<<<<< HEAD
 ## Tabela → nota (104 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 ## Tabela → nota (105 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+=======
+## Tabela → nota (101 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+>>>>>>> 60b6e31 (SESSAO-63 cofre: diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; lista gerada do esquema)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -144,8 +148,12 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `tiny_fila` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `webhook_eventos_crm` → [[Banco - Comercial]]
 
+<<<<<<< HEAD
 **Tabelas que existem nas migrations e nenhuma nota cita (5):** `plt_chat_arquivos` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_ouvidos` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
 **Tabelas que existem nas migrations e nenhuma nota cita (6):** `plt_chat_ciencias` · `plt_chat_config` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_reacoes` · `plt_chat_votos` — documentar na nota do domínio quando a sessão tocar nelas.
+=======
+**Tabelas que existem nas migrations e nenhuma nota cita (2):** `plt_chat_chamada_participantes` · `plt_chat_chamadas` — documentar na nota do domínio quando a sessão tocar nelas.
+>>>>>>> 60b6e31 (SESSAO-63 cofre: diário, pacote do cofre (para a junção), handoff com a ordem de ligar e prints; lista gerada do esquema)
 <!-- gerado:fim -->
 
 ## O que NÃO existe (para ninguém inventar)
