@@ -40,6 +40,8 @@ const quem = new URLSearchParams(location.search).get('quem') ?? 'ana'
 const eu = PESSOAS[quem] ?? PESSOAS.ana
 const params = new URLSearchParams(location.search)
 forcarWebm(params.get('formato') === 'webm')
+// ?semgravador=1: um navegador que não grava (o botão aparece desabilitado com a explicação)
+if (params.get('semgravador') === '1') (window as unknown as { MediaRecorder?: unknown }).MediaRecorder = undefined
 trocarServicoGravacao(criarServicoGravacaoFalso(quem, { planoB: params.get('plano') === 'b' }))
 
 function tituloDe(c: (typeof CONVERSAS)[number]) {

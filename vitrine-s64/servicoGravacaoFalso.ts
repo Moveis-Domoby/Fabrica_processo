@@ -85,6 +85,8 @@ export function criarServicoGravacaoFalso(
   return {
     config: async () => {
       await rede()
+      // ?configfalha=1: a leitura da configuração falha (o estado "sem rede" da tela)
+      if (new URLSearchParams(location.search).get('configfalha') === '1') throw new Error('sem rede')
       return configFalsa()
     },
     iniciar: async (p) => {

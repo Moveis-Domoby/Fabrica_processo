@@ -12,6 +12,7 @@
  *                    o arquivo é GRAVADO NO DISCO da mesa, na pasta de saída.
  * · POST /concluir   (o n8n "concluir"): registra o "e-mail" que sairia
  * · POST /parte      (o plano B: a parte passa pelo "n8n")
+ * · POST /expirar     as sessões somem (o envio recebe 404: gravação interrompida)
  * · POST /derrubar?n=3  os próximos 3 pedidos de envio caem (prova da retomada)
  * · GET  /estado     o que aconteceu (sessões, pedidos, e-mails)
  *
@@ -58,6 +59,11 @@ createServer(async (req, res) => {
       origem?: string
     }
     return json(200, { sessao: google.abrir(b.nome_arquivo, b.mime, b.origem ?? null) })
+  }
+  if (url.pathname === '/expirar') {
+    // todas as sessões somem: o próximo envio recebe 404 (a gravação é interrompida)
+    google.sessoes.clear()
+    return json(200, { ok: true })
   }
   if (url.pathname === '/derrubar') {
     google.cair(Number(url.searchParams.get('n') ?? 3))
