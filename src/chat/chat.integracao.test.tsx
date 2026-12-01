@@ -196,10 +196,15 @@ vi.mock('@/autenticacao/sessao-contexto', () => ({
   }),
 }))
 
+// o roteiro inteiro (lista, conversa, websocket, envio) é longo: com a máquina carregada passa dos 5 s
+vi.setConfig({ testTimeout: 20_000 })
+
 beforeAll(async () => {
   // o painel do balão é um pedaço carregado sob demanda: já carregado aqui, o
   // teste não depende da velocidade da máquina para transformar o arquivo
   await import('./componentes/ConteudoDoBalao')
+  // SESSAO-61: os corpos de arquivo e áudio também (pedaço próprio)
+  await import('./midia/corpos')
   Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
   Element.prototype.scrollIntoView = vi.fn()
 })
@@ -304,7 +309,7 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     expect(pagina).toHaveLength(1)
     expect(pagina[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 30 })
     // SESSAO-61: o anexo já tem desenho (pedaço próprio): o documento com nome, tamanho e "baixar"
-    expect(await screen.findByText('x.pdf')).toBeInTheDocument()
+    expect(await screen.findByText('x.pdf', undefined, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Baixar x.pdf' })).toBeInTheDocument()
     // a divisória das não lidas (o ponteiro estava em 19)
     expect(screen.getByText('1 mensagem não lida')).toBeInTheDocument()
