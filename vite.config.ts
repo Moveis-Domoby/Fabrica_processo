@@ -125,5 +125,8 @@ ${resumo}`)
     globals: true,
     setupFiles: ['./src/teste/setup.ts'],
     css: true,
+    // SESSAO-65 (revisão r1): a suíte inteira em paralelo numa máquina carregada
+    // estourava os 5 s padrão em testes que sozinhos levam 1–4 s
+    testTimeout: 15_000,
   },
 })

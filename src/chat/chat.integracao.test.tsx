@@ -358,7 +358,11 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     await waitFor(() => expect(canal('plt-chat-e:2')).toBeUndefined(), { timeout: 3000 })
     expect(canal('plt-chat-u:u1')).toBeDefined()
     expect(leituras()).toHaveLength(2)
-  })
+    // revisão r1 (SESSAO-65): este teste percorre o chat inteiro (balão, lista,
+    // conversa, websocket) e espera de propósito os 1,5 s que um canal leva para
+    // sair — ~3,6 s sozinho. Tempo próprio de 20 s, para a suíte carregada não
+    // derrubá-lo por relógio.
+  }, 20_000)
 
   it('enviar é idempotente: caiu a rede → "tocar para reenviar" com o MESMO id; uma bolha só', async () => {
     await abrirBalaoNaMontagem()
