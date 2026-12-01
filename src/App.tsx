@@ -55,6 +55,8 @@ const MeuPerfil = pagina(() => import('@/paginas/MeuPerfil'), 'MeuPerfil')
 const Chat = pagina(() => import('@/paginas/Chat'), 'Chat')
 // SESSAO-60: as mensagens favoritas (filha do chat, pai→filho)
 const ChatFavoritas = pagina(() => import('@/paginas/ChatFavoritas'), 'ChatFavoritas')
+// SESSAO-62: minhas figurinhas e os pacotes (filha do chat, pai→filho)
+const ChatFigurinhas = pagina(() => import('@/paginas/ChatFigurinhas'), 'ChatFigurinhas')
 const Estoque = pagina(() => import('@/paginas/Estoque'), 'Estoque')
 const Danificados = pagina(() => import('@/paginas/Danificados'), 'Danificados')
 const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
@@ -175,6 +177,7 @@ export function App() {
                 {/* o chat interno (SESSAO-26): a tela cheia; o balão vive na casca */}
                 <Route path="/inicio/chat" element={<Chat />} />
                 <Route path="/inicio/chat/favoritas" element={<ChatFavoritas />} />
+                <Route path="/inicio/chat/figurinhas" element={<ChatFigurinhas />} />
                 {/* SESSAO-46 (D-265): o pai Tech — o quadro das sugestões é de todo nível */}
                 <Route path="/tech/sugestao-de-melhoria" element={<SugestaoMelhoria />} />
 

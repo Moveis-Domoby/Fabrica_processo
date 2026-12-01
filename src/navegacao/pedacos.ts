@@ -11,6 +11,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/inicio/afazeres-do-time', () => import('@/paginas/AfazeresDoTime')],
   ['/inicio/afazeres', () => import('@/paginas/Afazeres')],
   ['/inicio/chat/favoritas', () => import('@/paginas/ChatFavoritas')],
+  ['/inicio/chat/figurinhas', () => import('@/paginas/ChatFigurinhas')],
   ['/inicio/chat', () => import('@/paginas/Chat')],
   ['/inicio/meu-perfil', () => import('@/paginas/MeuPerfil')],
   ['/tech/sugestao-de-melhoria', () => import('@/paginas/SugestaoMelhoria')],
