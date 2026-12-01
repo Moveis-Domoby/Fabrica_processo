@@ -8,6 +8,7 @@ import { useConversas } from '../consultas'
 import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
 import type { MensagemChat } from '../tipos'
 import { AvatarChat } from './AvatarChat'
+import { quemOuviu } from '../midia/api'
 
 const MAX_DESTINOS = 5
 
@@ -142,11 +143,13 @@ export function ModalEncaminhar({
  * não leu — pelo ponteiro de leitura de cada um (nenhuma linha por leitura).
  */
 export function ModalDadosMensagem({ mensagem, aoFechar }: { mensagem: MensagemChat | null; aoFechar: () => void }) {
-  const [aba, setAba] = useState<'leram' | 'faltam'>('leram')
+  // SESSAO-61: no áudio, + "Ouviram" (o microfone azul, pessoa por pessoa)
+  const [aba, setAba] = useState<'leram' | 'faltam' | 'ouviram'>('leram')
   const lida = aba === 'leram'
   const pessoas = useInfiniteQuery({
     queryKey: ['chat-leitores', mensagem?.id, aba],
-    queryFn: ({ pageParam }) => leitoresDaMensagem(mensagem!.id, lida, pageParam),
+    queryFn: ({ pageParam }) =>
+      aba === 'ouviram' ? quemOuviu(mensagem!.id, pageParam) : leitoresDaMensagem(mensagem!.id, lida, pageParam),
     initialPageParam: null as { nome: string; id: string } | null,
     getNextPageParam: (ultima) =>
       ultima.length === 20 ? { nome: ultima[ultima.length - 1].nome, id: ultima[ultima.length - 1].usuario_id } : undefined,
@@ -170,6 +173,7 @@ export function ModalDadosMensagem({ mensagem, aoFechar }: { mensagem: MensagemC
           abas={[
             { valor: 'leram', rotulo: 'Leram' },
             { valor: 'faltam', rotulo: 'Ainda não leram' },
+            ...(mensagem?.tipo === 'audio' ? [{ valor: 'ouviram' as const, rotulo: 'Ouviram' }] : []),
           ]}
           valor={aba}
           aoMudar={setAba}
@@ -179,9 +183,11 @@ export function ModalDadosMensagem({ mensagem, aoFechar }: { mensagem: MensagemC
         {!pessoas.isPending && !pessoas.isError && (
           <p className="text-xs text-texto-suave">
             {total === 0
-              ? lida
-                ? 'Ninguém leu ainda.'
-                : 'Todo mundo já leu.'
+              ? aba === 'ouviram'
+                ? 'Ninguém ouviu ainda.'
+                : lida
+                  ? 'Ninguém leu ainda.'
+                  : 'Todo mundo já leu.'
               : `${total} ${total === 1 ? 'pessoa' : 'pessoas'}`}
           </p>
         )}

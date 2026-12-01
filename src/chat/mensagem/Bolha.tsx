@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react'
+import { memo, Suspense, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -350,7 +350,10 @@ export const Bolha = memo(function Bolha({
             </p>
           )}
           {citacao}
-          <Corpo mensagem={mensagem} minha={minha} souAdmin={souAdmin} />
+          {/* SESSAO-61: os corpos de arquivo e áudio chegam num pedaço próprio */}
+          <Suspense fallback={<span aria-hidden className="block h-11 w-[min(66vw,17rem)] animate-pulse rounded bg-black/10" />}>
+            <Corpo mensagem={mensagem} minha={minha} souAdmin={souAdmin} />
+          </Suspense>
           {rodape}
           {versoesDaBolha}
         </div>

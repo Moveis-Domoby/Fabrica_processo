@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { UIEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Search, Users, WifiOff } from 'lucide-react'
+import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Images, Search, Users, WifiOff } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -22,6 +22,7 @@ import type { CacheConversas } from '../cache'
 import {
   aplicarReacao,
   emOrdem,
+  tirarLocal,
   juntarMensagem,
   juntarTrecho,
   marcarLocal,
@@ -39,6 +40,7 @@ import { FaixaFixadas } from '../conversa/FaixaFixadas'
 import { textoDeQuemDigita, useEfemeros, useQuemDigita } from '../efemeros'
 import { chaveDoDia, rotuloDoDia } from '../formato'
 import { Bolha } from '../mensagem/Bolha'
+import { previaDadosDe } from '../mensagem/previa'
 import type { AcoesDaBolha } from '../mensagem/Bolha'
 import { useOnline } from '../presenca'
 import { useSemRede } from '../rede'
@@ -48,6 +50,11 @@ import { AvatarChat } from './AvatarChat'
 import { MenuDeAcoes } from './MenuDeAcoes'
 import { ModalApagar, ModalDadosMensagem, ModalEncaminhar, ModalQuemReagiu } from './ModaisDaMensagem'
 import { ModalMembros } from './ModalMembros'
+import { ContextoMidia } from '../midia/contexto'
+import type { AcoesDaMidia } from '../midia/contexto'
+
+// SESSAO-61: "Mídia, links e documentos" — pedaço próprio, só no clique
+const ModalMidiaDaConversa = lazy(() => import('../midia/ModalMidiaDaConversa'))
 
 /**
  * Uma conversa aberta (SESSAO-26 → Chat 2.0). Abrir = UMA assinatura de
@@ -101,6 +108,7 @@ export function PainelConversa({
   const [apagar, setApagar] = useState<MensagemChat | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [membrosAberto, setMembrosAberto] = useState(false)
+  const [midiaAberta, setMidiaAberta] = useState(false)
   const [menuConversa, setMenuConversa] = useState<{ x: number; y: number } | null>(null)
   const [destacada, setDestacada] = useState<number | null>(null)
   const [focoPedido, setFocoPedido] = useState(0)
@@ -115,6 +123,8 @@ export function PainelConversa({
   const pertoDoFim = useRef(true)
   const antesDeCarregar = useRef<{ altura: number; topo: number } | null>(null)
   const idProvisorio = useRef(-1)
+  // SESSAO-61: o "preparar" de cada envio de arquivo/áudio (o reenvio chama de novo)
+  const preparos = useRef(new Map<string, (clienteId: string) => Promise<Record<string, unknown>>>())
   const ultimaVista = useRef<number | null>(null)
 
   // o meu ponteiro quando a 1ª página foi lida (os eventos não mexem nele):
@@ -256,7 +266,13 @@ export function PainelConversa({
 
   async function mandar(envio: Envio) {
     try {
-      const gravada = await enviarMensagem(conversaId, envio)
+      // SESSAO-61: arquivo/áudio sobe ao armário antes (a bolha mostra o andamento)
+      const preparar = preparos.current.get(envio.clienteId)
+      const gravada = await enviarMensagem(
+        conversaId,
+        preparar ? { ...envio, dados: await preparar(envio.clienteId) } : envio,
+      )
+      preparos.current.delete(envio.clienteId)
       mexer((c) => juntarMensagem(c, gravada))
       const lista = clienteQuery.getQueryData<CacheConversas>(chaveConversas(eu))
       if (lista && acharConversa(lista, conversaId)) {
@@ -275,12 +291,19 @@ export function PainelConversa({
               previa: (gravada.texto ?? '').slice(0, 80),
               criada_em: gravada.criada_em,
               tipo: gravada.tipo,
+              previa_dados: previaDadosDe(gravada),
             },
             { eu, visivel: true },
           ).cache,
         )
       }
     } catch (e) {
+      // SESSAO-61: envio de arquivo cancelado na bolha — ela some, sem aviso
+      if ((e as { cancelado?: boolean } | null)?.cancelado) {
+        preparos.current.delete(envio.clienteId)
+        mexer((c) => tirarLocal(c, envio.clienteId))
+        return
+      }
       mexer((c) => marcarLocal(c, envio.clienteId, 'falhou'))
       // revisão r1: o botão "Não enviada — tocar para reenviar" nasce embaixo da
       // bolha; a conversa desce até ele (no celular ele ficava atrás do compositor)
@@ -301,8 +324,11 @@ export function PainelConversa({
     }
   }
 
-  function enviarAgora(envio: Omit<Envio, 'clienteId'>) {
+  function enviarAgora(
+    envio: Omit<Envio, 'clienteId'> & { preparar?: (clienteId: string) => Promise<Record<string, unknown>> },
+  ) {
     const clienteId = novoIdDeEnvio()
+    if (envio.preparar) preparos.current.set(clienteId, envio.preparar)
     const citada = resposta
     const local = mensagemLocal({
       conversaId,
@@ -431,6 +457,9 @@ export function PainelConversa({
         )
     },
   }
+
+  // SESSAO-61: o visualizador de fotos encaminha e vai até a mensagem pelos mesmos caminhos
+  const acoesDaMidia: AcoesDaMidia = { irPara: (id) => void irPara(id), encaminhar: setEncaminhar }
 
   function editarUltimaMinha(): boolean {
     const minha = [...reais].reverse().find((m) => m.autor_id === eu && m.tipo === 'texto' && !m.apagada_em)
@@ -586,6 +615,7 @@ export function PainelConversa({
         {!mensagens.isPending && ordenadas.length === 0 && !mensagens.isError && (
           <p className="my-auto text-center text-sm text-texto-fraco">Nenhuma mensagem ainda. Diga um oi!</p>
         )}
+        <ContextoMidia.Provider value={acoesDaMidia}>
         {ordenadas.map((m, indice) => {
           const anterior = ordenadas[indice - 1]
           const novoDia = !anterior || chaveDoDia(anterior.criada_em) !== chaveDoDia(m.criada_em)
@@ -624,6 +654,7 @@ export function PainelConversa({
             </div>
           )
         })}
+        </ContextoMidia.Provider>
       </div>
 
       {!noFim && ordenadas.length > 0 && (
@@ -665,7 +696,7 @@ export function PainelConversa({
           aoPedirEdicaoDaUltima={editarUltimaMinha}
           enviarTexto={(texto) => void enviarAgora({ tipo: 'texto', texto }).catch(() => undefined)}
           enviarDoEncaixe={(envio: EnvioDoEncaixe) =>
-            enviarAgora({ tipo: envio.tipo, texto: envio.texto, dados: envio.dados ?? null })
+            enviarAgora({ tipo: envio.tipo, texto: envio.texto, dados: envio.dados ?? null, preparar: envio.preparar })
           }
           avisar={avisar}
           focoPedido={focoPedido}
@@ -704,12 +735,24 @@ export function PainelConversa({
                   aoEscolher: () => setMembrosAberto(true),
                 }]
               : []),
+            // SESSAO-61: as fotos, os documentos e os links da conversa
+            { rotulo: 'Mídia, links e documentos', icone: <Images />, aoEscolher: () => setMidiaAberta(true) },
             ...acoesConversa.itensDoMenu(resumo),
           ]}
           aoFechar={() => setMenuConversa(null)}
         />
       )}
       {acoesConversa.modalSilenciar}
+      {midiaAberta && (
+        <Suspense fallback={null}>
+          <ModalMidiaDaConversa
+            conversaId={conversaId}
+            titulo={titulo}
+            aoFechar={() => setMidiaAberta(false)}
+            aoIrPara={(id) => void irPara(id)}
+          />
+        </Suspense>
+      )}
     </section>
   )
 }

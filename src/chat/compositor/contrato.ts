@@ -20,6 +20,14 @@ export interface EnvioDoEncaixe {
   texto: string
   /** No formato do contrato do tipo (handoff da fundação). */
   dados?: Record<string, unknown> | null
+  /**
+   * SESSAO-61 (arquivos e áudio): a bolha local nasce com `dados` (a prévia
+   * do aparelho) e a conversa chama `preparar` antes de gravar — ele sobe o
+   * arquivo ao armário e devolve os dados de verdade. O "tocar para reenviar"
+   * chama de novo (o que já subiu não sobe outra vez). Cancelar = o preparar
+   * rejeita com um erro que tem `cancelado: true` (a bolha some, sem aviso).
+   */
+  preparar?: (clienteId: string) => Promise<Record<string, unknown>>
 }
 
 export interface PropsEncaixe {

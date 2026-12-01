@@ -165,7 +165,7 @@ export function Compositor({
           </button>
         </div>
       )}
-      <form onSubmit={enviar} className="flex items-end gap-1.5 p-2">
+      <form onSubmit={enviar} className="relative flex items-end gap-1.5 p-2">
         <EncaixeEmoji {...propsEncaixe} />
         <EncaixeAnexo {...propsEncaixe} />
         <label htmlFor={`chat-texto-${conversaId}`} className="sr-only">

@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import type { ComponentType } from 'react'
 import type { MensagemChat, TipoMensagem } from '../tipos'
 import {
@@ -38,8 +39,9 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   aniversario: { Corpo: MensagemAniversario, formato: 'centro' },
   mencao: { Corpo: MensagemMencao, formato: 'centro' },
   // ↓ cada frente troca só a sua linha
-  anexo: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
-  audio: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
+  // SESSAO-61 (arquivos e áudio): pedaços próprios, só baixam quando a conversa tem o tipo
+  anexo: { Corpo: lazy(() => import('../midia/CorpoAnexo').then((m) => ({ default: m.CorpoAnexo }))), formato: 'bolha' },
+  audio: { Corpo: lazy(() => import('../midia/CorpoAudio').then((m) => ({ default: m.CorpoAudio }))), formato: 'bolha' },
   figurinha: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
   enquete: { Corpo: MensagemNaoSuportada, formato: 'bolha' },
   chamada: { Corpo: MensagemNaoSuportada, formato: 'bolha' },

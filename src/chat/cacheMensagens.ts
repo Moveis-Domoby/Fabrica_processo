@@ -98,6 +98,15 @@ export function marcarLocal(
   return mexerNasMensagens(atual, (m) => (m.local && m.cliente_id === clienteId ? { ...m, local: estado } : m))
 }
 
+/** SESSAO-61: a local de um envio cancelado sai do cache (nunca foi gravada). */
+export function tirarLocal(atual: CacheMensagens | undefined, clienteId: string): CacheMensagens | undefined {
+  if (!atual) return atual
+  return {
+    ...atual,
+    pages: atual.pages.map((p) => ({ ...p, mensagens: p.mensagens.filter((m) => !(m.local && m.cliente_id === clienteId)) })),
+  }
+}
+
 /**
  * SESSAO-31 (D-131): troca a mensagem já mostrada (editada ou apagada). A
  * apagada chega sem o texto — quem já o tinha (o admin) só ganha a marca.

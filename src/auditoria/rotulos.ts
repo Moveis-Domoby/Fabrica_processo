@@ -476,6 +476,7 @@ const TELAS: Record<string, string> = {
   '/configuracoes/api': 'Configurações · API e integrações',
   '/configuracoes/caminhoes': 'Configurações · Caminhões',
   '/configuracoes/utilitarios': 'Configurações · Utilitários',
+  '/configuracoes/espaco': 'Configurações · Espaço dos arquivos',
   '/super-admin/automacoes': 'Super admin · Automações',
   '/super-admin/auditoria': 'Super admin · Auditoria',
   '/admin/equipe': 'Configurações · Gestão da equipe',

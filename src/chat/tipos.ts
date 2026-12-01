@@ -141,6 +141,11 @@ export interface MensagemChat {
   reacoes?: ReacaoAgregada[]
   favorita?: boolean
   /**
+   * SESSAO-61 (só nos áudios): meu áudio — alguém já ouviu (o microfone
+   * azul); áudio dos outros — EU já ouvi.
+   */
+  ouvido?: boolean | null
+  /**
    * Só no aparelho: o envio ainda não voltou do servidor ("enviando") ou
    * falhou ("falhou" — "Não enviada — tocar para reenviar").
    */

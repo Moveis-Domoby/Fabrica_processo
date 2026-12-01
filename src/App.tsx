@@ -58,6 +58,8 @@ const ChatFavoritas = pagina(() => import('@/paginas/ChatFavoritas'), 'ChatFavor
 const Estoque = pagina(() => import('@/paginas/Estoque'), 'Estoque')
 const Danificados = pagina(() => import('@/paginas/Danificados'), 'Danificados')
 const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
+// SESSAO-61 (P19): o espaço dos arquivos (chat, anexos, fotos) contra o plano
+const EspacoArquivos = pagina(() => import('@/paginas/EspacoArquivos'), 'EspacoArquivos')
 const ProducaoSetor = pagina(() => import('@/navegacao/ProducaoSetor'), 'ProducaoSetor')
 const RedirecionarSetorAntigo = pagina(
   () => import('@/navegacao/ProducaoSetor'),
@@ -285,6 +287,7 @@ export function App() {
                 <Route path="/configuracoes/caminhoes" element={<Caminhoes />} />
                 {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
                 <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
+                <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />
               </Route>
 
               {/* SESSAO-27 (D-100): o Painel SUPER ADMIN — só o dono, por enquanto */}

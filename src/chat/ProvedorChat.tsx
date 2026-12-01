@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -26,6 +26,10 @@ import {
 import { ContextoChat } from './contexto'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
+import { useMiniAtivo } from './midia/miniAtivo'
+
+// SESSAO-61: o mini reprodutor de áudio só baixa depois que algum áudio tocou
+const MiniReprodutor = lazy(() => import('./midia/MiniReprodutor'))
 import type { ConversaResumo, PreviaDados, SinalMensagem } from './tipos'
 
 /**
@@ -166,5 +170,15 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     [pronto, lista, definirConversaVisivel],
   )
 
-  return <ContextoChat.Provider value={valor}>{children}</ContextoChat.Provider>
+  const miniAtivo = useMiniAtivo()
+  return (
+    <ContextoChat.Provider value={valor}>
+      {children}
+      {miniAtivo && (
+        <Suspense fallback={null}>
+          <MiniReprodutor />
+        </Suspense>
+      )}
+    </ContextoChat.Provider>
+  )
 }

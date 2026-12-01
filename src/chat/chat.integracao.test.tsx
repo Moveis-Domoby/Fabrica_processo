@@ -110,7 +110,7 @@ const MENSAGENS_DA_2 = {
   mensagens: [
     { id: 20, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'texto', texto: 'Bom *dia*', criada_em: '2026-09-27T11:00:00Z', reacoes: [], favorita: false },
     { id: 19, conversa_id: 2, autor_id: 'u1', autor_nome: 'Pessoa Um', autor_foto: null, tipo: 'texto', texto: 'Oi', criada_em: '2026-09-27T10:59:00Z', reacoes: [], favorita: false },
-    { id: 18, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'anexo', texto: '', dados: { nome: 'x.pdf' }, criada_em: '2026-09-27T10:58:00Z', reacoes: [], favorita: false },
+    { id: 18, conversa_id: 2, autor_id: 'u2', autor_nome: 'Ana Souza', autor_foto: null, tipo: 'anexo', texto: '', dados: { nome: 'x.pdf', mime: 'application/pdf', arquivos: [{ caminho: '2/u2/0d7b3f7e-1111-4111-8111-111111111111.pdf', nome: 'x.pdf', mime: 'application/pdf', tamanho: 2048 }] }, criada_em: '2026-09-27T10:58:00Z', reacoes: [], favorita: false },
   ],
   fixadas: [],
   min_lida: 18,
@@ -303,8 +303,9 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     const pagina = leituras().filter((c) => c.fn === 'plt_fn_chat_mensagens_v2')
     expect(pagina).toHaveLength(1)
     expect(pagina[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 30 })
-    // o tipo que esta versão ainda não desenha mostra o aviso (nada quebra)
-    expect(screen.getByText('Esta mensagem precisa de uma versão mais nova da plataforma.')).toBeInTheDocument()
+    // SESSAO-61: o anexo já tem desenho (pedaço próprio): o documento com nome, tamanho e "baixar"
+    expect(await screen.findByText('x.pdf')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baixar x.pdf' })).toBeInTheDocument()
     // a divisória das não lidas (o ponteiro estava em 19)
     expect(screen.getByText('1 mensagem não lida')).toBeInTheDocument()
     // a minha mensagem 19 já está lida por todos (min_lida 18 < 19: ainda ✓)
