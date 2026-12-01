@@ -28476,6 +28476,17 @@ titulo('SESSAO-65 · criar grupo com nome, descrição, aberto/privado e regras;
     await bd.exec(`select public.plt_fn_chat_editar_conversa(${comFoto}, '{"foto_caminho":"${comFoto}/grupo/2b0c4a8e-1111-4c2a-9f00-123456789abc.webp"}')`)
     const acoesFoto = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${comFoto} order by id`)).map((x) => x.a)
     conferir(JSON.stringify(acoesFoto) === '["criou"]', 'criar com foto: só "criou o grupo" (a 1ª foto logo depois não vira outra mensagem)', JSON.stringify(acoesFoto))
+    // revisão r2: a 1ª foto posta DIAS depois de criar é mudança de verdade (o
+    // "criou" antigo é forjado só aqui, com a trava da mensagem desligada no teste)
+    const semFoto = (await linhas(`select public.plt_fn_chat_criar_grupo('Foto depois 65')::int as id`))[0].id
+    await comoChat(null)
+    await bd.exec(`alter table public.plt_chat_mensagens disable trigger plt_chat_mensagens_imutavel;
+      update public.plt_chat_mensagens set criada_em = now() - interval '3 days' where conversa_id = ${semFoto};
+      alter table public.plt_chat_mensagens enable trigger plt_chat_mensagens_imutavel;`)
+    await comoChat('lider')
+    await bd.exec(`select public.plt_fn_chat_editar_conversa(${semFoto}, '{"foto_caminho":"${semFoto}/grupo/3b0c4a8e-1111-4c2a-9f00-123456789abc.webp"}')`)
+    const acoesDepois = (await linhas(`select dados->>'acao' as a from public.plt_chat_mensagens where conversa_id = ${semFoto} order by id`)).map((x) => x.a)
+    conferir(JSON.stringify(acoesDepois) === '["criou","foto"]', 'a 1ª foto posta dias depois de criar gera "mudou a foto" (fica no histórico)', JSON.stringify(acoesDepois))
   }
 }
 
