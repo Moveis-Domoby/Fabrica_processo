@@ -253,3 +253,65 @@ describe('permissões e navegador', () => {
     expect(microfoneSolto()).toBe(true)
   })
 })
+
+describe('revisão r1: o teto de 15 minutos vale com a aba escondida', () => {
+  it('o gravador PAUSA sozinho aos 15 min (e avisa aos 14) só com o relógio — nenhum quadro de animação', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+      const { Gravador } = await import('./gravador')
+      const g = new Gravador()
+      const aviso = vi.fn()
+      const limite = vi.fn()
+      g.aoFaltarUmMinuto = aviso
+      g.aoLimite = limite
+      await g.iniciar()
+      // o requestAnimationFrame está desligado neste arquivo (aba "escondida")
+      vi.advanceTimersByTime(14 * 60_000 - 1000)
+      expect(aviso).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1000)
+      expect(aviso).toHaveBeenCalledTimes(1)
+      // pausar e retomar no meio recalcula o que falta
+      g.pausar()
+      vi.advanceTimersByTime(5 * 60_000) // pausado não conta
+      g.retomar()
+      vi.advanceTimersByTime(60_000 - 1)
+      expect(g.estado).toBe('gravando')
+      vi.advanceTimersByTime(1)
+      expect(g.estado).toBe('pausado')
+      expect(g.noLimite).toBe(true)
+      expect(limite).toHaveBeenCalledTimes(1)
+      g.retomar() // no limite não retoma
+      expect(g.estado).toBe('pausado')
+      vi.advanceTimersByTime(30 * 60_000) // o tempo passa: nada muda
+      const gravado = await g.terminar()
+      expect(gravado.duracao_ms).toBe(15 * 60_000)
+      expect(gravado.duracao_s).toBe(900)
+      expect(g.solto).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('descartar no meio desarma os prazos (nenhum aviso depois)', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+      const { Gravador } = await import('./gravador')
+      const g = new Gravador()
+      const aviso = vi.fn()
+      const limite = vi.fn()
+      g.aoFaltarUmMinuto = aviso
+      g.aoLimite = limite
+      await g.iniciar()
+      vi.advanceTimersByTime(60_000)
+      g.descartar()
+      vi.advanceTimersByTime(30 * 60_000)
+      expect(aviso).not.toHaveBeenCalled()
+      expect(limite).not.toHaveBeenCalled()
+      expect(g.solto).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

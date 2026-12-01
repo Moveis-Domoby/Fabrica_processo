@@ -6,7 +6,6 @@ import { cn } from '@/lib/cn'
 import { duracaoCurta } from '../mensagem/previa'
 import type { PropsEncaixe } from '../compositor/contrato'
 import type { Gravador } from './gravador'
-import { AUDIO_AVISO_S, AUDIO_MAX_S } from './limites'
 
 const BARRAS_AO_VIVO = 36
 
@@ -38,18 +37,45 @@ export function PainelGravacao({
   const [barras, setBarras] = useState<number[]>(() => Array(BARRAS_AO_VIVO).fill(0.05))
   const [ouvindo, setOuvindo] = useState<{ url: string; posicao: number; tocando: boolean; total: number } | null>(null)
   const [noLimite, setNoLimite] = useState(false)
-  const avisouMinuto = useRef(false)
   const ultimoAviso = useRef(0)
   const previa = useRef<HTMLAudioElement | null>(null)
 
-  // o quadro a quadro: o cronômetro, a onda ao vivo, o "gravando áudio…" (a cada 3 s) e os 15 minutos
+  // revisão r1: os 15 min e o aviso dos 14 vêm do PRÓPRIO gravador (temporizador
+  // que vale com a aba escondida); a tela só mostra
+  useEffect(() => {
+    if (!gravador) return
+    gravador.aoLimite = () => {
+      setPausado(true)
+      setNoLimite(true)
+      avisar('parou')
+      notificar({ titulo: 'Chegou aos 15 minutos', descricao: 'A gravação parou. Ouça ou envie.', tom: 'atencao' })
+    }
+    gravador.aoFaltarUmMinuto = () =>
+      notificar({ titulo: 'Falta 1 minuto', descricao: 'O áudio tem no máximo 15 minutos.', tom: 'atencao' })
+    if (gravador.noLimite) {
+      setPausado(true)
+      setNoLimite(true)
+    }
+    return () => {
+      gravador.aoLimite = null
+      gravador.aoFaltarUmMinuto = null
+    }
+  }, [gravador, avisar, notificar])
+
+  // o quadro a quadro: o cronômetro (só quando muda o segundo), a onda ao vivo e
+  // o "gravando áudio…" (a cada ~3 s)
   useEffect(() => {
     if (!gravador) return
     let quadro = 0
     let ultimaBarra = 0
+    let ultimoSegundo = -1
     const passo = (agora: number) => {
       const ms = gravador.duracaoMs()
-      setTempo(ms)
+      const segundo = Math.floor(ms / 1000)
+      if (segundo !== ultimoSegundo) {
+        ultimoSegundo = segundo
+        setTempo(segundo * 1000)
+      }
       const nivel = gravador.nivel()
       if (gravador.estado === 'gravando' && agora - ultimaBarra > 90) {
         ultimaBarra = agora
@@ -59,20 +85,11 @@ export function PainelGravacao({
         ultimoAviso.current = agora
         avisar('gravando_audio')
       }
-      if (!avisouMinuto.current && ms >= AUDIO_AVISO_S * 1000) {
-        avisouMinuto.current = true
-        notificar({ titulo: 'Falta 1 minuto', descricao: 'O áudio tem no máximo 15 minutos.', tom: 'atencao' })
-      }
-      if (ms >= AUDIO_MAX_S * 1000 && gravador.estado === 'gravando') {
-        gravador.pausar()
-        setPausado(true)
-        setNoLimite(true)
-      }
       quadro = requestAnimationFrame(passo)
     }
     quadro = requestAnimationFrame(passo)
     return () => cancelAnimationFrame(quadro)
-  }, [gravador, avisar, notificar])
+  }, [gravador, avisar])
 
   // a prévia ("ouvir") é solta ao retomar, enviar ou descartar
   const urlPrevia = ouvindo?.url ?? null

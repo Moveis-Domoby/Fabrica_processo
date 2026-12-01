@@ -1,4 +1,4 @@
-import { AUDIO_MAX_S } from './limites'
+import { AUDIO_AVISO_S, AUDIO_MAX_S } from './limites'
 import { ondaDasAmostras, ondaParaTexto } from './onda'
 
 /**
@@ -77,6 +77,42 @@ export class Gravador {
   private ultimaAmostra = 0
   readonly amostras: number[] = []
   estado: 'parado' | 'gravando' | 'pausado' | 'fim' = 'parado'
+  /**
+   * Revisão r1: o teto de 15 min (P7) mora AQUI, num temporizador — o quadro
+   * de animação da tela congela com a aba escondida ou a tela apagada, e o
+   * MediaRecorder continua gravando. Aos 15 min a gravação PAUSA (dá para
+   * ouvir e enviar, não para continuar); aos 14 min, o aviso.
+   */
+  noLimite = false
+  aoLimite: (() => void) | null = null
+  aoFaltarUmMinuto: (() => void) | null = null
+  private prazoLimite: ReturnType<typeof setTimeout> | null = null
+  private prazoAviso: ReturnType<typeof setTimeout> | null = null
+  private avisou = false
+
+  /** Arma os prazos para o tempo que FALTA (ao começar e ao retomar). */
+  private agendarPrazos() {
+    this.desagendarPrazos()
+    const feito = this.duracaoMs()
+    this.prazoLimite = setTimeout(() => {
+      this.pausar()
+      this.noLimite = true
+      this.aoLimite?.()
+    }, Math.max(0, AUDIO_MAX_S * 1000 - feito))
+    if (!this.avisou && feito < AUDIO_AVISO_S * 1000) {
+      this.prazoAviso = setTimeout(() => {
+        this.avisou = true
+        this.aoFaltarUmMinuto?.()
+      }, AUDIO_AVISO_S * 1000 - feito)
+    }
+  }
+
+  private desagendarPrazos() {
+    if (this.prazoLimite) clearTimeout(this.prazoLimite)
+    if (this.prazoAviso) clearTimeout(this.prazoAviso)
+    this.prazoLimite = null
+    this.prazoAviso = null
+  }
 
   async iniciar(): Promise<void> {
     const formato = escolherFormato()
@@ -121,6 +157,7 @@ export class Gravador {
     this.gravador.start(1000)
     this.inicio = performance.now()
     this.estado = 'gravando'
+    this.agendarPrazos()
   }
 
   /** Quanto já foi gravado (sem as pausas). */
@@ -153,15 +190,17 @@ export class Gravador {
   pausar() {
     if (this.estado !== 'gravando' || !this.gravador) return
     this.gravador.pause()
-    this.acumuladoMs += performance.now() - this.inicio
+    this.acumuladoMs = Math.min(this.acumuladoMs + (performance.now() - this.inicio), AUDIO_MAX_S * 1000)
     this.estado = 'pausado'
+    this.desagendarPrazos()
   }
 
   retomar() {
-    if (this.estado !== 'pausado' || !this.gravador) return
+    if (this.estado !== 'pausado' || !this.gravador || this.noLimite) return
     this.gravador.resume()
     this.inicio = performance.now()
     this.estado = 'gravando'
+    this.agendarPrazos()
   }
 
   /** O que já foi gravado, para ouvir antes de enviar (com a gravação pausada). */
@@ -186,7 +225,10 @@ export class Gravador {
   async terminar(): Promise<Gravado> {
     const g = this.gravador
     if (!g || !this.formato) throw new ErroDoGravador('outro', 'Nada foi gravado.')
+    this.desagendarPrazos()
     if (this.estado === 'gravando') this.acumuladoMs += performance.now() - this.inicio
+    // o temporizador pausa no limite: aqui o número é o que foi gravado (a
+    // folga de um quadro de relógio não passa de 15 min no banco)
     const duracaoMs = Math.min(this.acumuladoMs, AUDIO_MAX_S * 1000)
     if (g.state !== 'inactive') {
       await new Promise<void>((resolver) => {
@@ -223,6 +265,7 @@ export class Gravador {
 
   /** Solta o microfone e o contexto de áudio — a luz do microfone apaga. */
   private soltar() {
+    this.desagendarPrazos()
     for (const t of this.fluxo?.getTracks() ?? []) t.stop()
     this.fluxo = null
     if (this.contexto && this.contexto.state !== 'closed') void this.contexto.close().catch(() => undefined)
