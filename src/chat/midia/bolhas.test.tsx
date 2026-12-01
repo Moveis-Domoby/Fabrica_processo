@@ -185,6 +185,23 @@ describe('a bolha de áudio', () => {
 })
 
 describe('a bolha de documento', () => {
+  it('revisão r1: foto de iPhone (HEIC) e vídeo MKV aparecem como DOCUMENTO (nome e baixar), não como mosaico vazio', async () => {
+    const m: MensagemChat = {
+      id: 3, conversa_id: 2, autor_id: 'ana', autor_nome: 'Ana', autor_foto: null, tipo: 'anexo', texto: '',
+      criada_em: '2026-12-01T10:00:00Z', reacoes: [], favorita: false,
+      dados: { nome: 'IMG_0001.HEIC', mime: 'image/heic', arquivos: [
+        { caminho: '2/ana/00000000-0000-4000-8000-000000000031.heic', nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2_000_000 },
+        { caminho: '2/ana/00000000-0000-4000-8000-000000000032.mkv', nome: 'obra.mkv', mime: 'video/x-matroska', tamanho: 9_000_000 },
+      ] },
+    }
+    montar([m])
+    expect(screen.getByText('IMG_0001.HEIC')).toBeInTheDocument()
+    expect(screen.getByText('obra.mkv')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baixar IMG_0001.HEIC' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baixar obra.mkv' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ver a foto|Ver o vídeo/ })).toBeNull()
+  })
+
   it('ícone, nome, tamanho, "baixar" (o link só no clique) e a legenda', async () => {
     const doc: MensagemChat = {
       id: 1, conversa_id: 2, autor_id: 'ana', autor_nome: 'Ana', autor_foto: null, tipo: 'anexo', texto: 'Segue a *planilha*',

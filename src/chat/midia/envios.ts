@@ -114,13 +114,15 @@ async function prepararArquivo(pasta: string, item: ItemParaEnviar): Promise<Arq
   }
   const caminho = `${pasta}/${uuid()}.${ext}`
   const dados: Record<string, unknown> = { caminho, nome, mime, tamanho: a.size }
-  if (ehMidia(mime)) dados.documento = true // a foto/vídeo "como arquivo"
+  // foto/vídeo "como arquivo" — e também os que o navegador não mostra (HEIC,
+  // SVG, TIFF, MKV, AVI…): vão como DOCUMENTO (nome, ícone, baixar), nunca mosaico
+  if (mime.startsWith('image/') || mime.startsWith('video/')) dados.documento = true
   return { dados, partes: [{ caminho, blob: a, mime, subiu: false }] }
 }
 
 /** O anexo inteiro no formato do banco (a lista + o resumo que a prévia lê). */
 export function dadosDoAnexo(arquivos: Record<string, unknown>[]): Record<string, unknown> {
-  const midia = (a: Record<string, unknown>, tipo: string) => !a.documento && String(a.mime).startsWith(tipo)
+  const midia = (a: Record<string, unknown>, tipo: string) => !a.documento && ehMidia(String(a.mime)) && String(a.mime).startsWith(tipo)
   const dados: Record<string, unknown> = { arquivos, nome: arquivos[0]?.nome, mime: arquivos[0]?.mime }
   if (arquivos.length > 0 && arquivos.every((a) => midia(a, 'image/'))) dados.imagem = true
   if (arquivos.length > 0 && arquivos.every((a) => midia(a, 'video/'))) dados.video = true
@@ -141,7 +143,7 @@ export function dadosLocaisDoAnexo(itens: ItemParaEnviar[], locais: string[]): R
         nome: nomeLimpo(it.arquivo.name || 'arquivo'),
         mime,
         tamanho: it.arquivo.size,
-        ...(doc ? (ehMidia(mime) ? { documento: true } : {}) : { local_url: locais[i] }),
+        ...(doc ? (mime.startsWith('image/') || mime.startsWith('video/') ? { documento: true } : {}) : { local_url: locais[i] }),
       }
     }),
   )

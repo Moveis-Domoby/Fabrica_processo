@@ -46,6 +46,7 @@ import { ondaDasAmostras, ondaDoTexto, ondaParaTexto, BARRAS } from './onda'
 import { contagem, linkPronto, pedirLink, zerarLinks } from './links'
 import { _envios, cancelarEnvio, dadosDoAnexo, novoEnvioDeArquivos, soltarEnvio } from './envios'
 import { aplicarOuvido } from './ouvidos'
+import { ehMidiaDaBolha } from './arquivos'
 import type { CacheMensagens } from '../cacheMensagens'
 
 const espera = () => new Promise((r) => setTimeout(r, 40))
@@ -166,6 +167,28 @@ describe('o envio de arquivos (sobe uma vez; cancela apagando)', () => {
     expect(armario.apagados).toHaveLength(1)
     expect(armario.apagados[0][0]).toMatch(/^7\/u1\//)
     expect(_envios.has('cli-4')).toBe(false)
+  })
+
+  it('revisão r1: HEIC, SVG e MKV vão como DOCUMENTO (a bolha local e os dados do banco), nunca mosaico', async () => {
+    const itens = [
+      { arquivo: new File(['h'], 'IMG_0001.HEIC', { type: 'image/heic' }), original: false },
+      { arquivo: new File(['<svg/>'], 'planta.svg', { type: 'image/svg+xml' }), original: false },
+      { arquivo: new File(['m'], 'obra.mkv', { type: 'video/x-matroska' }), original: false },
+    ]
+    const env = novoEnvioDeArquivos(7, 'u1', itens)
+    const locais = env.dadosLocais.arquivos as Record<string, unknown>[]
+    expect(locais.every((a) => a.documento === true && !a.local_url)).toBe(true)
+    expect(env.dadosLocais.imagem).toBeUndefined()
+    expect(env.dadosLocais.video).toBeUndefined()
+    const dados = await env.preparar('cli-heic')
+    const arqs = dados.arquivos as Record<string, unknown>[]
+    expect(arqs.map((a) => a.documento)).toEqual([true, true, true])
+    expect(arqs.every((a) => !a.miniatura)).toBe(true)
+    expect(dados.imagem).toBeUndefined()
+    // mesmo um dado antigo SEM a marca não vira mosaico (a mesma regra do banco)
+    expect(ehMidiaDaBolha({ caminho: 'x', nome: 'a.heic', mime: 'image/heic', tamanho: 1 })).toBe(false)
+    expect(ehMidiaDaBolha({ caminho: 'x', nome: 'a.mkv', mime: 'video/x-matroska', tamanho: 1 })).toBe(false)
+    expect(ehMidiaDaBolha({ caminho: 'x', nome: 'a.webp', mime: 'image/webp', tamanho: 1 })).toBe(true)
   })
 
   it('o resumo da prévia é o da lista (foto só quando todas são fotos)', () => {

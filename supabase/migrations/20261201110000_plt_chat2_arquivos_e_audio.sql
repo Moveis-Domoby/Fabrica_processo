@@ -95,6 +95,22 @@ as $$
            'application/x-javascript', 'text/vbscript');
 $$;
 
+-- Foto ou vídeo que o navegador MOSTRA (vai para o mosaico e a aba Mídia).
+-- O resto — HEIC, SVG, TIFF, MKV, AVI… — é documento, com ou sem a marca
+-- (revisão r1: a mesma regra de src/chat/midia/limites.ts, ehMidia).
+create or replace function plt_privado.fn_chat_eh_midia(p_mime text)
+returns boolean
+language sql
+immutable
+parallel safe
+as $
+  select coalesce(
+    (lower(p_mime) like 'image/%'
+       and lower(p_mime) not in ('image/svg+xml', 'image/heic', 'image/heif', 'image/tiff'))
+    or lower(p_mime) in ('video/mp4', 'video/webm', 'video/quicktime'),
+    false);
+$;
+
 -- O caminho de um arquivo do chat: {conversa}/{autor}/{uuid}.{ext}
 create or replace function plt_privado.fn_chat_caminho_valido(p_caminho text)
 returns boolean
@@ -178,7 +194,7 @@ begin
       raise exception 'Um dos arquivos veio num formato que o chat não aceita.' using errcode = 'check_violation';
     end if;
     v_midia := not coalesce((v_a ->> 'documento')::boolean, false)
-               and (v_mime like 'image/%' or v_mime like 'video/%');
+               and plt_privado.fn_chat_eh_midia(v_mime);
     if v_a ? 'miniatura' and (not v_midia or not plt_privado.fn_chat_caminho_valido(v_a ->> 'miniatura')
                               or split_part(v_a ->> 'miniatura', '/', 1) <> split_part(v_a ->> 'caminho', '/', 1)
                               or split_part(v_a ->> 'miniatura', '/', 2) <> split_part(v_a ->> 'caminho', '/', 2)) then
@@ -281,7 +297,7 @@ begin
         -- anexo: cada arquivo…
         select a.v ->> 'caminho',
                case when not coalesce((a.v ->> 'documento')::boolean, false)
-                         and (a.v ->> 'mime' like 'image/%' or a.v ->> 'mime' like 'video/%')
+                         and plt_privado.fn_chat_eh_midia(a.v ->> 'mime')
                     then 'midia' else 'documento' end,
                (a.n - 1)::smallint, (a.v ->> 'tamanho')::bigint, a.v ->> 'mime'
           from jsonb_array_elements(case when new.tipo = 'anexo' then new.dados -> 'arquivos' end)
@@ -834,6 +850,8 @@ grant execute on function plt_privado.fn_chat_pode_apagar_arquivo(text) to authe
 -- puras (sem dado)
 revoke all on function plt_privado.fn_chat_arquivo_bloqueado(text, text) from public, anon;
 grant execute on function plt_privado.fn_chat_arquivo_bloqueado(text, text) to authenticated;
+revoke all on function plt_privado.fn_chat_eh_midia(text) from public, anon;
+grant execute on function plt_privado.fn_chat_eh_midia(text) to authenticated;
 revoke all on function plt_privado.fn_chat_caminho_valido(text) from public, anon;
 grant execute on function plt_privado.fn_chat_caminho_valido(text) to authenticated;
 

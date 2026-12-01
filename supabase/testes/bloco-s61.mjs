@@ -76,12 +76,13 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
       await bd.exec(`reset role`)
     }
   }
+  const ehMidia = (m) => (m.startsWith('image/') && !['image/svg+xml', 'image/heic', 'image/heif', 'image/tiff'].includes(m)) || ['video/mp4', 'video/webm', 'video/quicktime'].includes(m)
   const anexo = (arqs) => ({
     arquivos: arqs,
     nome: arqs[0].nome,
     mime: arqs[0].mime,
-    ...(arqs.every((a) => !a.documento && a.mime.startsWith('image/')) ? { imagem: true } : {}),
-    ...(arqs.every((a) => !a.documento && a.mime.startsWith('video/')) ? { video: true } : {}),
+    ...(arqs.every((a) => !a.documento && ehMidia(a.mime) && a.mime.startsWith('image/')) ? { imagem: true } : {}),
+    ...(arqs.every((a) => !a.documento && ehMidia(a.mime) && a.mime.startsWith('video/')) ? { video: true } : {}),
   })
   const enviar = (conv, tipo, texto, dados, extra = '') =>
     `select public.plt_fn_chat_enviar_v2(${conv}, '${tipo}', '${texto}', '${JSON.stringify(dados).replace(/'/g, "''")}'::jsonb${extra}) as m`
@@ -156,6 +157,19 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
     await deveRecusar(enviar(S.grupo, 'anexo', '', anexo(Array.from({ length: 11 }, () => ok))), 'mais de 10 arquivos numa mensagem é recusado', /1 a 10/i)
     await deveRecusar(enviar(S.grupo, 'anexo', '', { ...anexo([ok]), imagem: true }), 'o resumo da prévia que não bate com a lista é recusado', /resumo do anexo/i)
     await deveRecusar(enviar(S.grupo, 'anexo', '', { ...anexo([ok]), html: '<b>' }), 'campo estranho no anexo é recusado', /não aceita/i)
+    // revisão r1: foto de iPhone (HEIC) e vídeo que o navegador não toca (MKV)
+    // são DOCUMENTO — mesmo sem a marca; o resumo "foto" é recusado
+    const heic = caminho(S.grupo, 'op1', 'heic')
+    const mkv = caminho(S.grupo, 'op1', 'mkv')
+    await subir('op1', heic, 2000, 'image/heic')
+    await subir('op1', mkv, 3000, 'video/x-matroska')
+    await comoChat('op1')
+    await deveRecusar(enviar(S.grupo, 'anexo', '', { ...anexo([{ caminho: heic, nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2000 }]), imagem: true }),
+      'HEIC não é "foto" para o mosaico: o resumo de foto é recusado', /resumo do anexo/i)
+    const semMarca = (await linhas(enviar(S.grupo, 'anexo', '', { arquivos: [{ caminho: heic, nome: 'IMG_0001.HEIC', mime: 'image/heic', tamanho: 2000 }, { caminho: mkv, nome: 'obra.mkv', mime: 'video/x-matroska', tamanho: 3000 }], nome: 'IMG_0001.HEIC', mime: 'image/heic' }))))[0].m
+    const classes = await linhas(`select classe from public.plt_chat_arquivos where mensagem_id = ${semMarca.id} order by ordem`)
+    conferir(classes.length === 2 && classes.every((c) => c.classe === 'documento'),
+      'HEIC e MKV caem na aba Documentos (não em Mídia), mesmo sem a marca de documento', JSON.stringify(classes))
     const doc = (await linhas(enviar(S.grupo, 'anexo', '', anexo([ok]))))[0].m
     S.msgDoc = doc.id
     conferir(doc.dados.arquivos[0].nome === 'a.pdf', 'o documento certo passa (legenda vazia pode)')
