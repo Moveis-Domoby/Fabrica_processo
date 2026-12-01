@@ -144,18 +144,24 @@ export function SecaoAvisosDoChat() {
           Conversa silenciada não avisa — a não ser que mencionem você.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p
           role="status"
           className={cn(
-            'min-w-0 flex-1 text-sm',
+            'min-w-0 text-sm sm:flex-1',
             estado === 'negado' ? 'text-atencao-texto' : estado === 'ligado' ? 'text-perfeito-texto' : 'text-texto',
           )}
         >
           {estado === null ? 'Conferindo este aparelho…' : texto[estado]}
         </p>
         {(estado === 'ligado' || estado === 'desligado' || estado === 'negado') && (
-          <Botao variante={estado === 'ligado' ? 'secundaria' : 'primaria'} icone={<BellRing />} carregando={ocupado} onClick={() => void alternar()}>
+          <Botao
+            variante={estado === 'ligado' ? 'secundaria' : 'primaria'}
+            icone={<BellRing />}
+            carregando={ocupado}
+            className="self-start sm:self-auto"
+            onClick={() => void alternar()}
+          >
             {estado === 'ligado' ? 'Desligar neste aparelho' : 'Ativar neste aparelho'}
           </Botao>
         )}

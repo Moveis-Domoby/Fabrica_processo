@@ -17,7 +17,7 @@ import type { RespostaParticipante, SituacaoChamada } from './tipos'
  * Fora da conversa (favoritas, testes) ou sem o provedor das chamadas: só o
  * texto (nenhum botão sem efeito).
  */
-export function MensagemChamada({ mensagem }: PropsCorpo) {
+export function MensagemChamada({ mensagem, minha }: PropsCorpo) {
   const conversa = useContextoConversa()
   const chamadas = useChamadas()
   const d = (mensagem.dados ?? {}) as { chamada_id?: number; video?: boolean; situacao?: string; duracao_s?: number }
@@ -52,12 +52,12 @@ export function MensagemChamada({ mensagem }: PropsCorpo) {
       <span
         className={cn(
           'inline-flex size-9 shrink-0 items-center justify-center rounded-full',
-          perdida ? 'bg-danificado-fundo text-danificado-texto' : 'bg-superficie-sutil text-texto-suave',
+          perdida ? 'bg-danificado-fundo text-danificado-texto' : minha ? 'bg-white/15 text-current' : 'bg-superficie-sutil text-texto-suave',
         )}
       >
         <Icone aria-hidden className="size-4" />
       </span>
-      <span className={cn('min-w-0 flex-1 text-sm', perdida ? 'font-medium text-danificado-texto' : 'text-texto')}>{rotulo}</span>
+      <span className={cn('min-w-0 flex-1 text-sm', perdida ? 'font-medium text-danificado-texto' : minha ? 'text-current' : 'text-texto')}>{rotulo}</span>
       {paraLigar && d.chamada_id && viva && !naChamada && (
         <button
           type="button"
@@ -72,7 +72,10 @@ export function MensagemChamada({ mensagem }: PropsCorpo) {
           type="button"
           onClick={() => chamadas!.ligar(paraLigar, video)}
           aria-label={video ? 'Ligar de volta com vídeo' : 'Ligar de volta'}
-          className="toque-seguro inline-flex min-h-toque-md items-center rounded-dm px-2 text-sm font-medium text-info-texto hover:bg-info-fundo"
+          className={cn(
+            'toque-seguro inline-flex min-h-toque-md items-center rounded-dm px-2 text-sm font-medium',
+            minha ? 'text-current underline underline-offset-2 hover:bg-white/10' : 'text-info-texto hover:bg-info-fundo',
+          )}
         >
           Ligar de volta
         </button>
