@@ -23,6 +23,11 @@ Demanda: [[SESSAO-61 - Chat 2.0 - Arquivos Prints e Audio]] · diário: [[SESSAO
 - **Configurações → Espaço dos arquivos** (admin): uso por armário, total × 1 GB e banco × 500 MB, alerta em 80%.
 - **Banco:** 1 atualização (só em arquivo) + 1 função do servidor (limpeza dos órfãos).
 
+### Rodada 2 (revisão r1)
+- Foto de iPhone (HEIC), desenho vetorial, TIFF e vídeo que o navegador não toca chegam como **documento** (nome, ícone, baixar) — antes viravam um mosaico vazio. O banco aplica a mesma regra.
+- O limite de **15 minutos** do áudio vale também com a aba escondida ou a tela do celular apagada.
+- Reenvio de arquivo que já tinha subido não dá mais "recusado" quando o armário responde de um jeito diferente.
+
 ## 3. Como testar, passo a passo
 Antes: subir o banco e o site da fundação, depois os desta frente (§6). Sem banco: a vitrine (`npx vite --config vite.vitrine61.config.ts --port 5161` → `/inicio/chat?c=2`; microfone e armário de mentira).
 1. Conversa → campo vazio: o botão da direita é o **microfone**. No computador, clique: grava (bolinha vermelha, tempo, onda). **Pausar** → aparece **▶ Ouvir**; ouça; **Continuar gravando**; **Enviar**. A bolha aparece com a barra subindo e depois o ✓.
@@ -31,6 +36,7 @@ Antes: subir o banco e o site da fundação, depois os desta frente (§6). Sem b
 4. Tire um print e aperte **Ctrl+V** na conversa: abre a tela de envio; escreva a legenda; Enter.
 5. Arraste 3 fotos e um PDF do computador para a conversa: tela de envio com as 4; tire uma; envie: mosaico + documento.
 6. Arraste um `.exe`: aparece "Este arquivo não vai…" e o enviar fica apagado.
+6b. Cole (Ctrl+V) uma foto de iPhone (.HEIC) e um vídeo .mkv: aparecem como documentos com "baixar".
 7. Toque numa foto: visualizador; roda do mouse aproxima; setas; Esc fecha.
 8. ⋮ da conversa → **Mídia, links e documentos**.
 9. Configurações → **Espaço dos arquivos**.

@@ -39,7 +39,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
-## Tabela → nota (102 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (104 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -143,7 +143,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `tiny_fila` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `webhook_eventos_crm` → [[Banco - Comercial]]
 
-**Tabelas que existem nas migrations e nenhuma nota cita (3):** `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
+**Tabelas que existem nas migrations e nenhuma nota cita (5):** `plt_chat_arquivos` · `plt_chat_favoritas` · `plt_chat_fixadas` · `plt_chat_ouvidos` · `plt_chat_reacoes` — documentar na nota do domínio quando a sessão tocar nelas.
 <!-- gerado:fim -->
 
 ## O que NÃO existe (para ninguém inventar)
