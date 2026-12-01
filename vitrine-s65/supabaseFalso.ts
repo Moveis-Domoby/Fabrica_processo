@@ -362,6 +362,7 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     estado.outras[id] = ehCanal
       ? []
       : [{ id: estado.proximoId++, conversa_id: id, autor_id: EU, autor_nome: PESSOAS.eu.nome, autor_foto: null, tipo: 'sistema', texto: 'Atualização do grupo', dados: { acao: 'entrou' }, criada_em: agoraIso, reacoes: [] }]
+    setTimeout(() => emitir(`plt-chat-u:${EU}`, 'entrou', { conversa_id: id }), 50)
     return null
   },
   plt_fn_chat_explorar: async (a) => {
@@ -379,9 +380,44 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     const id = 700 + estado.proximoId++ % 100
     estado.conversas.unshift({ ...structuredClone(CONVERSAS[1]), conversa_id: id, titulo: a.p_nome, fixada_em: null, nao_lidas: 0, membros: (a.p_membros as unknown[]).length + 1, atividade_em: new Date().toISOString(), ultima_previa: 'Atualização do grupo', ultima_tipo: 'sistema', ultima_previa_dados: { acao: 'criou' } })
     estado.outras[id] = [{ id: estado.proximoId++, conversa_id: id, autor_id: EU, autor_nome: PESSOAS.eu.nome, autor_foto: null, tipo: 'sistema', texto: 'Atualização do grupo', dados: { acao: 'criou', nome: a.p_nome, alvos: [], qtd: (a.p_membros as unknown[]).length }, criada_em: new Date().toISOString(), reacoes: [] }]
+    // como no banco: o sinal 'entrou' faz a lista reler a 1ª página
+    setTimeout(() => emitir(`plt-chat-u:${EU}`, 'entrou', { conversa_id: id }), 50)
     return id
   },
-  plt_fn_chat_criar_canal_avisos: () => 1,
+  // revisão r2: o canal novo entra no topo da lista e abre (como o grupo novo)
+  async plt_fn_chat_criar_canal_avisos(a) {
+    await espera(300)
+    const id = 800 + (estado.proximoId++ % 100)
+    const agoraIso = new Date().toISOString()
+    estado.conversas.unshift({
+      ...structuredClone(CONVERSAS[0]),
+      conversa_id: id,
+      tipo: 'avisos',
+      titulo: a.p_nome,
+      foto_caminho: null,
+      papel: 'administrador',
+      administra: true,
+      pode_escrever: true,
+      fixada_em: null,
+      nao_lidas: 0,
+      mencoes_nao_lidas: 0,
+      membros: 31,
+      atividade_em: agoraIso,
+      ultima_id: estado.proximoId,
+      ultima_previa: 'Atualização do canal',
+      ultima_tipo: 'sistema',
+      ultima_previa_dados: { acao: 'criou' },
+      ultima_autor_id: EU,
+      ultima_autor_nome: PESSOAS.eu.nome,
+      so_admins_enviam: false,
+      conversa_arquivada: false,
+      obrigatorio: a.p_obrigatorio === true,
+    })
+    estado.outras[id] = [{ id: estado.proximoId++, conversa_id: id, autor_id: EU, autor_nome: PESSOAS.eu.nome, autor_foto: null, tipo: 'sistema', texto: 'Atualização do canal', dados: { acao: 'criou', nome: a.p_nome }, criada_em: agoraIso, reacoes: [] }]
+    // como no banco: o sinal 'entrou' faz a lista reler a 1ª página
+    setTimeout(() => emitir(`plt-chat-u:${EU}`, 'entrou', { conversa_id: id }), 50)
+    return id
+  },
   async plt_fn_chat_votar(a) {
     await espera(200)
     const m = [...estado.mensagens, ...Object.values(estado.outras).flat()].find((x) => x.id === a.p_mensagem_id) as Dados
