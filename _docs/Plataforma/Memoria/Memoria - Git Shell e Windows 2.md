@@ -69,3 +69,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-331
 
 - [2026-11-25] **E-331** (Claude Code, cofre em dia de 25/11) · **Roteiro longo passado ao Git Bash por "heredoc" quebrou** ("unexpected EOF"): o texto tinha crases, aspas e cifrão dentro de modelos de texto, e a ferramenta não entregou o bloco inteiro ao shell. *Correção:* gravar o roteiro com a ferramenta de arquivo, na pasta temporária, e chamar `node <caminho absoluto>` — primo do [[Memoria - Git Shell e Windows 1#E-9|E-9]].
+
+### E-334
+
+- [2026-12-01] **E-334** (Claude Code, SESSAO-59, fila) · **O `cd` escapou de novo** num `tsc -b` rodado com `cd "$W"; npx …` — a ferramenta avisou que o shell voltou para a pasta. **Correção:** `npx --prefix "<mesa>" tsc -p "<mesa>/tsconfig.app.json" --noEmit` (e `npm --prefix … run build`, que já roda o `tsc -b` certo). Regra 20 do CLAUDE.md: caminho absoluto sempre.

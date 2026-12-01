@@ -83,3 +83,7 @@ tags: [memoria, aprendizado, tema/kanban-producao]
 ### A-239
 
 - [2026-11-17] **A-239** (Claude Code, SESSAO-51) · **Dezenas de portas leem "o pedido está vivo?" pela entrega vigente do card** (`entrega_evento_id is null` em ~40 funções e visões). Para um fato de entrega que NÃO deve fechar o pedido (a parcial com "Deixar em produção"), o caminho limpo é a projeção não o tornar vigente (sair cedo no gatilho) e guardar a parcial em colunas próprias — nenhuma porta muda. E o quadro do PCP NÃO lê a entrega: quem tira o pedido de lá é o arquivamento do card (entrega completa) ou a marca de remoção do PCP (`removido_pcp_em`, com motivo).
+
+### A-270
+
+- [2026-12-01] **A-270** (Claude Code, SESSAO-59) · **"Voltar para Em aberto (Tiny)" pela volta ao PCP só serve a pedido com vaga aberta**: `fn_pedido_voltar_pcp` recusa "Não falta liberar nada" quando todas as vagas têm peça. Na troca de peças o pedido adiantado no Tiny que fica com a peça não pronta continua com a vaga coberta — então só a parte do Tiny vale: `fn_tiny_pedido_enfileirar(pedido, situação, 'volta_pcp')` (a fila de saída de sempre), sem o fato `pedido_volta_pcp` e sem a marca no card.

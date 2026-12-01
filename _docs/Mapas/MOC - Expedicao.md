@@ -32,7 +32,7 @@ tags: [mapa, moc, area/expedicao]
 - [[D-133 - A Expedicao mostra so pedido vivo a previsao mais proxima|D-133]] · A Expedição mostra só pedido vivo, a previsão mais próxima primeiro
 - [[D-271 - O pedido que o Tiny levou adiante e ainda tem produto|D-271]] · O pedido que o Tiny levou adiante e ainda tem produto por liberar aparece na Expedição…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (8)
+## Provisórias ⏳ — valem até o dono dizer o contrário (9)
 
 - [[D-157 - A Expedicao absorve Pedidos em aguardo os filtros|D-157]] · A Expedição absorve "Pedidos em aguardo": os filtros em quadradinhos e o fim da tela do…
 - [[D-219 - A Expedicao LIBERA a peca pronta para outro pedido|D-219]] · A Expedição LIBERA a peça pronta para outro pedido
@@ -42,6 +42,7 @@ tags: [mapa, moc, area/expedicao]
 - [[D-275 - Detalhes do pedido adiantado no Tiny|D-275]] · Detalhes do pedido adiantado no Tiny
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia
 - [[D-346 - Depois que o resto e entregue o selo Entregue em parte some|D-346]] · Depois que o resto é entregue o selo Entregue em parte some das telas da logística
+- [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada
 
 ## Revisadas por outra (4) — só para a história
 

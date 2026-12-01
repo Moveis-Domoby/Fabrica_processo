@@ -493,6 +493,8 @@ export interface EventoLinhaTempo {
     | 'entrega_parcial_decisao_revogada'
     | 'card_voltou_pcp'
     | 'peca_reaproveitada_pcp'
+    // SESSAO-59: a peça trocou de pedido com outra igual (um fato em cada uma)
+    | 'peca_trocada'
   ocorrido_em: string
   usuario_id: string | null
   usuario_nome: string | null

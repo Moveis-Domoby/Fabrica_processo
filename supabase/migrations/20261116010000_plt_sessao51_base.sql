@@ -56,7 +56,7 @@ alter table public.plt_eventos add constraint plt_eventos_tipo_check check (tipo
   'peca_retirada_entrega_parcial', 'peca_volta_entrega_parcial', 'entrega_parcial_decisao_revogada',
   'card_voltou_pcp', 'peca_reaproveitada_pcp'
 ]::text[])) not valid;
-alter table public.plt_eventos validate constraint plt_eventos_tipo_check;
+-- ↪️ SESSAO-59: o validate mudou para a 20261201100000 (E-19 — só a última que recria valida)
 
 -- ----------------------------------------------------------------------------
 -- 2 · Os motivos da volta ao PCP (Utilitários → "Volta ao PCP") — o check

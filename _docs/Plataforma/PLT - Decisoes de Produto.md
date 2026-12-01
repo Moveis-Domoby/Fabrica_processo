@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**361 decisões** · 162 vigentes · 154 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-405.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**367 decisões** · 162 vigentes · 160 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-411.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (34) — [[MOC - Kanban e Producao]]
 
@@ -56,7 +56,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-318 - O preenchimento das observacoes antigas|D-318]] · O preenchimento das observações antigas ⏳
 - [[D-326 - Os detalhes da peca que sai e volta pela entrega parcial|D-326]] · Os detalhes da peça que sai e volta pela entrega parcial ⏳
 
-### PCP (29) — [[MOC - PCP]]
+### PCP (33) — [[MOC - PCP]]
 
 - [[D-063 - Frete nao vira peca de producao o resto nasce no PCP e o PCP|D-63]] · Frete não vira peça de produção; o resto nasce no PCP e o PCP escolhe o lugar; pedido sem nada a…
 - [[D-085 - Reposicao parada 2 dias uteis da FABRICA seg sex no PCP sai|D-85]] · Reposição parada 2 dias úteis da FÁBRICA (seg–sex) no PCP sai sozinha — o Sistema assina;…
@@ -87,6 +87,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-331 - A lista Volta ao PCP com 5 sementes|D-331]] · A lista "Volta ao PCP" com 5 sementes ⏳
 - [[D-332 - A reposicao que veio da producao|D-332]] · A reposição que veio da produção ⏳
 - [[D-333 - Usar a mesma peca ao liberar de novo|D-333]] · "Usar a mesma peça" ao liberar de novo ⏳
+- [[D-405 - Troca de pecas so entre pecas de pedido|D-405]] · A troca de peças é só entre duas peças de pedido; a de reposição de estoque fica fora ⏳
+- [[D-406 - Quem troca pecas entre pedidos a regua do Liberar peca|D-406]] · Quem troca peças entre pedidos: a mesma régua do Liberar peça (logística, PCP e admin) ⏳
+- [[D-407 - Duas pecas prontas nao trocam entre si|D-407]] · Duas peças prontas não trocam entre si ⏳
+- [[D-408 - Pedido programado nao fica com a peca menos adiantada|D-408]] · Pedido programado para a entrega não fica com a peça menos adiantada ⏳
 
 ### Estoque (19) — [[MOC - Estoque]]
 
@@ -110,7 +114,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-186 - Lancar qualquer movel para producao a qualquer momento|D-186]] · LANÇAR QUALQUER MÓVEL PARA PRODUÇÃO, A QUALQUER MOMENTO — o mesmo ícone da fábrica em todo…
 - [[D-220 - O PCP e o Estoque falam das mesmas pecas com as mesmas|D-220]] · O PCP e o Estoque falam das mesmas peças com as mesmas palavras ⏳
 
-### Expedição (8) — [[MOC - Expedicao]]
+### Expedição (9) — [[MOC - Expedicao]]
 
 - [[D-133 - A Expedicao mostra so pedido vivo a previsao mais proxima|D-133]] · A Expedição mostra só pedido vivo, a previsão mais próxima primeiro
 - [[D-157 - A Expedicao absorve Pedidos em aguardo os filtros|D-157]] · A Expedição absorve "Pedidos em aguardo": os filtros em quadradinhos e o fim da tela do aguardo ⏳
@@ -120,6 +124,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-274 - Com a ida ao Tiny desligada os botoes de voltar ao PCP ficam|D-274]] · Com a ida ao Tiny desligada, os botões de voltar ao PCP ficam apagados, com a explicação ⏳
 - [[D-275 - Detalhes do pedido adiantado no Tiny|D-275]] · Detalhes do pedido adiantado no Tiny ⏳
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
+- [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
 ### Logística e ROTAS (83) — [[MOC - Logistica e ROTAS]]
 
@@ -237,7 +242,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-230 - A permissao Modo TV|D-230]] · A permissão Modo TV ⏳
 - [[D-231 - O modo TV|D-231]] · O Modo TV ⏳
 
-### Tempos e Painéis (39) — [[MOC - Tempos e Paineis]]
+### Tempos e Painéis (40) — [[MOC - Tempos e Paineis]]
 
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
 - [[D-029 - Controle de tempo pelo admin horario de funcionamento pausas|D-29]] · Controle de tempo pelo admin: horário de funcionamento, pausas manuais e correção retroativa
@@ -278,6 +283,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-359 - O periodo dos paineis e resolvido no banco|D-359]] · O período dos painéis é resolvido no banco ⏳
 - [[D-360 - O guardado dos paineis vale 30 segundos pelo endereco|D-360]] · O guardado dos painéis vale 30 segundos pelo endereço ⏳
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
+- [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
 ### Comercial (9) — [[MOC - Comercial]]
 

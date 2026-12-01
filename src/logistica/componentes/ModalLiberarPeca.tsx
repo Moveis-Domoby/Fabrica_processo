@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightLeft, CheckCircle2, Search } from 'lucide-react'
+import { ArrowRightLeft, CheckCircle2, Repeat, Search } from 'lucide-react'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
 import { cn } from '@/lib/cn'
@@ -9,6 +9,8 @@ import { chaveDoGesto } from '@/rotas/api'
 import { conferirDestinoLiberacao, liberarPecaParaOutroPedido } from '@/logistica/api'
 import type { EscolhaDoTiny, PedidoExpedicao } from '@/logistica/api'
 import { EXPLICACAO_TINY_DESLIGADO, NOME_DA_SITUACAO, ROTULO_VOLTAR } from '@/logistica/voltaPcp'
+import { RELER_TROCA, faltaEscolhaTiny, trocarPecas } from '@/kanban/troca'
+import { EscolhaDaTroca } from '@/kanban/componentes/EscolhaDaTroca'
 
 /** As telas que mudam quando a peça troca de pedido (releem depois do gesto). */
 const RELER: string[][] = [
@@ -74,6 +76,13 @@ function SimNao({
  * voltar para "Em aberto", voltar para "Preparando envio" (a plataforma muda a
  * situação lá e devolve o pedido ao PCP) ou deixar como está (o pedido fica na
  * Expedição, com o aviso). O aviso do fim diz o que aconteceu de verdade.
+ *
+ * ↪️ SESSAO-59: quando o pedido de destino já tem esse móvel em produção (sem a
+ * vaga no PCP), a janela oferece a TROCA no lugar do erro: a pronta vai para o
+ * destino e este pedido fica com a peça que estava com ele, sem voltar ao PCP.
+ * Com mais de uma, vem marcada a menos adiantada (é a que mais adianta o
+ * destino). Escolhendo trocar, some a pergunta do PCP e o botão vira "Trocar".
+ * Com a vaga ainda no PCP, tudo segue como antes.
  */
 export function ModalLiberarPeca({
   pedido,
@@ -95,6 +104,10 @@ export function ModalLiberarPeca({
   // SESSAO-47: o que fazer com a situação do pedido no Tiny (só quando ele está adiantado lá)
   const [escolhaTiny, setEscolhaTiny] = useState<EscolhaDoTiny | null>(null)
   const [chave] = useState(() => chaveDoGesto())
+  // SESSAO-59: a oferta da troca (quando o destino já tem o móvel em produção)
+  const [querTrocar, setQuerTrocar] = useState<boolean | null>(null)
+  const [trocaEscolhida, setTrocaEscolhida] = useState<number | null>(null)
+  const [tinyTroca, setTinyTroca] = useState<EscolhaDoTiny | null>(null)
   const adiantado = pedido?.tiny_adiantado === true
   const perguntaTiny = adiantado && relancar === true
 
@@ -113,6 +126,50 @@ export function ModalLiberarPeca({
     staleTime: 0,
   })
   const destino = conferencia.data
+  const oferta =
+    paraPedido === true && numero !== null && !conferencia.isFetching && destino && !destino.ok
+      ? destino.troca?.ok && (destino.troca.candidatas?.length ?? 0) > 0
+        ? destino.troca
+        : null
+      : null
+  const candidatas = oferta?.candidatas ?? []
+  // ⏳ provisória: vem marcada a menos adiantada (o banco já manda nessa ordem)
+  const pecaTroca = candidatas.find((c) => c.peca_id === trocaEscolhida) ?? candidatas[0] ?? null
+  const modoTroca = oferta !== null && querTrocar === true && pecaTroca !== null
+
+  const trocar = useMutation({
+    mutationFn: () =>
+      trocarPecas({
+        pecaA: pecaId!,
+        pecaB: pecaTroca!.peca_id,
+        numeroA: oferta!.origem.numero,
+        numeroB: pecaTroca!.numero,
+        motivo: '',
+        chave,
+        tiny: (pecaTroca?.tiny?.length ?? 0) > 0 ? tinyTroca : null,
+      }),
+    onSuccess: async (r) => {
+      notificar({
+        titulo: r.repetido
+          ? 'Essa troca já tinha sido feita'
+          : `A peça pronta foi para o pedido ${pecaTroca!.numero}`,
+        descricao: r.repetido
+          ? undefined
+          : `O pedido ${pedido!.numero} ficou com a peça que estava com o ${pecaTroca!.numero} (${pecaTroca!.onde ?? 'produção'}), sem voltar ao PCP.`,
+        tom: 'perfeito',
+      })
+      await Promise.all(
+        [...RELER, ...RELER_TROCA].map((queryKey) => clienteQuery.invalidateQueries({ queryKey })),
+      )
+      aoFechar()
+    },
+    onError: (excecao) =>
+      notificar({
+        titulo: 'Não deu para trocar as peças',
+        descricao: excecao instanceof Error ? excecao.message : undefined,
+        tom: 'danificado',
+      }),
+  })
 
   const liberar = useMutation({
     mutationFn: () =>
@@ -162,7 +219,12 @@ export function ModalLiberarPeca({
   if (!pedido) return null
   const destinoOk = paraPedido === true && destino?.ok === true && numero !== null
   const motivoOk = paraPedido === false && motivo.trim().length >= 3
+  const podeTrocar =
+    modoTroca &&
+    !faltaEscolhaTiny(candidatas, pecaTroca?.peca_id ?? null, tinyTroca) &&
+    !trocar.isPending
   const pode =
+    !modoTroca &&
     pecaId !== null &&
     relancar !== null &&
     (destinoOk || motivoOk) &&
@@ -186,15 +248,27 @@ export function ModalLiberarPeca({
           <Botao tamanho="lg" variante="secundaria" onClick={aoFechar} disabled={liberar.isPending}>
             Cancelar
           </Botao>
-          <Botao
-            tamanho="lg"
-            icone={<ArrowRightLeft />}
-            onClick={() => liberar.mutate()}
-            disabled={!pode}
-            carregando={liberar.isPending}
-          >
-            Confirmar
-          </Botao>
+          {modoTroca ? (
+            <Botao
+              tamanho="lg"
+              icone={<Repeat />}
+              onClick={() => trocar.mutate()}
+              disabled={!podeTrocar}
+              carregando={trocar.isPending}
+            >
+              Trocar
+            </Botao>
+          ) : (
+            <Botao
+              tamanho="lg"
+              icone={<ArrowRightLeft />}
+              onClick={() => liberar.mutate()}
+              disabled={!pode}
+              carregando={liberar.isPending}
+            >
+              Confirmar
+            </Botao>
+          )}
         </>
       }
     >
@@ -258,13 +332,52 @@ export function ModalLiberarPeca({
               inputMode="numeric"
               placeholder="Número do pedido"
               value={numeroTexto}
-              onChange={(e) => setNumeroTexto(e.target.value)}
+              onChange={(e) => {
+                setNumeroTexto(e.target.value)
+                setQuerTrocar(null)
+                setTrocaEscolhida(null)
+                setTinyTroca(null)
+              }}
               autoFocus
             />
             {numero !== null && conferencia.isFetching && (
               <p className="text-sm text-texto-fraco">Conferindo o pedido {numero}…</p>
             )}
-            {numero !== null && !conferencia.isFetching && destino && !destino.ok && (
+            {/* SESSAO-59: o destino já tem o móvel em produção — a oferta da troca no lugar do erro */}
+            {oferta && pecaTroca && (
+              <div className="flex flex-col gap-3 rounded-dm border border-info-borda bg-info-fundo p-3">
+                <SimNao
+                  rotulo={
+                    candidatas.length === 1
+                      ? `O ${pecaTroca.numero} tem esta peça no ${pecaTroca.onde ?? 'produção'}. Trocar? A pronta vai para o ${pecaTroca.numero} e o ${pedido.numero} fica com a do ${pecaTroca.onde ?? 'produção'}, sem voltar ao PCP.`
+                      : `O ${pecaTroca.numero} tem ${candidatas.length} peças deste móvel em produção. Trocar? A pronta vai para o ${pecaTroca.numero} e o ${pedido.numero} fica com a escolhida, sem voltar ao PCP.`
+                  }
+                  valor={querTrocar}
+                  aoMudar={setQuerTrocar}
+                  sim="Sim, trocar"
+                  nao="Não"
+                />
+                {querTrocar === true && (
+                  <EscolhaDaTroca
+                    origem={oferta.origem}
+                    candidatas={candidatas}
+                    escolhida={pecaTroca.peca_id}
+                    aoEscolher={(id) => {
+                      setTrocaEscolhida(id)
+                      setTinyTroca(null)
+                    }}
+                    entregaDestino={oferta.destino?.entrega_prevista}
+                    escolhaTiny={tinyTroca}
+                    aoEscolherTiny={setTinyTroca}
+                    tinyLigado={tinyLigado}
+                  />
+                )}
+                {querTrocar === false && destino && !destino.ok && (
+                  <p className="text-sm text-atencao-texto">{destino.motivo}</p>
+                )}
+              </div>
+            )}
+            {numero !== null && !conferencia.isFetching && destino && !destino.ok && !oferta && (
               <p className="rounded-dm border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
                 {destino.motivo}
               </p>
@@ -304,7 +417,7 @@ export function ModalLiberarPeca({
           </label>
         )}
 
-        {pecaId !== null && paraPedido !== null && (
+        {pecaId !== null && paraPedido !== null && !modoTroca && (
           <div className="flex flex-col gap-1.5">
             <SimNao
               rotulo={`Lançar produto novo para o PCP com a etiqueta do pedido ${pedido.numero}?`}
@@ -326,7 +439,7 @@ export function ModalLiberarPeca({
         )}
 
         {/* SESSAO-47 (frente 3): a situação real do pedido no Tiny e as três opções, no mesmo gesto */}
-        {pecaId !== null && paraPedido !== null && perguntaTiny && (
+        {pecaId !== null && paraPedido !== null && perguntaTiny && !modoTroca && (
           <fieldset className="flex flex-col gap-2 rounded-dm border border-atencao-borda bg-atencao-fundo p-3">
             <legend className="px-1 text-sm font-medium text-atencao-texto">
               No Tiny, este pedido está como {pedido.situacao ?? 'adiantado'}

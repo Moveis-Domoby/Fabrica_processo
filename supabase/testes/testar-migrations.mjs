@@ -16341,7 +16341,10 @@ try {
                      '20261116030000_plt_mover_card_para_pcp.sql',
                      // ↪️ SESSAO-52 (E-81): as de cima recriam a busca geral e o detalhe da devolução na
                      // versão de antes — a das datas certas vem depois e as devolve (o dia real da entrega)
-                     '20261118100000_plt_datas_e_textos_certos.sql']) {
+                     '20261118100000_plt_datas_e_textos_certos.sql',
+                     // ↪️ SESSAO-59 (E-19): a troca de peças recria o check dos tipos de evento (+ peca_trocada)
+                     // e o VALIDA (a base da 51 já não valida)
+                     '20261201100000_plt_troca_de_pecas.sql']) {
     await bd.exec(aceitaDestino48(await readFile(path.join(MIGRATIONS, m42), 'utf8')))   // ↪️ SESSAO-48 · frente 3
   }
   const conv = await um38(`
@@ -25680,7 +25683,9 @@ for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109
                  '20261116020000_plt_entrega_parcial_mantem_producao.sql', '20261116030000_plt_mover_card_para_pcp.sql',
                  '20261118110000_plt_entregue_em_parte_nas_telas.sql',
                  // subida 25/11: a porta de Programar saiu da 53 e mora na nova (a versão do ponto aproximado de 24/11 + o selo)
-                 '20261124130000_plt_candidatos_ponto_aproximado.sql', '20261125100000_plt_candidatos_entregue_em_parte.sql']) {
+                 '20261124130000_plt_candidatos_ponto_aproximado.sql', '20261125100000_plt_candidatos_entregue_em_parte.sql',
+                 // SESSAO-59: a base da 51 recria o check dos tipos de evento sem peca_trocada — a 59 volta por cima
+                 '20261201100000_plt_troca_de_pecas.sql']) {
   await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
 }
 conferir(true, 'a migration antiga de "Já programadas" reaplica depois da nova, e a nova volta por cima, sem erro')
@@ -27404,6 +27409,347 @@ titulo('SESSAO-58 · a hora do banco: só a chave de serviço executa, e devolve
   const [h] = (await bd.query(`select public.plt_fn_saude_hora() = now() as igual`)).rows
   conferir(h?.igual === true, 'devolve o now() da transação')
 } // fim do bloco SESSAO-58
+
+// ============================================================================
+// SESSAO-59 · trocar peças entre pedidos, sem voltar ao PCP (20261201100000)
+// O caso do dono (PEDIDOS EM AGUARDO × FITAMENTO com alguém fitando), o do
+// suporte (FITAMENTO × LIMPEZA E EMBALAGEM), o pedido com 2 iguais, as
+// recusas, o toque repetido, a troca "ao mesmo tempo", o registro, a janela de
+// liberar peça e o Tiny. Numa transação desfeita no fim (escopo próprio — E-70).
+// ============================================================================
+{ // SESSAO-59 (escopo próprio — E-70)
+titulo('SESSAO-59 · a migration da 59 de novo (idempotente — E-81)')
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_pecas.sql'), 'utf8'))
+  const um = async (sql) => (await bd.query(sql)).rows[0]
+  const como = (auth) => bd.exec(`select set_config('request.jwt.claim.sub', '${auth ?? ''}', false)`)
+  const j = (o) => `'${JSON.stringify(o).replace(/'/g, "''")}'::jsonb`
+  // E-161: ponto de volta antes do gesto — o erro de verdade não fica escondido
+  const logado = async (auth, sql) => {
+    await bd.exec('savepoint l59')
+    try {
+      await como(auth)
+      const r = await um(sql)
+      await bd.exec('release savepoint l59')
+      return r
+    } catch (e) {
+      await bd.exec('rollback to savepoint l59')
+      throw e
+    } finally {
+      await como('')
+    }
+  }
+  const falha = async (auth, sql, descricao, padrao) => {
+    await bd.exec('savepoint f59')
+    try {
+      await como(auth)
+      await bd.exec(sql)
+      conferir(false, descricao, 'passou, e não devia')
+    } catch (e) {
+      conferir(padrao.test(e.message), descricao, e.message)
+    } finally {
+      await bd.exec('rollback to savepoint f59')
+      await como('')
+    }
+  }
+
+  await bd.exec('begin')
+  try {
+  const ADM = '00000000-0000-0000-0000-000000005901'
+  const LOG = '00000000-0000-0000-0000-000000005902'
+  const PCPU = '00000000-0000-0000-0000-000000005903'
+  const OPE = '00000000-0000-0000-0000-000000005904'
+  await bd.exec(`
+    insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id, modulos) values
+      ('Admin 59', 'adm59@teste.com', '59100000001', 'adm.59', 'admin', '${ADM}', array['fabrica']),
+      ('Logística 59', 'log59@teste.com', '59100000002', 'log.59', 'logistica', '${LOG}', array['fabrica']),
+      ('PCP 59', 'pcp59@teste.com', '59100000003', 'pcp.59', 'operador', '${PCPU}', array['fabrica']),
+      ('Geovane 59', 'ope59@teste.com', '59100000004', 'ope.59', 'operador', '${OPE}', array['fabrica']);
+    insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values
+      ('fit59', 'FITAMENTO 59', 'producao', 990), ('limp59', 'LIMPEZA E EMBALAGEM 59', 'producao', 995)
+    on conflict do nothing;
+    insert into public.plt_usuario_setores (usuario_id, setor_id)
+      select u.id, s.id from public.plt_usuarios u, public.plt_setores s
+       where (u.usuario, s.codigo) in (('pcp.59', 'pcp'), ('ope.59', 'fit59'));
+    update public.plt_setores set qualidade_envio_tipos = '{}', qualidade_recebimento_tipos = '{}'
+     where codigo in ('fit59', 'limp59', 'aguardo', 'pcp');
+    insert into public.plt_etapas (setor_id, nome, ordem, eh_fila) values
+      ((select id from public.plt_setores where codigo = 'fit59'), 'A FITAR 59', 1, true),
+      ((select id from public.plt_setores where codigo = 'fit59'), 'FITANDO 59', 2, false),
+      ((select id from public.plt_setores where codigo = 'limp59'), 'A LIMPAR 59', 1, true),
+      ((select id from public.plt_setores where codigo = 'limp59'), 'LIMPANDO 59', 2, false);
+    insert into public.produtos (tiny_id, codigo, descricao, classe, situacao, unidade) values
+      (9959001, 'SX59M', 'Mesa Teste 59 - Branco', 'F', 'A', 'un'),
+      (9959002, 'SX59P', 'Mesa Teste 59 - Preto', 'F', 'A', 'un')
+    on conflict (tiny_id) do nothing;`)
+  const id = async (sql) => Number((await um(sql)).id)
+  const FIT = await id(`select id from public.plt_setores where codigo = 'fit59'`)
+  const LIMP = await id(`select id from public.plt_setores where codigo = 'limp59'`)
+  const AGU = await id(`select id from public.plt_setores where codigo = 'aguardo'`)
+  const ROT = await id(`select id from public.plt_setores where codigo = 'rotas'`)
+  const EST = await id(`select id from public.plt_setores where codigo = 'estoque'`)
+  const A_FITAR = await id(`select id from public.plt_etapas where nome = 'A FITAR 59'`)
+  const FITANDO = await id(`select id from public.plt_etapas where nome = 'FITANDO 59'`)
+  const LIMPANDO = await id(`select id from public.plt_etapas where nome = 'LIMPANDO 59'`)
+  const ID_OPE = (await um(`select id from public.plt_usuarios where usuario = 'ope.59'`)).id
+
+  const pedido = (numero, itens, situacao = 'Aprovado') => ({
+    id: String(7959000 + (numero % 1000)), numero: String(numero), data_pedido: '30/11/2026', data_prevista: '15/12/2026',
+    situacao, total_produtos: '300.00', total_pedido: '300.00', valor_frete: '0.00',
+    forma_pagamento: 'pix', meio_pagamento: '', forma_envio: 'Transportadora', parcelas: [], marcadores: [],
+    obs: '', obs_interna: '', nome_vendedor: 'Vendedora 59', codigo_rastreamento: '', url_rastreamento: '',
+    cliente: { codigo: '', nome: `Cliente Teste 59 ${numero}`, nome_fantasia: '', tipo_pessoa: 'F', cpf_cnpj: '', ie: '', rg: '',
+               endereco: 'Rua Teste 59', numero: '59', complemento: '', bairro: 'Centro', cep: '59000-590', cidade: 'Natal',
+               uf: 'RN', fone: '84999995959', email: '' },
+    itens: itens.map(([codigo, descricao, qtd]) => ({ item: { id_produto: '', codigo, descricao, unidade: 'UN', quantidade: qtd, valor_unitario: '100.00' } })),
+  })
+  const gravar = async (p) => {
+    const r = await um(`select public.fn_upsert_pedido(p => ${j(p)}, p_tipo => 'inclusao_pedido', p_tiny_id => ${Number(p.id)}, p_origem => 'webhook')::int as id`)
+    await bd.exec('set constraints plt_pedidos_zz_itens immediate; set constraints plt_pedidos_zz_itens deferred')
+    return r.id
+  }
+  const cardDe = (pid) => id(`select id from public.plt_cards where pedido_id = ${pid} and tipo = 'pedido'`)
+  const peca = async (pid, pai, seq, k, n, [codigo, descricao], setor, etapa) => {
+    await bd.exec(`
+      insert into public.plt_cards (tipo, pedido_id, card_pai_id, item_seq, item_codigo, item_descricao, indice_unidade, total_unidades)
+        values ('unidade', ${pid}, ${pai}, ${seq}, '${codigo}', '${descricao}', ${k}, ${n});
+      insert into public.plt_eventos (card_id, tipo, setor_destino_id, etapa_destino_id, origem)
+        values ((select max(id) from public.plt_cards where tipo = 'unidade'), 'card_criado', ${setor}, ${etapa ?? 'null'}, 'api');`)
+    const pc = await id(`select max(id) as id from public.plt_cards where tipo = 'unidade'`)
+    await bd.exec(`select plt_privado.fn_recalcular_liberacao(${pid})`)
+    return pc
+  }
+  // a peça inteira, menos o vínculo (o que NÃO pode mudar na troca)
+  const corpo = (cid) => um(`
+    select to_jsonb(c) - array['pedido_id', 'card_pai_id', 'item_seq', 'indice_unidade', 'total_unidades',
+                               'item_codigo', 'item_descricao', 'atualizado_em'] as c,
+           c.pedido_id::int as pedido, c.indice_unidade as k, c.total_unidades as n, c.arquivado_em is not null as arquivada,
+           c.setor_atual_id::int as setor, c.etapa_atual_id::int as etapa, c.executor_atual_id as executor
+      from public.plt_cards c where c.id = ${cid}`)
+  const MESA = ['SX59M', 'Mesa Teste 59 - Branco']
+  const MESA_PRETA = ['SX59P', 'Mesa Teste 59 - Preto']
+  const trocar = (a, b, chave, extra = '') => `select public.plt_fn_trocar_pecas(${a}, ${b}, null, '${chave}'${extra}) as r`
+
+  // ---------------- o caso do dono ----------------
+  titulo('SESSAO-59 · o caso do dono: a mesa pronta de A vai para B, e A fica com a do FITAMENTO — com alguém fitando')
+  const PA = await gravar(pedido(995901, [[...MESA, '1.00']]))
+  const KA = await cardDe(PA)
+  const a1 = await peca(PA, KA, 1, 1, 1, MESA, AGU, null)
+  const PB = await gravar(pedido(995902, [[...MESA, '1.00']]))
+  const KB = await cardDe(PB)
+  const b1 = await peca(PB, KB, 1, 1, 1, MESA, FIT, A_FITAR)
+  await bd.exec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, etapa_origem_id, setor_destino_id, etapa_destino_id)
+                   values (${b1}, 'movimentacao_etapa', 'api', ${FIT}, ${A_FITAR}, ${FIT}, ${FITANDO});`)
+  await bd.exec(`savepoint e59`)
+  try {
+    await bd.exec(`insert into public.plt_eventos (card_id, tipo, usuario_id, origem) values (${b1}, 'execucao_iniciada', '${ID_OPE}', 'interface')`)
+    await bd.exec(`release savepoint e59`)
+  } catch {
+    await bd.exec(`rollback to savepoint e59`)
+    await bd.exec(`update public.plt_cards set executor_atual_id = '${ID_OPE}' where id = ${b1}`)
+  }
+  const antesA = await corpo(a1)
+  const antesB = await corpo(b1)
+  const pecasAntes = await um(`select count(*)::int as n from public.plt_cards where tipo = 'unidade' and pedido_id in (${PA}, ${PB})`)
+
+  const semNumero = (await logado(LOG, `select public.plt_fn_troca_avaliar(${a1}) as r`)).r
+  conferir(semNumero.ok && semNumero.origem.numero === 995901 && semNumero.origem.pronta === true && semNumero.origem.indice === 1,
+    'a janela abre com a peça de origem: pedido, k/n, onde está e que pode trocar', JSON.stringify(semNumero))
+  const av = (await logado(LOG, `select public.plt_fn_troca_avaliar(${a1}, 995902) as r`)).r
+  const cand = av.candidatas?.[0]
+  conferir(av.ok && av.candidatas.length === 1 && cand.peca_id === b1 && cand.onde === 'FITAMENTO 59 · FITANDO 59'
+      && cand.executor === 'Geovane 59' && av.destino.numero === 995902 && !!av.destino.entrega_prevista,
+    'com o número do outro pedido: a peça dele que pode trocar, com setor · etapa, quem está nela e a entrega prevista', JSON.stringify(av))
+
+  await falha(OPE, trocar(a1, b1, 'chave-59-op'), 'o operador não troca (só logística, PCP e admin)', /logística, do PCP ou de admin/)
+  await falha(OPE, `select public.plt_fn_troca_avaliar(${a1}, 995902)`, 'o operador nem abre a janela', /logística, do PCP ou de admin/)
+  const feito = (await logado(LOG, `select public.plt_fn_trocar_pecas(${a1}, ${b1}, 'cliente do 995902 com pressa', 'chave-59-dono', null, 995901, 995902) as r`)).r
+  const repetido = (await logado(LOG, `select public.plt_fn_trocar_pecas(${a1}, ${b1}, 'cliente do 995902 com pressa', 'chave-59-dono', null, 995901, 995902) as r`)).r
+  const depoisA = await corpo(a1)
+  const depoisB = await corpo(b1)
+  const pecasDepois = await um(`select count(*)::int as n, count(*) filter (where arquivado_em is not null)::int as arq
+                                  from public.plt_cards where tipo = 'unidade' and pedido_id in (${PA}, ${PB})`)
+  conferir(feito.feito && repetido.repetido === true, 'a troca passou; o mesmo toque de novo não faz nada', JSON.stringify({ feito, repetido }))
+  conferir(depoisA.pedido === PB && depoisA.k === 1 && depoisA.n === 1 && depoisA.setor === AGU && !depoisA.arquivada
+      && JSON.stringify(depoisA.c) === JSON.stringify(antesA.c),
+    'a peça que era de A continua em PEDIDOS EM AGUARDO e agora é do B (1/1) — nada mais mudou nela', JSON.stringify({ antesA, depoisA }))
+  conferir(depoisB.pedido === PA && depoisB.setor === FIT && depoisB.etapa === FITANDO && depoisB.executor === ID_OPE
+      && JSON.stringify(depoisB.c) === JSON.stringify(antesB.c),
+    'a peça que era de B continua no FITAMENTO, com a mesma pessoa e a execução aberta, e agora é do A', JSON.stringify({ antesB, depoisB }))
+  conferir(pecasDepois.n === pecasAntes.n && pecasDepois.arq === 0,
+    'nenhuma peça nasceu e nenhuma foi arquivada', JSON.stringify({ pecasAntes, pecasDepois }))
+  const lib = await um(`select (select liberado_completo_em is not null from public.plt_cards where id = ${KA}) as a,
+                               (select liberado_completo_em is not null from public.plt_cards where id = ${KB}) as b,
+                               (select count(*)::int from public.plt_eventos e where e.card_id in (${KA}, ${KB}, ${a1}, ${b1})
+                                  and e.tipo in ('pedido_volta_pcp', 'unidade_desvinculada', 'card_voltou_pcp')) as volta,
+                               (select bool_and(s.codigo = 'aguardo') from public.plt_cards u join public.plt_setores s on s.id = u.setor_atual_id
+                                 where u.pedido_id = ${PB} and u.tipo = 'unidade') as b_pronto,
+                               (select bool_and(s.codigo = 'aguardo') from public.plt_cards u join public.plt_setores s on s.id = u.setor_atual_id
+                                 where u.pedido_id = ${PA} and u.tipo = 'unidade') as a_pronto`)
+  conferir(lib.a && lib.b && lib.volta === 0 && lib.b_pronto === true && lib.a_pronto === false,
+    'nenhum pedido volta ao PCP (os dois seguem liberados); B passa a ter tudo pronto e A deixa de ter', JSON.stringify(lib))
+  const fatos = (await bd.query(`select e.card_id::int as card, e.dados, e.observacao, e.usuario_id is not null as autor
+                                   from public.plt_eventos e where e.tipo = 'peca_trocada' and e.card_id in (${a1}, ${b1}) order by e.card_id`)).rows
+  const fa = fatos.find((f) => f.card === a1)
+  conferir(fatos.length === 2 && fa && fa.autor && fa.dados.numero_anterior === 995901 && fa.dados.numero === 995902
+      && fa.dados.indice_anterior === 1 && fa.dados.indice_unidade === 1 && fa.dados.outra_peca_id === b1
+      && fa.dados.motivo === 'cliente do 995902 com pressa' && fa.dados.chave === 'chave-59-dono' && /era do 995901/.test(fa.observacao),
+    'um fato em cada peça: pedido de antes e de depois, k/n, a outra peça, o motivo, a chave e o autor', JSON.stringify(fatos))
+  const reg = await um(`select (select count(*)::int from public.plt_logs_atividade where acao = 'peca_trocada'
+                                  and (contexto ->> 'card_id')::bigint in (${a1}, ${b1})) as logs,
+                               (select n.corpo from public.plt_notificacoes n where n.tipo = 'pecas_trocadas' and n.card_id = ${KB} limit 1) as sino,
+                               (select count(*)::int from realtime.messages where topic like '%setor_${FIT}%') as quadro`)
+  conferir(reg.logs === 2 && /Logística 59 trocou Mesa Teste 59 - Branco entre os pedidos 995901 e 995902: o 995902 ficou com a peça de PEDIDOS EM AGUARDO e o 995901 com a do FITAMENTO 59 · FITANDO 59/.test(reg.sino ?? '')
+      && reg.quadro >= 1,
+    'o registro de atividade (Auditoria) tem os dois fatos, o sino conta a troca e o quadro do FITAMENTO aberto é avisado', JSON.stringify(reg))
+
+  // ---------------- o caso do suporte ----------------
+  titulo('SESSAO-59 · o caso do suporte: FITAMENTO × LIMPEZA E EMBALAGEM funciona do mesmo jeito')
+  const PC = await gravar(pedido(995903, [[...MESA, '1.00']]))
+  const c1 = await peca(PC, await cardDe(PC), 1, 1, 1, MESA, FIT, A_FITAR)
+  const PD = await gravar(pedido(995904, [[...MESA, '1.00']]))
+  const d1 = await peca(PD, await cardDe(PD), 1, 1, 1, MESA, LIMP, LIMPANDO)
+  const sup = (await logado(PCPU, `select public.plt_fn_trocar_pecas(${c1}, ${d1}, null, 'chave-59-suporte', null, 995903, 995904) as r`)).r
+  const sc = await corpo(c1)
+  const sd = await corpo(d1)
+  conferir(sup.feito && sc.pedido === PD && sc.setor === FIT && sd.pedido === PC && sd.setor === LIMP && sd.etapa === LIMPANDO,
+    'o PCP troca: cada peça fica onde estava e muda só de pedido', JSON.stringify({ sup, sc, sd }))
+  // a segunda troca "ao mesmo tempo" (a tela viu os pedidos de antes): recusa, sem travar
+  await falha(LOG, `select public.plt_fn_trocar_pecas(${c1}, ${d1}, null, 'chave-59-outra', null, 995903, 995904)`,
+    'duas trocas ao mesmo tempo sobre as mesmas peças: a segunda recusa, explicando', /acabou de mudar de pedido/)
+
+  // ---------------- B com 2 iguais ----------------
+  titulo('SESSAO-59 · o pedido com 2 mesas em produção: a lista mostra as duas e a troca mexe só na escolhida')
+  const PE = await gravar(pedido(995905, [[...MESA, '2.00']]))
+  const KE = await cardDe(PE)
+  const e1 = await peca(PE, KE, 1, 1, 2, MESA, FIT, A_FITAR)
+  const e2 = await peca(PE, KE, 1, 2, 2, MESA, LIMP, LIMPANDO)
+  const PF = await gravar(pedido(995906, [[...MESA, '1.00']]))
+  const f1 = await peca(PF, await cardDe(PF), 1, 1, 1, MESA, AGU, null)
+  const av2 = (await logado(LOG, `select public.plt_fn_troca_avaliar(${f1}, 995905) as r`)).r
+  conferir(av2.ok && av2.candidatas.length === 2 && av2.candidatas[0].peca_id === e1 && av2.candidatas[1].peca_id === e2,
+    'as duas aparecem, a menos adiantada primeiro (FITAMENTO antes de LIMPEZA)', JSON.stringify(av2.candidatas?.map((c) => [c.peca_id, c.onde])))
+  const antesE1 = await corpo(e1)
+  await logado(LOG, trocar(f1, e2, 'chave-59-duas'))
+  const se1 = await corpo(e1)
+  const se2 = await corpo(e2)
+  const sf1 = await corpo(f1)
+  conferir(JSON.stringify(se1) === JSON.stringify(antesE1) && se2.pedido === PF && se2.k === 1 && se2.n === 1
+      && sf1.pedido === PE && sf1.k === 2 && sf1.n === 2,
+    'só a escolhida (2/2) trocou: a pronta virou a 2/2 do 995905, a outra 1/1 do 995906 — o índice da vaga não estourou', JSON.stringify({ se1, se2, sf1 }))
+
+  // ---------------- as recusas ----------------
+  titulo('SESSAO-59 · as recusas, cada uma com o motivo')
+  const PG = await gravar(pedido(995907, [[...MESA_PRETA, '1.00']]))
+  const g1 = await peca(PG, await cardDe(PG), 1, 1, 1, MESA_PRETA, FIT, A_FITAR)
+  const PH = await gravar(pedido(995908, [[...MESA, '1.00']]))
+  const h1 = await peca(PH, await cardDe(PH), 1, 1, 1, MESA, AGU, null)
+  const avCor = (await logado(LOG, `select public.plt_fn_troca_avaliar(${h1}, 995907) as r`)).r
+  conferir(!avCor.ok && /não tem esse móvel/.test(avCor.motivo), 'outra cor: a janela diz que o pedido não tem esse móvel', JSON.stringify(avCor))
+  await falha(LOG, trocar(h1, g1, 'chave-59-cor'), 'outra cor: o banco recusa (mesmo produto, cor e medidas)', /Não é o mesmo móvel/)
+  await falha(LOG, trocar(e1, f1, 'chave-59-mesmo'), 'o mesmo pedido: recusa', /mesmo pedido/)
+  const avMesmo = (await logado(LOG, `select public.plt_fn_troca_avaliar(${e1}, 995905) as r`)).r
+  conferir(!avMesmo.ok && /mesmo pedido/.test(avMesmo.motivo), 'o mesmo pedido na janela: o motivo', JSON.stringify(avMesmo))
+  // as duas prontas
+  const PI = await gravar(pedido(995909, [[...MESA, '1.00']]))
+  const i1 = await peca(PI, await cardDe(PI), 1, 1, 1, MESA, AGU, null)
+  await falha(LOG, trocar(h1, i1, 'chave-59-prontas'), 'as duas prontas: não adianta ninguém', /já estão prontas/)
+  // peça cancelada, danificada, em ROTAS, no ESTOQUE (o estado montado direto — só no teste)
+  const nova = async (numero, setor, etapa) => {
+    const p = await gravar(pedido(numero, [[...MESA, '1.00']]))
+    return peca(p, await cardDe(p), 1, 1, 1, MESA, setor, etapa)
+  }
+  const pedidoDa = (pc) => `(select id from public.plt_cards where tipo = 'pedido' and pedido_id = (select pedido_id from public.plt_cards where id = ${pc}))`
+  const x1 = await nova(995910, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set cancelada_em = now(), cancelada_motivo = 'cancelada' where id = ${x1}`)
+  await falha(LOG, trocar(h1, x1, 'chave-59-canc'), 'peça cancelada: recusa', /fabricação desta peça foi cancelada/)
+  const x2 = await nova(995911, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set qualidade_atual = 'danificado' where id = ${x2}`)
+  await falha(LOG, trocar(h1, x2, 'chave-59-danif'), 'peça danificada: recusa', /danificada/)
+  const x3 = await nova(995912, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set setor_atual_id = ${ROT}, etapa_atual_id = null where id = ${x3}`)
+  await falha(LOG, trocar(x3, c1, 'chave-59-rotas'), 'peça em ROTAS: recusa', /ROTAS/)
+  const x4 = await nova(995913, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set setor_atual_id = ${EST}, etapa_atual_id = null where id = ${x4}`)
+  await falha(LOG, trocar(x4, c1, 'chave-59-estoque'), 'peça no ESTOQUE: recusa', /ESTOQUE/)
+  // pedido entregue e cancelado
+  const x5 = await nova(995914, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set entrega_evento_id = (select max(id) from public.plt_eventos) where id = ${pedidoDa(x5)}`)
+  await falha(LOG, trocar(h1, x5, 'chave-59-entregue'), 'pedido entregue: recusa', /já foi entregue/)
+  const x6 = await nova(995915, FIT, A_FITAR)
+  await bd.exec(`update public.plt_cards set cancelado_plataforma_em = now(), cancelado_plataforma_evento_id = (select max(id) from public.plt_eventos) where id = ${pedidoDa(x6)}`)
+  await falha(LOG, trocar(h1, x6, 'chave-59-cancelado'), 'pedido cancelado: recusa', /foi cancelado/)
+  // pedido programado que ficaria com a menos adiantada
+  const PJ = await gravar(pedido(995916, [[...MESA, '1.00']], 'Preparando envio'))
+  const KJ = await cardDe(PJ)
+  const j1 = await peca(PJ, KJ, 1, 1, 1, MESA, AGU, null)
+  const cam = (await um(`select id::int as id from public.plt_caminhoes where arquivado_em is null order by id limit 1`))?.id
+  await bd.exec(`insert into public.plt_programacoes (card_id, data_entrega, caminhao_id) values (${KJ}, '2026-12-20', ${cam})`)
+  const x7 = await nova(995917, FIT, A_FITAR)
+  await falha(LOG, trocar(j1, x7, 'chave-59-prog'), 'pedido programado ficaria com a menos adiantada: recusa com o que fazer',
+    /O pedido 995916 está programado para a entrega de 20\/12: tire-o da programação antes/)
+  // o fato não se grava direto
+  await falha('', `insert into public.plt_eventos (card_id, tipo, usuario_id, origem, dados)
+                     values (${x7}, 'peca_trocada', (select id from public.plt_usuarios where usuario = 'adm.59'), 'interface', '{}'::jsonb)`,
+    'o fato da troca não se grava direto — só pela porta', /não se grava direto/)
+
+  // ---------------- a janela de liberar peça ----------------
+  titulo('SESSAO-59 · a janela "Liberar peça": com o móvel do destino em produção oferece a troca; com a vaga no PCP, como hoje')
+  const PK = await gravar(pedido(995918, [[...MESA, '2.00']]))
+  const KK = await cardDe(PK)
+  const k1 = await peca(PK, KK, 1, 1, 2, MESA, LIMP, LIMPANDO)
+  const k2 = await peca(PK, KK, 1, 2, 2, MESA, FIT, A_FITAR)
+  const PL = await gravar(pedido(995919, [[...MESA, '1.00']]))
+  const l1 = await peca(PL, await cardDe(PL), 1, 1, 1, MESA, AGU, null)
+  const dest = (await logado(LOG, `select public.plt_fn_liberar_peca_destino(${l1}, 995918) as r`)).r
+  conferir(!dest.ok && /já tem esse móvel liberado/.test(dest.motivo) && dest.troca?.ok
+      && dest.troca.candidatas.length === 2 && dest.troca.candidatas[0].peca_id === k2,
+    'sem vaga no PCP: o motivo de sempre + a oferta da troca, com a menos adiantada (FITAMENTO) primeiro', JSON.stringify(dest))
+  await gravar(pedido(995920, [[...MESA, '1.00']]))
+  const destVaga = (await logado(LOG, `select public.plt_fn_liberar_peca_destino(${l1}, 995920) as r`)).r
+  conferir(destVaga.ok && destVaga.vaga && !('troca' in destVaga), 'com a vaga ainda no PCP: a janela segue exatamente como hoje', JSON.stringify(destVaga))
+
+  // ---------------- o Tiny ----------------
+  titulo('SESSAO-59 · o pedido "Pronto para envio" que fica com a peça não pronta: as 3 saídas')
+  await bd.exec(`update public.plt_setores set tiny_entrega_desde = now() where codigo = 'rotas'`)
+  const PM = await gravar(pedido(995921, [[...MESA, '1.00']], 'Pronto para envio'))
+  const m1 = await peca(PM, await cardDe(PM), 1, 1, 1, MESA, AGU, null)
+  const avT = (await logado(LOG, `select public.plt_fn_troca_avaliar(${m1}, 995918) as r`)).r
+  conferir(avT.ok && avT.candidatas[0].tiny?.[0]?.numero === 995921 && avT.candidatas[0].tiny[0].situacao === 'Pronto para envio',
+    'a janela mostra a situação real do pedido no Tiny para a peça escolhida', JSON.stringify(avT.candidatas?.[0]?.tiny))
+  const t1 = (await logado(LOG, `select public.plt_fn_trocar_pecas(${m1}, ${k2}, null, 'chave-59-tiny', 'preparando_envio') as r`)).r
+  const fila = await um(`select situacao, motivo from public.plt_tiny_pedido_fila where pedido_id = ${PM}`)
+  const mDepois = await corpo(m1)
+  conferir(t1.feito && t1.tiny?.[0]?.pedida === 'preparando_envio' && fila?.situacao === 'preparando_envio' && fila?.motivo === 'volta_pcp'
+      && mDepois.pedido === PK,
+    '"Voltar para Preparando envio (Tiny)": a mudança vai pela fila de saída do Tiny e a troca acontece', JSON.stringify({ t1, fila }))
+  const PN = await gravar(pedido(995922, [[...MESA, '1.00']], 'Pronto para envio'))
+  const n1 = await peca(PN, await cardDe(PN), 1, 1, 1, MESA, AGU, null)
+  await logado(LOG, `select public.plt_fn_trocar_pecas(${n1}, ${k1}, null, 'chave-59-deixar', 'deixar') as r`)
+  const filaN = await um(`select count(*)::int as n from public.plt_tiny_pedido_fila where pedido_id = ${PN}`)
+  conferir(filaN.n === 0 && (await corpo(n1)).pedido === PK, '"Deixar como está": troca sem pedir nada ao Tiny', JSON.stringify(filaN))
+  await bd.exec(`update public.plt_setores set tiny_entrega_desde = null where codigo = 'rotas'`)
+  const PO = await gravar(pedido(995923, [[...MESA, '1.00']], 'Pronto para envio'))
+  const o1 = await peca(PO, await cardDe(PO), 1, 1, 1, MESA, AGU, null)
+  await falha(LOG, `select public.plt_fn_trocar_pecas(${o1}, ${e1}, null, 'chave-59-desl', 'aberto')`,
+    'com a ida ao Tiny desligada, "Voltar para Em aberto" explica e oferece deixar como está', /ida ao Tiny está desligada/)
+
+  // ---------------- permissões ----------------
+  const pr = await um(`
+    select has_function_privilege('anon', 'public.plt_fn_troca_avaliar(bigint, integer)', 'execute') as anon_av,
+           has_function_privilege('authenticated', 'public.plt_fn_troca_avaliar(bigint, integer)', 'execute') as logado_av,
+           has_function_privilege('anon', 'public.plt_fn_trocar_pecas(bigint, bigint, text, text, text, integer, integer)', 'execute') as anon_tr,
+           has_function_privilege('authenticated', 'public.plt_fn_trocar_pecas(bigint, bigint, text, text, text, integer, integer)', 'execute') as logado_tr,
+           has_function_privilege('authenticated', 'plt_privado.fn_troca_avaliar(bigint, integer)', 'execute') as regra,
+           has_function_privilege('authenticated', 'plt_privado.fn_projetar_peca_trocada()', 'execute') as projecao,
+           has_function_privilege('anon', 'public.plt_fn_liberar_peca_destino(bigint, integer)', 'execute') as anon_lib`)
+  conferir(!pr.anon_av && pr.logado_av && !pr.anon_tr && pr.logado_tr && !pr.regra && !pr.projecao && !pr.anon_lib,
+    'as portas novas só para quem tem login; a regra e a projeção fora da API', JSON.stringify(pr))
+  } finally {
+    await bd.exec('rollback')
+    await como('')
+  }
+} // fim do bloco SESSAO-59
+
 
 
 // ============================================================================
