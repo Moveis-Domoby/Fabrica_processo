@@ -57,12 +57,17 @@ Cada uma vira uma nota em `Plataforma/Decisoes/` (copiar o frontmatter de uma vi
 - **A-? (Banco e SQL)** · "Volta sozinha quando chega mensagem" sem escrita no envio: guardar o id da última mensagem na hora do gesto (`arquivada_ate`) e comparar na leitura.
 - **A-? (Testes e Validação)** · Vitrine com raiz numa subpasta: o Tailwind 4 só olha a raiz do Vite — `@source '../src'` num CSS da vitrine; e `server.fs.allow` com o caminho absoluto da mesa (as fontes do `node_modules`).
 - **A-? (Front Telas e React)** · O que só aparece quando o usuário abre (o painel do balão) vira pedaço sob demanda: o pacote inicial caiu 4,4 KB mesmo com o chat 2.0 inteiro.
+- **E-? (Migrations)** · **Número de migration repetido com a main** (revisão r1): a frente usou o começo da faixa (`20261201100000`) sem conferir a main, e a troca de peças (SESSAO-59, em paralelo) já tinha ligado essa versão. Correção: renumerar dentro da faixa (`…100500`) e, antes de gravar a 1ª migration, `git fetch` + conferir as versões da faixa na main.
+- **E-? (Desempenho)** · A lista e a abertura gastam quase tudo contando as não lidas, e a contagem lia a mensagem (o autor) — medir lado a lado com a de hoje achou. Correção: o índice (conversa, id) com `INCLUDE (autor_id)`; contar o resto (menções) só onde faz falta.
+- **A-? (Testes)** · `supabase/testes/bancada-chat.mjs`: esquema + migrations + volume ×100 em 12 s, com a versão de hoje e a nova lado a lado (mediana de 31) — para comparar versões sem rodar a bateria inteira.
+- **E-? (Git Shell e Windows)** · `String.replace(a, b)` com `$$` no texto novo (SQL com `do $$`) vira `$` — usar `replace(a, () => b)` ou `split/join`.
 - **E-? (Migrations)** · E-81 de novo: o bloco do chat de setembro na bateria reexecuta a migration 38 inteira; o bloco da 60 reaplica as suas primeiro (e a porta de mensagens vigente) antes de provar.
 
 ## 5. Lei de desempenho (dívidas para a última parte de [[PLT - Lei de Desempenho - Dividas e Andamento 4]])
 
-- Dívida ?: busca geral com um termo presente em quase todas as mensagens ordena todos os achados (PGlite: ~0,2–0,3 s com 36 mil). Saída se pesar: limitar a busca geral aos últimos N meses ou a um teto de achados.
-- Dívida ?: a 1ª página da lista conta as não lidas de **todas** as conversas da pessoa (até 100 por conversa) — igual à de setembro; com 120+ conversas por pessoa fica em ~40–70 ms no PGlite. Saída se crescer: contador guardado por gatilho.
+- Dívida ?: **busca geral** (sem tela nesta frente — a fundação só usa a busca dentro da conversa) com um termo presente em quase todas as mensagens ordena todos os achados: PGlite 0,17–0,3 s com 36 mil. Fica para a frente que ligar a tela da busca geral. Saída se pesar: limitar aos últimos N meses ou a um teto de achados.
+- Nota de segurança (baixa): no "digitando…" e na presença, quem transmite diz o próprio id e nome (o Realtime não carimba quem enviou) — um participante pode fingir ser outro no "digitando…"; a conta do tablet entra na presença. A junção pode filtrar o tablet e conferir o id contra os participantes.
+- ~~Dívida: a contagem das não lidas da lista~~ → resolvida na revisão r1 (índice com o autor incluído): lista 32 → 18,5 ms, abertura 33 → 21 ms no mesmo volume. Se um dia crescer muito: contador guardado por gatilho.
 
 ## 6. Modelo de sistema (para [[Design - Meu Painel Chat Automacoes e Tech]])
 

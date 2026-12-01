@@ -48,6 +48,9 @@ Antes: subir o banco (as 3 atualizações) e o site juntos (§6). Na vitrine (`n
 | ![[imagens/sessao60-11-lista-375.png]] | ![[imagens/sessao60-13-menu-da-mensagem-celular-375.png]] |
 | ![[imagens/sessao60-17-favoritas-375.png]] | ![[imagens/sessao60-18-ir-para-a-favorita-375.png]] |
 | ![[imagens/sessao60-19-balao-aberto-375.png]] | ![[imagens/sessao60-23-arquivadas-1280.png]] |
+| ![[imagens/sessao60-r2-01-nao-enviada-visivel-375.png]] | ![[imagens/sessao60-r2-04-conversa-sem-rede-375.png]] |
+| ![[imagens/sessao60-r2-02-segurar-abre-o-menu-375.png]] | ![[imagens/sessao60-r2-03-deslizar-responde-375.png]] |
+| ![[imagens/sessao60-r2-12-cinquenta-conversas-fim-768.png]] | |
 
 ## 4. Critérios de aceite
 
@@ -69,7 +72,7 @@ Todas provisórias, no pacote do cofre §1: páginas 30/15 (P1, revisa D-67), 5 
 Nada está no ar. **Banco e site sobem juntos** (E-73). Ordem:
 
 1. **Antes (só leitura):** `select md5(prosrc) from pg_proc where proname = 'plt_fn_abertura'` → tem de dar `926de6a71bed21570d767ed84539996d` (a abertura vigente; se outra frente mexeu nela, refazer a 3ª atualização a partir da nova). `select count(*) from plt_chat_mensagens where tipo not in ('texto','aniversario','mencao')` → 0.
-2. **Banco, na ordem:** `20261201100000_plt_chat2_fundacao_esquema.sql` → `20261201101000_plt_chat2_fundacao_portas.sql` → `20261201102000_plt_chat2_fundacao_abertura.sql` (aplicador com `--so`). **Nenhuma grava, muda ou apaga dado existente**: só colunas novas (com padrão), checks (`not valid` + validar), índices, tabelas vazias, funções, permissões e políticas do websocket. O único comando com efeito em dado é `validate constraint` — leitura.
+2. **Banco, na ordem:** `20261201100500_plt_chat2_fundacao_esquema.sql` → `20261201101000_plt_chat2_fundacao_portas.sql` → `20261201102000_plt_chat2_fundacao_abertura.sql` (aplicador com `--so`). **Nenhuma grava, muda ou apaga dado existente**: só colunas novas (com padrão), checks (`not valid` + validar), índices, tabelas vazias, funções, permissões e políticas do websocket. O único comando com efeito em dado é `validate constraint` — leitura. ⚠️ A 1ª **refaz o índice (conversa, id) das mensagens com o autor incluído** e cria o índice da busca: as duas coisas travam a escrita de mensagens por alguns segundos (a tabela é pequena; trava de 5 s protege) — **aplicar fora do expediente**. ↪️ revisão r1: a 1ª foi renumerada de `20261201100000` para `20261201100500` (a 100000 é a troca de peças, já no ar); o aplicador grava por versão — conferir que a 100500 aparece como nova antes de aplicar.
 3. **Depois (só leitura):** `select count(*) from pg_indexes where indexname = 'plt_chat_mensagens_busca_idx'` → 1; `select proname from pg_proc where proname like 'plt_fn_chat_%_v2'` → 3 (enviar, conversas, mensagens); como uma pessoa de teste: `select jsonb_array_length(plt_fn_abertura(null,false)->'conversas') <= 20`.
 4. **Site:** subir a branch (o mesmo momento). Conferir no navegador: abrir o chat → uma leitura `plt_fn_chat_conversas_v2`.
 5. **Supabase → Realtime:** nada a ligar (os canais já são privados).
@@ -78,7 +81,7 @@ Sem função de servidor, sem segredo, sem n8n nesta frente.
 
 ## 7. Desempenho
 
-Pacote inicial **233,2 → 228,8 KB** (o painel do balão virou pedaço sob demanda); pedaço do chat 20,2 KB, favoritas 1,65 KB. Portas com volume ×100 (PGlite): página 5 ms, lista 40–70 ms, abertura 44–77 ms; busca geral no pior caso ~0,2–0,3 s (dívida). Nada de relógio buscando dado nem `postgres_changes` (`grep` limpo). Detalhe e planos: [[SESSAO-60]].
+Pacote inicial (main com a troca de peças) **233,2 → 229,2 KB**; pedaço do chat 20,6 KB, favoritas 1,64 KB. **Lado a lado com hoje** (revisão r1, `supabase/testes/bancada-chat.mjs`, mesmo volume ×100, PGlite, 31 rodadas, duas vezes): lista de hoje com o índice de hoje **32–33 ms** × lista nova (fixadas + 15) **18,5–20,7 ms**; abertura de hoje **33 ms** × abertura nova **21–22 ms** — as novas ficaram mais rápidas (a contagem das não lidas lê só o índice, com o autor incluído; as menções só se contam onde fazem falta). Página de mensagens 4–6 ms. Busca geral: sem tela nesta frente; ~0,17–0,3 s quando o termo está em todas as mensagens — **dívida para a frente que ligar a busca geral**. Nada de relógio buscando dado nem `postgres_changes` (`grep` limpo). Detalhe e planos: [[SESSAO-60]].
 
 ## 8. Os contratos para as outras frentes (arquivos 61, emojis 62, grupos 65, junção 66)
 
@@ -107,7 +110,8 @@ Pacote inicial **233,2 → 228,8 KB** (o painel do balão virou pedaço sob dema
 - **Emojis (62):** o emoji sozinho grande (1 a 3) no desenho do texto.
 - **Junção (66):** o aviso de reação para o autor; o contador no título da aba.
 - Prints de todos os estados em todos os tamanhos (fiz os principais); o "segurar o dedo" e o "deslizar para responder" foram feitos com o código de gesto mas **não** testados num aparelho de toque de verdade.
-- Uma verificação antiga da bateria (SESSAO-33, o fluxo do n8n) falhou uma vez numa rodada intermediária e passou nas outras — instável, sem relação com o chat.
+- Uma verificação antiga da bateria (SESSAO-33, o fluxo do n8n) falha de madrugada: o lote do Tiny deixa a fábrica de fora nas varreduras da madrugada (a revisão r1 confirmou) — sem relação com o chat.
+- Notas da revisão r1 (para as frentes certas): a prévia da lista mostra os asteriscos crus ("*negrito*") — tirar as marcas na prévia (junção); no "digitando" e na presença quem envia diz o próprio id e nome (dá para fingir ser outro no "digitando…"; risco baixo, registrado); a conta do tablet entra na presença (a bolinha pode acender para o tablet — filtrar na junção).
 
 ### Aguardando decisão do dono
 As provisórias do §5 — principalmente "digitando só na conversa aberta" e "gestos pessoais fora da trilha".

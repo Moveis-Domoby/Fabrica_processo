@@ -94,7 +94,7 @@ Anexos, prints, áudio, mídia da conversa (61) · emojis e figurinhas (62) · d
 ## Notas para o Claude Code
 
 - Noite de 01/12: **ninguém publica**; o cofre compartilhado só é escrito pela junção (SESSAO-66); cada frente grava a demanda, o diário, o handoff e o pacote do cofre.
-- Faixa de migration desta frente: `20261201100000`–`20261201109999`.
+- Faixa de migration desta frente: `20261201100000`–`20261201109999`. ↪️ a `20261201100000` ficou com a troca de peças (SESSAO-59, no ar); a 1ª da fundação é a `20261201100500` (revisão r1).
 
 ## Tarefas no ClickUp (lista PRODUÇÃO do DPTO TI)
 
@@ -102,4 +102,4 @@ Nesta noite a fila não mexe no ClickUp (o dono cuida).
 
 ## Resultado (preencher ao entregar)
 
-Entregue no ramo em 01/12/2026 — ver [[handoff_2026_12_01_sessao60_chat2_fundacao]] e o diário [[SESSAO-60]].
+Entregue no ramo em 01/12/2026, com a rodada 2 da revisão (número da atualização, registro do encaminhar, "não enviada" à vista, tempo das portas, prints) — ver [[handoff_2026_12_01_sessao60_chat2_fundacao]] e o diário [[SESSAO-60]].
