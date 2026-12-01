@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import {
+  AudioPresets,
+  ConnectionQuality,
+  DisconnectReason,
+  MediaDeviceFailure,
+  ParticipantEvent,
+  Room,
+  RoomEvent,
+  Track,
+  VideoPresets,
+  setLogLevel,
+} from 'livekit-client'
+import type { RemoteTrackPublication } from 'livekit-client'
+import { MSG_LIMITE } from './regras'
+import type { ConexaoSala } from './tipos'
+
+/**
+ * A sala do LiveKit (SESSAO-63) — só existe dentro do pedaço da chamada.
+ *
+ * Leve na rede (pedido do dono):
+ *  · simulcast: cada câmera sobe em camadas (180p + 360p no celular/tablet;
+ *    180p + 360p + 720p no computador); o servidor manda a cada pessoa só a
+ *    camada que cabe;
+ *  · adaptiveStream: a qualidade recebida segue o TAMANHO do quadro na tela
+ *    (quadro pequeno = camada pequena; quadro escondido = nada);
+ *  · dynacast: camada que ninguém está vendo para de ser enviada;
+ *  · vídeo de partida 640×360 no celular/tablet, 1280×720 no computador;
+ *  · áudio Opus no perfil de VOZ (24 kbps), com supressão de silêncio (DTX)
+ *    e redundância (RED — reenvia o pedaço anterior: aguenta perda de pacote);
+ *  · "Economia de dados": só áudio (a própria câmera desliga e o vídeo dos
+ *    outros deixa de vir); liga sozinho quando a rede fica fraca por 6 s.
+ */
+export const ehAparelhoDeToque = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(pointer: coarse)').matches === true || window.innerWidth < 768)
+
+// a biblioteca escreve muito no console por padrão: só avisos e erros
+setLogLevel('warn')
+
+export function criarSala(): Room {
+  const toque = ehAparelhoDeToque()
+  return new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    disconnectOnPageLeave: true,
+    videoCaptureDefaults: { resolution: (toque ? VideoPresets.h360 : VideoPresets.h720).resolution },
+    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    publishDefaults: {
+      simulcast: true,
+      videoSimulcastLayers: toque ? [VideoPresets.h180] : [VideoPresets.h180, VideoPresets.h360],
+      videoCodec: 'vp8',
+      // voz (24 kbps) em vez do padrão de música (48 kbps): é conversa, não som ambiente
+      audioPreset: AudioPresets.speech,
+      dtx: true,
+      red: true,
+    },
+  })
+}
+
+export type EstadoConexao = 'conectando' | 'conectada' | 'reconectando'
+export type EstadoPermissao = 'ok' | 'negado' | 'sem_aparelho' | 'desligado'
+
+export interface OpcoesSala {
+  comCamera: boolean
+  aoFalhar: (mensagem: string) => void
+}
+
+const TEMPO_REDE_FRACA_MS = 6000
+
+function mensagemDaFalha(e: unknown): string {
+  const texto = e instanceof Error ? `${e.name} ${e.message}` : String(e)
+  if (/limit|quota|exceed|429/i.test(texto)) return MSG_LIMITE
+  return 'Não deu para conectar à chamada. Confira a internet e tente de novo.'
+}
+
+function permissaoDaFalha(e: unknown): EstadoPermissao {
+  const f = MediaDeviceFailure.getFailure(e)
+  if (f === MediaDeviceFailure.NotFound) return 'sem_aparelho'
+  return 'negado'
+}
+
+export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
+  const [sala] = useState(criarSala)
+  const [, atualizar] = useReducer((x: number) => x + 1, 0)
+  const [estado, setEstado] = useState<EstadoConexao>('conectando')
+  const [microfone, setMicrofone] = useState<EstadoPermissao>('desligado')
+  const [camera, setCamera] = useState<EstadoPermissao>('desligado')
+  const [economia, setEconomiaEstado] = useState(false)
+  const [economiaAutomatica, setEconomiaAutomatica] = useState(false)
+  const [redeFraca, setRedeFraca] = useState(false)
+  const economiaRef = useRef(false)
+  const aoFalhar = useRef(opcoes.aoFalhar)
+  const comCamera = useRef(opcoes.comCamera)
+  useEffect(() => {
+    aoFalhar.current = opcoes.aoFalhar
+  }, [opcoes.aoFalhar])
+
+  const aplicarEconomia = useCallback(
+    (ligada: boolean) => {
+      economiaRef.current = ligada
+      setEconomiaEstado(ligada)
+      if (ligada) void sala.localParticipant.setCameraEnabled(false).catch(() => undefined)
+      for (const p of sala.remoteParticipants.values()) {
+        for (const pub of p.videoTrackPublications.values()) pub.setSubscribed(!ligada)
+      }
+      atualizar()
+    },
+    [sala],
+  )
+
+  // ---- conectar uma vez; soltar tudo ao sair (nenhuma luz de câmera acesa)
+  useEffect(() => {
+    let vivo = true
+    let relogioRede: ReturnType<typeof setTimeout> | null = null
+    const re = () => atualizar()
+    const eventos = [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.TrackSubscribed,
+      RoomEvent.TrackUnsubscribed,
+      RoomEvent.TrackMuted,
+      RoomEvent.TrackUnmuted,
+      RoomEvent.LocalTrackPublished,
+      RoomEvent.LocalTrackUnpublished,
+      RoomEvent.ActiveSpeakersChanged,
+      RoomEvent.ConnectionQualityChanged,
+      RoomEvent.AudioPlaybackStatusChanged,
+      RoomEvent.ActiveDeviceChanged,
+      RoomEvent.MediaDevicesChanged,
+    ] as const
+    // cada ouvinte registrado aqui sai na limpeza (nada de removeAllListeners:
+    // a própria biblioteca ouve a sala por dentro)
+    const ouvintes: Array<[string, (...a: never[]) => void]> = []
+    const ouvir = (ev: string, fn: (...a: never[]) => void) => {
+      ;(sala.on as (e: string, f: (...a: never[]) => void) => void)(ev, fn)
+      ouvintes.push([ev, fn])
+    }
+    for (const ev of eventos) ouvir(ev, re)
+
+    const aoPublicar = (pub: RemoteTrackPublication) => {
+      if (economiaRef.current && pub.kind === Track.Kind.Video) pub.setSubscribed(false)
+      re()
+    }
+    ouvir(RoomEvent.TrackPublished, aoPublicar as never)
+    ouvir(RoomEvent.Reconnecting, () => setEstado('reconectando'))
+    ouvir(RoomEvent.Reconnected, () => setEstado('conectada'))
+    ouvir(RoomEvent.Disconnected, ((motivo?: DisconnectReason) => {
+      if (!vivo) return
+      if (motivo === DisconnectReason.CLIENT_INITIATED) return
+      aoFalhar.current(
+        motivo === DisconnectReason.DUPLICATE_IDENTITY
+          ? 'A chamada continuou em outro aparelho.'
+          : motivo === DisconnectReason.ROOM_DELETED || motivo === DisconnectReason.PARTICIPANT_REMOVED
+            ? 'A chamada terminou.'
+            : 'A conexão da chamada caiu. Ligue de novo.',
+      )
+    }) as never)
+    ouvir(RoomEvent.MediaDevicesError, ((e: Error) => {
+      const kind = (e as { kind?: string }).kind
+      if (kind === 'videoinput') setCamera(permissaoDaFalha(e))
+      else setMicrofone(permissaoDaFalha(e))
+    }) as never)
+    // rede fraca por 6 s → só áudio, com aviso (volta pelo botão)
+    const aoQualidade = (q: ConnectionQuality) => {
+      const ruim = q === ConnectionQuality.Poor || q === ConnectionQuality.Lost
+      setRedeFraca(ruim)
+      if (!ruim) {
+        if (relogioRede) clearTimeout(relogioRede)
+        relogioRede = null
+        return
+      }
+      if (relogioRede || economiaRef.current) return
+      relogioRede = setTimeout(() => {
+        relogioRede = null
+        if (!vivo || economiaRef.current) return
+        if (sala.localParticipant.connectionQuality === ConnectionQuality.Poor ||
+            sala.localParticipant.connectionQuality === ConnectionQuality.Lost) {
+          setEconomiaAutomatica(true)
+          aplicarEconomia(true)
+        }
+      }, TEMPO_REDE_FRACA_MS)
+    }
+    sala.localParticipant.on(ParticipantEvent.ConnectionQualityChanged, aoQualidade)
+
+    void (async () => {
+      try {
+        await sala.connect(conexao.servidor, conexao.credencial, { autoSubscribe: true })
+      } catch (e) {
+        if (vivo) aoFalhar.current(mensagemDaFalha(e))
+        return
+      }
+      if (!vivo) return
+      setEstado('conectada')
+      try {
+        await sala.localParticipant.setMicrophoneEnabled(true)
+        setMicrofone('ok')
+      } catch (e) {
+        setMicrofone(permissaoDaFalha(e))
+      }
+      if (comCamera.current && vivo) {
+        try {
+          await sala.localParticipant.setCameraEnabled(true)
+          setCamera('ok')
+        } catch (e) {
+          setCamera(permissaoDaFalha(e))
+        }
+      }
+      re()
+    })()
+
+    return () => {
+      vivo = false
+      if (relogioRede) clearTimeout(relogioRede)
+      for (const [ev, fn] of ouvintes) (sala.off as (e: string, f: (...a: never[]) => void) => void)(ev, fn)
+      sala.localParticipant.off(ParticipantEvent.ConnectionQualityChanged, aoQualidade)
+      void sala.disconnect(true)
+    }
+  }, [sala, conexao.servidor, conexao.credencial, aplicarEconomia])
+
+  const alternarMicrofone = useCallback(async () => {
+    const ligar = !sala.localParticipant.isMicrophoneEnabled
+    try {
+      await sala.localParticipant.setMicrophoneEnabled(ligar)
+      setMicrofone(ligar ? 'ok' : 'desligado')
+    } catch (e) {
+      setMicrofone(permissaoDaFalha(e))
+    }
+    atualizar()
+  }, [sala])
+
+  const alternarCamera = useCallback(async () => {
+    const ligar = !sala.localParticipant.isCameraEnabled
+    if (ligar && economiaRef.current) {
+      setEconomiaAutomatica(false)
+      aplicarEconomia(false)
+    }
+    try {
+      await sala.localParticipant.setCameraEnabled(ligar)
+      setCamera(ligar ? 'ok' : 'desligado')
+    } catch (e) {
+      setCamera(permissaoDaFalha(e))
+    }
+    atualizar()
+  }, [sala, aplicarEconomia])
+
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
+  const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([])
+  useEffect(() => {
+    if (estado !== 'conectada') return
+    void Room.getLocalDevices('videoinput', false).then(setCameras).catch(() => undefined)
+    void Room.getLocalDevices('audiooutput', false).then(setSaidas).catch(() => undefined)
+  }, [estado, camera])
+
+  const trocarCamera = useCallback(async () => {
+    if (cameras.length < 2) return
+    const atual = sala.getActiveDevice('videoinput')
+    const i = cameras.findIndex((c) => c.deviceId === atual)
+    const proxima = cameras[(i + 1) % cameras.length]
+    await sala.switchActiveDevice('videoinput', proxima.deviceId).catch(() => undefined)
+    atualizar()
+  }, [sala, cameras])
+
+  const escolherSaida = useCallback(
+    async (deviceId: string) => {
+      await sala.switchActiveDevice('audiooutput', deviceId).catch(() => undefined)
+      atualizar()
+    },
+    [sala],
+  )
+
+  const alternarTela = useCallback(async () => {
+    const ligar = !sala.localParticipant.isScreenShareEnabled
+    try {
+      await sala.localParticipant.setScreenShareEnabled(ligar, { audio: true })
+    } catch {
+      /* a pessoa desistiu na janela do navegador: nada a fazer */
+    }
+    atualizar()
+  }, [sala])
+
+  const definirEconomia = useCallback(
+    (ligada: boolean) => {
+      setEconomiaAutomatica(false)
+      aplicarEconomia(ligada)
+    },
+    [aplicarEconomia],
+  )
+
+  const tentarMicrofoneDeNovo = useCallback(async () => {
+    try {
+      await sala.localParticipant.setMicrophoneEnabled(true)
+      setMicrofone('ok')
+    } catch (e) {
+      setMicrofone(permissaoDaFalha(e))
+    }
+  }, [sala])
+
+  return {
+    sala,
+    estado,
+    microfone,
+    camera,
+    economia,
+    economiaAutomatica,
+    redeFraca,
+    cameras,
+    saidas,
+    alternarMicrofone,
+    alternarCamera,
+    trocarCamera,
+    escolherSaida,
+    alternarTela,
+    definirEconomia,
+    tentarMicrofoneDeNovo,
+    ouvirAudio: () => void sala.startAudio().then(atualizar),
+  }
+}
+
+export type SalaViva = ReturnType<typeof useSala>

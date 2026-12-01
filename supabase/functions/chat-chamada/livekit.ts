@@ -24,7 +24,7 @@ function base64url(bytes: Uint8Array): string {
   return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function deBase64url(texto: string): Uint8Array {
+function deBase64url(texto: string): Uint8Array<ArrayBuffer> {
   const normal = texto.replace(/-/g, '+').replace(/_/g, '/')
   const binario = atob(normal + '='.repeat((4 - (normal.length % 4)) % 4))
   const bytes = new Uint8Array(binario.length)

@@ -8,6 +8,8 @@ import { RotaModoTv, RotaModulo, RotaProtegida } from '@/autenticacao/guardas'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { ehSoEntregador } from '@/autenticacao/tipos'
 import { Entrar } from '@/paginas/Entrar'
+// SESSAO-63: as chamadas ficam na raiz, acima das rotas (a chamada segue navegando)
+import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
 
 /**
  * SESSAO-32 (Lei §9 — o pacote dividido por tela): cada tela é um pedaço
@@ -155,6 +157,7 @@ export function App() {
   return (
     <ProvedorSessao>
       <ProvedorNotificacao>
+        <ProvedorChamadas>
         <Layout>
           <Suspense fallback={<p className="text-sm text-texto-fraco">Carregando…</p>}>
             <Routes>
@@ -398,6 +401,7 @@ export function App() {
             </Routes>
           </Suspense>
         </Layout>
+        </ProvedorChamadas>
       </ProvedorNotificacao>
     </ProvedorSessao>
   )

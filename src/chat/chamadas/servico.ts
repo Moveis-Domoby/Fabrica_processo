@@ -1,0 +1,84 @@
+import { supabase } from '@/lib/supabase'
+import { ouvirCanal, topicoDaPessoa } from '../canais'
+import type { ChamadaDaFuncao, LinhaHistorico, SinalChamada } from './tipos'
+
+/**
+ * Como o navegador fala com as chamadas (SESSAO-63): pela função do servidor
+ * `chat-chamada` (iniciar/entrar devolvem a credencial numa resposta só) e
+ * pelo canal PESSOAL que já existe (o evento 'chamada' — sem canal novo).
+ * Injetável: a vitrine troca por um falso que fala entre abas.
+ */
+export interface RespostaConexao {
+  chamada: ChamadaDaFuncao
+  credencial: string
+  servidor: string
+}
+
+export type PedidoChamada =
+  | { acao: 'iniciar'; conversa_id: number; video: boolean; aparelho: string }
+  | { acao: 'entrar'; chamada_id: number; aparelho: string }
+  | { acao: 'recusar'; chamada_id: number }
+  | { acao: 'encerrar'; chamada_id: number; motivo: 'sair' | 'cancelar' | 'sem_resposta' }
+
+export interface ServicoChamadas {
+  pedir(pedido: Extract<PedidoChamada, { acao: 'iniciar' | 'entrar' }>): Promise<RespostaConexao>
+  pedir(pedido: Extract<PedidoChamada, { acao: 'recusar' | 'encerrar' }>): Promise<unknown>
+  /** Ouve o evento 'chamada' do canal da pessoa; devolve a função de parar. */
+  ouvir(eu: string, aoSinal: (s: SinalChamada) => void): () => void
+}
+
+const SEM_REDE = 'Sem conexão com a plataforma. Confira a internet e tente de novo.'
+
+async function pedirAFuncao(pedido: PedidoChamada): Promise<never> {
+  const { data, error } = await supabase.functions.invoke('chat-chamada', { body: pedido })
+  if (error) {
+    let mensagem = SEM_REDE
+    const contexto = (error as { context?: unknown }).context
+    if (contexto instanceof Response) {
+      try {
+        const corpo = (await contexto.json()) as { erro?: string }
+        if (corpo.erro) mensagem = corpo.erro
+      } catch {
+        /* resposta sem corpo: fica a mensagem de rede */
+      }
+    }
+    throw new Error(mensagem)
+  }
+  return data as never
+}
+
+export const servicoReal: ServicoChamadas = {
+  pedir: pedirAFuncao as ServicoChamadas['pedir'],
+  ouvir: (eu, aoSinal) =>
+    ouvirCanal(topicoDaPessoa(eu), (evento, dados) => {
+      if (evento !== 'chamada') return
+      aoSinal({
+        ...(dados as unknown as SinalChamada),
+        chamada_id: Number(dados.chamada_id),
+        conversa_id: Number(dados.conversa_id),
+      })
+    }),
+}
+
+/**
+ * O histórico das chamadas (para a JUNÇÃO mostrar): por cursor, 30 por
+ * página (teto 50 no banco). Só no clique — nenhuma tela lê isto ao abrir.
+ */
+export async function lerChamadasDaConversa(conversaId: number, antesId: number | null = null) {
+  const { data, error } = await supabase.rpc('plt_fn_chat_chamadas', {
+    p_conversa_id: conversaId,
+    p_antes_id: antesId,
+    p_limite: 30,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as LinhaHistorico[]
+}
+
+export async function lerMinhasChamadas(antesId: number | null = null) {
+  const { data, error } = await supabase.rpc('plt_fn_chat_minhas_chamadas', {
+    p_antes_id: antesId,
+    p_limite: 30,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as LinhaHistorico[]
+}

@@ -59,6 +59,7 @@ import { aplicarCiencia, trocarEnquete, votoOtimista } from '../grupos/cacheGrup
 import { ContextoConversaGrupo } from '../grupos/contextoConversa'
 import type { ContextoDaConversa } from '../grupos/contextoConversa'
 import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
+import { BotoesChamada } from '../chamadas/BotoesChamada'
 
 /**
  * Uma conversa aberta (SESSAO-26 → Chat 2.0). Abrir = UMA assinatura de
@@ -603,6 +604,7 @@ export function PainelConversa({
             </p>
           )}
         </div>
+        <BotoesChamada compacto={compacto} conversa={resumo ? { conversa_id: conversaId, tipo: resumo.tipo, titulo, foto_caminho: resumo.foto_caminho } : null} />
         <button
           type="button"
           onClick={() => setBuscando((b) => !b)}

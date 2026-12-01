@@ -1,0 +1,62 @@
+import { Phone, Video } from 'lucide-react'
+import { cn } from '@/lib/cn'
+import { useChamadas } from './contexto'
+import { podeLigarNaConversa } from './regras'
+import type { ConversaParaLigar } from './tipos'
+
+/**
+ * Os botões 📞 e 🎥 do cabeçalho da conversa (SESSAO-63) — o ponto de
+ * encaixe no painel da conversa é UMA linha. Particular e grupo; nos avisos,
+ * nada (a regra mora em `podeLigarNaConversa`). Grupo com chamada viva
+ * anunciada pelo canal pessoal: "Entrar" no lugar dos dois.
+ */
+export function BotoesChamada({ conversa, compacto = false }: { conversa: ConversaParaLigar | null; compacto?: boolean }) {
+  const chamadas = useChamadas()
+  if (!chamadas || !conversa || !podeLigarNaConversa(conversa.tipo)) return null
+  const viva = chamadas.vivas.get(conversa.conversa_id)
+  const naMesma = chamadas.chamada?.conversaId === conversa.conversa_id
+  const botao = cn(
+    'toque-seguro inline-flex h-toque-md shrink-0 items-center justify-center gap-1.5 rounded-dm text-texto-suave',
+    'hover:bg-superficie-sutil focus-visible:outline-2 focus-visible:outline-foco disabled:opacity-50',
+    compacto ? 'w-10' : 'w-toque-md',
+  )
+
+  if (viva && !chamadas.chamada) {
+    return (
+      <button
+        type="button"
+        onClick={() => chamadas.entrarNaViva(conversa)}
+        className="inline-flex h-toque-md shrink-0 items-center gap-1.5 rounded-full bg-perfeito-forte px-3 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-foco"
+      >
+        {viva.video ? <Video aria-hidden className="size-4" /> : <Phone aria-hidden className="size-4" />}
+        Entrar na chamada
+      </button>
+    )
+  }
+
+  const ocupado = !!chamadas.chamada && !naMesma
+  return (
+    <>
+      <button
+        type="button"
+        className={botao}
+        disabled={naMesma}
+        aria-label="Ligar (chamada de voz)"
+        title={ocupado ? 'Você já está numa chamada' : 'Chamada de voz'}
+        onClick={() => chamadas.ligar(conversa, false)}
+      >
+        <Phone aria-hidden className="size-5" />
+      </button>
+      <button
+        type="button"
+        className={botao}
+        disabled={naMesma}
+        aria-label="Chamada de vídeo"
+        title={ocupado ? 'Você já está numa chamada' : 'Chamada de vídeo'}
+        onClick={() => chamadas.ligar(conversa, true)}
+      >
+        <Video aria-hidden className="size-5" />
+      </button>
+    </>
+  )
+}
