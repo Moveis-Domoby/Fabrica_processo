@@ -361,6 +361,7 @@ export const Bolha = memo(function Bolha({
         <button
           type="button"
           onClick={() => acoes.reenviar(mensagem)}
+          data-reenviar={mensagem.cliente_id ?? undefined}
           className="mt-0.5 inline-flex min-h-toque-md items-center gap-1 text-xs font-semibold text-danificado-texto"
         >
           <RotateCw aria-hidden className="size-3.5" /> Não enviada — tocar para reenviar

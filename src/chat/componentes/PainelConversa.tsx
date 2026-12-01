@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { UIEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Search, Users } from 'lucide-react'
+import { ArrowDown, ArrowLeft, BellOff, EllipsisVertical, Search, Users, WifiOff } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -41,6 +41,7 @@ import { chaveDoDia, rotuloDoDia } from '../formato'
 import { Bolha } from '../mensagem/Bolha'
 import type { AcoesDaBolha } from '../mensagem/Bolha'
 import { useOnline } from '../presenca'
+import { useSemRede } from '../rede'
 import type { ConversaResumo, MensagemChat } from '../tipos'
 import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
@@ -90,6 +91,7 @@ export function PainelConversa({
   const quemDigita = useQuemDigita(conversaId)
   const outroOnline = useOnline(resumo?.tipo === 'particular' ? resumo.outro_id : null)
   const acoesConversa = useAcoesDaConversa(eu)
+  const semRede = useSemRede()
 
   const [resposta, setResposta] = useState<MensagemChat | null>(null)
   const [editando, setEditando] = useState<MensagemChat | null>(null)
@@ -280,6 +282,16 @@ export function PainelConversa({
       }
     } catch (e) {
       mexer((c) => marcarLocal(c, envio.clienteId, 'falhou'))
+      // revisão r1: o botão "Não enviada — tocar para reenviar" nasce embaixo da
+      // bolha; a conversa desce até ele (no celular ele ficava atrás do compositor)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const caixa = rolagem.current
+          const botao = caixa?.querySelector<HTMLElement>(`[data-reenviar="${envio.clienteId}"]`)
+          if (botao) botao.scrollIntoView({ block: 'end' })
+          else if (caixa) caixa.scrollTop = caixa.scrollHeight
+        }),
+      )
       notificar({
         titulo: 'Mensagem não enviada',
         descricao: e instanceof Error ? `${e.message} Toque em “Não enviada” para tentar de novo.` : undefined,
@@ -531,6 +543,12 @@ export function PainelConversa({
         )}
       </header>
 
+      {semRede && (
+        <p role="status" className="flex items-center gap-2 border-b border-atencao-borda bg-atencao-fundo px-3 py-1.5 text-xs font-medium text-atencao-texto">
+          <WifiOff aria-hidden className="size-4 shrink-0" />
+          Sem internet — o que você enviar fica marcado para reenviar; as mensagens novas chegam quando a conexão voltar.
+        </p>
+      )}
       {buscando && (
         <BuscaNaConversa conversaId={conversaId} aoIrPara={(id) => void irPara(id)} aoFechar={() => setBuscando(false)} />
       )}
@@ -550,7 +568,13 @@ export function PainelConversa({
             </Botao>
           </div>
         )}
-        {mensagens.isPending && <p className="my-auto text-center text-sm text-texto-fraco">Abrindo a conversa…</p>}
+        {mensagens.isPending && (
+          <p className="my-auto text-center text-sm text-texto-fraco">
+            {mensagens.fetchStatus === 'paused'
+              ? 'Sem internet: as mensagens aparecem quando a conexão voltar.'
+              : 'Abrindo a conversa…'}
+          </p>
+        )}
         {mensagens.isError && (
           <div className="my-auto flex flex-col items-center gap-2 text-center">
             <p className="text-sm text-danificado-texto">{mensagens.error.message}</p>

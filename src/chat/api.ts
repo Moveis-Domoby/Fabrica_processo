@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { mensagemDeErro } from './rede'
 import type {
   ConversaResumo,
   CursorConversas,
@@ -28,7 +29,8 @@ export const POR_PAGINA_FAVORITAS = 30
 export const POR_PAGINA_BUSCA = 20
 
 function falha(erro: { message: string }): Error {
-  return new Error(erro.message)
+  // sem rede, o navegador devolve "Failed to fetch": vira português com o que fazer
+  return new Error(mensagemDeErro(erro.message))
 }
 
 /** Uma página da lista. A 1ª traz as fixadas, o total (o badge) e quantas estão arquivadas. */

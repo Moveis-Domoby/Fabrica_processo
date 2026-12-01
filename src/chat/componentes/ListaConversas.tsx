@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro, UIEvent } from 'react'
 import { Link } from 'react-router'
-import { Archive, ArrowLeft, AtSign, BellOff, EllipsisVertical, Hash, MessageSquarePlus, Pin, Search, Star, X } from 'lucide-react'
+import { Archive, ArrowLeft, AtSign, BellOff, EllipsisVertical, Hash, MessageSquarePlus, Pin, Search, Star, WifiOff, X } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -12,6 +12,7 @@ import { textoDeQuemDigita, useQuemDigita } from '../efemeros'
 import { horaNaLista, previaDaConversa } from '../formato'
 import { previaDoTipo } from '../mensagem/previa'
 import { useOnline } from '../presenca'
+import { useSemRede } from '../rede'
 import type { ConversaResumo, FiltroConversas } from '../tipos'
 import { useAcoesDaConversa } from './acoesDaConversa'
 import { AvatarChat } from './AvatarChat'
@@ -59,6 +60,7 @@ export function ListaConversas({
   const [novoCanal, setNovoCanal] = useState(false)
   const [menu, setMenu] = useState<{ conversa: ConversaResumo; x: number; y: number } | null>(null)
   const acoes = useAcoesDaConversa(eu)
+  const semRede = useSemRede()
 
   // a busca vai ao servidor depois de uma pausa (uma leitura por intenção)
   useEffect(() => {
@@ -187,9 +189,19 @@ export function ListaConversas({
         )}
       </div>
 
+      {semRede && (
+        <p role="status" className="flex items-center gap-2 border-b border-atencao-borda bg-atencao-fundo px-3 py-1.5 text-xs font-medium text-atencao-texto">
+          <WifiOff aria-hidden className="size-4 shrink-0" />
+          Sem internet — a lista volta a se atualizar sozinha quando a conexão voltar.
+        </p>
+      )}
       <ul onScroll={aoRolar} aria-label={vendoArquivadas ? 'Conversas arquivadas' : 'Conversas'} className="min-h-0 flex-1 overflow-y-auto">
         {(conversas.isPending || !chat.pronto) && (
-          <li className="px-3 py-6 text-center text-sm text-texto-fraco">Carregando conversas…</li>
+          <li className="px-3 py-6 text-center text-sm text-texto-fraco">
+            {conversas.fetchStatus === 'paused'
+              ? 'Sem internet: as conversas aparecem quando a conexão voltar.'
+              : 'Carregando conversas…'}
+          </li>
         )}
         {conversas.isError && (
           <li className="flex flex-col items-center gap-2 px-3 py-6 text-center">

@@ -209,6 +209,8 @@ beforeEach(() => {
   estado.falharEnvio = 0
 })
 
+const primeiraTentativa = () => String(posts('plt_fn_chat_enviar_v2')[0]?.args.p_cliente_id ?? '')
+
 async function abrirBalaoNaMontagem() {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -361,6 +363,10 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     // a bolha aparece na hora (enviando) e falha
     const reenviar = await screen.findByRole('button', { name: /Não enviada — tocar para reenviar/ })
     expect(screen.getAllByText('Chapa chegou?')).toHaveLength(1)
+    // revisão r1: a conversa desce até o botão (no celular ele ficava atrás do compositor)
+    await waitFor(() =>
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.some((el) => (el as HTMLElement).dataset?.reenviar === primeiraTentativa())).toBe(true),
+    )
     fireEvent.click(reenviar)
     await waitFor(() => expect(posts('plt_fn_chat_enviar_v2')).toHaveLength(2))
     const [primeira, segunda] = posts('plt_fn_chat_enviar_v2')
