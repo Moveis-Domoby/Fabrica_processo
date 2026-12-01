@@ -4,7 +4,7 @@
  * memória da aba) e simula o websocket — outra pessoa digitando, mensagem e
  * reação chegando, o "lida" (✓✓). Nenhuma chamada sai do navegador.
  *
- * Na URL: ?cena=vazia | erro | lento — para os estados de tela vazia, erro e
+ * Na URL: ?cena=vazia | erro | lento | uma | cinquenta — para os estados de tela vazia, erro e
  * carregando. `window.vitrine.*` dispara os eventos à mão (para os prints).
  */
 import { ARQUIVADAS, CONVERSAS, EU, FAVORITAS, FIXADAS, mensagensDoGrupo, PESSOAS } from './dados'
@@ -15,8 +15,23 @@ type Ouvinte = (m: { event: string; payload: unknown }) => void
 const cena = new URLSearchParams(location.search).get('cena')
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+// ?cena=uma (1 conversa) | cinquenta (50 conversas, 4 páginas)
+function conversasDaCena(): Dados[] {
+  const base = structuredClone(CONVERSAS) as Dados[]
+  if (cena === 'uma') return [{ ...base[1], fixada_em: null }]
+  if (cena !== 'cinquenta') return base
+  const extras = Array.from({ length: 50 - base.length }, (_, i) => ({
+    ...base[base.length - 1],
+    conversa_id: 300 + i,
+    titulo: 'Conversa de volume ' + (i + 1),
+    atividade_em: new Date(Date.now() - (30 + i) * 86_400_000).toISOString(),
+  }))
+  return [...base, ...extras]
+}
+let semRede = false
+
 const estado = {
-  conversas: structuredClone(CONVERSAS) as Dados[],
+  conversas: conversasDaCena(),
   arquivadas: structuredClone(ARQUIVADAS) as Dados[],
   mensagens: mensagensDoGrupo(),
   fixadas: structuredClone(FIXADAS) as Dados[],
@@ -44,7 +59,6 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     if (a.p_conversa_id) {
       return [...estado.conversas, ...estado.arquivadas].filter((c) => c.conversa_id === a.p_conversa_id)
     }
-    if (a.p_antes_em) return []
     const filtro = String(a.p_filtro ?? 'todas')
     const busca = String(a.p_busca ?? '').toLowerCase()
     let lista = filtro === 'arquivadas' ? estado.arquivadas : estado.conversas
@@ -62,7 +76,10 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     const fixadas = lista.filter((c) => c.fixada_em).sort((x, y) => Date.parse(String(x.fixada_em)) - Date.parse(String(y.fixada_em)))
     const normais = lista.filter((c) => !c.fixada_em).sort((x, y) => Date.parse(String(y.atividade_em)) - Date.parse(String(x.atividade_em)))
     const total = estado.conversas.reduce((s, c) => s + (c.silenciada_ate ? Number(c.mencoes_nao_lidas) : Number(c.nao_lidas)) + (c.marcada_nao_lida && !Number(c.nao_lidas) ? 1 : 0), 0)
-    return [...fixadas, ...normais.slice(0, 15)].map((c) => ({ ...previaDe(c), total_nao_lidas: total, arquivadas: estado.arquivadas.length }))
+    const depois = a.p_antes_em
+      ? normais.filter((c) => Date.parse(String(c.atividade_em)) < Date.parse(String(a.p_antes_em)))
+      : normais
+    return [...(a.p_antes_em ? [] : fixadas), ...depois.slice(0, 15)].map((c) => ({ ...previaDe(c), total_nao_lidas: total, arquivadas: estado.arquivadas.length }))
   },
   async plt_fn_chat_mensagens_v2(a) {
     if (cena === 'lento') await espera(60_000)
@@ -209,6 +226,7 @@ function consultaPessoas() {
 
 export const supabase = {
   async rpc(fn: string, args: Dados) {
+    if (semRede) return { data: null, error: { message: 'TypeError: Failed to fetch' } }
     try {
       const r = respostas[fn]
       if (!r) return { data: null, error: { message: `A vitrine não conhece ${fn}.` } }
@@ -263,6 +281,17 @@ const vitrine = {
     emitir(`plt-chat-u:${EU}`, 'mensagem', { conversa_id: 2, tipo_conversa: 'canal', nome_conversa: 'Montagem — turno da manhã', mensagem_id: nova.id, autor_id: nova.autor_id, autor_nome: nova.autor_nome, autor_foto: null, tipo: 'texto', previa: texto, criada_em: nova.criada_em })
   },
   reacao: (emoji = '🙏') => emitir('plt-chat-c:2', 'reacao', { conversa_id: 2, mensagem_id: 2037, usuario_id: PESSOAS.davi.id, emoji, anterior: null }),
+  /** a internet cai: o navegador avisa "offline" e toda chamada falha como no navegador de verdade */
+  cairRede: () => {
+    semRede = true
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+    window.dispatchEvent(new Event('offline'))
+  },
+  voltarRede: () => {
+    semRede = false
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
+    window.dispatchEvent(new Event('online'))
+  },
   falharProximo: () => {
     estado.falharProximoEnvio = true
   },
