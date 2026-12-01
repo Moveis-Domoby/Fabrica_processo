@@ -28,6 +28,10 @@
 -- com o OK do dono — ver o handoff). Idempotente: roda duas vezes sem erro.
 -- ============================================================================
 
+-- SESSAO-67 (auditoria): como as outras nove da noite — nada espera trava
+-- por mais de 5 s numa tabela em uso (desiste e avisa, em vez de travar o chat).
+set local lock_timeout = '5s';
+
 -- ----------------------------------------------------------------------------
 -- 1 · A página de mensagens (fundação + arquivos + grupos + chamada)
 -- ----------------------------------------------------------------------------
@@ -409,7 +413,9 @@ $$;
 drop trigger if exists plt_chat_mensagens_push on public.plt_chat_mensagens;
 create trigger plt_chat_mensagens_push
   after insert on public.plt_chat_mensagens
-  for each row execute function plt_privado.fn_chat_push_mensagem();
+  -- SESSAO-67 (auditoria): o filtro barato no próprio gatilho (nem chama a função)
+  for each row when (new.autor_id is not null and new.tipo not in ('sistema', 'chamada', 'aniversario'))
+  execute function plt_privado.fn_chat_push_mensagem();
 
 -- Chamada tocando (prioridade alta) e chamada que acabou (fecha o "tocando"
 -- no aparelho; quem não atendeu vê "Chamada perdida").
@@ -472,10 +478,17 @@ begin
   end if;
   insert into public.plt_chat_push_assinaturas (usuario_id, endpoint, p256dh, auth, aparelho)
   values (v_eu, p_endpoint, p_p256dh, p_auth, left(nullif(btrim(p_aparelho), ''), 80))
+  -- SESSAO-67 (auditoria): o mesmo navegador (mesmo endereço E mesmas chaves)
+  -- passa a quem entrou nele; quem só conhece o endereço não toma o aparelho
   on conflict (endpoint) do update
      set usuario_id = excluded.usuario_id, p256dh = excluded.p256dh, auth = excluded.auth,
          aparelho = excluded.aparelho
+   where plt_chat_push_assinaturas.usuario_id = excluded.usuario_id
+      or (plt_chat_push_assinaturas.p256dh = excluded.p256dh and plt_chat_push_assinaturas.auth = excluded.auth)
   returning id into v_id;
+  if v_id is null then
+    raise exception 'Este aparelho já recebe os avisos de outra pessoa. Desligue lá primeiro.' using errcode = 'check_violation';
+  end if;
   insert into public.plt_logs_atividade (usuario_id, acao, contexto)
   values (v_eu, 'chat_push_ligado', jsonb_build_object('assinatura_id', v_id, 'aparelho', left(p_aparelho, 80)));
   return jsonb_build_object('id', v_id);

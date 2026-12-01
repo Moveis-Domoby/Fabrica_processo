@@ -1294,7 +1294,9 @@ begin
 
   select * into v_r
     from plt_privado.fn_chat_inserir(p_conversa_id, v_eu, v_tipo, v_texto, v_dados,
-                                     p_resposta_a, p_cliente_id, coalesce(p_encaminhada, false));
+                                     -- SESSAO-67 (auditoria): o selo "Encaminhada" só pela porta de
+                                     -- encaminhar (a tela nunca manda; aqui ele era forjável)
+                                     p_resposta_a, p_cliente_id, false);
 
   -- D-40: aviso publicado vai para a trilha — sem o conteúdo (uma vez só,
   -- mesmo com o envio repetido).

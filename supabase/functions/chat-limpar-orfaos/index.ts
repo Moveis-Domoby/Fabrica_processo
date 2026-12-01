@@ -13,8 +13,8 @@
 //
 // ⚠️ Publicar com verify_jwt DESLIGADO (supabase/config.toml): o relógio
 // chama sem chave. Quem chamar de fora só consegue o que o relógio já faz:
-// apagar órfãos com mais de 24 h (nada de mensagem, nada recente). A
-// resposta traz só números.
+// apagar órfãos com mais de 24 h (nada de mensagem, nada recente, e — desde a
+// SESSAO-67 — nunca a foto atual de um grupo). A resposta traz só números.
 // ============================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -36,7 +36,8 @@ function resposta(corpo: unknown, status = 200) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== 'POST' && req.method !== 'GET') return resposta({ erro: 'Só POST.' }, 405)
+  // SESSAO-67 (auditoria): só POST (o relógio do banco chama assim)
+  if (req.method !== 'POST') return resposta({ erro: 'Só POST.' }, 405)
 
   let arquivos = 0
   let bytes = 0
@@ -58,7 +59,9 @@ Deno.serve(async (req) => {
   } catch (e) {
     // registra o que deu antes de cair (o resto fica para amanhã)
     await servidor.rpc('plt_fn_chat_orfaos_registrar', { p_arquivos: arquivos, p_bytes: bytes })
-    return resposta({ ok: false, arquivos, bytes, erro: e instanceof Error ? e.message : String(e) }, 500)
+    // SESSAO-67 (auditoria): o detalhe técnico fica no registro da função, não na resposta
+    console.error('chat-limpar-orfaos:', e instanceof Error ? e.message : String(e))
+    return resposta({ ok: false, arquivos, bytes }, 500)
   }
   await servidor.rpc('plt_fn_chat_orfaos_registrar', { p_arquivos: arquivos, p_bytes: bytes })
   return resposta({ ok: true, arquivos, bytes })

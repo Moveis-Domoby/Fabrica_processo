@@ -29039,6 +29039,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-66 · a junção do Chat 2.0 + as notificações — bloco em arquivo próprio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-66-juncao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-67 · a auditoria final do Chat 2.0 — bloco em arquivo próprio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-67-auditoria.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

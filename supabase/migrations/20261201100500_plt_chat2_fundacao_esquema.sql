@@ -51,8 +51,10 @@ comment on column public.plt_chat_mensagens.encaminhada is
 comment on column public.plt_chat_mensagens.cliente_id is
   'SESSAO-60: o id que o aparelho gerou para o envio — reenviar depois de cair a rede devolve a mesma mensagem (único por autor).';
 
--- Os tipos: os de hoje + os do Chat 2.0. `not valid` + validate (E-19): a
--- conferência das linhas antigas não segura trava de escrita.
+-- Os tipos: os de hoje + os do Chat 2.0. `not valid` + validate (E-19).
+-- SESSAO-67 (auditoria): dentro da MESMA transação o `add constraint` já
+-- segura a trava da tabela até o fim (o validate não alivia nada aqui) — com
+-- o volume de hoje é rápido; por isso a ligação é fora do expediente.
 alter table public.plt_chat_mensagens drop constraint if exists plt_chat_mensagens_tipo_ck;
 alter table public.plt_chat_mensagens add constraint plt_chat_mensagens_tipo_ck check (
   tipo in ('texto', 'aniversario', 'mencao', 'sistema', 'anexo', 'audio', 'figurinha', 'enquete', 'chamada')
@@ -202,7 +204,8 @@ $$;
 create or replace function plt_privado.fn_chat_validar_dados(p_tipo text, p_dados jsonb)
 returns void
 language plpgsql
-immutable
+-- SESSAO-67 (auditoria): stable, não immutable — o validador da figurinha lê tabela
+stable
 set search_path = public, pg_temp
 as $$
 begin
@@ -362,7 +365,8 @@ create index if not exists plt_chat_mensagens_busca_idx
 create or replace function plt_privado.fn_chat_consulta_busca(p_termo text)
 returns tsquery
 language plpgsql
-immutable
+-- SESSAO-67 (auditoria): stable (websearch_to_tsquery com idioma não é imutável)
+stable
 set search_path = public, pg_temp
 as $$
 declare
@@ -376,7 +380,12 @@ begin
   if numnode(v_q) = 0 then
     return null;
   end if;
-  return regexp_replace(v_q::text, '''([^'']+)''', '''\1'':*', 'g')::tsquery;
+  -- SESSAO-67 (auditoria): "guarda-roupa" e as aspas viravam FRASE (<->), e a
+  -- frase obriga o banco a recalcular o texto de CADA mensagem achada pelo
+  -- índice (2,6 s com 36 mil mensagens). Todas as palavras (&) vem do índice.
+  return regexp_replace(
+           regexp_replace(v_q::text, '<(-|[0-9]+)>', '&', 'g'),
+           '''([^'']+)''', '''\1'':*', 'g')::tsquery;
 end;
 $$;
 
@@ -632,6 +641,7 @@ declare
   v_autor_foto text;
   v_sinal      jsonb;
   v_destino    uuid;
+  v_p          record;
   v_todos      boolean;
   v_resposta   jsonb;
 begin
@@ -721,19 +731,27 @@ begin
     'previa_dados',  plt_privado.fn_chat_previa_dados(new.tipo, new.dados),
     'criada_em',     new.criada_em);
 
-  for v_destino in
-    select p.usuario_id
+  -- SESSAO-67 (auditoria): o sinal leva a situação de CADA pessoa (arquivada,
+  -- silenciada) — o navegador decide o som e a lista sem reler nada; a conta
+  -- de tablet do setor não mostra o chat e fica fora (como no fn_chat_min_lida).
+  for v_p in
+    select p.usuario_id,
+           (p.arquivada_ate is not null and coalesce(p.silenciada_ate > now(), false)) as arquivada,
+           coalesce(p.silenciada_ate > now(), false) as silenciada
       from public.plt_chat_participantes p
-      join public.plt_usuarios u on u.id = p.usuario_id and u.ativo
+      join public.plt_usuarios u on u.id = p.usuario_id and u.ativo and not u.conta_tablet
      where p.conversa_id = new.conversa_id
        and p.saiu_em is null
   loop
     perform realtime.send(
-      v_sinal || jsonb_build_object('menciona',
-        new.autor_id is distinct from v_destino
+      v_sinal || jsonb_build_object(
+        'menciona',
+        new.autor_id is distinct from v_p.usuario_id
         and (new.tipo = 'mencao' or v_todos
-             or coalesce(new.dados -> 'mencoes' ? v_destino::text, false))),
-      'mensagem', 'plt-chat-u:' || v_destino::text, true);
+             or coalesce(new.dados -> 'mencoes' ? v_p.usuario_id::text, false)),
+        'arquivada', v_p.arquivada,
+        'silenciada', v_p.silenciada),
+      'mensagem', 'plt-chat-u:' || v_p.usuario_id::text, true);
   end loop;
 
   return null;

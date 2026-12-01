@@ -85,8 +85,11 @@ language sql
 immutable
 parallel safe
 as $$
-  select lower(coalesce(substring(p_nome from '\.([A-Za-z0-9]{1,8})$'), ''))
-           in ('exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs', 'js', 'jar', 'apk', 'dll', 'lnk')
+  -- SESSAO-67 (auditoria): "script.bat." (ponto ou espaço no fim, que o Windows
+  -- apaga ao baixar) também conta; + os scripts e atalhos que faltavam
+  select lower(coalesce(substring(rtrim(p_nome, '. ') from '\.([A-Za-z0-9]{1,8})$'), ''))
+           in ('exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs', 'js', 'jar', 'apk', 'dll', 'lnk',
+               'hta', 'wsf', 'vbe', 'jse', 'msc', 'reg', 'cpl', 'pif', 'scf')
       or lower(coalesce(p_mime, '')) in (
            'application/x-msdownload', 'application/x-msdos-program', 'application/x-ms-installer',
            'application/x-msi', 'application/vnd.microsoft.portable-executable', 'application/x-dosexec',
@@ -677,6 +680,9 @@ begin
      where o.bucket_id = 'plt-chat'
        and o.created_at < now() - interval '24 hours'
        and not exists (select 1 from public.plt_chat_arquivos a where a.caminho = o.name)
+       -- SESSAO-67 (auditoria): a foto do grupo mora no mesmo armário e não é
+       -- anexo de mensagem — a ATUAL nunca é órfã (a trocada continua sendo)
+       and not exists (select 1 from public.plt_chat_conversas c where c.foto_caminho = o.name)
      order by o.created_at
      limit $1
   $q$ using least(greatest(coalesce(p_limite, 500), 1), 1000);

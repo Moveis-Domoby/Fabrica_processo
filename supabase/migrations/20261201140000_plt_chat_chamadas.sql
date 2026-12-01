@@ -30,6 +30,10 @@
 -- tempo é da junção (SESSAO-66). Idempotente: roda duas vezes sem erro.
 -- ============================================================================
 
+-- SESSAO-67 (auditoria): como as outras nove da noite — nada espera trava
+-- por mais de 5 s numa tabela em uso (desiste e avisa, em vez de travar o chat).
+set local lock_timeout = '5s';
+
 -- ----------------------------------------------------------------------------
 -- 1 · As tabelas
 -- ----------------------------------------------------------------------------
@@ -435,6 +439,15 @@ begin
    where c.conversa_id = p_conversa_id and c.situacao in ('tocando', 'em_andamento');
   if v_viva is not null then
     return public.plt_fn_chat_chamada_entrar(p_auth, v_viva, p_aparelho);
+  end if;
+
+  -- SESSAO-67 (auditoria): COMEÇAR chamada em grupo segue a regra de escrever
+  -- (a chamada vira mensagem na conversa): grupo arquivado ou "só
+  -- administradores enviam" não deixa quem não pode escrever começar uma —
+  -- mas entrar na que um administrador começou continua livre (acima).
+  if v_tipo <> 'particular' and not plt_privado.fn_chat_pode_escrever(p_conversa_id, v_eu) then
+    raise exception 'Você não pode começar chamada neste grupo (grupo arquivado ou só os administradores enviam).'
+      using errcode = 'check_violation';
   end if;
 
   begin
