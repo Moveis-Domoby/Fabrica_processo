@@ -316,8 +316,11 @@ create table if not exists public.plt_chat_push_assinaturas (
   aparelho   text,
   criada_em  timestamptz not null default now(),
   usada_em   timestamptz,
+  -- revisão r1: só os serviços de push dos navegadores (Google, Mozilla,
+  -- Apple, Microsoft) — a função nunca faz POST para um endereço qualquer
   constraint plt_chat_push_assinaturas_endpoint_ck check (
-    char_length(endpoint) between 20 and 1000 and endpoint ~ '^https://'),
+    char_length(endpoint) between 20 and 1000
+    and endpoint ~ '^https://(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)/'),
   constraint plt_chat_push_assinaturas_chaves_ck check (
     char_length(p256dh) between 40 and 200 and p256dh ~ '^[A-Za-z0-9_=-]+$'
     and char_length(auth) between 10 and 100 and auth ~ '^[A-Za-z0-9_=-]+$'),

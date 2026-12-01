@@ -203,6 +203,8 @@ export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) 
     await como('bia')
     await deveRecusar(`select public.plt_fn_chat_push_assinar('http://inseguro.com/x/0123456789', '${P256}', 'auth-x-abcdef')`,
       'endereço que não é https é recusado', /check|endpoint/i)
+    await deveRecusar(`select public.plt_fn_chat_push_assinar('https://exemplo.com/fcm/send/0123456789', '${P256}', 'auth-x-abcdef')`,
+      'endereço https que não é de um serviço de push conhecido é recusado (revisão r1)', /check|endpoint/i)
     const meus = await linhas(`select * from public.plt_fn_chat_push_meus()`)
     conferir(meus.length === 1 && meus[0].aparelho === 'Chrome no Windows' && !('endpoint' in meus[0]) && !('auth' in meus[0]),
       '"meus aparelhos" mostra o nome do aparelho, nunca o endereço inteiro nem as chaves', JSON.stringify(meus))
