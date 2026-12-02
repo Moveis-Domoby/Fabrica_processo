@@ -105,7 +105,8 @@ $$;
 -- ----------------------------------------------------------------------------
 create table if not exists public.plt_chat_config (
   id             smallint primary key default 1 check (id = 1),
-  criar_grupos   text not null default 'lideres' check (criar_grupos in ('lideres', 'todos')),
+  -- ↩️ SESSAO-68 (o dono, 02/12: "funcionários também podem criar grupos"): nasce 'todos'
+  criar_grupos   text not null default 'todos' check (criar_grupos in ('lideres', 'todos')),
   atualizado_em  timestamptz not null default now(),
   atualizado_por uuid references public.plt_usuarios (id) on delete set null
 );
@@ -122,7 +123,8 @@ comment on table public.plt_chat_config is
 -- A pergunta da enquete: até 300 (o texto da mensagem é a pergunta)
 alter table public.plt_chat_mensagens drop constraint if exists plt_chat_mensagens_enquete_ck;
 alter table public.plt_chat_mensagens add constraint plt_chat_mensagens_enquete_ck
-  check (tipo <> 'enquete' or char_length(btrim(texto)) between 1 and 300) not valid;
+  -- ↩️ SESSAO-68: a enquete apagada fica sem texto (apagar é apagar de verdade)
+  check (tipo <> 'enquete' or apagada_em is not null or char_length(btrim(texto)) between 1 and 300) not valid;
 alter table public.plt_chat_mensagens validate constraint plt_chat_mensagens_enquete_ck;
 
 -- Votos (P13): ESTADO, como as reações — muda até quem criou encerrar.

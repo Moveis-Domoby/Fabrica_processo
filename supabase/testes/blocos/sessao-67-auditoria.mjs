@@ -107,10 +107,15 @@ export default async function blocoAuditoria({ bd, conferir, titulo, MIGRATIONS 
       'arquivada e silenciada: o sinal diz isso (o navegador não relê a lista nem toca o som)', JSON.stringify(arq?.payload))
     await como(null)
 
-    titulo('SESSAO-67 · começar chamada no grupo segue a regra de escrever')
-    await bd.exec(`update public.plt_chat_conversas set so_admins_enviam = true where id = ${GRUPO}`)
+    // ↩️ SESSAO-68 (o dono, 02/12): a regra da auditoria ("começar segue a regra
+    // de escrever" e "grupo arquivado não liga") saiu — vale a configuração
+    // "Chamadas" do grupo (todos · só administradores · desligadas) e o
+    // "arquivar o grupo para todos" não existe mais. Aqui fica a prova de que
+    // entrar continua livre; o resto está no bloco da SESSAO-68.
+    titulo('SESSAO-67 → 68 · "só administradores iniciam": quem não administra não começa, mas entra')
+    await bd.exec(`update public.plt_chat_conversas set chamadas = 'admins' where id = ${GRUPO}`)
     await deveRecusar(`select public.plt_fn_chat_chamada_iniciar('${AUTH.bia}', ${GRUPO}, false)`,
-      '"só administradores enviam": quem não é administrador não começa chamada', /não pode começar chamada/i)
+      '"só administradores iniciam": quem não é administrador não começa chamada', /só os administradores começam/i)
     const C = Number((await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, false) as r`)).r.chamada_id)
     const entrou = await um(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${C}) as r`)
     conferir(!!entrou.r, 'mas ENTRAR na chamada que a administradora começou continua livre')
@@ -118,10 +123,7 @@ export default async function blocoAuditoria({ bd, conferir, titulo, MIGRATIONS 
     await bd.exec(`select public.plt_fn_chat_chamada_encerrar('${AUTH.ana}', ${C}, 'sair')`)
     const sit = await um(`select situacao from public.plt_chat_chamadas where id = ${C}`)
     conferir(sit.situacao === 'encerrada', 'os dois saíram: a chamada acabou', sit.situacao)
-    await bd.exec(`update public.plt_chat_conversas set so_admins_enviam = false, arquivada_em = now() where id = ${GRUPO}`)
-    await deveRecusar(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, true)`,
-      'grupo arquivado: ninguém começa chamada (nem a administradora)', /não pode começar chamada/i)
-    await bd.exec(`update public.plt_chat_conversas set arquivada_em = null where id = ${GRUPO}`)
+    await bd.exec(`update public.plt_chat_conversas set chamadas = 'todos' where id = ${GRUPO}`)
 
     titulo('SESSAO-67 · a foto atual do grupo nunca é órfã')
     const temArmario = (await um(`select to_regclass('storage.objects') is not null as t`)).t

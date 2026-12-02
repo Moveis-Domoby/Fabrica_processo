@@ -78,7 +78,9 @@ alter table public.plt_chat_mensagens validate constraint plt_chat_mensagens_aut
 alter table public.plt_chat_mensagens drop constraint if exists plt_chat_mensagens_texto_ck;
 alter table public.plt_chat_mensagens add constraint plt_chat_mensagens_texto_ck check (
   char_length(texto) <= 2000
-  and (char_length(texto) >= 1 or tipo in ('anexo', 'audio', 'figurinha', 'chamada'))
+  and (char_length(texto) >= 1 or tipo in ('anexo', 'audio', 'figurinha', 'chamada')
+       -- ↩️ SESSAO-68: a apagada fica sem texto (apagar é apagar de verdade)
+       or apagada_em is not null)
 ) not valid;
 alter table public.plt_chat_mensagens validate constraint plt_chat_mensagens_texto_ck;
 

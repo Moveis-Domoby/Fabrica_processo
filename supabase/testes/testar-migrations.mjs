@@ -126,6 +126,12 @@ for (const rodada of [1, 2]) {
 }
 conferir(falhas === 0, 'migrations aplicadas duas vezes seguidas sem erro')
 
+// SESSAO-68 (o dono, 02/12): as chaves do chat (Chamadas, Gravação) nascem
+// DESLIGADAS em produção. Os blocos antigos provam as chamadas e a gravação
+// ligadas — o teste liga as duas aqui (como a marcação da qualidade abaixo);
+// o bloco da SESSAO-68 desliga e prova o jeito novo.
+await bd.exec(`update public.plt_chat_config set chamadas_ligadas = true, gravacao_ligada = true where id = 1`)
+
 // SESSAO-31 (migration 66 — D-126): a marcação do estado da peça virou chave
 // por setor e por tipo de card, e em produção TUDO NASCE DESLIGADO. Os blocos
 // antigos deste teste provam a regra de antes (D-09: marcar ao sair de
@@ -12350,9 +12356,10 @@ const versaoAdmFora = await todos72(`select texto from public.plt_fn_chat_versoe
 await deveRecusarExec(`select * from public.plt_fn_chat_mensagens(${conv})`, 'o admin não lê a particular dos outros (D-131 — privacidade)', /não participa/i)
 await como72('')
 const versoesGuardadas = (await um72(`select count(*)::int as n from public.plt_chat_versoes where mensagem_id = ${enviada}`)).n
+// ↩️ SESSAO-68 (o dono, 02/12): apagar é apagar de verdade — o histórico de edições da apagada também sai
 conferir(vistaMen.texto === 'oi, viu o card da correia?' && vistaMen.editada && apagadaMen.texto === null && apagadaMen.apagada
-    && versaoAdmFora.length === 0 && versoesGuardadas === 1,
-  'chat: editar mostra "editada", apagar vira "Mensagem apagada"; a versão anterior fica guardada; o admin não abre a particular dos outros',
+    && versaoAdmFora.length === 0 && versoesGuardadas === 0,
+  'chat: editar mostra "editada", apagar vira "Mensagem apagada" e leva junto o histórico de edições (SESSAO-68); o admin não abre a particular dos outros',
   JSON.stringify({ vistaMen, apagadaMen, versaoAdmFora, versoesGuardadas }))
 
 // 5 · permissões e ao vivo
@@ -14554,6 +14561,12 @@ try {
       (outro) => ({ itemMatching: (i) => anteriores[outro][i] }),
     )
   await bd.exec(`update public.tiny_fila set status = 'ok' where status in ('pendente', 'processando')`)
+  // SESSAO-68 (portão de qualidade): na madrugada da fábrica o lote deixa a
+  // conta dela de fora — o teste ficava vermelho só nessa hora. Aqui a fábrica
+  // fica "fora da varredura" (desfeito no rollback do bloco): o teste não
+  // depende mais do relógio (a regra da madrugada é provada acima).
+  await bd.exec(`create or replace function plt_privado.fn_tiny_fabrica_em_varredura() returns boolean
+                   language sql stable set search_path = public, pg_temp as $f$ select false $f$`)
   const e2eV2 = await fila33('fabrica', 'contatos_pesquisa', 'e2e33', { pesquisa: '', pagina: 1, janela: 'e2e33', origem: 'carga', carga: 'E2E' })
   const e2eV3 = await fila33('loja', 'v3_marcas', 'e2e33-marcas', { janela: 'e2e33-marcas', origem: 'carga', carga: 'E2E' })
   const lote33e = (await um33t(`select public.fn_tiny_fila_lote(10) as l`)).l.filter((x) => [e2eV2, e2eV3].includes(x.id))
@@ -28428,10 +28441,14 @@ titulo('SESSAO-65 · quem cria grupo (P2): líderes e admins; o admin libera par
 {
   await comoChat('op1')
   const cfg = (await linhas(`select public.plt_fn_chat_config() as c`))[0].c
-  conferir(cfg.criar_grupos === 'lideres' && cfg.pode_criar_grupo === false && cfg.sou_admin === false,
-    'a configuração começa em "líderes e admins" — o operador não cria', JSON.stringify(cfg))
+  // ↩️ SESSAO-68 (o dono, 02/12: "funcionários também podem criar grupos"): o padrão é "todos"
+  conferir(cfg.criar_grupos === 'todos' && cfg.pode_criar_grupo === true && cfg.sou_admin === false,
+    'a configuração começa em "todos" (o dono, 02/12) — o operador pode criar', JSON.stringify(cfg))
+  await comoChat('admin')
+  await linhas(`select public.plt_fn_chat_definir_config('lideres')`)
+  await comoChat('op1')
   await deveRecusar(`select public.plt_fn_chat_criar_grupo('Grupo do op1')`,
-    'operador NÃO cria grupo com a configuração padrão', /só para líderes e administradores/i)
+    'o admin restringiu a "líderes e admins": o operador NÃO cria', /só para líderes e administradores/i)
   await deveRecusar(`select public.plt_fn_chat_definir_config('todos')`,
     'só o admin muda a configuração do chat', /Só o administrador/i)
   await comoChat('admin')
@@ -28443,7 +28460,8 @@ titulo('SESSAO-65 · quem cria grupo (P2): líderes e admins; o admin libera par
   await comoChat('admin')
   await bd.exec(`select public.plt_fn_chat_definir_config('lideres')`)
   const log = (await linhas(`select count(*)::int as n from public.plt_logs_atividade where acao = 'chat_config_alterada'`))[0].n
-  conferir(log === 2, 'mudar a configuração vai para a trilha (D-40)', String(log))
+  // ↩️ SESSAO-68: três mudanças (restringir, liberar, restringir de novo)
+  conferir(log === 3, 'mudar a configuração vai para a trilha (D-40)', String(log))
   await bd.exec(`set role authenticated`)
   await deveRecusar(`select * from public.plt_chat_config`, 'a tabela da configuração não se lê direto pela API', /permission denied|permissão negada/i)
   await bd.exec(`reset role`)
@@ -29029,6 +29047,8 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
 // grupos recriam a página de mensagens cada uma a seu modo). Antes dos blocos
 // das chamadas, a junção volta o banco ao estado FINAL (E-81).
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261201160000_plt_chat2_juncao_notificacoes.sql'), 'utf8'))
+// SESSAO-68: e as decisões do dono por cima (a página de 10, o apagar de verdade…)
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_chat2_decisoes_do_dono.sql'), 'utf8'))
 
 // SESSAO-63 · chamadas de voz e vídeo — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
@@ -29039,8 +29059,15 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-66 · a junção do Chat 2.0 + as notificações — bloco em arquivo próprio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-66-juncao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-68: os blocos das chamadas e da gravação reaplicam as migrations
+// delas (E-81) — as decisões do dono voltam por cima antes da auditoria
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_chat2_decisoes_do_dono.sql'), 'utf8'))
+
 // SESSAO-67 · a auditoria final do Chat 2.0 — bloco em arquivo próprio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-67-auditoria.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-68 · as decisões do dono (02/12) — bloco em arquivo próprio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-68-decisoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
