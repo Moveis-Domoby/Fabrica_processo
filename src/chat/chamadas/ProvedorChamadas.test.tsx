@@ -223,6 +223,10 @@ describe('ProvedorChamadas (SESSAO-63)', () => {
       const { pedidos } = await montar()
       fireEvent.click(screen.getByRole('button', { name: 'Ligar (chamada de voz)' }))
       await waitFor(() => expect(pedidos).toEqual([{ acao: 'iniciar', conversa_id: 3, video: false, aparelho: APARELHO }]))
+      // SESSAO-68 (portão: estava intermitente): o relógio dos 45 s só nasce depois que a
+      // resposta do "iniciar" chega e a tela da chamada aparece — espera isso antes de adiantar
+      await screen.findByTestId('tela-chamada')
+      await act(async () => {})
       await act(async () => {
         await vi.advanceTimersByTimeAsync(45_100)
       })

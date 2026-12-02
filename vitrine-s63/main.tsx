@@ -20,6 +20,14 @@ import { ProvedorChamadas } from '../src/chat/chamadas/ProvedorChamadas'
 import { BotoesChamada } from '../src/chat/chamadas/BotoesChamada'
 import { AvatarChat } from '../src/chat/componentes/AvatarChat'
 import { CONVERSAS, PESSOAS, criarServicoFalso } from './servicoFalso'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { definirRecursos } from '../src/chat/recursos'
+
+// SESSAO-68: as chamadas só montam com a chave "Chamadas" ligada (Configurações → Chat);
+// a vitrine liga as três (o app recebe isto na abertura). ?tablet=1 = a conta do tablet do setor.
+const clienteQuery = new QueryClient()
+definirRecursos(clienteQuery, { chamadas: true, gravacao: true, avisos: true })
+const souTablet = new URLSearchParams(location.search).get('tablet') === '1'
 
 const quem = new URLSearchParams(location.search).get('quem') ?? 'ana'
 const eu = PESSOAS[quem] ?? PESSOAS.ana
@@ -44,7 +52,7 @@ function Conversas() {
             </p>
           </div>
           <BotoesChamada
-            conversa={{ conversa_id: c.conversa_id, tipo: c.tipo, titulo: tituloDe(c), foto_caminho: null }}
+            conversa={{ conversa_id: c.conversa_id, tipo: c.tipo, titulo: tituloDe(c), foto_caminho: null, pode_ligar: c.tipo !== 'avisos', chamadas: 'todos' }}
           />
         </li>
       ))}
@@ -69,7 +77,7 @@ function Vitrine() {
       ({
         carregando: false,
         sessao: null,
-        perfil: { id: eu.id, nome: eu.nome, papel: 'operador' },
+        perfil: { id: eu.id, nome: eu.nome, papel: 'operador', conta_tablet: souTablet },
         vinculos: [],
         ehLider: false,
         recarregarPerfil: async () => undefined,
@@ -106,6 +114,8 @@ function Vitrine() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Vitrine />
+    <QueryClientProvider client={clienteQuery}>
+      <Vitrine />
+    </QueryClientProvider>
   </StrictMode>,
 )
