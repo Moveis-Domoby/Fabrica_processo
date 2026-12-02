@@ -251,7 +251,13 @@ export function cancelarEnvio(clienteId: string) {
 export function soltarEnvio(clienteId: string) {
   const envio = envios.get(clienteId)
   if (!envio) return
-  for (const url of envio.locais) URL.revokeObjectURL(url)
+  // SESSAO-68 (portão: "zero erro no console"): a bolha gravada pode ainda estar
+  // pintando a prévia local no quadro da troca — soltar já dava "ERR_FILE_NOT_FOUND"
+  // no console. Solta um pouco depois (a memória volta do mesmo jeito).
+  const locais = envio.locais
+  setTimeout(() => {
+    for (const url of locais) URL.revokeObjectURL(url)
+  }, 10_000)
   envios.delete(clienteId)
   avisar()
 }

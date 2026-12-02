@@ -155,6 +155,22 @@ describe('o envio de arquivos (sobe uma vez; cancela apagando)', () => {
     expect(armario.subidos).toHaveLength(1)
   })
 
+  it('SESSAO-68: a prévia local da foto só é solta um pouco depois da troca (sem erro no console)', () => {
+    vi.useFakeTimers()
+    try {
+      const id = 'cli-68'
+      ;(_envios as Map<string, unknown>).set(id, { andamento: { fracao: 1, etapa: 'enviando' }, controle: null, locais: ['blob:previa-68'], preparados: null })
+      const soltar = globalThis.URL.revokeObjectURL as ReturnType<typeof vi.fn>
+      soltar.mockClear()
+      soltarEnvio(id)
+      expect(soltar).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(10_000)
+      expect(soltar).toHaveBeenCalledWith('blob:previa-68')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a subida que falha no meio: o reenvio sobe só o que faltou', async () => {
     const a = new File(['a'], 'a.pdf', { type: 'application/pdf' })
     const b = new File(['b'], 'b.txt', { type: 'text/plain' })

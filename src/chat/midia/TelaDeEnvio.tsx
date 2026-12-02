@@ -46,14 +46,27 @@ export default function TelaDeEnvio({
   const [toque] = useState(aparelhoDeToque)
   const campo = useRef<HTMLTextAreaElement>(null)
 
-  // as prévias do aparelho: criadas uma vez por arquivo e soltas ao fechar
+  // as prévias do aparelho: criadas uma vez por arquivo e soltas ao fechar.
+  // SESSAO-68 (portão: "zero erro no console"): o modo estrito do React desmonta
+  // e remonta o efeito na hora — soltar ali quebrava as imagens ainda em uso. A
+  // soltura fica para o próximo instante e é cancelada se o MESMO conjunto voltar.
   const previas = useMemo(() => {
     const m = new Map<File, string>()
     for (const f of arquivos) if (ehMidia(mimeDoArquivo(f))) m.set(f, URL.createObjectURL(f))
     return m
   }, [arquivos])
-  useEffect(() => () => {
-    for (const u of previas.values()) URL.revokeObjectURL(u)
+  const soltura = useRef<{ previas: Map<File, string>; relogio: ReturnType<typeof setTimeout> } | null>(null)
+  useEffect(() => {
+    if (soltura.current?.previas === previas) {
+      clearTimeout(soltura.current.relogio)
+      soltura.current = null
+    }
+    return () => {
+      const relogio = setTimeout(() => {
+        for (const u of previas.values()) URL.revokeObjectURL(u)
+      }, 0)
+      soltura.current = { previas, relogio }
+    }
   }, [previas])
 
   // os bloqueios (tamanho, programa) conferidos antes de enviar
