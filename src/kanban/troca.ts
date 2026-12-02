@@ -46,6 +46,12 @@ export interface AvaliacaoTroca {
   }
   /** As peças do outro pedido que podem trocar com a de origem — a menos adiantada primeiro. */
   candidatas?: PecaDaTroca[]
+  /**
+   * SESSAO-59b: a ida ao Tiny está ligada? Desligada, as duas saídas do Tiny ficam
+   * apagadas, com o porquê (como na janela de liberar peça). O banco de antes não
+   * manda: ausente = ligada (o banco recusa explicando, como antes).
+   */
+  tiny_ligado?: boolean
 }
 
 export async function avaliarTroca(pecaId: number, numero: number | null): Promise<AvaliacaoTroca> {
@@ -123,10 +129,13 @@ export function kn(p: Pick<PecaDaTroca, 'indice' | 'total'>): string {
   return `${p.indice}/${p.total}`
 }
 
-/** "de PEDIDOS EM AGUARDO (pronta)" / "do FITAMENTO · Fitando". */
+/**
+ * "em PEDIDOS EM AGUARDO (pronta)" / "em FITAMENTO · Fitando" — SESSAO-59b: sem artigo
+ * ("do MONTAGEM", "do LIMPEZA E EMBALAGEM" saíam errados; o nome do setor é livre).
+ */
 export function ondeDaPeca(p: Pick<PecaDaTroca, 'onde' | 'pronta'>): string {
   const onde = p.onde || 'produção'
-  return p.pronta ? `de ${onde} (pronta)` : `do ${onde}`
+  return p.pronta ? `em ${onde} (pronta)` : `em ${onde}`
 }
 
 /** "15/12" a partir de "2026-12-15". */
@@ -138,8 +147,8 @@ export function diaMes(iso: string | null | undefined): string | null {
 
 /**
  * O resumo antes de confirmar: quem fica com qual peça (e a entrega prevista de
- * cada pedido). Ex.: "O 14030 fica com a peça de PEDIDOS EM AGUARDO (pronta).
- * O 14020 fica com a peça do FITAMENTO · Fitando."
+ * cada pedido). Ex.: "O 14030 fica com a peça em PEDIDOS EM AGUARDO (pronta).
+ * O 14020 fica com a peça em FITAMENTO · Fitando."
  */
 export function resumoDaTroca(
   origem: PecaDaTroca,

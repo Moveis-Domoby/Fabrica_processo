@@ -349,7 +349,7 @@ export function ModalLiberarPeca({
                 <SimNao
                   rotulo={
                     candidatas.length === 1
-                      ? `O ${pecaTroca.numero} tem esta peça no ${pecaTroca.onde ?? 'produção'}. Trocar? A pronta vai para o ${pecaTroca.numero} e o ${pedido.numero} fica com a do ${pecaTroca.onde ?? 'produção'}, sem voltar ao PCP.`
+                      ? `O ${pecaTroca.numero} tem esta peça em ${pecaTroca.onde ?? 'produção'}. Trocar? A pronta vai para o ${pecaTroca.numero} e o ${pedido.numero} fica com a que está em ${pecaTroca.onde ?? 'produção'}, sem voltar ao PCP.`
                       : `O ${pecaTroca.numero} tem ${candidatas.length} peças deste móvel em produção. Trocar? A pronta vai para o ${pecaTroca.numero} e o ${pedido.numero} fica com a escolhida, sem voltar ao PCP.`
                   }
                   valor={querTrocar}

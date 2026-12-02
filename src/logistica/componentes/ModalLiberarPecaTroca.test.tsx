@@ -152,7 +152,7 @@ describe('Liberar peça — a oferta da troca', () => {
       await screen.findByRole(
         'group',
         {
-          name: 'O 14030 tem esta peça no FITAMENTO · Fitando. Trocar? A pronta vai para o 14030 e o 14020 fica com a do FITAMENTO · Fitando, sem voltar ao PCP.',
+          name: 'O 14030 tem esta peça em FITAMENTO · Fitando. Trocar? A pronta vai para o 14030 e o 14020 fica com a que está em FITAMENTO · Fitando, sem voltar ao PCP.',
         },
         { timeout: 2000 },
       ),
