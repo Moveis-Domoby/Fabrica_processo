@@ -50,3 +50,44 @@ Navegador da fila, usuário de teste, servidor local na porta 5191, **com as res
 - `20261201100000_plt_troca_de_pecas.sql`: aplicada com `--so`; integração do Tiny intacta.
 - Conferências de depois: grants das portas certos, check validado com `peca_trocada`, `plt_fn_liberar_peca` e `fn_liberar_peca_avaliar` intocadas, aviso novo no catálogo, gatilhos ligados, 0 troca gravada. Regra lida num par real (14020 × 14030) sem trocar nada. Leitura ~25 ms.
 - Site: publicado em seguida. Conferência com login no ar: fica com o dono.
+
+---
+
+# SESSAO-59b
+
+Continuação da 59 (padrão da 56b), 02/12/2026 ~03:45–04:40, fila do Escritório, mesa própria nascida da main do GitHub (`merge-base --is-ancestor origin/main HEAD` ok; `origin/main..HEAD` vazio na partida; nada do chat novo 60–67). Pedido: `_escritorio/handoffs/sessao-59b-troca-em-secc-cnc-furacao-prompt-claude-code.md`.
+
+## Task list (espelha o pedido)
+1. Descobrir por que SECC, CNC e FURAÇÃO "não têm o Mover"; a troca aparecer lá (regra, não lista de setores); risco de agrupamento no SECC/CNC.
+2. Gramática ("do MONTAGEM") na janela da troca e na oferta do liberar peça.
+3. Botões do Tiny desligados na janela da troca com a ida ao Tiny desligada.
+4. Testes de tela "sem/com Mover"; prints de SECC, CNC e FURAÇÃO no computador, 768 e 375.
+5. Cofre: ordem, diário, handoff; tsc, lint, vitest, build.
+
+## O que a tela mostrou (antes de codar) — a premissa não batia (E-386)
+- Login de teste (admin), servidor local 5156. **FURAÇÃO**, card do pedido 14027 (Armário Alto 2/2, A FURAR): a janela **mostra o Mover**, e a troca estava dentro dele (2ª opção, depois do PCP). Prints `00-*`.
+- **SECC** e **CNC** hoje só têm **cards avulsos de lote de corte** ("Terceirizado - Neto (cutplanning)", "Lote 01 - Mini Marcenaria"), que não são peça de pedido; o Mover também aparece neles. As peças de pedido passam por lá (o 14027 tem "CNC · Pegou Alisson") mas no momento não havia nenhuma.
+- No código, o Mover (`mostraMover`) não olha o setor: aparece para líder e admin em todo setor de produção. Não existe configuração de setor que tire o Mover. **Conclusão:** "esses setores não têm o Mover" é o jeito de trabalhar (não movem card; cortam por lote), não a tela — a troca estava escondida num botão que eles não usam.
+- Pergunta ao dono pelo chat (03:55). Resposta: *"O mover deve existir para todo tipo de card, seja avulso ou não; o de trocar pedido entra apenas para os cards que são de pedido de fato, com um botão próprio que pára de ser dentro de mover, porém faça isso para TODOS os setores, nenhum deles deve ser exceção."* → [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] (vigente).
+- 2ª pergunta (o Tiny precisa de um ajuste mínimo no banco): *"Pode fazer esse ajuste"*.
+
+## Decisões técnicas
+1. `JanelaDoCard.tsx`: o botão "Trocar com outro pedido" aparece sempre que `mostraTrocar` (sem o `!podeMover && !podeVoltarPcp`); `ModalMoverParaFila` perdeu `aoEscolherTroca` e a opção. `mostraTrocar` não mudou (peça viva de pedido em setor de produção ou em PEDIDOS EM AGUARDO, logística/PCP/admin, fora do tablet). Nenhum nome de setor no código.
+2. Texto: `ondeDaPeca` → "em <onde>" / "em <onde> (pronta)"; a oferta do liberar peça → "tem esta peça em X … fica com a que está em X". O texto do banco ("continua em …") já estava certo.
+3. Tiny: migration `20261202100000_plt_troca_tiny_ligado.sql` recria só a porta pública `plt_fn_troca_avaliar` (mesma assinatura/régua/grants) + `tiny_ligado`; a janela passa `tinyLigado={av.tiny_ligado !== false}` ao `EscolhaDaTroca` (que já sabia apagar). Sem a chave (banco antigo) = ligada → **site pode subir antes ou depois do banco sem quebrar**.
+4. **Agrupamento no SECC/CNC:** o corte ali é por card avulso de lote (não tem pedido, não troca). O "montar juntos" (lote de tempo) fica com a peça física (D-409) e a contagem por pedido é recalculada pela própria troca (`fn_recalcular_liberacao` nos dois pedidos). O "corte de pedido grande" do Estoque é configuração de setor, não muda. Risco não encontrado; nenhuma mudança na regra do banco.
+
+## Arquivos
+- `src/kanban/janela/JanelaDoCard.tsx`, `src/kanban/componentes/ModalMoverParaFila.tsx`, `src/kanban/troca.ts`, `src/kanban/componentes/ModalTrocarPeca.tsx`, `src/logistica/componentes/ModalLiberarPeca.tsx`.
+- Testes: `src/kanban/janela/JanelaDoCardTroca.test.tsx` (novo: os 6 setores de produção com o botão ao lado do Mover, o Mover sem a troca, o botão abre a janela, logística, líder sem acesso, operador, avulso, tablet); `ModalTrocarPeca.test.tsx` (texto "em", Tiny desligado); `ModalLiberarPecaTroca.test.tsx` (texto).
+- `supabase/migrations/20261202100000_plt_troca_tiny_ligado.sql` (nova); `supabase/testes/testar-migrations.mjs` (bloco "SESSAO-59b" + a 59b nas duas listas que reaplicam a 59 — E-81).
+
+## Comandos e resultados
+- `tsc -b` 0 erro · `npm run lint` 0 erro · `npm run build` ok (janela da troca 5,00 kB; JanelaDoCard 41,78 kB; index 403,98 kB / 122,13 kB comprimido — igual à 59).
+- `vitest`: 132 arquivos, 944 de 945 na rodada cheia; a 1 que caiu (Estrutura, SESSAO-48) é de tempo sob carga e passou sozinha (2/2).
+- `npm run test:banco`: bloco 59b verde (3 conferências); 1 falha antiga e alheia (SESSAO-33, fluxo do Tiny de madrugada — a mesma do reporte da 59).
+- Erro meu: o 1º print caiu na raiz da mesa (reincidência do E-320) — movido para a pasta de prints antes de qualquer commit.
+
+## Validação na tela (banco de produção, só leitura)
+- FURAÇÃO real (14027): botão próprio ao lado do Mover; o Mover sem a troca; a janela da troca lê o banco; "13918" → "não tem esse móvel em produção". LIMPEZA real (13918, João limpando): botão + janela; "14041" → "está programado para a entrega de 01/12: tire-o da programação antes". **Nenhum "Trocar" tocado**; a porta de escrita ficou bloqueada no navegador durante os prints simulados.
+- SECC e CNC sem peça de pedido no momento: prints com o **mesmo card do 14027 e o nome do setor trocado só no navegador** (a janela real veio do banco; só o rótulo do setor foi simulado) — computador, 768 e 375. A troca com candidata, o texto "em MONTAGEM · Montando" e os botões do Tiny apagados: resposta simulada no navegador (o banco vivo ainda não manda `tiny_ligado`). Prints `01…12` em `.escritorio/telas/domoby/sessao-59b-troca-em-secc-cnc-furacao/`.

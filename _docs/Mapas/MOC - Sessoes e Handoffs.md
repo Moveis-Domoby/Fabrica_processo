@@ -15,7 +15,8 @@ tags: [mapa, moc, sessoes, handoffs]
 - **subida de 25/11** · ✅ **ligada em 25/11 ~05:00** (banco e site: a 49 e as 52–55 no ar) · a subida de 24/11 posta em dia com a main de 25/11 (a 57 e os ajustes); **substitui a de 24/11** · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]
 - **planejamento de 25/11** · o ponto do Google na busca de endereços (nada codado) · [[handoff_2026_11_25_planejamento_ponto_do_google|handoff]]
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]] — 📦 no ramo, espera publicar (o login honesto, o termômetro, o vigia no n8n)
-- **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — 📦 no ramo, espera publicar (trocar o pedido dono de duas peças iguais, sem voltar ao PCP)
+- **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — ✅ no ar (01/12) (trocar o pedido dono de duas peças iguais, sem voltar ao PCP)
+- **59b** · continuação da 59 · [[handoff_2026_12_02_sessao59b_troca_em_todos_os_setores|handoff]] · [[SESSAO-59#SESSAO-59b|diário]] — 📦 no ramo, espera publicar (a troca com botão próprio em todos os setores, fora do Mover; textos e Tiny desligado)
 - **57** · [[SESSAO-57 - O Pino Certo]] · [[handoff_2026_11_24_sessao57_pino_certo|handoff]] · [[SESSAO-57|diário]] — ✅ no ar (24/11) — com os ajustes de 24/11 (a aba Programar avisa o ponto aproximado) e 25/11 (o CEP pelo navegador)
 - **subida de 24/11** · ⛔ substituída pela de 25/11 (não subir) · juntou a 49 e as 52–56 num ramo só · [[handoff_2026_11_24_subida_juntar_entregas|handoff]]
 - **56** · [[SESSAO-56 - Busca de Endereco pela Geoapify e Tela que Avisa]] · [[handoff_2026_11_23_sessao56_busca_geoapify_ordem_da_rota|handoff]] · [[SESSAO-56|diário]] — ✅ no ar (24/11)
