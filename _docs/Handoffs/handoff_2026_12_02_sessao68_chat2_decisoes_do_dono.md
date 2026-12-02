@@ -16,7 +16,7 @@ As respostas da noite (02/12, 04:03–04:04), como **decisões do dono**: apagar
 
 ## 2. O que foi feito
 
-**🔴 PORTÃO VERMELHO — não publicar ainda.** As oito frentes estão prontas e testadas (banco 2×, testes 2×, peso dentro); o que falta é a parte do navegador do portão (o roteiro inteiro nas três larguras e o teclado) — detalhe em [[SESSAO-68 - Portao de qualidade]].
+**🟢 PORTÃO VERDE — pronto para publicar** (rodada 2). As oito frentes prontas e testadas; o roteiro do navegador inteiro em 375/768/1280 com o console limpo, o teclado de ponta a ponta, e de novo lint, montagem, testes 2× e bateria 2× — prova em [[SESSAO-68 - Portao de qualidade]].
 
 - **Apagar** some de verdade: texto, foto, arquivo, áudio, reações, favoritas, fixação, votos, ciências, histórico de edições. Fica "🚫 Mensagem apagada"; a citação também. O autor apaga também arquivo, áudio, figurinha e enquete.
 - **Grupos:** "Criador" na lista; ninguém rebaixa nem tira quem criou; qualquer admin promove/rebaixa os outros; "Quem pode criar grupos" vem em **Todos**; sai o "arquivar o grupo para todos".
@@ -27,7 +27,7 @@ As respostas da noite (02/12, 04:03–04:04), como **decisões do dono**: apagar
 - **Chamadas:** tablet só toca em chamada do grupo dele; **chamada em espera** (atender outra põe a atual em espera, dá para alternar e encerrar qualquer uma; quem fica vê "Fulano colocou a chamada em espera"); "Chamadas" nos dados do grupo: Todos · Só administradores · Desligadas.
 - **Gravar para e-mail de fora:** código de 6 números no próprio e-mail (vale 10 min, 5 tentativas, só naquela chamada); 2 pedidos a cada 30 s, a espera cresce 30 s a cada 2 erros/vencidos e volta a 30 s à meia-noite ou ao confirmar.
 - **Configurações → Chat:** chaves **Chamadas**, **Gravação**, **Avisos com o sistema fechado** — desligadas; ligar só depois que o servidor confere a conta.
-- **De quebra (portão):** a busca geral ficou 6× mais rápida; o pacote inicial ficou menor (237,4 KB); contraste e nomes de acessibilidade do chat acertados.
+- **De quebra (portão):** a busca geral ficou 6× mais rápida; o pacote inicial ficou menor (237,4 KB); contraste e nomes de acessibilidade do chat acertados; no computador, abrir a conversa já põe o cursor no campo; o painel dos dados do grupo fecha com Esc; a prévia da foto não some antes da hora.
 
 ## 3. Como testar, passo a passo (depois de ligar — §6)
 
@@ -42,13 +42,13 @@ Com mais uma pessoa (B). Antes: Configurações → Chat → ligue **Chamadas** 
 8. **Gravar para fora:** na chamada, Gravar → um e-mail de fora → "Mandar código" → chega no e-mail → digite → "E-mail confirmado" → Começar a gravar.
 9. **Tablet:** a conta do tablet de um setor dentro de um grupo toca na chamada do grupo; na particular com o tablet não há botão de ligar.
 
-Prints da vitrine (dados de mentira): `telas/domoby/sessao-68-chat-decisoes-do-dono/01…22`.
+Prints da vitrine (dados de mentira): `telas/domoby/sessao-68-chat-decisoes-do-dono/01…22` e `r2-*` (rodada 2, nas três larguras).
 
 ## 4. Critérios de aceite
 
-- ✅ Frentes A–H no banco (13ª e 14ª atualizações, bateria 2× verde) e nas telas (1.226 testes 2× verdes).
+- ✅ Frentes A–H no banco (13ª e 14ª atualizações, bateria 2× verde) e nas telas (1.230 testes 2× verdes).
 - ✅ Decisões do dono registradas (D-491 a D-503; as provisórias revisadas marcadas) + provisórias novas D-504 a D-506.
-- 🔴 Portão inteiro verde — **não**: item 5 (navegador) parcial e item 6 (teclado) parcial.
+- ✅ Portão inteiro verde: os nove itens com prova (rodada 2: navegador nas três larguras com console limpo, teclado de ponta a ponta).
 - ✅ Ordem de ligar, conferências e autorizações de dados (§6).
 
 ## 5. Decisões
@@ -83,11 +83,10 @@ Pacote inicial **237,4 KB** (antes 238,6). Abrir o app = 1 leitura (+ as três c
 
 ## 8. O cofre
 
-`node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs`: **✅ zero erro (13 avisos, todos antigos: os índices de decisões e de lições acima do teto, demandas/handoffs/diários de antes da dieta, citações de id em texto, A-52 inexistente, ligações para títulos internos e notas de história)**; camada 1 = 31,4 KB de 40 KB. Notas: decisões D-491…D-506 (+ as revisadas marcadas), lições E-387, E-388, A-295 em [[Memoria - Chat 2.0 (noite de 01-12-2026)]], bloco da SESSAO-68 em [[Banco - Chat 2.0]], dívidas da lei, mapa e ordem das sessões.
+`node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs`: **✅ zero erro (13 avisos, todos antigos: os índices de decisões e de lições acima do teto, demandas/handoffs/diários de antes da dieta, citações de id em texto, A-52 inexistente, ligações para títulos internos e notas de história)**; camada 1 = 31,4 KB de 40 KB. Notas: decisões D-491…D-506 (+ as revisadas marcadas), lições E-387, E-388, A-295 em [[Memoria - Chat 2.0 (noite de 01-12-2026)]] e E-389, E-390, A-296 (rodada 2) em [[Memoria - Front Telas e React 2]], bloco da SESSAO-68 em [[Banco - Chat 2.0]], dívidas da lei, mapa e ordem das sessões.
 
 ## 9. Ficou pendente
 
-- **O portão (para virar verde):** o roteiro do navegador que falta (paginar, foto/print/documento/áudio/emoji/figurinha, responder/reagir/encaminhar/favoritar/fixar, criar grupo como funcionário, promover/rebaixar, canal com ciência, enquete, chamadas "desligadas", tablet; chamadas e gravação em 375/768) e o teclado de ponta a ponta; os avisos de desenvolvimento no console das vitrines das chamadas.
 - `npm audit`: uma falha alta **antiga** no `react-router` (não é desta sessão) — `npm audit fix` numa sessão própria.
 - Teste com contas de verdade: serviço de chamadas, Google no n8n (o fluxo novo do código), chaves dos avisos.
 

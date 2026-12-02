@@ -40,3 +40,11 @@ Banco: `20261202100000_plt_chat2_decisoes_do_dono.sql`, `20261202109000_plt_chat
 ## Comandos
 
 `npm run test:banco` (rodadas r1…r5 e as duas do portão), `npm run lint`, `npx tsc -b`, `npm run build`, `npx vitest run --maxWorkers 3`, `npm audit --omit=dev`, a vitrine em `npx vite --config vite.vitrine68.config.ts --port 5168`. Registros fora do repositório em `C:\Users\wccau\.escritorio\tmp-s68\`.
+
+## Rodada 2 (a revisão pediu o portão inteiro)
+
+- **Roteiro do navegador nas três larguras:** a vitrine ganhou o roteiro em fases (`vitrine-s68/roteiro.ts`), figurinhas e armário de mentira, a ordem das mensagens igual ao banco e o contador de idas ao banco. Rodado em 375, 768 e 1280: paginar de 10 (1 ida por página), foto/print/documento/áudio/emoji/figurinha, reagir/favoritar/fixar/responder/encaminhar, enquete, promover/rebaixar, criador, chamadas "Desligadas", canal com ciência, funcionário cria grupo, apagar e arquivada. Console: zero erro, zero aviso.
+- **Chamadas, tablet e gravação** pela montagem de produção (`vite.vitrine-chamadas.config.ts`, porta 5179) com o servidor de chamadas local: 1:1, espera, alternar, encerrar, grupo; tablet sem ligar na particular e tocando no grupo; código da gravação (errado, limite, confirmado) — nas três larguras, console limpo.
+- **Teclado de ponta a ponta:** conversa (Enter abre e põe o cursor no campo, Enter envia, ↑ edita, menu da mensagem por setas, Esc fecha só o menu), emoji, dados do grupo (foco no "Fechar", setas nas escolhas, Esc fecha o painel), Configurações → Chat.
+- **Erros e como foram resolvidos:** chaves repetidas no console (a vitrine não ordenava como o banco) → ordenado; a prévia da foto solta cedo demais → E-389; ~90 Tabs até o campo → foco no campo ao abrir no computador; o Esc parava de fechar os dados do grupo → E-390; nome acessível das chaves das Configurações não começava pelo que se vê → "Ligar: …"; roteiro das chamadas preso no "Sair…" e no estado salvo da vitrine → nome por começo e limpar o estado.
+- **Arquivos:** `src/chat/midia/envios.ts`, `TelaDeEnvio.tsx`, `compositor/Compositor.tsx`, `grupos/DadosDaConversa.tsx`, `paginas/ConfigChat.tsx` + testes (`midia.test.ts`, `foco.test.tsx`, `dadosTeclado.test.tsx`, `ConfigChat.test.tsx`); vitrines s63/s64/s68 + `vite.vitrine-chamadas.config.ts`. Prints `r2-*` na pasta de telas.

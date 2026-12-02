@@ -75,3 +75,15 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-325
 
 - [2026-11-24] **E-325** (Claude Code, validação de 24/11) · **Duas portas para o mesmo cartão divergiram:** a aba Programar não mandava o ponto aproximado (a porta foi recriada numa sessão e a irmã de "Já programadas" não) — 8 pedidos no centro da cidade sem o aviso. *Correção:* toda lista que mostra o cartão traz os mesmos campos do cartão (ajuste de 24/11).
+
+### E-389
+
+- [2026-12-02] **E-389** (Claude Code, SESSAO-68 portão r2) · **A prévia da foto soltava o endereço local enquanto a imagem ainda estava na tela:** ao trocar a prévia pela foto enviada (e no modo estrito do React, que desmonta e monta de novo) o `URL.revokeObjectURL` rodava na hora → erro de arquivo não encontrado no console. *Correção:* soltar a prévia um pouco depois da troca (e cancelar a soltura se a mesma prévia remontar) — `src/chat/midia/envios.ts` e `TelaDeEnvio.tsx`, com teste.
+
+### E-390
+
+- [2026-12-02] **E-390** (Claude Code, SESSAO-68 portão r2) · **Desabilitar o grupo de opções enquanto salva tira o foco do teclado:** o `fieldset disabled` durante a gravação jogava o foco para o corpo da página e o Esc não fechava mais o painel. *Correção:* enquanto salva, a opção fica "ocupada" (ignora o clique, `aria-busy`), não desabilitada; desabilitar só por falta de permissão.
+
+### A-296
+
+- [2026-12-02] **A-296** (Claude Code, SESSAO-68 portão r2) · **Roteiro do navegador em fases na vitrine + contador de idas:** a vitrine expõe `window.roteiro68.fase(n)` e o falso do banco conta cada chamada (`window.__idas`); o mesmo roteiro roda em 375/768/1280 e prova "1 requisição por tela". Vitrine das chamadas por **montagem de produção** (`vite build` + `preview`) para o console sair sem os avisos do modo de desenvolvimento.
