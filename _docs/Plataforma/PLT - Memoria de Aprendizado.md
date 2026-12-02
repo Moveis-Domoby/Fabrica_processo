@@ -22,7 +22,7 @@ tags: [plataforma, memoria, aprendizado, erros, acertos]
 <!-- gerado:inicio -->
 ## As lições, por tema
 
-**590 entradas** · 320 erros · 241 acertos · 16 modelos mentais · 9 fórmulas · 4 possibilidades. **Próximos livres: E-391 · A-297 · M-17 · F-10 · X-5.**
+**591 entradas** · 321 erros · 241 acertos · 16 modelos mentais · 9 fórmulas · 4 possibilidades. **Próximos livres: E-391 · A-297 · M-17 · F-10 · X-5.**
 
 ### [[Memoria - Acesso Seguranca e Credenciais]] (18)
 
