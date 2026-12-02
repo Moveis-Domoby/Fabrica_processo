@@ -510,8 +510,9 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
                 Mover
               </Botao>
             )}
-            {/* SESSAO-59: sem o Mover (a logística, ou a peça em PEDIDOS EM AGUARDO), a troca tem botão próprio */}
-            {podeTrocar && !podeMover && !podeVoltarPcp && (
+            {/* SESSAO-59b (resposta do dono, 02/12): a troca tem botão próprio, fora do Mover, em
+                TODOS os setores — só no card de pedido, para quem pode trocar (logística, PCP e admin). */}
+            {podeTrocar && (
               <Botao
                 variante="secundaria"
                 tamanho="sm"
@@ -1052,14 +1053,6 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
             ? () => {
                 setMovendo(null)
                 setVoltandoPcp(true)
-              }
-            : undefined
-        }
-        aoEscolherTroca={
-          podeTrocar
-            ? () => {
-                setMovendo(null)
-                setTrocando(true)
               }
             : undefined
         }

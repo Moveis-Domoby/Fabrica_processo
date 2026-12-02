@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightLeft, PackageOpen, Repeat } from 'lucide-react'
+import { ArrowRightLeft, PackageOpen } from 'lucide-react'
 import {
   BadgeEstado,
   Botao,
@@ -39,8 +39,8 @@ const OUTRO = 'outro'
  * fora do tablet). Escolher "PCP" fecha esta janela e abre a do PCP (voltar como
  * vaga do pedido ou virar reposição) — quem decide é `aoEscolherPcp`.
  *
- * ↪️ SESSAO-59: logo ao lado, "Trocar com peça de outro pedido" (logística, PCP e
- * admin) — fecha esta janela e abre a da troca (`aoEscolherTroca`).
+ * ↪️ SESSAO-59b (resposta do dono, 02/12): a troca de peças NÃO mora mais aqui —
+ * tem botão próprio na janela do card, em todos os setores.
  */
 export function ModalMoverParaFila({
   card,
@@ -50,7 +50,6 @@ export function ModalMoverParaFila({
   operadorId,
   tamanho = 'padrao',
   aoEscolherPcp,
-  aoEscolherTroca,
   aoFechar,
 }: {
   card: Card | null
@@ -63,8 +62,6 @@ export function ModalMoverParaFila({
   tamanho?: 'padrao' | 'galpao'
   /** Quando vem, a lista ganha "PCP" (devolver a peça ao PCP) — só para o administrador. */
   aoEscolherPcp?: () => void
-  /** SESSAO-59: quando vem, a lista ganha "Trocar com peça de outro pedido". */
-  aoEscolherTroca?: () => void
   aoFechar: () => void
 }) {
   const notificar = useNotificacao()
@@ -186,17 +183,6 @@ export function ModalMoverParaFila({
                 </span>
                 <span className="block text-xs font-normal text-texto-suave">
                   Volta como vaga do pedido ou vira reposição de estoque
-                </span>
-              </button>
-            )}
-            {aoEscolherTroca && (
-              <button type="button" onClick={aoEscolherTroca} className={botaoEscolha(false)}>
-                <span className="flex items-center gap-1.5">
-                  <Repeat aria-hidden className="size-4 shrink-0 text-texto-suave" />
-                  Trocar com peça de outro pedido
-                </span>
-                <span className="block text-xs font-normal text-texto-suave">
-                  Só o pedido dono muda — a peça continua aqui
                 </span>
               </button>
             )}
