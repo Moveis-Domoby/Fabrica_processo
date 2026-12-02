@@ -19,7 +19,7 @@ tags: [plataforma, decisoes, produto]
 
 **462 decisões** · 176 vigentes · 228 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-507.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (34) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (35) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -55,6 +55,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-317 - Como a observacao aparece|D-317]] · Como a observação aparece ⏳
 - [[D-318 - O preenchimento das observacoes antigas|D-318]] · O preenchimento das observações antigas ⏳
 - [[D-326 - Os detalhes da peca que sai e volta pela entrega parcial|D-326]] · Os detalhes da peça que sai e volta pela entrega parcial ⏳
+- [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
 
 ### PCP (33) — [[MOC - PCP]]
 

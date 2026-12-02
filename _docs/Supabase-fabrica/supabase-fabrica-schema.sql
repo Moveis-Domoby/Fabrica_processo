@@ -1197,6 +1197,17 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       nova     public.plt_fn_saude_hora() → timestamptz (now()) — só
 --                  service_role executa; a hora do banco para a função saude
 --
+-- ── 02/12/2026 · SESSAO-59b (a janela da troca sabe se a ida ao Tiny está ligada)
+--    — ✅ APLICADA pela fila em 02/12/2026 05:08 (só estrutura; nenhum dado gravado,
+--    mudado ou apagado; OK do dono no chat da sala em 02/12)
+-- 14. 20261202100000_plt_troca_tiny_ligado.sql
+--       recriada public.plt_fn_troca_avaliar(bigint, integer) → jsonb — a versão
+--                  viva de 01/12 (20261201100000_plt_troca_de_pecas.sql, SESSAO-59)
+--                  + a chave tiny_ligado (plt_privado.fn_tiny_entrega_desde() is
+--                  not null). Mesma assinatura, mesma régua, security definer,
+--                  stable; execução só para authenticated (public e anon sem).
+--                  É A VERSÃO VIVA: a próxima que recriar esta porta parte dela.
+--
 -- ── 01/12/2026 · Chat 2.0 (SESSAO-60 a 66, noite da fila) — ⏳ NÃO APLICADAS:
 --    esperam o dono validar; a ordem de ligar está no handoff da junção
 --    (handoff_2026_12_01_sessao66_chat2_juncao_notificacoes). O detalhe de cada

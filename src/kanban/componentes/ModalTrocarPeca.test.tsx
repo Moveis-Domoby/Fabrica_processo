@@ -95,10 +95,10 @@ describe('Trocar com peça de outro pedido', () => {
     expect(linha).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText(/Geovane está nela/)).toBeInTheDocument()
     expect(
-      screen.getByText('O 14030 fica com a peça de PEDIDOS EM AGUARDO (pronta) — entrega prevista 03/12.'),
+      screen.getByText('O 14030 fica com a peça em PEDIDOS EM AGUARDO (pronta) — entrega prevista 03/12.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('O 14020 fica com a peça do FITAMENTO · Fitando — entrega prevista 10/12.'),
+      screen.getByText('O 14020 fica com a peça em FITAMENTO · Fitando — entrega prevista 10/12.'),
     ).toBeInTheDocument()
     // a leitura do pedido foi uma só (a de abrir + a do número encontrado)
     expect(avaliarTroca).toHaveBeenCalledTimes(2)
@@ -166,6 +166,26 @@ describe('Trocar com peça de outro pedido', () => {
     await waitFor(() => expect(trocarPecas).toHaveBeenCalledWith(expect.objectContaining({ tiny: 'aberto' })))
   })
 
+  it('SESSAO-59b: com a ida ao Tiny desligada, as duas saídas do Tiny ficam apagadas, com o porquê', async () => {
+    const comTiny = { ...fitando, tiny: [{ numero: 14020, pedido_id: 1, situacao: 'Pronto para envio' }] }
+    avaliarTroca.mockImplementation(async (_id: number, numero: number | null) =>
+      numero === null
+        ? { ok: true, motivo: null, origem: peca(), tiny_ligado: false }
+        : comDestino([comTiny], { tiny_ligado: false }),
+    )
+    trocarPecas.mockResolvedValue({ feito: true })
+    renderizar()
+    await userEvent.type(await screen.findByLabelText('Com qual pedido?'), '14030')
+    const tiny = await screen.findByRole('group', { name: /No Tiny, o pedido 14020/ }, { timeout: 2000 })
+    expect(within(tiny).getByRole('button', { name: 'Voltar para Em aberto (Tiny)' })).toBeDisabled()
+    expect(within(tiny).getByRole('button', { name: 'Voltar para Preparando envio (Tiny)' })).toBeDisabled()
+    expect(within(tiny).getByText(/sem a ida ao Tiny ligada/)).toBeInTheDocument()
+    // "Deixar como está" segue valendo — e a troca acontece sem pedir nada ao Tiny
+    await userEvent.click(within(tiny).getByRole('button', { name: 'Deixar como está' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar' }))
+    await waitFor(() => expect(trocarPecas).toHaveBeenCalledWith(expect.objectContaining({ tiny: 'deixar' })))
+  })
+
   it('a peça que não pode trocar: a janela diz por quê e não pede número', async () => {
     avaliarTroca.mockResolvedValue({
       ok: false,
@@ -208,7 +228,18 @@ describe('quem vê "Trocar com peça de outro pedido"', () => {
   })
   it('o resumo sem entrega prevista não inventa data', () => {
     const [a, b] = resumoDaTroca(peca({ entrega_prevista: null }), { ...fitando, entrega_prevista: null })
-    expect(a).toBe('O 14030 fica com a peça de PEDIDOS EM AGUARDO (pronta).')
-    expect(b).toBe('O 14020 fica com a peça do FITAMENTO · Fitando.')
+    expect(a).toBe('O 14030 fica com a peça em PEDIDOS EM AGUARDO (pronta).')
+    expect(b).toBe('O 14020 fica com a peça em FITAMENTO · Fitando.')
+  })
+  it('SESSAO-59b: sem artigo antes do setor — nada de "do MONTAGEM" nem "do LIMPEZA E EMBALAGEM"', () => {
+    for (const onde of ['MONTAGEM · Montando', 'LIMPEZA E EMBALAGEM · Embalando', 'SECC · Cortando', 'FURAÇÃO · A furar']) {
+      const [, linha] = resumoDaTroca(peca({ entrega_prevista: null }), {
+        ...fitando,
+        onde,
+        entrega_prevista: null,
+      })
+      expect(linha).toBe(`O 14020 fica com a peça em ${onde}.`)
+      expect(linha).not.toMatch(/\bdo (MONTAGEM|LIMPEZA)/)
+    }
   })
 })

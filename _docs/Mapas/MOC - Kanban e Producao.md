@@ -32,7 +32,7 @@ tags: [mapa, moc, area/kanban-producao]
 - **04** · [[SESSAO-04 - Kanban Nucleo]] · [[handoff_2026_08_27_sessao04_kanban|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (22)
+## Decisões vigentes (23)
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
@@ -56,6 +56,7 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-312 - O PCP nao libera direto numa coluna que cancela|D-312]] · O PCP não libera direto numa coluna que cancela
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-325 - Na entrega parcial o que ainda esta na fabrica CONTINUA|D-325]] · Na entrega parcial, o que ainda está na fábrica CONTINUA em produção; "Limpar da…
+- [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (20)
 

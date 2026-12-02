@@ -16358,7 +16358,9 @@ try {
                      '20261118100000_plt_datas_e_textos_certos.sql',
                      // ↪️ SESSAO-59 (E-19): a troca de peças recria o check dos tipos de evento (+ peca_trocada)
                      // e o VALIDA (a base da 51 já não valida)
-                     '20261201100000_plt_troca_de_pecas.sql']) {
+                     '20261201100000_plt_troca_de_pecas.sql',
+                     // ↪️ SESSAO-59b (E-81): a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
+                     '20261202100000_plt_troca_tiny_ligado.sql']) {
     await bd.exec(aceitaDestino48(await readFile(path.join(MIGRATIONS, m42), 'utf8')))   // ↪️ SESSAO-48 · frente 3
   }
   const conv = await um38(`
@@ -25699,7 +25701,9 @@ for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109
                  // subida 25/11: a porta de Programar saiu da 53 e mora na nova (a versão do ponto aproximado de 24/11 + o selo)
                  '20261124130000_plt_candidatos_ponto_aproximado.sql', '20261125100000_plt_candidatos_entregue_em_parte.sql',
                  // SESSAO-59: a base da 51 recria o check dos tipos de evento sem peca_trocada — a 59 volta por cima
-                 '20261201100000_plt_troca_de_pecas.sql']) {
+                 '20261201100000_plt_troca_de_pecas.sql',
+                 // SESSAO-59b: a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
+                 '20261202100000_plt_troca_tiny_ligado.sql']) {
   await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
 }
 conferir(true, 'a migration antiga de "Já programadas" reaplica depois da nova, e a nova volta por cima, sem erro')
@@ -27762,6 +27766,59 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
     await como('')
   }
 } // fim do bloco SESSAO-59
+
+// ============================================================================
+// SESSAO-59b · a leitura da troca diz se a ida ao Tiny está ligada (20261202100000)
+// Numa transação desfeita no fim (escopo próprio — E-70).
+// ============================================================================
+{ // SESSAO-59b (escopo próprio — E-70)
+titulo('SESSAO-59b · a leitura da troca com "tiny_ligado" (idempotente — E-81)')
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_pecas.sql'), 'utf8'))
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_troca_tiny_ligado.sql'), 'utf8'))
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_troca_tiny_ligado.sql'), 'utf8'))
+  const um = async (sql) => (await bd.query(sql)).rows[0]
+  const como = (auth) => bd.exec(`select set_config('request.jwt.claim.sub', '${auth ?? ''}', false)`)
+  const logado = async (auth, sql) => {
+    await bd.exec('savepoint l59b')
+    try {
+      await como(auth)
+      const r = await um(sql)
+      await bd.exec('release savepoint l59b')
+      return r
+    } catch (e) {
+      await bd.exec('rollback to savepoint l59b')
+      throw e
+    } finally {
+      await como('')
+    }
+  }
+  await bd.exec('begin')
+  try {
+    const LOG = '00000000-0000-0000-0000-00000005b902'
+    const OPE = '00000000-0000-0000-0000-00000005b904'
+    await bd.exec(`
+      insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id, modulos) values
+        ('Logística 59b', 'log59b@teste.com', '59200000002', 'log.59b', 'logistica', '${LOG}', array['fabrica']),
+        ('Operador 59b', 'ope59b@teste.com', '59200000004', 'ope.59b', 'operador', '${OPE}', array['fabrica']);`)
+    // uma peça que não existe: a regra responde "não pode" — o que importa aqui é a chave nova
+    await bd.exec(`update public.plt_setores set tiny_entrega_desde = now() where codigo = 'rotas'`)
+    const ligado = (await logado(LOG, `select public.plt_fn_troca_avaliar(-1) as r`)).r
+    await bd.exec(`update public.plt_setores set tiny_entrega_desde = null where codigo = 'rotas'`)
+    const desligado = (await logado(LOG, `select public.plt_fn_troca_avaliar(-1) as r`)).r
+    conferir(ligado?.tiny_ligado === true && desligado?.tiny_ligado === false && 'ok' in desligado,
+      'a leitura diz se a ida ao Tiny está ligada, sem perder o resto da resposta', JSON.stringify({ ligado, desligado }))
+    let recusou = false
+    try { await logado(OPE, `select public.plt_fn_troca_avaliar(-1) as r`) } catch (e) { recusou = /logística, do PCP ou de admin/.test(e.message) }
+    conferir(recusou, 'a régua de quem abre a janela não mudou (o operador continua fora)')
+    const pr = await um(`
+      select has_function_privilege('anon', 'public.plt_fn_troca_avaliar(bigint, integer)', 'execute') as anon_av,
+             has_function_privilege('authenticated', 'public.plt_fn_troca_avaliar(bigint, integer)', 'execute') as logado_av`)
+    conferir(!pr.anon_av && pr.logado_av, 'a porta segue só para quem tem login', JSON.stringify(pr))
+  } finally {
+    await bd.exec('rollback')
+    await como('')
+  }
+} // fim do bloco SESSAO-59b
 
 
 

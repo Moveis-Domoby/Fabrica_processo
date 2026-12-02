@@ -181,3 +181,7 @@ tags: [memoria, aprendizado, tema/processo]
 ### A-266
 
 - [2026-11-25] **A-266** (Claude Code, subida de 25/11) · **O mapa de uma área pode passar do teto só com a lista gerada** (a Logística com 53 provisórias: a parte gerada sozinha já passava de 15 KB — cortar sessões da mão não resolvia). *Forma:* o gerador do verificador mostra as provisórias só com a ligação (sem o título) **apenas** no mapa que passaria do teto, com a frase que aponta o índice das decisões; os outros mapas não mudam.
+
+### E-386
+
+- [2026-12-02] **E-386** (Claude Code, SESSAO-59b, fila) · **A premissa do pedido não batia com a tela.** O pedido dizia que nos cards de SECC, CNC e FURAÇÃO "a janela não mostra o Mover"; na tela, com o login de administrador, o Mover aparecia (e a troca já estava dentro dele). Codar a regra pedida ("sem Mover → botão próprio") não teria mudado nada para o admin e o 1º critério de aceite falharia. O furo real era **a troca escondida dentro do Mover**, que esses setores não usam. *Correção:* abrir a tela de verdade **antes** de codar e conferir a premissa; não bateu → perguntar ao dono (respondeu em minutos: botão próprio em todos os setores — [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]]).

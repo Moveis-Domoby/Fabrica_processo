@@ -184,6 +184,7 @@ function Conteudo({ cardId, aoFechar }: { cardId: number; aoFechar: () => void }
               entregaDestino={av.destino?.entrega_prevista}
               escolhaTiny={escolhaTiny}
               aoEscolherTiny={setEscolhaTiny}
+              tinyLigado={av.tiny_ligado !== false}
             />
           )}
 
