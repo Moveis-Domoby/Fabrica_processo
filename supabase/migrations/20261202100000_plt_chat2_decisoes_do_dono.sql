@@ -2192,6 +2192,108 @@ end;
 $$;
 
 -- ============================================================================
+-- 9 · A BUSCA (portão de qualidade): por janelas, da mais nova para trás
+-- ============================================================================
+-- Recriada da vigente (20261201101000) — mesma forma. Medida no ensaio ×100,
+-- a busca geral de uma palavra comum passava do teto da Lei (mediana 155 ms,
+-- p90 554 ms): o índice acha TODAS as mensagens com a palavra e o banco relê
+-- cada uma para ordenar. Agora a busca anda por JANELAS de número de mensagem
+-- (500, depois o dobro…), da mais nova para trás: em cada janela o índice da
+-- palavra e o da chave primária se cruzam e o banco relê só o que cai nela; para
+-- quando tem a página (20). A resposta é a MESMA (as mais novas primeiro).
+create or replace function public.plt_fn_chat_buscar(
+  p_termo       text,
+  p_conversa_id bigint  default null,
+  p_antes_id    bigint  default null,
+  p_limite      integer default 20
+)
+returns table (
+  mensagem_id     bigint,
+  conversa_id     bigint,
+  conversa_tipo   text,
+  conversa_titulo text,
+  autor_id        uuid,
+  autor_nome      text,
+  tipo            text,
+  texto           text,
+  criada_em       timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+#variable_conflict use_column
+declare
+  v_eu      uuid := plt_privado.fn_usuario_atual();
+  v_q       tsquery := plt_privado.fn_chat_consulta_busca(p_termo);
+  v_minhas  bigint[];
+  v_lim     integer := least(greatest(coalesce(p_limite, 20), 1), 50);
+  v_achou   integer := 0;
+  v_n       integer;
+  v_topo    bigint;
+  v_piso    bigint;
+  v_janela  bigint := 500;
+begin
+  if v_eu is null then
+    raise exception 'Sessão sem cadastro ativo na plataforma.' using errcode = 'insufficient_privilege';
+  end if;
+  if v_q is null then
+    raise exception 'Digite pelo menos 2 letras de uma palavra para buscar.' using errcode = 'check_violation';
+  end if;
+  if p_conversa_id is not null then
+    if not plt_privado.fn_chat_participa(p_conversa_id) then
+      raise exception 'Você não participa desta conversa.' using errcode = 'insufficient_privilege';
+    end if;
+    v_minhas := array[p_conversa_id];
+  else
+    v_minhas := array(select plt_privado.fn_chat_minhas_conversas());
+  end if;
+
+  -- numa conversa só, o índice da conversa já anda na ordem certa: a página sai direto
+  if p_conversa_id is not null then
+    v_janela := null;
+  end if;
+  v_topo := coalesce(p_antes_id, (select max(m.id) + 1 from public.plt_chat_mensagens m));
+  v_piso := (select min(m.id) from public.plt_chat_mensagens m);
+  if v_topo is null or v_piso is null then
+    return;
+  end if;
+
+  while v_achou < v_lim and v_topo > v_piso loop
+    return query
+    select m.id, m.conversa_id, c.tipo,
+           case when c.tipo = 'particular' then o.nome else c.nome end,
+           m.autor_id, coalesce(u.nome, 'Sistema'), m.tipo, left(m.texto, 200), m.criada_em
+      from public.plt_chat_mensagens m
+      join public.plt_chat_conversas c on c.id = m.conversa_id
+      left join public.plt_usuarios u on u.id = m.autor_id
+      left join lateral (
+        select x.nome from public.plt_chat_participantes y
+          join public.plt_usuarios x on x.id = y.usuario_id
+         where c.tipo = 'particular' and y.conversa_id = c.id and y.usuario_id <> v_eu
+         limit 1) o on true
+     where m.apagada_em is null
+       and to_tsvector('portuguese', plt_privado.fn_chat_sem_acento(m.texto)) @@ v_q
+       and m.conversa_id = any (v_minhas)
+       and m.id < v_topo
+       and (v_janela is null or m.id >= v_topo - v_janela)
+     order by m.id desc
+     limit v_lim - v_achou;
+    get diagnostics v_n = row_count;
+    v_achou := v_achou + v_n;
+    exit when v_janela is null;
+    v_topo := v_topo - v_janela;
+    v_janela := v_janela * 2;
+  end loop;
+end;
+$$;
+comment on function public.plt_fn_chat_buscar(text, bigint, bigint, integer) is
+  'Chat 2.0: a busca das mensagens (as de todas as minhas conversas, ou de uma) por palavras em português sem acento, as mais novas primeiro, cursor por id, 20 por página (teto 50). ↩️ SESSAO-68 (portão): anda por janelas de id (500, dobrando; numa conversa só, a página sai direto pelo índice da conversa) — o índice da palavra cruza com o da chave e o banco relê só o que cai na janela; para ao completar a página.';
+revoke all on function public.plt_fn_chat_buscar(text, bigint, bigint, integer) from public, anon;
+grant execute on function public.plt_fn_chat_buscar(text, bigint, bigint, integer) to authenticated;
+
+-- ============================================================================
 -- Permissões
 -- ============================================================================
 revoke all on function plt_privado.fn_chat_apagar_conteudo(bigint) from public, anon, authenticated;

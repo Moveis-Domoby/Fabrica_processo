@@ -431,6 +431,22 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
     conferir(tabLiga.pode_ligar === false, 'a conta do tablet não começa chamada (só atende as do grupo dela)')
     await como(null)
 
+    titulo('SESSAO-68 · a busca por janelas devolve o MESMO que a consulta inteira (as mais novas primeiro)')
+    await como('ana')
+    const porJanela = (await linhas(`select mensagem_id from public.plt_fn_chat_buscar('volume', null, null, 50)`)).map((x) => Number(x.mensagem_id))
+    const pagina2 = (await linhas(`select mensagem_id from public.plt_fn_chat_buscar('volume', null, ${porJanela.at(-1)}, 50)`)).map((x) => Number(x.mensagem_id))
+    const naConversa = (await linhas(`select mensagem_id from public.plt_fn_chat_buscar('volume', ${GRUPO}, null, 20)`)).map((x) => Number(x.mensagem_id))
+    await como(null)
+    const inteira = (await linhas(`
+      select m.id from public.plt_chat_mensagens m
+       where m.apagada_em is null and m.conversa_id in (select conversa_id from public.plt_chat_participantes where usuario_id = '${P.ana}' and saiu_em is null)
+         and to_tsvector('portuguese', plt_privado.fn_chat_sem_acento(m.texto)) @@ plt_privado.fn_chat_consulta_busca('volume')
+       order by m.id desc`)).map((x) => Number(x.id))
+    conferir(JSON.stringify([...porJanela, ...pagina2]) === JSON.stringify(inteira.slice(0, porJanela.length + pagina2.length))
+      && porJanela.length === 50 && JSON.stringify(naConversa) === JSON.stringify(inteira.slice(0, 20)),
+      'a busca por janelas acha as mesmas mensagens, na mesma ordem, página a página (e numa conversa só)',
+      JSON.stringify({ n1: porJanela.length, n2: pagina2.length, total: inteira.length }))
+
     titulo('SESSAO-68 · a figurinha só para quem a vê (o armário é privado)')
     const SHA = 'a'.repeat(62) + '68'
     await bd.exec(`insert into public.plt_chat_figurinhas (sha256, animada, tamanho, largura, altura, criada_por)
