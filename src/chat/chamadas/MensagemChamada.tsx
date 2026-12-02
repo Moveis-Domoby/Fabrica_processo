@@ -2,6 +2,11 @@ import { Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video } from 'lucide-
 import { cn } from '@/lib/cn'
 import type { PropsCorpo } from '../mensagem/porTipo'
 import { useContextoConversa } from '../grupos/contextoConversa'
+import { useContext } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
+import { chaveConversas } from '../consultas'
+import { acharConversa } from '../cache'
+import type { CacheConversas } from '../cache'
 import { useChamadas } from './contexto'
 import { textoDaChamada } from './regras'
 import type { RespostaParticipante, SituacaoChamada } from './tipos'
@@ -41,7 +46,19 @@ export function MensagemChamada({ mensagem, minha }: PropsCorpo) {
   // o emoji do começo do texto vira o ícone (fica mais limpo na bolha)
   const rotulo = texto.replace(/^\p{Extended_Pictographic}️?\s*/u, '')
 
-  const naChamada = chamadas?.chamada?.chamadaId === d.chamada_id
+  // SESSAO-68: o que o banco disse desta conversa (lido do cache da lista —
+  // zero leitura): "Ligar de volta" só se pode_ligar; "Entrar" some com as
+  // chamadas do grupo desligadas
+  const cliente = useContext(QueryClientContext)
+  const resumo =
+    cliente && conversa
+      ? acharConversa(cliente.getQueryData<CacheConversas>(chaveConversas(eu)), conversa.conversaId)
+      : undefined
+  const regras = (resumo ?? {}) as { pode_ligar?: boolean; chamadas?: string }
+  const podeLigarDeVolta = regras.pode_ligar !== false
+  const podeEntrar = conversa?.tipo === 'particular' || regras.chamadas !== 'desligadas'
+
+  const naChamada = chamadas?.chamada?.chamadaId === d.chamada_id || chamadas?.emEspera?.chamadaId === d.chamada_id
   const paraLigar =
     conversa && chamadas
       ? { conversa_id: conversa.conversaId, tipo: conversa.tipo, titulo: conversa.titulo ?? 'Chamada', foto_caminho: conversa.foto ?? null }
@@ -58,7 +75,7 @@ export function MensagemChamada({ mensagem, minha }: PropsCorpo) {
         <Icone aria-hidden className="size-4" />
       </span>
       <span className={cn('min-w-0 flex-1 text-sm', perdida ? 'font-medium text-danificado-texto' : minha ? 'text-current' : 'text-texto')}>{rotulo}</span>
-      {paraLigar && d.chamada_id && viva && !naChamada && (
+      {paraLigar && d.chamada_id && viva && !naChamada && podeEntrar && (
         <button
           type="button"
           onClick={() => chamadas!.entrarPorId(paraLigar, d.chamada_id!, video)}
@@ -67,7 +84,7 @@ export function MensagemChamada({ mensagem, minha }: PropsCorpo) {
           Entrar
         </button>
       )}
-      {paraLigar && !viva && (
+      {paraLigar && !viva && podeLigarDeVolta && (
         <button
           type="button"
           onClick={() => chamadas!.ligar(paraLigar, video)}

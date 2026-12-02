@@ -216,3 +216,62 @@ describe('chat-chamada · o aviso do LiveKit (webhook) com a assinatura conferid
     expect(r.ok).toBe(false)
   })
 })
+
+describe('chat-chamada · conferir a conta e ligar a chave "Chamadas" (SESSAO-68)', () => {
+  const RECURSOS = { chamadas: true, gravacao: false, avisos: false }
+  const respostaDe = (status: number) => async (url: string, init: RequestInit) => {
+    vistos.push({ url, init })
+    return new Response('{"rooms":[]}', { status })
+  }
+  let vistos: Array<{ url: string; init: RequestInit }> = []
+
+  it('conta ok: lista as salas com um token só de listar (60 s) e liga a chave no banco', async () => {
+    vistos = []
+    const { amb, chamados } = ambiente({ buscar: respostaDe(200) }, { plt_fn_chat_recurso_ligar: RECURSOS })
+    const r = await pedir(amb, { acao: 'conferir' })
+    expect(r).toEqual({ status: 200, corpo: { recursos: RECURSOS } })
+    expect(vistos).toHaveLength(1)
+    expect(vistos[0].url).toBe('http://127.0.0.1:7880/twirp/livekit.RoomService/ListRooms')
+    const token = String((vistos[0].init.headers as Record<string, string>).Authorization).replace('Bearer ', '')
+    const corpo = lerCorpoJwt(token)
+    expect(corpo.video).toEqual({ roomList: true })
+    expect(Number(corpo.exp) - Number(corpo.nbf)).toBeLessThanOrEqual(65)
+    expect(chamados).toEqual([{ nome: 'plt_fn_chat_recurso_ligar', args: { p_auth: EU, p_recurso: 'chamadas' } }])
+  })
+
+  it('sem os segredos: 503 "a conta ainda não foi criada" e o banco nem é chamado', async () => {
+    const { amb, chamados } = ambiente({ livekit: null })
+    const r = await pedir(amb, { acao: 'conferir' })
+    expect(r.status).toBe(503)
+    expect((r.corpo as { erro: string }).erro).toMatch(/ainda não foi criada/)
+    expect(chamados).toHaveLength(0)
+  })
+
+  it('chave recusada pelo LiveKit: 409 humana; serviço fora do ar ou lento: 503 — a chave não liga', async () => {
+    for (const [buscar, status, msg] of [
+      [respostaDe(401), 409, /recusou as chaves/],
+      [respostaDe(500), 503, /não respondeu/],
+      [async () => Promise.reject(new Error('timeout')), 503, /não respondeu/],
+    ] as const) {
+      const { amb, chamados } = ambiente({ buscar })
+      const r = await pedir(amb, { acao: 'conferir' })
+      expect(r.status).toBe(status)
+      expect((r.corpo as { erro: string }).erro).toMatch(msg)
+      expect(chamados).toHaveLength(0)
+    }
+  })
+
+  it('quem não é administrador: 403 humana (o banco recusa)', async () => {
+    const { amb } = ambiente(
+      { buscar: respostaDe(200) },
+      { plt_fn_chat_recurso_ligar: { erro: { code: '42501', message: 'Só o administrador liga as chaves do chat.' } } },
+    )
+    const r = await pedir(amb, { acao: 'conferir' })
+    expect(r).toEqual({ status: 403, corpo: { erro: 'Só o administrador liga as chaves do chat.' } })
+  })
+
+  it('sem login: 401 antes de tudo', async () => {
+    const { amb } = ambiente({ buscar: respostaDe(200) })
+    expect((await pedir(amb, { acao: 'conferir' }, new Headers())).status).toBe(401)
+  })
+})

@@ -9,6 +9,12 @@ import type { ConversaParaLigar } from './tipos'
  * encaixe no painel da conversa é UMA linha. Particular e grupo; nos avisos,
  * nada (a regra mora em `podeLigarNaConversa`). Grupo com chamada viva
  * anunciada pelo canal pessoal: "Entrar" no lugar dos dois.
+ *
+ * ↩️ SESSAO-68 (o dono, 02/12): começar segue o `pode_ligar` que o banco
+ * manda (a chave "Chamadas" da empresa, a configuração do grupo — todos · só
+ * administradores · desligadas — e o tablet); com as chamadas do grupo
+ * desligadas, nem o "Entrar" aparece. Sem o provedor (chave da empresa
+ * desligada), nada aparece.
  */
 export function BotoesChamada({
   conversa,
@@ -17,11 +23,14 @@ export function BotoesChamada({
 }: {
   conversa: ConversaParaLigar | null
   compacto?: boolean
-  /** SESSAO-67 (auditoria): falso = só o "Entrar" na chamada viva aparece. */
+  /** Falso = só o "Entrar" na chamada viva aparece (SESSAO-68: o pode_ligar do banco). */
   podeComecar?: boolean
 }) {
   const chamadas = useChamadas()
   if (!chamadas || !conversa || !podeLigarNaConversa(conversa.tipo)) return null
+  if (conversa.tipo !== 'particular' && conversa.chamadas === 'desligadas') return null
+  if (chamadas.souTablet) return null
+  const comecaAqui = podeComecar && conversa.pode_ligar !== false
   const viva = chamadas.vivas.get(conversa.conversa_id)
   const naMesma = chamadas.chamada?.conversaId === conversa.conversa_id
   const botao = cn(
@@ -47,7 +56,7 @@ export function BotoesChamada({
   }
 
   const ocupado = !!chamadas.chamada && !naMesma
-  if (!podeComecar && !naMesma) return null
+  if (!comecaAqui && !naMesma) return null
   return (
     <>
       <button

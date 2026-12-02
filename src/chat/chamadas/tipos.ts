@@ -64,9 +64,22 @@ export interface LinhaHistorico {
 }
 
 /** A conversa de onde se liga (o cabeçalho passa o que já tem — zero leitura). */
-export interface ConversaParaLigar {
+export interface ConversaParaLigar extends RegrasDaConversa {
   conversa_id: number
   tipo: string
   titulo: string
   foto_caminho: string | null
+}
+
+/**
+ * SESSAO-68 (o dono, 02/12): quem inicia chamada no grupo — todos (padrão) ·
+ * só os administradores · desligadas (ninguém liga nem entra).
+ */
+export type ChamadasDoGrupo = 'todos' | 'admins' | 'desligadas'
+
+/** SESSAO-68: o que a conversa já sabe da chamada (vem do banco na lista e no sinal 'permissao'). */
+export interface RegrasDaConversa {
+  /** O banco diz se EU posso começar uma chamada aqui (empresa, grupo, tablet). */
+  pode_ligar?: boolean
+  chamadas?: ChamadasDoGrupo
 }

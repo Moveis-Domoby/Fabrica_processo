@@ -27,7 +27,15 @@ export interface NaChamada {
 
 export interface EstadoChamadas {
   eu: string
+  /** A chamada ATIVA (microfone e câmera vão só para ela). */
   chamada: NaChamada | null
+  /**
+   * SESSAO-68 (o dono, 02/12): a chamada EM ESPERA — atender uma nova durante
+   * outra põe a atual aqui (não encerra). No máximo uma.
+   */
+  emEspera: NaChamada | null
+  /** SESSAO-68: esta sessão é a conta do tablet do setor (botões grandes; só atende chamada de grupo). */
+  souTablet: boolean
   recebendo: Recebendo | null
   /** As chamadas vivas que o canal pessoal anunciou, por conversa (para o "Entrar"). */
   vivas: ReadonlyMap<number, { chamadaId: number; video: boolean }>
@@ -45,6 +53,12 @@ export interface EstadoChamadas {
   /** SESSAO-66: recusar pelo número (o "Recusar" da notificação do sistema). */
   recusarPorId: (chamadaId: number) => void
   minimizar: (sim: boolean) => void
+  /** SESSAO-68: troca a ativa pela que está em espera (a ativa vai para a espera). */
+  alternar: () => void
+  /** SESSAO-68: encerra a chamada em espera (a ativa continua). */
+  encerrarEspera: () => void
+  /** SESSAO-68: a sala da chamada em espera caiu de vez. */
+  falhouEspera: (mensagem: string) => void
   /** A tela da chamada avisa: a conexão com a sala caiu de vez ou foi recusada. */
   falhou: (mensagem: string) => void
 }
@@ -54,4 +68,19 @@ export const ContextoChamadas = createContext<EstadoChamadas | null>(null)
 /** null fora do provedor (testes de tela, Modo TV): os botões somem. */
 export function useChamadas(): EstadoChamadas | null {
   return useContext(ContextoChamadas)
+}
+
+/**
+ * SESSAO-68: cada tela de chamada (a ativa e a em espera, as duas montadas —
+ * a sala da que espera continua conectada) sabe qual é a dela.
+ */
+export interface Tela {
+  chamada: NaChamada
+  emEspera: boolean
+}
+
+export const ContextoTela = createContext<Tela | null>(null)
+
+export function useTela(): Tela | null {
+  return useContext(ContextoTela)
 }

@@ -25,10 +25,16 @@ export default function JanelaRecebendo() {
   if (!chamadas || !r) return null
   const s = r.sinal
   const grupo = s.tipo_conversa !== 'particular'
-  const ocupado = !!chamadas.chamada
+  // SESSAO-68 (o dono, 02/12): atender põe a chamada em curso EM ESPERA (no
+  // máximo uma); a que ainda está chamando (ninguém atendeu) é cancelada
+  const atual = chamadas.chamada
+  const emCurso = !!atual && atual.situacao === 'em_andamento' && atual.conexao !== null
+  const lotado = emCurso && !!chamadas.emEspera
   const tipo = s.video ? 'Chamada de vídeo' : 'Chamada de voz'
+  // o tablet do setor: botões de 64 px
   const redondo =
-    'inline-flex size-14 items-center justify-center rounded-full text-white shadow-md hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco'
+    (chamadas.souTablet ? 'inline-flex size-16 ' : 'inline-flex size-14 ') +
+    'items-center justify-center rounded-full text-white shadow-md hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco disabled:opacity-50'
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[59] flex justify-center px-3">
@@ -53,9 +59,13 @@ export default function JanelaRecebendo() {
             </p>
           </div>
         </div>
-        {ocupado && (
+        {atual && (
           <p className="mt-2 rounded-dm bg-atencao-fundo px-2 py-1 text-xs text-atencao-texto">
-            Atender encerra a chamada em que você está.
+            {lotado
+              ? 'Você já tem uma chamada em espera. Encerre uma delas para atender esta.'
+              : emCurso
+                ? 'Atender põe a chamada em que você está em espera.'
+                : 'Atender cancela a chamada que você está fazendo.'}
           </p>
         )}
         <div className="mt-4 flex items-start justify-around gap-2">
@@ -70,6 +80,7 @@ export default function JanelaRecebendo() {
               <button
                 type="button"
                 aria-label="Atender só com voz"
+                disabled={lotado}
                 onClick={() => chamadas.atender(false)}
                 className={`${redondo} bg-grafite-700`}
               >
@@ -83,6 +94,7 @@ export default function JanelaRecebendo() {
               ref={atender}
               type="button"
               aria-label={s.video ? 'Atender com vídeo' : 'Atender'}
+              disabled={lotado}
               onClick={() => chamadas.atender(s.video)}
               className={`${redondo} bg-perfeito-forte`}
             >

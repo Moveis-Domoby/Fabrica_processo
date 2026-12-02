@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cronometro, formatarDuracao, podeLigarNaConversa, textoDaChamada } from './regras'
+import { cronometro, formatarDuracao, podeComecarChamada, podeEntrarNaChamada, podeLigarNaConversa, textoDaChamada } from './regras'
 
 describe('regras das chamadas (SESSAO-63)', () => {
   it('liga em particular e grupo; nos avisos, não', () => {
@@ -49,5 +49,32 @@ describe('regras das chamadas (SESSAO-63)', () => {
     // grupo: outros falaram, eu não atendi
     expect(textoDaChamada(c({ minha_resposta: 'perdeu' }), EU)).toBe('📞 Chamada perdida')
     expect(textoDaChamada(c({ minha_resposta: 'recusou' }), EU)).toBe('📞 Chamada de voz · recusada')
+  })
+})
+
+
+describe('SESSAO-68 · quem liga e quem entra (o espelho do banco)', () => {
+  const base = { ligadas: true, tipo: 'canal' }
+  it('chave da empresa desligada: ninguém liga nem entra', () => {
+    expect(podeComecarChamada({ ...base, ligadas: false })).toBe(false)
+    expect(podeEntrarNaChamada({ ...base, ligadas: false })).toBe(false)
+  })
+  it('grupo: todos · só administradores · desligadas', () => {
+    expect(podeComecarChamada({ ...base, chamadas: 'todos' })).toBe(true)
+    expect(podeComecarChamada({ ...base, chamadas: 'admins' })).toBe(false)
+    expect(podeComecarChamada({ ...base, chamadas: 'admins', administra: true })).toBe(true)
+    expect(podeEntrarNaChamada({ ...base, chamadas: 'admins' })).toBe(true)
+    expect(podeComecarChamada({ ...base, chamadas: 'desligadas', administra: true })).toBe(false)
+    expect(podeEntrarNaChamada({ ...base, chamadas: 'desligadas' })).toBe(false)
+  })
+  it('tablet: não começa chamada, não recebe particular, entra na do grupo', () => {
+    expect(podeComecarChamada({ ...base, souTablet: true })).toBe(false)
+    expect(podeEntrarNaChamada({ ...base, souTablet: true })).toBe(true)
+    expect(podeComecarChamada({ ligadas: true, tipo: 'particular', outroNaoAtende: true })).toBe(false)
+    expect(podeEntrarNaChamada({ ligadas: true, tipo: 'particular', souTablet: true })).toBe(false)
+    expect(podeComecarChamada({ ligadas: true, tipo: 'particular' })).toBe(true)
+  })
+  it('canais de avisos continuam sem chamada', () => {
+    expect(podeComecarChamada({ ligadas: true, tipo: 'avisos' })).toBe(false)
   })
 })

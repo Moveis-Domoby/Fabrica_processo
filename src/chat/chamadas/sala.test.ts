@@ -39,10 +39,22 @@ const lk = vi.hoisted(() => {
       if (sim && falhas.camera) throw falhas.camera
       this.isCameraEnabled = sim
     })
+    // SESSAO-68: a tela e o canal de dados (o recado da espera)
+    setScreenShareEnabled = vi.fn(async (sim: boolean) => {
+      this.isScreenShareEnabled = sim
+    })
+    publishData = vi.fn<(dados: Uint8Array, opcoes?: unknown) => Promise<void>>(async () => undefined)
   }
   class SalaFalsa extends Emissor {
     localParticipant = new LocalFalso()
-    remoteParticipants = new Map<string, { videoTrackPublications: Map<string, { setSubscribed: (s: boolean) => void }> }>()
+    remoteParticipants = new Map<
+      string,
+      {
+        name?: string
+        videoTrackPublications: Map<string, { setSubscribed: (s: boolean) => void }>
+        trackPublications?: Map<string, { kind?: string; setSubscribed: (s: boolean) => void }>
+      }
+    >()
     connect = vi.fn(async () => {
       if (falhas.conectar) throw falhas.conectar
     })
@@ -90,7 +102,9 @@ function remotoComVideo() {
 
 async function montar(comCamera = true) {
   const aoFalhar = vi.fn()
-  const r = renderHook(() => useSala(CONEXAO, { comCamera, aoFalhar }))
+  const r = renderHook(({ emEspera }: { emEspera: boolean }) => useSala(CONEXAO, { comCamera, aoFalhar, emEspera }), {
+    initialProps: { emEspera: false },
+  })
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
@@ -214,5 +228,72 @@ describe('a sala da chamada (LiveKit simulado)', () => {
     lk.falhas.conectar = new Error('websocket closed')
     const b = await montar(false)
     expect(b.aoFalhar).toHaveBeenCalledWith('Não deu para conectar à chamada. Confira a internet e tente de novo.')
+  })
+
+  // ---------------------------------------------------------------------------
+  // SESSAO-68 (o dono, 02/12): a chamada em espera
+  // ---------------------------------------------------------------------------
+  const recado = (dados: Uint8Array) => JSON.parse(new TextDecoder().decode(dados))
+
+  it('SESSAO-68 · em espera: microfone, câmera e tela param; o som e o vídeo dos outros deixam de vir; o recado vai pela sala', async () => {
+    const { r, sala } = await montar(true)
+    const audio = { kind: 'audio', setSubscribed: vi.fn() }
+    const video = { kind: 'video', setSubscribed: vi.fn() }
+    sala.remoteParticipants.set('bia', { name: 'Bia', videoTrackPublications: new Map(), trackPublications: new Map([['a', audio], ['v', video]]) })
+    await act(async () => {
+      r.rerender({ emEspera: true })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
+    expect(sala.localParticipant.isCameraEnabled).toBe(false)
+    expect(sala.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(false)
+    expect(audio.setSubscribed).toHaveBeenLastCalledWith(false)
+    expect(video.setSubscribed).toHaveBeenLastCalledWith(false)
+    const [dados, opcoes] = sala.localParticipant.publishData.mock.calls.at(-1)!
+    expect(recado(dados)).toEqual({ tipo: 'espera', ligado: true })
+    expect(opcoes).toEqual({ reliable: true, topic: 'domoby-espera' })
+
+    // voltar: o que estava ligado volta; os outros voltam a ser ouvidos
+    await act(async () => {
+      r.rerender({ emEspera: false })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(true)
+    expect(sala.localParticipant.isCameraEnabled).toBe(true)
+    expect(audio.setSubscribed).toHaveBeenLastCalledWith(true)
+    expect(video.setSubscribed).toHaveBeenLastCalledWith(true)
+    expect(recado(sala.localParticipant.publishData.mock.calls.at(-1)![0])).toEqual({ tipo: 'espera', ligado: false })
+  })
+
+  it('SESSAO-68 · voltando com a economia de dados ligada: o áudio volta, o vídeo dos outros não', async () => {
+    const { r, sala } = await montar(false)
+    const video = { kind: 'video', setSubscribed: vi.fn() }
+    sala.remoteParticipants.set('bia', { videoTrackPublications: new Map(), trackPublications: new Map([['v', video]]) })
+    act(() => r.result.current.definirEconomia(true))
+    await act(async () => {
+      r.rerender({ emEspera: true })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => {
+      r.rerender({ emEspera: false })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(video.setSubscribed).toHaveBeenLastCalledWith(false)
+  })
+
+  it('SESSAO-68 · o recado de quem está na sala: "em espera" aparece e some quando ele volta ou sai; recado estranho é ignorado', async () => {
+    const { r, sala } = await montar(false)
+    const enviar = (o: unknown) =>
+      act(() => sala.emit('DataReceived', new TextEncoder().encode(JSON.stringify(o)), { identity: 'bia' }))
+    enviar({ tipo: 'espera', ligado: true })
+    expect([...r.result.current.esperandoPor]).toEqual(['bia'])
+    enviar({ tipo: 'outra-coisa', ligado: false })
+    act(() => sala.emit('DataReceived', new TextEncoder().encode('não é json'), { identity: 'bia' }))
+    expect([...r.result.current.esperandoPor]).toEqual(['bia'])
+    enviar({ tipo: 'espera', ligado: false })
+    expect(r.result.current.esperandoPor.size).toBe(0)
+    enviar({ tipo: 'espera', ligado: true })
+    act(() => sala.emit('ParticipantDisconnected', { identity: 'bia' }))
+    expect(r.result.current.esperandoPor.size).toBe(0)
   })
 })

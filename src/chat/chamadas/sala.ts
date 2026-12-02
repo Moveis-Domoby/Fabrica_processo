@@ -65,6 +65,31 @@ export type EstadoPermissao = 'ok' | 'negado' | 'sem_aparelho' | 'ocupado' | 'de
 export interface OpcoesSala {
   comCamera: boolean
   aoFalhar: (mensagem: string) => void
+  /**
+   * SESSAO-68: a chamada está EM ESPERA (a pessoa atendeu outra) — o
+   * microfone, a câmera e a tela param de ir para esta sala, o som e o vídeo
+   * dos outros deixam de vir, e quem está nela recebe "Fulano colocou a
+   * chamada em espera" pelo canal de dados da sala (nada no banco).
+   */
+  emEspera?: boolean
+  /** O nome de quem sou eu (vai no aviso da espera). */
+  meuNome?: string
+}
+
+/** O recado do canal de dados da sala (SESSAO-68): só este formato é aceito. */
+export interface RecadoEspera {
+  tipo: 'espera'
+  ligado: boolean
+}
+export const TOPICO_ESPERA = 'domoby-espera'
+
+export function lerRecadoEspera(payload: Uint8Array): RecadoEspera | null {
+  try {
+    const r = JSON.parse(new TextDecoder().decode(payload)) as Partial<RecadoEspera>
+    return r && r.tipo === 'espera' && typeof r.ligado === 'boolean' ? { tipo: 'espera', ligado: r.ligado } : null
+  } catch {
+    return null
+  }
 }
 
 const TEMPO_REDE_FRACA_MS = 6000
@@ -93,6 +118,9 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
   const [economiaAutomatica, setEconomiaAutomatica] = useState(false)
   const [redeFraca, setRedeFraca] = useState(false)
   const economiaRef = useRef(false)
+  const esperaRef = useRef(opcoes.emEspera === true)
+  // SESSAO-68: quem colocou ESTA chamada em espera (identidade → sim)
+  const [esperandoPor, setEsperandoPor] = useState<ReadonlySet<string>>(() => new Set())
   const aoFalhar = useRef(opcoes.aoFalhar)
   const comCamera = useRef(opcoes.comCamera)
   useEffect(() => {
@@ -142,9 +170,28 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     for (const ev of eventos) ouvir(ev, re)
 
     const aoPublicar = (pub: RemoteTrackPublication) => {
-      if (economiaRef.current && pub.kind === Track.Kind.Video) pub.setSubscribed(false)
+      if (esperaRef.current || (economiaRef.current && pub.kind === Track.Kind.Video)) pub.setSubscribed(false)
       re()
     }
+    // SESSAO-68: o recado "coloquei em espera" / "voltei" de quem está na sala
+    ouvir(RoomEvent.DataReceived, ((payload: Uint8Array, participante?: { identity: string }) => {
+      const recado = lerRecadoEspera(payload)
+      if (!recado || !participante) return
+      setEsperandoPor((m) => {
+        const novo = new Set(m)
+        if (recado.ligado) novo.add(participante.identity)
+        else novo.delete(participante.identity)
+        return novo
+      })
+    }) as never)
+    ouvir(RoomEvent.ParticipantDisconnected, ((p: { identity: string }) => {
+      setEsperandoPor((m) => {
+        if (!m.has(p.identity)) return m
+        const novo = new Set(m)
+        novo.delete(p.identity)
+        return novo
+      })
+    }) as never)
     ouvir(RoomEvent.TrackPublished, aoPublicar as never)
     ouvir(RoomEvent.Reconnecting, () => setEstado('reconectando'))
     ouvir(RoomEvent.Reconnected, () => setEstado('conectada'))
@@ -201,6 +248,12 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       } catch (e) {
         setMicrofone(permissaoDaFalha(e))
       }
+      // SESSAO-68: entrou já em espera (atendeu outra no meio da conexão): fica mudo
+      if (esperaRef.current) {
+        await sala.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
+        re()
+        return
+      }
       if (comCamera.current && vivo) {
         try {
           await sala.localParticipant.setCameraEnabled(true)
@@ -246,6 +299,47 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     }
     atualizar()
   }, [sala, aplicarEconomia])
+
+  // ---- SESSAO-68: pôr em espera / voltar (microfone e câmera só na ativa)
+  const emEspera = opcoes.emEspera === true
+  const antesDaEspera = useRef<{ microfone: boolean; camera: boolean } | null>(null)
+  useEffect(() => {
+    esperaRef.current = emEspera
+    if (estado === 'conectando') return
+    const eu = sala.localParticipant
+    const avisar = (ligado: boolean) =>
+      void eu
+        .publishData(new TextEncoder().encode(JSON.stringify({ tipo: 'espera', ligado } satisfies RecadoEspera)), {
+          reliable: true,
+          topic: TOPICO_ESPERA,
+        })
+        .catch(() => undefined)
+    const assinar = (sim: boolean) => {
+      for (const p of sala.remoteParticipants.values()) {
+        for (const pub of p.trackPublications.values()) {
+          // voltando: o vídeo só volta se a economia de dados não estiver ligada
+          pub.setSubscribed(sim && !(economiaRef.current && pub.kind === Track.Kind.Video))
+        }
+      }
+    }
+    if (emEspera) {
+      if (antesDaEspera.current) return
+      antesDaEspera.current = { microfone: eu.isMicrophoneEnabled, camera: eu.isCameraEnabled }
+      void eu.setMicrophoneEnabled(false).catch(() => undefined)
+      void eu.setCameraEnabled(false).catch(() => undefined)
+      void eu.setScreenShareEnabled(false).catch(() => undefined)
+      assinar(false)
+      avisar(true)
+    } else if (antesDaEspera.current) {
+      const antes = antesDaEspera.current
+      antesDaEspera.current = null
+      assinar(true)
+      if (antes.microfone) void eu.setMicrophoneEnabled(true).catch((e) => setMicrofone(permissaoDaFalha(e)))
+      if (antes.camera) void eu.setCameraEnabled(true).catch((e) => setCamera(permissaoDaFalha(e)))
+      avisar(false)
+    }
+    atualizar()
+  }, [emEspera, estado, sala])
 
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
   const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([])
@@ -307,6 +401,8 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     economia,
     economiaAutomatica,
     redeFraca,
+    /** SESSAO-68: as identidades de quem colocou esta chamada em espera. */
+    esperandoPor,
     cameras,
     saidas,
     alternarMicrofone,

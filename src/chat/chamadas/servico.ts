@@ -30,6 +30,14 @@ export interface ServicoChamadas {
 
 const SEM_REDE = 'Sem conexão com a plataforma. Confira a internet e tente de novo.'
 
+/**
+ * Um pedido à função `chat-chamada`; o erro vira a frase humana que ela mandou
+ * (SESSAO-68: passa pelo filtro — nada técnico ou em inglês chega à tela).
+ */
+export async function chamarFuncaoChamadas(corpo: Record<string, unknown>): Promise<unknown> {
+  return pedirAFuncao(corpo as PedidoChamada)
+}
+
 async function pedirAFuncao(pedido: PedidoChamada): Promise<never> {
   const { data, error } = await supabase.functions.invoke('chat-chamada', { body: pedido })
   if (error) {
@@ -38,7 +46,7 @@ async function pedirAFuncao(pedido: PedidoChamada): Promise<never> {
     if (contexto instanceof Response) {
       try {
         const corpo = (await contexto.json()) as { erro?: string }
-        if (corpo.erro) mensagem = corpo.erro
+        if (corpo.erro) mensagem = mensagemDeErro(corpo.erro)
       } catch {
         /* resposta sem corpo: fica a mensagem de rede */
       }

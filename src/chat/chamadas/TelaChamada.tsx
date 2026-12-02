@@ -9,7 +9,9 @@ import {
   MicOff,
   Minimize2,
   MonitorUp,
+  Pause,
   PhoneOff,
+  Play,
   Signal,
   SignalLow,
   SwitchCamera,
@@ -25,7 +27,7 @@ import type { LocalVideoTrack, Participant, RemoteTrack, VideoTrack } from 'live
 const escolheSaida = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '../componentes/AvatarChat'
-import { useChamadas } from './contexto'
+import { useChamadas, useTela } from './contexto'
 import type { NaChamada } from './contexto'
 import { botaoGravarRegistrado, seloGravacaoRegistrado } from './encaixeGravacao'
 import './gravacao/registrar'
@@ -43,12 +45,15 @@ import { useFocoDeVolta } from '../foco'
  */
 export default function TelaChamada() {
   const ch = useChamadas()
-  const c = ch?.chamada
+  // SESSAO-68: cada tela sabe se é a ativa ou a em espera (as duas montadas)
+  const tela = useTela()
+  const c = tela?.chamada ?? ch?.chamada
+  const esperando = tela?.emEspera === true
   // SESSAO-67 (auditoria): ao acabar a chamada, o foco volta para onde estava
-  useFocoDeVolta(Boolean(c))
+  useFocoDeVolta(Boolean(c) && !esperando)
   if (!ch || !c) return null
-  if (!c.conexao) return <Iniciando chamada={c} aoCancelar={ch.encerrar} />
-  return <Conectada chamada={c} conexao={c.conexao} />
+  if (!c.conexao) return <Iniciando chamada={c} aoCancelar={esperando ? ch.encerrarEspera : ch.encerrar} />
+  return <Conectada chamada={c} conexao={c.conexao} esperando={esperando} />
 }
 
 const FUNDO = 'fixed inset-0 z-[58] flex flex-col bg-grafite-950 text-texto-inverso'
@@ -84,18 +89,34 @@ function AvatarGrande({ chamada }: { chamada: NaChamada }) {
   )
 }
 
-function Conectada({ chamada, conexao }: { chamada: NaChamada; conexao: NonNullable<NaChamada['conexao']> }) {
+function Conectada({
+  chamada,
+  conexao,
+  esperando,
+}: {
+  chamada: NaChamada
+  conexao: NonNullable<NaChamada['conexao']>
+  esperando: boolean
+}) {
   const ch = useChamadas()!
-  const s = useSala(conexao, { comCamera: chamada.comCamera, aoFalhar: ch.falhou })
+  const s = useSala(conexao, {
+    comCamera: chamada.comCamera,
+    aoFalhar: esperando ? ch.falhouEspera : ch.falhou,
+    emEspera: esperando,
+  })
   const remotos = [...s.sala.remoteParticipants.values()]
   const chamando = chamada.situacao === 'tocando' && remotos.length === 0
 
   // o "tu… tu…" de quem liga, enquanto ninguém entrou
-  useEffect(() => (chamando && chamada.souQuemLigou && s.estado === 'conectada' ? tocar('chamando') : undefined), [
+  useEffect(() => (chamando && chamada.souQuemLigou && s.estado === 'conectada' && !esperando ? tocar('chamando') : undefined), [
     chamando,
     chamada.souQuemLigou,
     s.estado,
+    esperando,
   ])
+
+  // SESSAO-68: a chamada em espera é só uma faixa (sem som, sem câmera)
+  if (esperando) return <BarraEspera chamada={chamada} />
 
   return (
     <>
@@ -353,7 +374,13 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           : (tempo ?? 'Na chamada')
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Chamada: ${chamada.titulo}`} className={FUNDO}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chamada: ${chamada.titulo}`}
+      // SESSAO-68: a faixa da chamada em espera fica por cima, no alto
+      className={cn(FUNDO, ch.emEspera && 'pt-16')}
+    >
       <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{chamada.titulo}</p>
@@ -387,6 +414,7 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
       </header>
 
       <Avisos s={s} />
+      <AvisoEsperaDosOutros s={s} />
       {painelDados && <PainelDados s={s} />}
 
       {chamando ? (
@@ -718,6 +746,7 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
           <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
+          {s.esperandoPor.size > 0 && <p className="truncate text-xs text-grafite-200">{fraseEspera(s)}</p>}
           {seloGravacao && chamada.chamadaId !== null &&
             createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId, compacto: true })}
         </div>
@@ -775,6 +804,8 @@ function Controle({
   focarAoAbrir?: boolean
 }) {
   const ref = useRef<HTMLButtonElement>(null)
+  // SESSAO-68: no tablet do setor os botões da chamada têm 64 px (mão de galpão)
+  const tablet = useChamadas()?.souTablet === true
   useEffect(() => {
     if (focarAoAbrir) ref.current?.focus()
   }, [focarAoAbrir])
@@ -789,7 +820,7 @@ function Controle({
       disabled={disabled}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40',
-        pequeno ? 'size-11' : 'size-14',
+        tablet ? 'size-16' : pequeno ? 'size-11' : 'size-14',
         perigo
           ? 'bg-danificado-forte text-white hover:brightness-110'
           : desligado
@@ -804,11 +835,62 @@ function Controle({
   )
   if (!legenda) return botao
   return (
-    <span className="flex w-16 flex-col items-center gap-1">
+    <span className={cn('flex flex-col items-center gap-1', tablet ? 'w-20' : 'w-16')}>
       {botao}
       <span aria-hidden className="text-center text-xs text-grafite-200">
         {legenda}
       </span>
     </span>
+  )
+}
+
+// --------------------------------------------------------------------------
+// SESSAO-68 · a chamada em espera (o dono, 02/12)
+// --------------------------------------------------------------------------
+
+/** "Ana colocou a chamada em espera" (ou "Ana e Bia colocaram…"). */
+function fraseEspera(s: SalaViva): string {
+  const nomes = [...s.esperandoPor].map((id) => {
+    const p = s.sala.remoteParticipants.get(id)
+    return p?.name || 'Alguém'
+  })
+  if (nomes.length === 0) return ''
+  if (nomes.length === 1) return `${nomes[0]} colocou a chamada em espera`
+  return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} colocaram a chamada em espera`
+}
+
+function AvisoEsperaDosOutros({ s }: { s: SalaViva }) {
+  if (s.esperandoPor.size === 0) return null
+  return (
+    <p role="status" className="mx-3 mb-2 flex items-center gap-2 rounded-dm bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
+      <Pause aria-hidden className="size-4 shrink-0" />
+      {fraseEspera(s)}
+    </p>
+  )
+}
+
+/** A faixa da chamada em espera: o nome, "Voltar" (troca com a ativa) e "Encerrar". */
+function BarraEspera({ chamada }: { chamada: NaChamada }) {
+  const ch = useChamadas()!
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-2 z-[59] flex justify-center px-3">
+      <div
+        role="region"
+        aria-label={`Chamada em espera: ${chamada.titulo}`}
+        className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-dm-lg bg-grafite-900 px-3 py-2 text-texto-inverso shadow-xl"
+      >
+        <Pause aria-hidden className="size-5 shrink-0 text-grafite-200" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
+          <p className="text-xs text-grafite-300">Em espera — ninguém nela ouve você</p>
+        </div>
+        <Controle pequeno rotulo={`Voltar para a chamada com ${chamada.titulo}`} onClick={ch.alternar}>
+          <Play aria-hidden className="size-5" />
+        </Controle>
+        <Controle pequeno perigo rotulo={`Encerrar a chamada em espera com ${chamada.titulo}`} onClick={ch.encerrarEspera}>
+          <PhoneOff aria-hidden className="size-5" />
+        </Controle>
+      </div>
+    </div>
   )
 }

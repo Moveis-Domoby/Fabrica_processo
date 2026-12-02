@@ -1,4 +1,4 @@
-import type { LinhaHistorico } from './tipos'
+import type { ChamadasDoGrupo, LinhaHistorico } from './tipos'
 
 /**
  * As regras das chamadas num lugar só (SESSAO-63).
@@ -9,6 +9,42 @@ import type { LinhaHistorico } from './tipos'
  */
 export function podeLigarNaConversa(tipo: string | null | undefined): boolean {
   return tipo === 'particular' || tipo === 'canal' || tipo === 'grupo'
+}
+
+/**
+ * SESSAO-68 (o dono, 02/12) — o ESPELHO de plt_privado.fn_chat_pode_ligar e
+ * fn_chat_pode_entrar_chamada (migration 20261202100000). Quem decide é o
+ * banco (ele manda "pode_ligar" na lista e no sinal 'permissao'); isto serve à
+ * vitrine e aos testes. ↩️ Sai a regra da auditoria ("começar segue a regra
+ * de escrever" e "grupo arquivado não liga"): vale a configuração do grupo.
+ *   · a chave "Chamadas" da empresa desligada: ninguém liga nem entra;
+ *   · particular: os dois ativos e nenhum é o tablet do setor (o tablet só toca
+ *     nas chamadas do GRUPO dele — ninguém liga para ele em particular);
+ *   · grupo: todos · só administradores iniciam · desligadas;
+ *   · a conta do tablet não começa chamada (só atende a do grupo).
+ */
+export interface SituacaoParaLigar {
+  ligadas: boolean
+  tipo: string | null | undefined
+  chamadas?: ChamadasDoGrupo
+  administra?: boolean
+  souTablet?: boolean
+  /** Particular: a outra pessoa é a conta do tablet do setor (ou não está ativa). */
+  outroNaoAtende?: boolean
+}
+
+export function podeComecarChamada(s: SituacaoParaLigar): boolean {
+  if (!s.ligadas || s.souTablet || !podeLigarNaConversa(s.tipo)) return false
+  if (s.tipo === 'particular') return !s.outroNaoAtende
+  const regra = s.chamadas ?? 'todos'
+  return regra === 'todos' || (regra === 'admins' && s.administra === true)
+}
+
+/** Entrar numa chamada que já existe: quem não pode começar ainda entra — menos com as chamadas desligadas. */
+export function podeEntrarNaChamada(s: SituacaoParaLigar): boolean {
+  if (!s.ligadas || !podeLigarNaConversa(s.tipo)) return false
+  if (s.tipo === 'particular') return !s.souTablet && !s.outroNaoAtende
+  return (s.chamadas ?? 'todos') !== 'desligadas'
 }
 
 /** Quanto tempo toca antes de virar "chamada perdida" (o navegador de quem liga decide). */

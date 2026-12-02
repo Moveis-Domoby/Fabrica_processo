@@ -12,6 +12,9 @@
 //   POST { acao: 'encerrar', chamada_id, motivo }       → { chamada }
 //        motivo: 'sair' | 'cancelar' | 'sem_resposta'
 //   POST ?aviso=livekit  (o webhook do LiveKit, assinado) → { ok }
+//   POST { acao: 'conferir' }  (SESSAO-68 — o administrador liga a chave
+//        "Chamadas" em Configurações → Chat): confere que a conta do LiveKit
+//        existe e responde e, só então, liga a chave no banco → { recursos }
 //
 // A pessoa é conferida pelo token, LOCALMENTE (chaves assimétricas, JWKS em
 // cache — sem perguntar ao servidor de login "quem sou eu"). A participação
@@ -19,7 +22,7 @@
 // plt_fn_chat_chamada_*, só da chave de serviço). Segredos só por nome:
 // LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
 // ============================================================================
-import { assinarCredencial, conferirAviso } from './livekit.ts'
+import { assinarCredencial, assinarTokenConferir, conferirAviso, enderecoDaApi } from './livekit.ts'
 
 export interface ConfigLiveKit {
   url: string
@@ -41,6 +44,8 @@ export interface AmbienteChamada {
   livekit: ConfigLiveKit | null
   agoraMs?: () => number
   registro?: (linha: string) => void
+  /** SESSAO-68: o fetch (injetável no teste) para conferir a conta do LiveKit. */
+  buscar?: (url: string, init: RequestInit) => Promise<Response>
 }
 
 export const CORS = {
@@ -59,6 +64,11 @@ const erro = (status: number, mensagem: string): Resposta => ({ status, corpo: {
 export const MSG_SEM_LIVEKIT = 'As chamadas ainda não foram ligadas. Fale com o administrador.'
 export const MSG_SEM_LOGIN = 'Entre de novo na plataforma para usar as chamadas.'
 export const MSG_FALHA = 'Não deu para completar a chamada agora. Tente de novo em instantes.'
+// SESSAO-68: a chave "Chamadas" de Configurações → Chat
+export const MSG_SEM_CONTA = 'A conta das chamadas ainda não foi criada. Crie a conta e ponha as chaves na Supabase antes de ligar.'
+export const MSG_CONTA_RECUSOU = 'A conta das chamadas recusou as chaves. Confira as chaves postas na Supabase.'
+export const MSG_SEM_RESPOSTA = 'O serviço de chamadas não respondeu. Tente de novo em instantes.'
+export const TEMPO_CONFERIR_MS = 5000
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idValido = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
@@ -166,6 +176,18 @@ export async function tratarPedido(
     return { status: 200, corpo: { chamada, credencial, servidor: amb.livekit.url } }
   }
 
+  if (acao === 'conferir') {
+    if (!amb.livekit) return erro(503, MSG_SEM_CONTA)
+    const resposta = await conferirContaLiveKit(amb.livekit, amb)
+    if (resposta) return resposta
+    const res = await amb.rpc('plt_fn_chat_recurso_ligar', { p_auth: sub, p_recurso: 'chamadas' })
+    if (res.error) {
+      if (res.error.code === '42501') return erro(403, 'Só o administrador liga as chaves do chat.')
+      return erroDoBanco(res.error, amb)
+    }
+    return { status: 200, corpo: { recursos: res.data } }
+  }
+
   if (acao === 'recusar' || acao === 'encerrar') {
     if (!idValido(corpo.chamada_id)) return erro(400, 'Pedido incompleto.')
     const res =
@@ -181,4 +203,32 @@ export async function tratarPedido(
   }
 
   return erro(400, 'Ação desconhecida.')
+}
+
+/**
+ * SESSAO-68: a conta do LiveKit existe e responde? Uma chamada leve de
+ * administração (listar salas, pela API Twirp) com tempo limite. Devolve a
+ * resposta de erro (mensagem humana) ou null quando está tudo certo.
+ */
+async function conferirContaLiveKit(lk: ConfigLiveKit, amb: AmbienteChamada): Promise<Resposta | null> {
+  const buscar = amb.buscar ?? ((url: string, init: RequestInit) => fetch(url, init))
+  let r: Response
+  try {
+    const token = await assinarTokenConferir(lk.chave, lk.segredo, amb.agoraMs?.() ?? Date.now())
+    r = await buscar(`${enderecoDaApi(lk.url)}/twirp/livekit.RoomService/ListRooms`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(TEMPO_CONFERIR_MS),
+    })
+  } catch {
+    amb.registro?.('chat-chamada: o LiveKit não respondeu na conferência')
+    return erro(503, MSG_SEM_RESPOSTA)
+  }
+  if (r.status === 401 || r.status === 403) return erro(409, MSG_CONTA_RECUSOU)
+  if (!r.ok) {
+    amb.registro?.(`chat-chamada: o LiveKit respondeu ${r.status} na conferência`)
+    return erro(503, MSG_SEM_RESPOSTA)
+  }
+  return null
 }

@@ -175,3 +175,25 @@ export async function assinarAviso(corpo: string, chave: string, segredo: string
   const assinatura = await crypto.subtle.sign('HMAC', await chaveHmac(segredo), codificador.encode(conteudo))
   return `${conteudo}.${base64url(new Uint8Array(assinatura))}`
 }
+
+/**
+ * SESSAO-68: o token de ADMINISTRAÇÃO mínimo para conferir a conta (a chave
+ * "Chamadas" de Configurações → Chat): só listar salas, válido por 60 s. Não
+ * entra em sala nenhuma, não cria nem grava nada.
+ */
+export async function assinarTokenConferir(chave: string, segredo: string, agoraMs = Date.now()): Promise<string> {
+  const agora = Math.floor(agoraMs / 1000)
+  const conteudo = `${jsonBase64url({ alg: 'HS256', typ: 'JWT' })}.${jsonBase64url({
+    iss: chave,
+    nbf: agora - 5,
+    exp: agora + 60,
+    video: { roomList: true },
+  })}`
+  const assinatura = await crypto.subtle.sign('HMAC', await chaveHmac(segredo), codificador.encode(conteudo))
+  return `${conteudo}.${base64url(new Uint8Array(assinatura))}`
+}
+
+/** O endereço HTTP da API do servidor (o do navegador é ws:// ou wss://). */
+export function enderecoDaApi(url: string): string {
+  return url.replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/+$/, '')
+}
