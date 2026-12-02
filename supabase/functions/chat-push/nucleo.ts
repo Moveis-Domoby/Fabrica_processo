@@ -7,13 +7,16 @@
 //                                  segredo)
 //   POST …/chat-push            → chamado SÓ pelo banco (pg_net), com o
 //        X-Segredo: {mensagem_id} ou {chamada_id, evento: tocando|fim}
+//   POST …/chat-push {acao:'conferir'} com o login de um ADMINISTRADOR
+//        (SESSAO-68): confere que as três chaves VAPID existem e assinam;
+//        só então liga a chave "Avisos com o sistema fechado" no banco.
 //
 // Quem recebe sai do banco (a regra mora lá: autor não, silenciada não,
 // menção fura, conta do tablet não). Aqui: o texto do aviso, cifrar para
 // cada aparelho, enviar, e devolver ao banco as que deram certo e as mortas
 // (404/410 — saem da tabela).
 // ============================================================================
-import { montarPedido } from './webpush.ts'
+import { cabecalhoVapid, montarPedido } from './webpush.ts'
 import type { EnvioPush } from './webpush.ts'
 
 /** SESSAO-67 (auditoria): quantos envios ao serviço de push correm ao mesmo tempo. */
@@ -51,6 +54,39 @@ export interface AmbientePush {
   /** o endereço público das fotos (plt-imagens) */
   urlFoto: (caminho: string | null | undefined) => string | null
   registro: (linha: string) => void
+  /** SESSAO-68: confere o login localmente; devolve o `sub` ou null. */
+  conferirToken?: (token: string) => Promise<string | null>
+}
+
+export const MSG_SEM_CHAVES_AVISOS =
+  'As chaves dos avisos com o sistema fechado ainda não foram criadas. Veja o passo a passo com quem cuida do sistema.'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * SESSAO-68 — ligar a chave "Avisos com o sistema fechado": só um
+ * administrador logado; as chaves VAPID existem E assinam de verdade (monta o
+ * cabeçalho de um envio de teste, sem enviar nada); então o banco liga.
+ */
+async function conferirChave(cabecalhos: Headers, ambiente: AmbientePush): Promise<{ status: number; corpo: unknown }> {
+  const token = (cabecalhos.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const sub = token && ambiente.conferirToken ? await ambiente.conferirToken(token).catch(() => null) : null
+  if (!sub || !UUID.test(sub)) return { status: 401, corpo: { erro: 'Entre de novo na plataforma para mudar esta chave.' } }
+  if (!ambiente.vapid) return { status: 503, corpo: { erro: MSG_SEM_CHAVES_AVISOS } }
+  try {
+    await cabecalhoVapid('https://fcm.googleapis.com/fcm/send/conferir', ambiente.vapid)
+  } catch {
+    return { status: 503, corpo: { erro: 'As chaves dos avisos com o sistema fechado estão em formato errado. Gere o par de novo (passo a passo com quem cuida do sistema).' } }
+  }
+  const res = await ambiente.rpc('plt_fn_chat_recurso_ligar', { p_auth: sub, p_recurso: 'avisos' })
+  if (res.error) {
+    const negado = /administrador/i.test(res.error.message)
+    if (!negado) ambiente.registro(`chat-push: não deu para ligar a chave — ${res.error.message}`)
+    return {
+      status: negado ? 403 : 500,
+      corpo: { erro: negado ? 'Só o administrador liga as chaves do chat.' : 'Não deu para ligar agora. Tente de novo em instantes.' },
+    }
+  }
+  return { status: 200, corpo: { recursos: res.data } }
 }
 
 interface Assinatura {
@@ -171,6 +207,7 @@ export async function tratarPedido(
   }
   if (metodo !== 'POST') return { status: 405, corpo: { erro: 'Método não aceito.' } }
   const segredo = cabecalhos.get('x-segredo') ?? ''
+  if (!segredo && /"acao"\s*:\s*"conferir"/.test(corpo)) return conferirChave(cabecalhos, ambiente)
   if (!segredo) return { status: 401, corpo: { erro: 'Sem segredo.' } }
   if (!ambiente.vapid) return { status: 503, corpo: { erro: 'Chaves do push não configuradas.' } }
 

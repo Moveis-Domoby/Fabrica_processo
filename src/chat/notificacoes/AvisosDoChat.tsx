@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BellRing, Smartphone, Volume2, VolumeX, X } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
+import { useRecursosChat } from '../recursos'
 import { definirSom, somLigado } from './avisosNoApp'
 import {
   MSG_IPHONE,
@@ -33,8 +34,15 @@ function useEstadoPush(): [EstadoPush | null, (e: EstadoPush) => void] {
  * O CONVITE discreto no topo da lista do chat (SESSAO-66, P18): aparece só
  * quando dá para ligar e a pessoa ainda não decidiu. Nunca pede a permissão
  * do navegador sem o toque em "Ativar". "Agora não" some por 30 dias.
+ * ↩️ SESSAO-68: com a chave "Avisos com o sistema fechado" desligada em
+ * Configurações → Chat, não há convite nenhum (nem a pergunta ao navegador).
  */
 export function ConviteAvisos() {
+  const { avisos } = useRecursosChat()
+  return avisos ? <ConviteAvisosLigado /> : null
+}
+
+function ConviteAvisosLigado() {
   const notificar = useNotificacao()
   const [estado, setEstado] = useEstadoPush()
   const [dispensado, setDispensado] = useState(() => conviteDispensado())
@@ -101,6 +109,9 @@ function quando(iso: string | null): string {
  */
 export function SecaoAvisosDoChat() {
   const notificar = useNotificacao()
+  // SESSAO-68: a chave da empresa (Configurações → Chat). Desligada: nada de
+  // "Ativar"; quem já tinha ligado ainda pode desligar neste aparelho.
+  const { avisos: daEmpresa } = useRecursosChat()
   const [estado, setEstado] = useEstadoPush()
   const [ocupado, setOcupado] = useState(false)
   const [som, setSom] = useState(() => somLigado())
@@ -152,9 +163,13 @@ export function SecaoAvisosDoChat() {
             estado === 'negado' ? 'text-atencao-texto' : estado === 'ligado' ? 'text-perfeito-texto' : 'text-texto',
           )}
         >
-          {estado === null ? 'Conferindo este aparelho…' : texto[estado]}
+          {!daEmpresa
+            ? 'Os avisos com o sistema fechado estão desligados pelo administrador. Com o sistema aberto, o chat continua avisando com som e com o número no título da aba.'
+            : estado === null
+              ? 'Conferindo este aparelho…'
+              : texto[estado]}
         </p>
-        {(estado === 'ligado' || estado === 'desligado' || estado === 'negado') && (
+        {(estado === 'ligado' || (daEmpresa && (estado === 'desligado' || estado === 'negado'))) && (
           <Botao
             variante={estado === 'ligado' ? 'secundaria' : 'primaria'}
             icone={<BellRing />}
@@ -179,6 +194,7 @@ export function SecaoAvisosDoChat() {
         {som ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />}
         Tocar um som curto quando chegar mensagem (com o sistema aberto)
       </label>
+      {daEmpresa && (
       <div className="flex flex-col gap-2">
         <button
           type="button"
@@ -233,6 +249,7 @@ export function SecaoAvisosDoChat() {
           </ul>
         )}
       </div>
+      )}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { previaDoTipo } from '../mensagem/previa'
 import type { SinalMensagem } from '../tipos'
+import { recursosAgora } from '../recursos'
 
 /**
  * As notificações DENTRO do app (SESSAO-66, P18) — sem rede nenhuma além do
@@ -107,7 +108,9 @@ export async function mostrarAvisoNavegador(aviso: AvisoNavegador, abrir: (url: 
     const registro = await navigator.serviceWorker?.getRegistration?.()
     // este aparelho recebe o push: o aviso do sistema vem por ele (mesma
     // etiqueta) — a página não mostra outro (um toque só, não dois)
-    if (registro && (await registro.pushManager?.getSubscription?.())) return false
+    // SESSAO-68: só quando a chave da empresa está ligada (desligada, o push
+    // não sai — a página mostra o dela)
+    if (registro && recursosAgora().avisos && (await registro.pushManager?.getSubscription?.())) return false
     if (registro) {
       await registro.showNotification(aviso.titulo, opcoes)
       return true

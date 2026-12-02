@@ -7,6 +7,7 @@ import { acertarRelogio, pedirReprise, topicoDaPessoa } from '@/chat/canais'
 import { chaveConversas } from '@/chat/consultas'
 import { montarPaginaConversas } from '@/chat/api'
 import type { ConversaResumo } from '@/chat/tipos'
+import { definirRecursos } from '@/chat/recursos'
 import type { Aviso } from '@/notificacoes/api'
 import type { Tarefa } from '@/afazeres/api'
 import type { MetaPainel } from '@/metas/api'
@@ -44,6 +45,8 @@ export interface Abertura {
   setores?: Setor[]
   avisos?: Aviso[]
   conversas?: ConversaResumo[]
+  /** SESSAO-68: as três chaves do chat (Chamadas, Gravação, Avisos com o sistema fechado). */
+  chat_recursos?: unknown
   tarefas?: Tarefa[]
   execucoes?: ExecucaoAberta[]
   /** migration 80: os catálogos dos quadros, do PCP, dos pedidos e da janela do card. */
@@ -129,6 +132,7 @@ export function semearCache(clienteQuery: QueryClient, abertura: Abertura, prime
   const eu = abertura.perfil?.id
   if (!eu) return
   if (abertura.setores) clienteQuery.setQueryData(['setores'], abertura.setores)
+  definirRecursos(clienteQuery, abertura.chat_recursos)
   if (abertura.avisos) clienteQuery.setQueryData(['avisos', eu], abertura.avisos)
   if (abertura.conversas) {
     clienteQuery.setQueryData(chaveConversas(eu), {

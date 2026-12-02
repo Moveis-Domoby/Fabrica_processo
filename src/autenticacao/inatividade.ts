@@ -54,6 +54,14 @@ export function marcarAtividade(tablet: boolean, agora = Date.now()) {
   }
 }
 
+/**
+ * SESSAO-68: o último gesto guardado no aparelho (vale para todas as abas) —
+ * a presença do chat usa o MESMO gesto para o "ausente". Sem registro: null.
+ */
+export function ultimaAtividade(): number | null {
+  return ler()?.em ?? null
+}
+
 /** Saiu: a próxima entrada começa do zero. */
 export function esquecerAtividade() {
   try {

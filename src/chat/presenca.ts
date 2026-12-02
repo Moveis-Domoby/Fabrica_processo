@@ -1,95 +1,91 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import type { RealtimeChannel } from '@supabase/supabase-js'
-import { supabase } from '@/lib/supabase'
+import { CARENCIA_MS } from '@/tablet/presenca'
 
 /**
- * "Online agora" (SESSAO-60 · P14): só a bolinha — sem "visto por último".
- * Um canal privado da empresa (plt-chat-online) com a Presença do Realtime:
- * entra quando a aba está à vista e sai 5 min depois de ela ficar escondida
- * (trocar de aba ou de programa não pisca para os outros). Nada se grava no banco.
+ * A presença do chat (SESSAO-60 · P14): só a bolinha — sem "visto por último".
+ * Um canal privado da empresa (plt-chat-online) com a Presença do Realtime.
+ * Nada se grava no banco.
  *
- * SESSAO-67 (auditoria): eram 30 s — cada saída e cada volta chegam a TODOS os
- * que estão online (≈ 0,8 milhão de mensagens do Realtime por mês com 30
- * pessoas, de um plano de 2 milhões). Com 5 min, a troca rápida de aba não
- * gasta nada; fechar a aba continua tirando a pessoa na hora.
+ * ↩️ SESSAO-68 (o dono, 02/12: "o online deve ficar enquanto a pessoa está
+ * online na plataforma, deve seguir o mesmo timer que hoje avisa se a pessoa
+ * está ausente"):
+ *   - ONLINE (verde) enquanto a pessoa está na plataforma, em qualquer tela —
+ *     com a aba escondida também (sai a regra da auditoria de "sumir 5 min
+ *     depois de esconder a aba");
+ *   - AUSENTE (amarelo) depois do MESMO tempo sem gesto que a plataforma já
+ *     usa para "ausente" (CARENCIA_MS, 15 min — src/tablet/presenca.ts), pelo
+ *     mesmo último gesto que a plataforma guarda (inatividade.ts);
+ *   - OFFLINE quando fecha (o websocket cai e a Presença tira a pessoa).
+ * O estado só é anunciado quando MUDA (o temporizador é de tela, como o
+ * useAgora — nunca busca dado).
+ *
+ * Peso no Realtime: cada anúncio chega a todos os que estão online. Para a
+ * conta não crescer com o número de abas, só UMA aba por navegador entra no
+ * canal (a que pega a trava `navigator.locks`); as outras recebem o retrato
+ * pelo BroadcastChannel. Sem trava/BroadcastChannel (navegador antigo), cada
+ * aba entra sozinha (o jeito de antes).
  */
 export const TOPICO_ONLINE = 'plt-chat-online'
-export const ESPERA_PARA_SAIR_MS = 5 * 60_000
+export type EstadoPresenca = 'online' | 'ausente'
 
-let online = new Set<string>()
+let mapa = new Map<string, EstadoPresenca>()
 const ouvintes = new Set<() => void>()
-function publicar(novos: Set<string>) {
-  online = novos
+function publicar(novo: Map<string, EstadoPresenca>) {
+  mapa = novo
   for (const o of ouvintes) o()
 }
-
-/** Está online agora? (re-desenha quando muda) */
-export function useOnline(usuarioId: string | null | undefined): boolean {
-  return useSyncExternalStore(
-    (o) => {
-      ouvintes.add(o)
-      return () => ouvintes.delete(o)
-    },
-    () => (usuarioId ? online.has(usuarioId) : false),
-  )
+function assinar(o: () => void) {
+  ouvintes.add(o)
+  return () => {
+    ouvintes.delete(o)
+  }
 }
 
-/** Liga a presença da pessoa (uma vez, no provedor do chat). */
+/** O retrato do canal: online se QUALQUER aparelho da pessoa está online. */
+export function lerRetrato(estado: Record<string, Array<{ estado?: unknown }>>): Map<string, EstadoPresenca> {
+  const saida = new Map<string, EstadoPresenca>()
+  for (const [id, metas] of Object.entries(estado)) {
+    if (!metas || metas.length === 0) continue
+    // sem "estado" (a versão de antes): online
+    saida.set(id, metas.some((m) => m?.estado !== 'ausente') ? 'online' : 'ausente')
+  }
+  return saida
+}
+
+/** O estado de alguém agora: 'online', 'ausente' ou null (fora). Re-desenha quando muda. */
+export function usePresencaDe(usuarioId: string | null | undefined): EstadoPresenca | null {
+  return useSyncExternalStore(assinar, () => (usuarioId ? (mapa.get(usuarioId) ?? null) : null))
+}
+
+/** O texto do estado (cabeçalho da conversa e leitor de tela). */
+export function textoPresenca(estado: EstadoPresenca | null): string | null {
+  return estado === 'online' ? 'online agora' : estado === 'ausente' ? 'ausente' : null
+}
+
+/** Está online agora (a bolinha verde)? Ausente não conta. */
+export function useOnline(usuarioId: string | null | undefined): boolean {
+  return usePresencaDe(usuarioId) === 'online'
+}
+
+/** O estado pelo último gesto (o mesmo tempo do "ausente" da plataforma). */
+export function estadoPeloGesto(ultimo: number | null, agora = Date.now()): EstadoPresenca {
+  return ultimo !== null && agora - ultimo >= CARENCIA_MS ? 'ausente' : 'online'
+}
+
+/** Liga a presença da pessoa (uma vez, no provedor do chat). O motor vem sob demanda. */
 export function usePresenca(eu: string, ligada = true) {
   useEffect(() => {
-    // SESSAO-66: a conta do tablet do setor não aparece como "online agora"
-    // (é um aparelho, não uma pessoa)
-    if (!ligada) return
-    let canal: RealtimeChannel | null = null
-    let saida: ReturnType<typeof setTimeout> | null = null
-    // SESSAO-67 (auditoria): a saída do canal ainda em curso — entrar de novo
-    // antes dela terminar devolvia o canal que estava saindo (e nada assinava)
-    let saindo: Promise<unknown> | null = null
-    let desligado = false
-
-    const entrar = () => {
-      if (saida) {
-        clearTimeout(saida)
-        saida = null
-      }
-      if (canal || desligado) return
-      if (saindo) {
-        void saindo.then(() => {
-          if (document.visibilityState === 'visible') entrar()
-        })
-        return
-      }
-      const novo = supabase.channel(TOPICO_ONLINE, {
-        config: { private: true, presence: { key: eu } },
-      })
-      novo.on('presence', { event: 'sync' }, () => {
-        publicar(new Set(Object.keys(novo.presenceState())))
-      })
-      novo.subscribe((status) => {
-        if (status === 'SUBSCRIBED') void novo.track({})
-      })
-      canal = novo
-    }
-    const sair = () => {
-      if (!canal) return
-      const velho = canal
-      canal = null
-      saindo = supabase.removeChannel(velho).finally(() => {
-        saindo = null
-      })
-      publicar(new Set())
-    }
-    const aoMudar = () => {
-      if (document.visibilityState === 'visible') entrar()
-      else if (!saida) saida = setTimeout(sair, ESPERA_PARA_SAIR_MS)
-    }
-    aoMudar()
-    document.addEventListener('visibilitychange', aoMudar)
+    // SESSAO-66: a conta do tablet do setor não aparece (é um aparelho, não uma pessoa)
+    if (!ligada || !eu) return
+    let fim = false
+    let desligar: (() => void) | null = null
+    void import('./presencaMotor').then((m) => {
+      if (!fim) desligar = m.ligarPresenca(eu, publicar, () => mapa)
+    })
     return () => {
-      document.removeEventListener('visibilitychange', aoMudar)
-      desligado = true
-      if (saida) clearTimeout(saida)
-      sair()
+      fim = true
+      desligar?.()
+      publicar(new Map())
     }
   }, [eu, ligada])
 }

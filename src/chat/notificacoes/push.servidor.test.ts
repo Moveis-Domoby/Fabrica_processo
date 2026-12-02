@@ -277,3 +277,61 @@ describe('só os serviços de push dos navegadores (revisão r1)', () => {
     expect(servicoDePushConhecido('http://fcm.googleapis.com/x')).toBe(false)
   })
 })
+
+describe('SESSAO-68 · ligar a chave "Avisos com o sistema fechado" (só depois de conferir)', () => {
+  const ADMIN = '00000000-0000-4000-8000-0000000000aa'
+  function amb(vapid: AmbientePush['vapid'], negar = false) {
+    const chamadas: { nome: string; args: Record<string, unknown> }[] = []
+    const a: AmbientePush = {
+      vapid,
+      conferirToken: async (t) => (t === 'tok-bom' ? ADMIN : null),
+      rpc: async (nome, args) => {
+        chamadas.push({ nome, args })
+        if (negar) return { data: null, error: { message: 'Só o administrador liga as chaves do chat.' } }
+        return { data: { chamadas: false, gravacao: false, avisos: true }, error: null }
+      },
+      enviar: async () => ({ status: 201 }),
+      urlFoto: () => null,
+      registro: () => undefined,
+    }
+    return { a, chamadas }
+  }
+  const pedir = (a: AmbientePush, token = 'tok-bom') =>
+    tratarPedido('POST', new Headers({ authorization: `Bearer ${token}` }), JSON.stringify({ acao: 'conferir' }), a)
+
+  it('sem as chaves VAPID: mensagem humana e o banco NÃO liga', async () => {
+    const { a, chamadas } = amb(null)
+    const r = await pedir(a)
+    expect(r.status).toBe(503)
+    expect((r.corpo as { erro: string }).erro).toMatch(/ainda não foram criadas/)
+    expect(chamadas).toHaveLength(0)
+  })
+
+  it('sem login conferido: recusa', async () => {
+    const { a, chamadas } = amb(await parVapid())
+    expect((await pedir(a, 'tok-falso')).status).toBe(401)
+    expect(chamadas).toHaveLength(0)
+  })
+
+  it('chave em formato errado: não liga', async () => {
+    const { a, chamadas } = amb({ publica: 'abc', privada: 'def', contato: 'x@y.com' })
+    const r = await pedir(a)
+    expect(r.status).toBe(503)
+    expect(chamadas).toHaveLength(0)
+  })
+
+  it('chaves boas: o banco liga pela chave de serviço, com o login de quem pediu; devolve as três chaves', async () => {
+    const { a, chamadas } = amb(await parVapid())
+    const r = await pedir(a)
+    expect(r.status).toBe(200)
+    expect(chamadas).toEqual([{ nome: 'plt_fn_chat_recurso_ligar', args: { p_auth: ADMIN, p_recurso: 'avisos' } }])
+    expect((r.corpo as { recursos: { avisos: boolean } }).recursos.avisos).toBe(true)
+  })
+
+  it('quem não é administrador: 403 com a frase humana', async () => {
+    const { a } = amb(await parVapid(), true)
+    const r = await pedir(a)
+    expect(r.status).toBe(403)
+    expect((r.corpo as { erro: string }).erro).toMatch(/Só o administrador/)
+  })
+})

@@ -9,8 +9,11 @@
 // BANCO (plt_chat_push_config). O GET só devolve a chave PÚBLICA do VAPID.
 //
 // Segredos (só por nome): VAPID_PUBLICA, VAPID_PRIVADA, VAPID_CONTATO.
+// SESSAO-68: POST {acao:'conferir'} com o login de um administrador liga a
+// chave "Avisos com o sistema fechado" (o login é conferido aqui, localmente).
 // ============================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@6'
 import { CORS, tratarPedido } from './nucleo.ts'
 import type { AmbientePush } from './nucleo.ts'
 
@@ -24,7 +27,23 @@ const servidor = createClient(URL_SUPABASE, CHAVE_SERVICO, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
+// as chaves públicas do login (o jose guarda em cache no processo)
+const chavesPublicas = createRemoteJWKSet(new URL(`${URL_SUPABASE}/auth/v1/.well-known/jwks.json`))
+
 const ambiente: AmbientePush = {
+  conferirToken: async (token) => {
+    let payload: Record<string, unknown>
+    try {
+      payload = (await jwtVerify(token, chavesPublicas, { issuer: `${URL_SUPABASE}/auth/v1` })).payload
+    } catch (e) {
+      // projeto ainda com a chave simétrica: confere pelo servidor de login (o mesmo da chat-chamada)
+      if ((e as { code?: string }).code !== 'ERR_JWKS_NO_MATCHING_KEY') return null
+      const { data, error } = await servidor.auth.getClaims(token)
+      if (error || !data) return null
+      payload = data.claims as Record<string, unknown>
+    }
+    return payload.role === 'authenticated' && typeof payload.sub === 'string' ? payload.sub : null
+  },
   vapid: PUBLICA && PRIVADA && CONTATO ? { publica: PUBLICA, privada: PRIVADA, contato: CONTATO } : null,
   rpc: (nome, args) => servidor.rpc(nome, args),
   enviar: async (url, init) => {
