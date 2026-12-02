@@ -28897,7 +28897,8 @@ titulo('SESSAO-65 · os Avisos gerais e os grupos de antes continuam; os parabé
   conferir((await linhas(`select plt_privado.fn_chat_publicar_aniversarios(date '2026-03-15')::int as n`))[0].n === 0, '...uma vez só por dia')
 }
 
-titulo('SESSAO-65 · o ajuste de dados (separado): grupo SEM admin ativo ganha um; rodar de novo não faz nada')
+// ↩️ SESSAO-68 (o dono, 02/12: não há grupos): o ajuste virou SÓ CONFERÊNCIA de leitura
+titulo('SESSAO-65 → 68 · os grupos que já existem: só a conferência (grupo sem admin é contado, nada muda)')
 {
   await comoChat('lider')
   const orfao = (await linhas(`select public.plt_fn_chat_criar_grupo('Órfão 65', array['${PESSOA.op1}', '${PESSOA.op2}']::uuid[])::int as id`))[0].id
@@ -28905,12 +28906,16 @@ titulo('SESSAO-65 · o ajuste de dados (separado): grupo SEM admin ativo ganha u
   // o cenário de antes: o único admin saiu "pela porta de trás" (como num grupo antigo)
   await bd.exec(`update public.plt_chat_participantes set papel = 'membro', entrou_em = case when usuario_id = '${PESSOA.lider}' then now() - interval '1 day' else entrou_em end where conversa_id = ${orfao}`)
   const sql = await readFile(path.join(MIGRATIONS, '20261201139000_plt_chat2_grupos_dados_existentes.sql'), 'utf8')
-  await bd.exec(sql)
-  const adm = await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${orfao} and papel = 'administrador'`)
-  conferir(adm.length === 1 && adm[0].usuario_id === PESSOA.lider, 'o membro mais antigo virou admin (com a mensagem de sistema)', JSON.stringify(adm))
   const msgs = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${orfao}`))[0].n
   await bd.exec(sql)
-  conferir((await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${orfao}`))[0].n === msgs, 'rodar o ajuste de novo não muda nada')
+  await bd.exec(sql)
+  const adm = await linhas(`select usuario_id from public.plt_chat_participantes where conversa_id = ${orfao} and papel = 'administrador'`)
+  const msgs2 = (await linhas(`select count(*)::int as n from public.plt_chat_mensagens where conversa_id = ${orfao}`))[0].n
+  conferir(adm.length === 0 && msgs2 === msgs, 'a conferência não grava nada (nem admin novo, nem mensagem) — só conta e avisa', JSON.stringify({ adm, msgs, msgs2 }))
+  conferir(!/\b(update|insert|delete)\b/i.test(sql.replace(/--.*$/gm, '')) && !/fn_chat_garantir_admin\(/.test(sql.replace(/--.*$/gm, '')),
+    'o arquivo não tem nenhuma escrita (só a contagem)')
+  // a regra viva continua para o que acontecer daqui em diante
+  await bd.exec(`select plt_privado.fn_chat_garantir_admin(${orfao})`)
   // cadastro arquivado: o grupo em que era o único admin ganha outro
   await comoChat('ga')
   await bd.exec(`select public.plt_fn_chat_definir_config('todos')`).catch(() => undefined)
