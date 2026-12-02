@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -73,14 +73,27 @@ export function DadosDaConversa({
     refetchOnWindowFocus: false,
   })
   const d = dados.data
+  // SESSAO-68 (portão, teclado): abrir o painel leva o foco para ele (o "Fechar")
+  // e o Esc fecha só o painel — a conversa continua aberta
+  const fechar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    fechar.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <aside
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          e.stopPropagation()
+          aoFechar()
+        }
+      }}
       aria-label={d?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'}
       className="absolute inset-0 z-20 flex flex-col bg-superficie sm:left-auto sm:w-[min(24rem,100%)] sm:border-l sm:border-borda sm:shadow-xl"
     >
       <header className="flex items-center gap-1.5 border-b border-borda px-2 py-1.5">
         <button
+          ref={fechar}
           type="button"
           onClick={aoFechar}
           aria-label="Fechar os dados"
@@ -132,12 +145,15 @@ function Interruptor({
   ajuda,
   ligado,
   desabilitado,
+  salvando,
   aoMudar,
 }: {
   rotulo: string
   ajuda: string
   ligado: boolean
   desabilitado?: boolean
+  /** SESSAO-68 (portão, teclado): salvando = ocupado, sem desabilitar (o foco não se perde). */
+  salvando?: boolean
   aoMudar: (v: boolean) => void
 }) {
   return (
@@ -147,7 +163,8 @@ function Interruptor({
         role="switch"
         checked={ligado}
         disabled={desabilitado}
-        onChange={(e) => aoMudar(e.target.checked)}
+        aria-busy={salvando || undefined}
+        onChange={(e) => !salvando && aoMudar(e.target.checked)}
         className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
       />
       <span className="flex flex-col">
@@ -359,26 +376,30 @@ function Conteudo({
             rotulo="Só administradores enviam mensagens"
             ajuda="Os outros leem e reagem."
             ligado={d.so_admins_enviam}
-            desabilitado={!regras || editar.isPending}
+            desabilitado={!regras}
+            salvando={editar.isPending}
             aoMudar={(v) => editar.mutate({ so_admins_enviam: v })}
           />
           <Interruptor
             rotulo="Só administradores mudam os dados"
             ajuda="Nome, descrição e foto."
             ligado={d.so_admins_editam}
-            desabilitado={!regras || editar.isPending}
+            desabilitado={!regras}
+            salvando={editar.isPending}
             aoMudar={(v) => editar.mutate({ so_admins_editam: v })}
           />
           <Interruptor
             rotulo="Grupo aberto"
             ajuda="Aparece em “Explorar grupos” e qualquer pessoa entra sozinha. Privado: só quem administra adiciona."
             ligado={d.visibilidade === 'aberto'}
-            desabilitado={!regras || editar.isPending}
+            desabilitado={!regras}
+            salvando={editar.isPending}
             aoMudar={(v) => editar.mutate({ visibilidade: v ? 'aberto' : 'privado' })}
           />
           <EscolhaChamadas
             valor={d.chamadas ?? 'todos'}
-            desabilitado={!regras || editar.isPending}
+            desabilitado={!regras}
+            salvando={editar.isPending}
             aoMudar={(v) => editar.mutate({ chamadas: v })}
           />
           {!regras && <p className="text-xs text-texto-suave">Só quem administra o grupo muda as regras.</p>}
@@ -394,7 +415,8 @@ function Conteudo({
             rotulo="Canal obrigatório"
             ajuda="Ninguém sai, e silenciar vale por no máximo 8 horas."
             ligado={d.obrigatorio}
-            desabilitado={!d.eu.admin_plataforma || d.padrao || editar.isPending}
+            desabilitado={!d.eu.admin_plataforma || d.padrao}
+            salvando={editar.isPending}
             aoMudar={(v) => editar.mutate({ obrigatorio: v })}
           />
           {d.padrao && <p className="text-xs text-texto-suave">Os Avisos gerais são sempre da empresa toda e obrigatórios.</p>}
@@ -525,14 +547,19 @@ const OPCOES_CHAMADAS: { valor: ChamadasDoGrupo; rotulo: string; ajuda: string }
 function EscolhaChamadas({
   valor,
   desabilitado,
+  salvando,
   aoMudar,
 }: {
   valor: ChamadasDoGrupo
   desabilitado: boolean
+  salvando?: boolean
   aoMudar: (v: ChamadasDoGrupo) => void
 }) {
   return (
-    <fieldset className="flex flex-col gap-1.5" disabled={desabilitado}>
+    // SESSAO-68 (portão, teclado): enquanto salva, a escolha fica marcada como
+    // ocupada mas NÃO desabilitada — desabilitar tirava o foco do teclado (ia para
+    // a página inteira e o Esc deixava de fechar o painel)
+    <fieldset className="flex flex-col gap-1.5" disabled={desabilitado} aria-busy={salvando || undefined}>
       <legend className="mb-1 text-sm font-medium text-texto">Chamadas</legend>
       {OPCOES_CHAMADAS.map((o) => (
         <label
@@ -548,7 +575,7 @@ function EscolhaChamadas({
             name="chamadas-do-grupo"
             value={o.valor}
             checked={valor === o.valor}
-            onChange={() => o.valor !== valor && aoMudar(o.valor)}
+            onChange={() => !salvando && o.valor !== valor && aoMudar(o.valor)}
             className="mt-1 size-4 accent-current"
           />
           <span className="flex flex-col">

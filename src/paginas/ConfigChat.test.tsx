@@ -87,10 +87,10 @@ describe('Configurações → Chat (SESSAO-68)', () => {
     expect(await screen.findByRole('radio', { name: /Todas as pessoas/ })).toBeChecked()
     expect(screen.getByText(/Padrão: qualquer pessoa/)).toBeInTheDocument()
     for (const nome of ['Chamadas de voz e vídeo', 'Gravação das chamadas', 'Avisos com o sistema fechado']) {
-      expect(screen.getByRole('switch', { name: nome })).toHaveAttribute('aria-checked', 'false')
+      expect(screen.getByRole('switch', { name: new RegExp(nome) })).toHaveAttribute('aria-checked', 'false')
     }
     expect(screen.getAllByText('Desligada')).toHaveLength(3)
-    expect(screen.getByRole('switch', { name: 'Gravação das chamadas' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: new RegExp("Gravação das chamadas") })).toBeDisabled()
     expect(screen.getByText('Ligue as chamadas antes da gravação.')).toBeInTheDocument()
     expect(estado.rpcs.map((r) => r.fn)).toEqual(['plt_fn_chat_config'])
     // o cache do app fica igual ao banco (os botões de ligar somem em todo lugar)
@@ -100,21 +100,21 @@ describe('Configurações → Chat (SESSAO-68)', () => {
   it('ligar os avisos sem as chaves criadas: frase humana, continua desligada', async () => {
     const u = userEvent.setup()
     montar()
-    await u.click(await screen.findByRole('switch', { name: 'Avisos com o sistema fechado' }))
+    await u.click(await screen.findByRole('switch', { name: new RegExp("Avisos com o sistema fechado") }))
     expect(await screen.findByText(/ainda não foram criadas/)).toBeInTheDocument()
     expect(estado.invocacoes).toEqual([{ nome: 'chat-push', corpo: { acao: 'conferir' } }])
-    expect(screen.getByRole('switch', { name: 'Avisos com o sistema fechado' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('switch', { name: new RegExp("Avisos com o sistema fechado") })).toHaveAttribute('aria-checked', 'false')
   })
 
   it('a função confere e liga: a chave aparece ligada; desligar é direto pelo banco', async () => {
     const u = userEvent.setup()
     estado.pushOk = true
     const qc = montar()
-    await u.click(await screen.findByRole('switch', { name: 'Avisos com o sistema fechado' }))
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Avisos com o sistema fechado' })).toHaveAttribute('aria-checked', 'true'))
+    await u.click(await screen.findByRole('switch', { name: new RegExp("Avisos com o sistema fechado") }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: new RegExp("Avisos com o sistema fechado") })).toHaveAttribute('aria-checked', 'true'))
     expect(qc.getQueryData(CHAVE_RECURSOS_CHAT)).toMatchObject({ avisos: true })
-    await u.click(screen.getByRole('switch', { name: 'Avisos com o sistema fechado' }))
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Avisos com o sistema fechado' })).toHaveAttribute('aria-checked', 'false'))
+    await u.click(screen.getByRole('switch', { name: new RegExp("Avisos com o sistema fechado") }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: new RegExp("Avisos com o sistema fechado") })).toHaveAttribute('aria-checked', 'false'))
     expect(estado.rpcs.at(-1)).toEqual({ fn: 'plt_fn_chat_recurso_desligar', args: { p_recurso: 'avisos' } })
   })
 
@@ -122,9 +122,9 @@ describe('Configurações → Chat (SESSAO-68)', () => {
     const u = userEvent.setup()
     ligarChamadas.mockResolvedValue({ chamadas: true, gravacao: false, avisos: false })
     montar()
-    await u.click(await screen.findByRole('switch', { name: 'Chamadas de voz e vídeo' }))
+    await u.click(await screen.findByRole('switch', { name: new RegExp("Chamadas de voz e vídeo") }))
     await waitFor(() => expect(ligarChamadas).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Gravação das chamadas' })).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('switch', { name: new RegExp("Gravação das chamadas") })).not.toBeDisabled())
   })
 
   it('quem não é administrador vê o estado, sem os botões', async () => {

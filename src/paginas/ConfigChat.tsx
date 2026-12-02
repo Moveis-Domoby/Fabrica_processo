@@ -161,7 +161,8 @@ export function ConfigChat() {
                     <Botao
                       role="switch"
                       aria-checked={ligada}
-                      aria-label={c.titulo}
+                      // SESSAO-68 (portão, acessibilidade): o nome começa pelo que se vê no botão
+                      aria-label={`${ocupado ? (ligada ? 'Desligando' : 'Conferindo') : ligada ? 'Desligar' : 'Ligar'}: ${c.titulo}`}
                       variante={ligada ? 'secundaria' : 'primaria'}
                       disabled={ocupado || trocar.isPending || (precisaChamadas && !ligada)}
                       onClick={() => trocar.mutate({ recurso: c.recurso, ligar: !ligada })}

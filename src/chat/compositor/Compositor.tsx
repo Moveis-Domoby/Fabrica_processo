@@ -81,6 +81,14 @@ export function Compositor({
     campo,
   })
 
+  // SESSAO-68 (portão, teclado de ponta a ponta): no computador, abrir a conversa
+  // já põe o cursor no campo (antes eram ~90 Tabs passando pela lista e pelas
+  // mensagens). No toque, não (o teclado do celular cobriria a conversa).
+  useEffect(() => {
+    if (toque) return
+    campo.current?.focus({ preventScroll: true })
+  }, [toque])
+
   // a tela pediu o foco (responder, editar): o cursor vai para o fim
   useEffect(() => {
     if (focoPedido === 0) return
