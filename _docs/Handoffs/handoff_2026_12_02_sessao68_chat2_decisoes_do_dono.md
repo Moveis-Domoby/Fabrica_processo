@@ -77,6 +77,14 @@ Nada no ar. **Banco, funções e site juntos, fora do expediente.** Aplicador se
 
 **Se algo der errado:** pare; nada depois do passo que falhou; o site antigo convive com o banco novo (as portas antigas continuam). Não desfaça o banco sozinho.
 
+### A fila tentou ligar em 02/12/2026 ~07:35 — ⏸️ nada ligado (o dono: só depois do expediente)
+
+- **Nada aplicado** (banco, funções, site). A main mais nova (a troca de peças 59b) foi juntada na mesa; depois dela: lint 0, montagem 0 (237,4 KB), testes 2× (163 arquivos · 1.245 verdes), bateria do banco 2× (TUDO VERDE).
+- **Conferências de antes (só leitura):** a abertura é a `926de6a7…`; nenhuma tabela nova do chat nem os armários `plt-chat`/`plt-figurinhas`; leitura direta das mensagens → true; 21 mensagens, **0 apagadas** (a 14ª não vai mudar linha nenhuma).
+- **Grupos sem administrador: 1, não 0** — o grupo "Teste do chat (pode ignorar) - renomeado" (28/09, 13 mensagens, o único membro já saiu). **O dono respondeu no chat da sala (02/12): seguir e deixar esse grupo quieto.** A 8ª continua só leitura.
+- **A linha da limpeza das figurinhas em `plt_webhooks` não está em nenhum arquivo de atualização** — a porta da fila só aplica arquivo; falta um arquivo pequeno para ela (ou o dono grava). Sem a linha, a limpeza de sábado só não roda.
+- Duas atualizações com o mesmo início `20261202100000` (a da troca de peças, no ar, e a do chat): o aplicador vai pelo nome do arquivo, não se confundem.
+
 ## 7. Desempenho
 
 Pacote inicial **237,4 KB** (antes 238,6). Abrir o app = 1 leitura (+ as três chaves, na mesma); abrir conversa = 1 (+1 de links só com mídia/figurinha). Portas ×100 todas ≤ 50 ms (busca geral 155 → 27 ms). Realtime ≈ 1,8 de 2 milhões/mês. Tabela e pedaços: [[SESSAO-68 - Portao de qualidade]]. Dívida nova: a chave "Chamadas" ligada só aparece nos outros aparelhos quando reabrem o app — [[PLT - Lei de Desempenho - Dividas e Andamento 4]].
