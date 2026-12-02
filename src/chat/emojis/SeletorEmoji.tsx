@@ -100,13 +100,13 @@ export function SeletorEmoji({
       <div className="flex items-center gap-1.5 border-b border-borda p-2">
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">Buscar emoji</span>
-          <Search aria-hidden className="pointer-events-none absolute left-2.5 size-4 text-texto-fraco" />
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 size-4 text-texto-suave" />
           <EmojiPicker.Search
             ref={campoBusca}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar emoji"
-            className="h-10 w-full min-w-0 rounded-dm border border-borda-forte bg-superficie pr-2 pl-8 text-base text-texto placeholder:text-texto-fraco sm:text-sm"
+            className="h-10 w-full min-w-0 rounded-dm border border-borda-forte bg-superficie pr-2 pl-8 text-base text-texto placeholder:text-texto-suave sm:text-sm"
           />
         </label>
         <div className="relative">
@@ -169,10 +169,10 @@ export function SeletorEmoji({
       )}
 
       <EmojiPicker.Viewport className="relative min-h-0 flex-1 overflow-y-auto outline-none">
-        <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-texto-fraco">
+        <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-texto-suave">
           Carregando os emojis…
         </EmojiPicker.Loading>
-        <EmojiPicker.Empty className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-texto-fraco">
+        <EmojiPicker.Empty className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-texto-suave">
           {({ search }) => <>Nenhum emoji para “{search}”.</>}
         </EmojiPicker.Empty>
         <EmojiPicker.List

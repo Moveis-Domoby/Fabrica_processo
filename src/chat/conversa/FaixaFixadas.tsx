@@ -26,7 +26,6 @@ export function FaixaFixadas({
         setIndice((i) => (i + 1) % fixadas.length)
       }}
       className="flex min-h-11 w-full items-center gap-2 border-b border-borda bg-superficie px-3 py-1.5 text-left hover:bg-superficie-sutil"
-      aria-label={`Mensagem fixada ${(indice % fixadas.length) + 1} de ${fixadas.length}: ir até ela`}
     >
       {fixadas.length > 1 && (
         <span aria-hidden className="flex h-8 flex-col justify-center gap-0.5">

@@ -347,6 +347,8 @@ const respostas: Record<string, (a: Dados) => unknown> = {
       if (r && r.id === m.id) outra.resposta = { ...r, texto: null, previa_dados: null, apagada: true }
     }
     setTimeout(() => emitir(`plt-chat-c:${m.conversa_id}`, 'mensagem_mudou', { id: m.id, conversa_id: m.conversa_id, texto: null, dados: null, editada_em: null, apagada_em: m.apagada_em }), 30)
+    // como o banco: sendo a última da conversa, o sinal pessoal troca a prévia da lista
+    setTimeout(() => emitir(`plt-chat-u:${EU}`, 'mensagem_mudou', { conversa_id: m.conversa_id, mensagem_id: m.id, apagada: true, previa: null, previa_dados: null }), 40)
     return { mensagem_id: m.id, caminhos }
   },
   // as três chaves (Configurações → Chat): desligar direto; ligar só pela "função"

@@ -143,10 +143,10 @@ export function ListaDeMembros({
         autoComplete="off"
       />
       <ul className="flex flex-col rounded-dm border border-borda">
-        {membros.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(membros)}</li>}
+        {membros.isPending && <li className="px-3 py-4 text-sm text-texto-suave">{textoCarregando(membros)}</li>}
         {membros.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{membros.error.message}</li>}
         {!membros.isPending && !membros.isError && lista.length === 0 && (
-          <li className="px-3 py-4 text-sm text-texto-fraco">Ninguém com esse nome aqui.</li>
+          <li className="px-3 py-4 text-sm text-texto-suave">Ninguém com esse nome aqui.</li>
         )}
         {lista.map((m) => {
           const acoes = m.usuario_id === eu ? [] : itens(m)

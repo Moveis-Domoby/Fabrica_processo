@@ -651,7 +651,8 @@ export function PainelConversa({
             ? {
                 role: 'button',
                 tabIndex: 0,
-                'aria-label': `${rotuloDados}: ${titulo}`,
+                // SESSAO-68 (portão, acessibilidade): o nome começa pelo que se vê (o título e a linha de baixo)
+                'aria-label': `${titulo}${typeof subtitulo === 'string' && subtitulo ? `, ${subtitulo}` : ''}. ${rotuloDados}`,
                 onClick: () => setDadosAberto(true),
                 onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -664,7 +665,7 @@ export function PainelConversa({
         >
           <p className="flex items-center gap-1 truncate text-sm font-semibold text-texto">
             <span className="truncate">{titulo}</span>
-            {resumo && estaSilenciada(resumo) && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
+            {resumo && estaSilenciada(resumo) && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-suave" />}
           </p>
           {subtitulo && (
             <p className={cn('truncate text-xs', digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave')}>
@@ -758,7 +759,7 @@ export function PainelConversa({
           </div>
         )}
         {mensagens.isPending && (
-          <p className="my-auto text-center text-sm text-texto-fraco">
+          <p className="my-auto text-center text-sm text-texto-suave">
             {mensagens.fetchStatus === 'paused'
               ? 'Sem internet: as mensagens aparecem quando a conexão voltar.'
               : 'Abrindo a conversa…'}
@@ -773,7 +774,7 @@ export function PainelConversa({
           </div>
         )}
         {!mensagens.isPending && ordenadas.length === 0 && !mensagens.isError && (
-          <p className="my-auto text-center text-sm text-texto-fraco">Nenhuma mensagem ainda. Diga um oi!</p>
+          <p className="my-auto text-center text-sm text-texto-suave">Nenhuma mensagem ainda. Diga um oi!</p>
         )}
         <ContextoMidia.Provider value={acoesDaMidia}>
         {ordenadas.map((m, indice) => {

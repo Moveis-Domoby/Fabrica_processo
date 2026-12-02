@@ -75,6 +75,9 @@ export function ConfigChat() {
     onSettled: () => setMexendo(null),
     onSuccess: (novo, { ligar, recurso }) => {
       definirRecursos(clienteQuery, novo)
+      // SESSAO-68: o "posso ligar" de cada conversa vem da lista; a chave das
+      // chamadas mudou → a lista guardada fica velha (só neste gesto do admin)
+      if (recurso === 'chamadas') void clienteQuery.invalidateQueries({ queryKey: ['chat'], refetchType: 'none' })
       const nome = CHAVES.find((c) => c.recurso === recurso)?.titulo ?? 'A chave'
       notificar({ titulo: ligar ? `${nome}: ligada` : `${nome}: desligada`, tom: 'perfeito' })
     },
@@ -88,7 +91,7 @@ export function ConfigChat() {
       <CabecalhoDaTela titulo="Chat" icone={<MessageCircle />} />
       <section className="flex flex-col gap-3 rounded-dm-lg border border-borda bg-superficie p-4">
         <h2 className="text-base font-semibold text-texto">Quem pode criar grupos</h2>
-        {config.isPending && <p className="text-sm text-texto-fraco">{textoCarregando(config)}</p>}
+        {config.isPending && <p className="text-sm text-texto-suave">{textoCarregando(config)}</p>}
         {config.isError && <p className="text-sm text-danificado-texto">{config.error.message}</p>}
         {config.data && !config.data.sou_admin && (
           <p className="text-sm text-texto-suave">Só o administrador muda esta configuração.</p>
@@ -119,7 +122,7 @@ export function ConfigChat() {
             ))}
           </fieldset>
         )}
-        <p className="text-xs text-texto-fraco">
+        <p className="text-xs text-texto-suave">
           Canais de avisos (para comunicar a empresa ou setores) são criados só pelo administrador, no “+” da lista de conversas.
         </p>
       </section>
@@ -147,7 +150,7 @@ export function ConfigChat() {
                     <span
                       className={cn(
                         'mt-0.5 inline-flex items-center gap-1 text-xs font-medium',
-                        ligada ? 'text-perfeito-texto' : 'text-texto-fraco',
+                        ligada ? 'text-perfeito-texto' : 'text-texto-suave',
                       )}
                     >
                       {ligada ? <CircleCheck aria-hidden className="size-3.5" /> : <CircleOff aria-hidden className="size-3.5" />}

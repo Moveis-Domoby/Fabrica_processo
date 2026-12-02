@@ -92,7 +92,7 @@ export function DadosDaConversa({
         <p className="text-sm font-semibold text-texto">{d?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'}</p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {dados.isPending && <p className="p-6 text-center text-sm text-texto-fraco">{textoCarregando(dados)}</p>}
+        {dados.isPending && <p className="p-6 text-center text-sm text-texto-suave">{textoCarregando(dados)}</p>}
         {dados.isError && (
           <div className="flex flex-col items-center gap-2 p-6 text-center">
             <p className="text-sm text-danificado-texto">{dados.error.message}</p>
@@ -318,7 +318,7 @@ function Conteudo({
             {d.descricao ? (
               <p className="w-full text-left text-sm whitespace-pre-wrap break-words text-texto">{d.descricao}</p>
             ) : (
-              podeEditar && <p className="text-sm text-texto-fraco">Sem descrição.</p>
+              podeEditar && <p className="text-sm text-texto-suave">Sem descrição.</p>
             )}
             {podeEditar && (
               <Botao variante="fantasma" tamanho="sm" icone={<Pencil />} onClick={() => setDescricao(d.descricao ?? '')}>
@@ -339,7 +339,7 @@ function Conteudo({
               onChange={(e) => setDescricao(e.target.value)}
               className="rounded-dm border border-borda-forte bg-superficie px-3 py-2 text-base text-texto"
             />
-            <p className="text-right text-xs text-texto-fraco tabular-nums">{descricao.length}/500</p>
+            <p className="text-right text-xs text-texto-suave tabular-nums">{descricao.length}/500</p>
             <div className="flex justify-end gap-2">
               <Botao variante="secundaria" onClick={() => setDescricao(null)}>
                 Cancelar
@@ -381,7 +381,7 @@ function Conteudo({
             desabilitado={!regras || editar.isPending}
             aoMudar={(v) => editar.mutate({ chamadas: v })}
           />
-          {!regras && <p className="text-xs text-texto-fraco">Só quem administra o grupo muda as regras.</p>}
+          {!regras && <p className="text-xs text-texto-suave">Só quem administra o grupo muda as regras.</p>}
         </Secao>
       )}
       {ehAvisos && (
@@ -397,7 +397,7 @@ function Conteudo({
             desabilitado={!d.eu.admin_plataforma || d.padrao || editar.isPending}
             aoMudar={(v) => editar.mutate({ obrigatorio: v })}
           />
-          {d.padrao && <p className="text-xs text-texto-fraco">Os Avisos gerais são sempre da empresa toda e obrigatórios.</p>}
+          {d.padrao && <p className="text-xs text-texto-suave">Os Avisos gerais são sempre da empresa toda e obrigatórios.</p>}
           <p className="text-xs text-texto-suave">Publicam aqui: quem administra e quem foi liberado (no menu de cada pessoa). Os outros leem e reagem.</p>
         </Secao>
       )}
@@ -451,9 +451,9 @@ function Conteudo({
         </button>
         {verFavoritas && (
           <ul className="flex flex-col gap-1">
-            {favoritas.isPending && <li className="text-sm text-texto-fraco">{textoCarregando(favoritas)}</li>}
+            {favoritas.isPending && <li className="text-sm text-texto-suave">{textoCarregando(favoritas)}</li>}
             {favoritas.isError && <li className="text-sm text-danificado-texto">{favoritas.error.message}</li>}
-            {favoritas.data?.length === 0 && <li className="text-sm text-texto-fraco">Nenhuma favorita nesta conversa.</li>}
+            {favoritas.data?.length === 0 && <li className="text-sm text-texto-suave">Nenhuma favorita nesta conversa.</li>}
             {favoritas.data?.map((f) => (
               <li key={f.mensagem_id}>
                 <button
@@ -481,7 +481,7 @@ function Conteudo({
             Sair do {coisa}
           </Botao>
         ) : (
-          ehAvisos && <p className="text-xs text-texto-fraco">Este canal é obrigatório: não dá para sair (silenciar vale por até 8 horas).</p>
+          ehAvisos && <p className="text-xs text-texto-suave">Este canal é obrigatório: não dá para sair (silenciar vale por até 8 horas).</p>
         )}
       </Secao>
 

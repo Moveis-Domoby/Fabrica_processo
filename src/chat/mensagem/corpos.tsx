@@ -48,7 +48,7 @@ export function MensagemSistema({ mensagem }: PropsCorpo) {
     <p className="my-1 flex max-w-[92%] items-center gap-1.5 self-center rounded-full bg-superficie-sutil px-3 py-1 text-center text-xs text-texto-suave">
       <Info aria-hidden className="size-3.5 shrink-0" />
       <span className="min-w-0 break-words">{mensagem.texto}</span>
-      <span className="shrink-0 text-texto-fraco tabular-nums">· {horaDaMensagem(mensagem.criada_em)}</span>
+      <span className="shrink-0 text-texto-suave tabular-nums">· {horaDaMensagem(mensagem.criada_em)}</span>
     </p>
   )
 }
@@ -59,7 +59,7 @@ export function MensagemAniversario({ mensagem }: PropsCorpo) {
       <Cake aria-hidden className="mt-0.5 size-5 shrink-0 text-texto" />
       <div className="min-w-0">
         <p className="whitespace-pre-wrap break-words text-sm text-texto">{mensagem.texto}</p>
-        <p className="mt-0.5 text-xs text-texto-fraco">Sistema · {horaDaMensagem(mensagem.criada_em)}</p>
+        <p className="mt-0.5 text-xs text-texto-suave">Sistema · {horaDaMensagem(mensagem.criada_em)}</p>
       </div>
     </div>
   )
@@ -78,7 +78,7 @@ export function MensagemMencao({ mensagem }: PropsCorpo) {
             <span className="font-semibold">{mensagem.autor_nome}</span>{' '}
             {apagada ? '🚫 Mensagem apagada' : mensagem.texto}
           </p>
-          <p className="mt-0.5 text-xs text-texto-fraco">{horaDaMensagem(mensagem.criada_em)}</p>
+          <p className="mt-0.5 text-xs text-texto-suave">{horaDaMensagem(mensagem.criada_em)}</p>
         </div>
       </div>
       {mensagem.card_id && (

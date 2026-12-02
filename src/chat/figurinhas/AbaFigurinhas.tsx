@@ -124,7 +124,7 @@ export default function AbaFigurinhas({
 
   const vazioMinhas = (
     <div className="flex flex-col items-center gap-2 p-5 text-center">
-      <Sticker aria-hidden className="size-8 text-texto-fraco" />
+      <Sticker aria-hidden className="size-8 text-texto-suave" />
       <p className="text-sm text-texto-suave">
         {secao === 'favoritas'
           ? 'Nenhuma favorita ainda. Toque numa figurinha recebida e escolha “Favoritar”.'
@@ -198,7 +198,7 @@ export default function AbaFigurinhas({
       </div>
       <p className="truncate px-3 pt-1.5 pb-1 text-xs font-semibold text-texto-suave">{titulo}</p>
 
-      {abertura.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando as figurinhas…</p>}
+      {abertura.isPending && <p className="p-6 text-center text-sm text-texto-suave">Carregando as figurinhas…</p>}
       {abertura.isError && (
         <div className="flex flex-col items-center gap-2 p-5 text-center">
           <p className="text-sm text-danificado-texto">{abertura.error.message}</p>
@@ -207,14 +207,14 @@ export default function AbaFigurinhas({
           </Botao>
         </div>
       )}
-      {typeof secao === 'number' && pacote.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando o pacote…</p>}
+      {typeof secao === 'number' && pacote.isPending && <p className="p-6 text-center text-sm text-texto-suave">Carregando o pacote…</p>}
       {typeof secao === 'number' && pacote.isError && <p className="p-6 text-center text-sm text-danificado-texto">{pacote.error.message}</p>}
       {abertura.data && !(typeof secao === 'number' && !pacote.data) && (
         <GradeFigurinhas
           itens={itens}
           colunas={colunas}
           aoTocar={enviar}
-          vazio={typeof secao === 'number' ? <p className="p-6 text-center text-sm text-texto-fraco">Este pacote está vazio.</p> : vazioMinhas}
+          vazio={typeof secao === 'number' ? <p className="p-6 text-center text-sm text-texto-suave">Este pacote está vazio.</p> : vazioMinhas}
           rodape={
             secao === 'minhas' && abertura.data.mais ? (
               <div className="flex justify-center p-2">

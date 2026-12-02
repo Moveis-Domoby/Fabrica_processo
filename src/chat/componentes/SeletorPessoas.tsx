@@ -71,13 +71,13 @@ export function SeletorPessoas({
         className="flex max-h-[min(22rem,45dvh)] flex-col overflow-y-auto rounded-dm border border-borda"
       >
         {pessoas.isPending && (
-          <p className="px-3 py-4 text-sm text-texto-fraco">Carregando…</p>
+          <p className="px-3 py-4 text-sm text-texto-suave">Carregando…</p>
         )}
         {pessoas.isError && (
           <p className="px-3 py-4 text-sm text-danificado-texto">{pessoas.error.message}</p>
         )}
         {!pessoas.isPending && lista.length === 0 && !pessoas.isError && (
-          <p className="px-3 py-4 text-sm text-texto-fraco">Ninguém encontrado com esse nome.</p>
+          <p className="px-3 py-4 text-sm text-texto-suave">Ninguém encontrado com esse nome.</p>
         )}
         {lista.map((pessoa) => {
           const marcada = selecionados.includes(pessoa.id)

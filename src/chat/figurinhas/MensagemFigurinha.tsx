@@ -129,7 +129,7 @@ export function MensagemFigurinha({ mensagem, minha }: PropsCorpo) {
         className="block size-40 overflow-hidden rounded-dm sm:size-[180px]"
       >
         {falhou || link.falhou ? (
-          <span className="flex size-full items-center justify-center rounded-dm border border-dashed border-borda text-xs text-texto-fraco">
+          <span className="flex size-full items-center justify-center rounded-dm border border-dashed border-borda text-xs text-texto-suave">
             Figurinha indisponível
           </span>
         ) : !url ? (

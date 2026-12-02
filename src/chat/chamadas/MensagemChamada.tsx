@@ -79,7 +79,7 @@ export function MensagemChamada({ mensagem, minha }: PropsCorpo) {
         <button
           type="button"
           onClick={() => chamadas!.entrarPorId(paraLigar, d.chamada_id!, video)}
-          className="toque-seguro inline-flex min-h-toque-md items-center rounded-dm bg-perfeito-forte px-3 text-sm font-semibold text-white hover:opacity-90"
+          className="toque-seguro inline-flex min-h-toque-md items-center rounded-dm bg-perfeito-texto px-3 text-sm font-semibold text-white hover:opacity-90"
         >
           Entrar
         </button>

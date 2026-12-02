@@ -38,7 +38,7 @@ export function Chat() {
         </div>
         <div className={cn('min-h-0 min-w-0', selecionada === null && 'hidden lg:block')}>
           {selecionada === null ? (
-            <p className="flex h-full items-center justify-center p-6 text-center text-sm text-texto-fraco">
+            <p className="flex h-full items-center justify-center p-6 text-center text-sm text-texto-suave">
               Escolha uma conversa para abrir.
             </p>
           ) : (

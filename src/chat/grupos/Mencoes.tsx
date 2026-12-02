@@ -147,9 +147,9 @@ export function useMencoes({
         aria-label="Mencionar alguém"
         className="absolute right-2 bottom-full left-2 z-20 mb-1 max-h-64 overflow-y-auto rounded-dm-lg border border-borda bg-superficie py-1 shadow-xl"
       >
-        {pessoas.isFetching && opcoes.length === 0 && <p className="px-3 py-2 text-sm text-texto-fraco">Buscando…</p>}
+        {pessoas.isFetching && opcoes.length === 0 && <p className="px-3 py-2 text-sm text-texto-suave">Buscando…</p>}
         {!pessoas.isFetching && opcoes.length === 0 && (
-          <p className="px-3 py-2 text-sm text-texto-fraco">Ninguém da conversa com esse nome.</p>
+          <p className="px-3 py-2 text-sm text-texto-suave">Ninguém da conversa com esse nome.</p>
         )}
         {opcoes.map((op, i) => (
           <button
@@ -183,7 +183,7 @@ export function useMencoes({
                 op.nome
               )}
             </span>
-            {i === indice && <AtSign aria-hidden className="size-4 text-texto-fraco" />}
+            {i === indice && <AtSign aria-hidden className="size-4 text-texto-suave" />}
           </button>
         ))}
       </div>

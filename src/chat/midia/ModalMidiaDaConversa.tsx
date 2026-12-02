@@ -128,7 +128,7 @@ export default function ModalMidiaDaConversa({
           idBase="chat-midia"
         />
         <div role="tabpanel" id="chat-midia-painel" aria-labelledby={`chat-midia-aba-${aba}`} className="flex flex-col gap-3">
-        {consulta.isPending && <p className="py-8 text-center text-sm text-texto-fraco">Carregando…</p>}
+        {consulta.isPending && <p className="py-8 text-center text-sm text-texto-suave">Carregando…</p>}
         {consulta.isError && (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
             <p className="text-sm text-danificado-texto">{consulta.error.message}</p>
@@ -138,7 +138,7 @@ export default function ModalMidiaDaConversa({
           </div>
         )}
         {!consulta.isPending && !consulta.isError && itens.length === 0 && (
-          <p className="py-8 text-center text-sm text-texto-fraco">
+          <p className="py-8 text-center text-sm text-texto-suave">
             {aba === 'midia' ? 'Nenhuma foto ou vídeo nesta conversa.' : aba === 'documento' ? 'Nenhum documento nesta conversa.' : 'Nenhum link nesta conversa.'}
           </p>
         )}

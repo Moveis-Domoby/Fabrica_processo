@@ -23,7 +23,7 @@ export function DadosDaConversaSobDemanda(p: ComponentProps<typeof DadosLazy>) {
   return (
     <Suspense
       fallback={
-        <aside className="absolute inset-0 z-20 flex items-center justify-center bg-superficie text-sm text-texto-fraco sm:left-auto sm:w-[min(24rem,100%)] sm:border-l sm:border-borda">
+        <aside className="absolute inset-0 z-20 flex items-center justify-center bg-superficie text-sm text-texto-suave sm:left-auto sm:w-[min(24rem,100%)] sm:border-l sm:border-borda">
           Carregando…
         </aside>
       }

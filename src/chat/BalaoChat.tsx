@@ -173,7 +173,7 @@ export function BalaoChat() {
           </header>
           <div className="min-h-0 flex-1">
             <Suspense
-              fallback={<p className="p-6 text-center text-sm text-texto-fraco">Abrindo o chat…</p>}
+              fallback={<p className="p-6 text-center text-sm text-texto-suave">Abrindo o chat…</p>}
             >
               <ConteudoDoBalao conversa={conversa} aoEscolher={setConversa} />
             </Suspense>

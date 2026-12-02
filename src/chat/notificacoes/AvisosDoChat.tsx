@@ -216,7 +216,7 @@ export function SecaoAvisosDoChat() {
           <Smartphone aria-hidden className="size-4" />
           {lendo ? 'Lendo…' : aparelhos ? 'Esconder meus aparelhos' : 'Ver meus aparelhos com aviso ligado'}
         </button>
-        {aparelhos && aparelhos.length === 0 && <p className="text-sm text-texto-fraco">Nenhum aparelho com aviso ligado.</p>}
+        {aparelhos && aparelhos.length === 0 && <p className="text-sm text-texto-suave">Nenhum aparelho com aviso ligado.</p>}
         {aparelhos && aparelhos.length > 0 && (
           <ul className="flex flex-col divide-y divide-borda rounded-dm border border-borda">
             {aparelhos.map((a) => (

@@ -28,10 +28,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConfigChamadas } from '../src/paginas/ConfigChamadas'
 
 const consultas = new QueryClient()
+// SESSAO-68: as chamadas e a gravação só montam com as chaves ligadas (o app recebe na abertura)
+definirRecursos(consultas, { chamadas: true, gravacao: true, avisos: true })
 import { ProvedorNotificacao } from '../src/componentes/ui'
 import { ContextoSessao } from '../src/autenticacao/sessao-contexto'
 import type { EstadoSessao } from '../src/autenticacao/sessao-contexto'
 import { ProvedorChamadas } from '../src/chat/chamadas/ProvedorChamadas'
+import { definirRecursos } from '../src/chat/recursos'
 import { BotoesChamada } from '../src/chat/chamadas/BotoesChamada'
 import { AvatarChat } from '../src/chat/componentes/AvatarChat'
 import { CONVERSAS, PESSOAS, criarServicoFalso } from '../vitrine-s63/servicoFalso'
@@ -76,6 +79,8 @@ function Conversas() {
               tipo: c.tipo,
               titulo: tituloDe(c),
               foto_caminho: null,
+              pode_ligar: c.tipo !== 'avisos',
+              chamadas: 'todos',
             }}
           />
         </li>
@@ -155,6 +160,8 @@ function Vitrine() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Vitrine />
+    <QueryClientProvider client={consultas}>
+      <Vitrine />
+    </QueryClientProvider>
   </StrictMode>,
 )

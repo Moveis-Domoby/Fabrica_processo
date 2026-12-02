@@ -98,10 +98,10 @@ export function ModalExplorar({
           autoComplete="off"
         />
         <ul id="chat-explorar-painel" className="flex max-h-[min(24rem,55dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(lista)}</li>}
+          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-suave">{textoCarregando(lista)}</li>}
           {lista.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{lista.error.message}</li>}
           {!lista.isPending && !lista.isError && itens.length === 0 && (
-            <li className="px-3 py-4 text-sm text-texto-fraco">
+            <li className="px-3 py-4 text-sm text-texto-suave">
               {buscaFeita
                 ? 'Nada com esse nome.'
                 : aba === 'grupos'
@@ -115,7 +115,7 @@ export function ModalExplorar({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold text-texto">{c.nome}</span>
                 {c.descricao && <span className="line-clamp-2 text-xs break-words text-texto-suave">{c.descricao}</span>}
-                <span className="text-xs text-texto-fraco">{c.membros === 1 ? '1 pessoa' : `${c.membros} pessoas`}</span>
+                <span className="text-xs text-texto-suave">{c.membros === 1 ? '1 pessoa' : `${c.membros} pessoas`}</span>
               </span>
               <Botao
                 variante="secundaria"

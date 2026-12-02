@@ -224,11 +224,11 @@ export function ChatFigurinhas() {
         {capa ? (
           <ImagemFigurinha sha256={capa} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 object-contain" />
         ) : (
-          <Sticker aria-hidden className="size-8 shrink-0 p-1 text-texto-fraco" />
+          <Sticker aria-hidden className="size-8 shrink-0 p-1 text-texto-suave" />
         )}
         <span className="min-w-0 flex-1 truncate">{rotulo}</span>
         {empresa && <span className="shrink-0 rounded-full bg-info-fundo px-1.5 text-[11px] text-info-texto">empresa</span>}
-        {qtd !== null && <span className="shrink-0 text-xs text-texto-fraco tabular-nums">{qtd}</span>}
+        {qtd !== null && <span className="shrink-0 text-xs text-texto-suave tabular-nums">{qtd}</span>}
       </button>
     </li>
   )
@@ -259,7 +259,7 @@ export function ChatFigurinhas() {
         </Botao>
       </CabecalhoDaTela>
 
-      {abertura.isPending && <p className="rounded-dm-lg border border-borda bg-superficie p-6 text-center text-sm text-texto-fraco">Carregando…</p>}
+      {abertura.isPending && <p className="rounded-dm-lg border border-borda bg-superficie p-6 text-center text-sm text-texto-suave">Carregando…</p>}
       {abertura.isError && (
         <div className="flex flex-col items-center gap-2 rounded-dm-lg border border-borda bg-superficie p-6 text-center">
           <p className="text-sm text-danificado-texto">{abertura.error.message}</p>
@@ -320,16 +320,16 @@ export function ChatFigurinhas() {
               )}
             </header>
 
-            {pacote && itensDoPacote.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando o pacote…</p>}
+            {pacote && itensDoPacote.isPending && <p className="p-6 text-center text-sm text-texto-suave">Carregando o pacote…</p>}
             {pacote && itensDoPacote.isError && <p className="p-6 text-center text-sm text-danificado-texto">{itensDoPacote.error.message}</p>}
             {lista.length === 0 && !(pacote && itensDoPacote.isPending) && (
               <div className="flex flex-col items-center gap-2 p-8 text-center">
-                <Sticker aria-hidden className="size-8 text-texto-fraco" />
+                <Sticker aria-hidden className="size-8 text-texto-suave" />
                 <p className="text-sm text-texto-suave">
                   {pacote ? 'Este pacote está vazio. Em “Todas as minhas”, use “Pôr no pacote”.' : 'Você ainda não tem figurinhas.'}
                 </p>
                 {!pacote && (
-                  <p className="text-xs text-texto-fraco">Importe arquivos, crie de uma foto ou toque numa figurinha recebida e escolha “Adicionar às minhas”.</p>
+                  <p className="text-xs text-texto-suave">Importe arquivos, crie de uma foto ou toque numa figurinha recebida e escolha “Adicionar às minhas”.</p>
                 )}
               </div>
             )}
@@ -346,7 +346,7 @@ export function ChatFigurinhas() {
                         aria-pressed={Boolean(f.favorita)}
                         className="inline-flex size-11 items-center justify-center rounded-dm hover:bg-superficie-sutil"
                       >
-                        <Star aria-hidden className={cn('size-5', f.favorita ? 'fill-acao text-acao-ativa' : 'text-texto-fraco')} />
+                        <Star aria-hidden className={cn('size-5', f.favorita ? 'fill-acao text-acao-ativa' : 'text-texto-suave')} />
                       </button>
                     )}
                     {pacote?.empresa && f.minha === false && (

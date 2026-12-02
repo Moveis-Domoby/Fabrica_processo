@@ -248,7 +248,7 @@ export const Bolha = memo(function Bolha({
     <span
       className={cn(
         'mt-0.5 flex items-center justify-end gap-1 text-xs tabular-nums',
-        solto ? 'self-end rounded-full bg-superficie-sutil px-1.5 text-texto-suave' : minha ? 'opacity-80' : 'text-texto-fraco',
+        solto ? 'self-end rounded-full bg-superficie-sutil px-1.5 text-texto-suave' : minha ? 'opacity-80' : 'text-texto-suave',
       )}
     >
       {mensagem.favorita && <Star aria-label="Favorita" className="size-3 fill-current" />}

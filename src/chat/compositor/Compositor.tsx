@@ -204,7 +204,7 @@ export function Compositor({
             <CircleCheck aria-hidden className="size-4" />
             Pedir ciência
           </button>
-          <span className="text-xs text-texto-fraco">
+          <span className="text-xs text-texto-suave">
             {pedirCiencia ? 'Cada pessoa vai tocar em “Li e estou ciente”.' : 'Para regras e avisos importantes.'}
           </span>
         </div>
@@ -267,7 +267,7 @@ export function Compositor({
           }}
           onKeyDown={aoTeclar}
           enterKeyHint={toque ? 'enter' : 'send'}
-          className="min-h-toque-md min-w-0 flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-fraco"
+          className="min-h-toque-md min-w-0 flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-suave"
         />
         {mostrarAudio ? (
           <EncaixeAudio {...propsEncaixe} />

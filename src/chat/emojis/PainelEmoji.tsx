@@ -142,7 +142,7 @@ export default function PainelEmoji({
         {aba === 'emojis' ? (
           <SeletorEmoji eu={eu} aoEscolher={aoEscolherEmoji} colunas={colunas} focarBusca={!celular} />
         ) : (
-          <Suspense fallback={<p className="p-6 text-center text-sm text-texto-fraco">Carregando as figurinhas…</p>}>
+          <Suspense fallback={<p className="p-6 text-center text-sm text-texto-suave">Carregando as figurinhas…</p>}>
             <AbaFigurinhas eu={eu} aoEnviar={aoEnviarFigurinha!} colunas={celular ? 4 : 4} />
           </Suspense>
         )}

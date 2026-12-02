@@ -54,7 +54,7 @@ export function ChatFavoritas() {
         ajuda="As mensagens em que você tocou na estrela, de todas as conversas. Só você vê."
       />
       <div className="rounded-dm-lg border border-borda bg-superficie">
-        {favoritas.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando…</p>}
+        {favoritas.isPending && <p className="p-6 text-center text-sm text-texto-suave">Carregando…</p>}
         {favoritas.isError && (
           <div className="flex flex-col items-center gap-2 p-6 text-center">
             <p className="text-sm text-danificado-texto">{favoritas.error.message}</p>
@@ -65,9 +65,9 @@ export function ChatFavoritas() {
         )}
         {!favoritas.isPending && !favoritas.isError && lista.length === 0 && (
           <div className="flex flex-col items-center gap-2 p-8 text-center">
-            <Star aria-hidden className="size-8 text-texto-fraco" />
+            <Star aria-hidden className="size-8 text-texto-suave" />
             <p className="text-sm text-texto-suave">Nenhuma mensagem favorita ainda.</p>
-            <p className="text-xs text-texto-fraco">Numa conversa, abra o menu da mensagem e toque em “Favoritar”.</p>
+            <p className="text-xs text-texto-suave">Numa conversa, abra o menu da mensagem e toque em “Favoritar”.</p>
           </div>
         )}
         <ul className="flex flex-col">

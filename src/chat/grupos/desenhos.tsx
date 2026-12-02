@@ -35,7 +35,7 @@ export function MensagemSistemaGrupo({ mensagem }: PropsCorpo) {
       {/* SESSAO-67 (auditoria): a frase da gravação já começa com o ⏺ — um ícone só */}
       {(mensagem.dados as DadosSistema | null)?.acao !== 'gravou_chamada' && <Info aria-hidden className="size-3.5 shrink-0" />}
       <span className="min-w-0 break-words">{frase}</span>
-      <span className="shrink-0 text-texto-fraco tabular-nums">· {horaDaMensagem(mensagem.criada_em)}</span>
+      <span className="shrink-0 text-texto-suave tabular-nums">· {horaDaMensagem(mensagem.criada_em)}</span>
     </p>
   )
 }

@@ -94,7 +94,7 @@ export function BuscaNaConversa({
           }
         }}
         placeholder="Buscar nesta conversa"
-        className="min-h-toque-md min-w-0 flex-1 rounded-dm border border-borda-forte bg-superficie px-3 text-base text-texto placeholder:text-texto-fraco"
+        className="min-h-toque-md min-w-0 flex-1 rounded-dm border border-borda-forte bg-superficie px-3 text-base text-texto placeholder:text-texto-suave"
       />
       <span className="shrink-0 px-1 text-xs text-texto-suave tabular-nums" aria-live="polite">
         {situacao}

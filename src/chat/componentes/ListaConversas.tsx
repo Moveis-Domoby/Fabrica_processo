@@ -185,7 +185,7 @@ export function ListaConversas({
                 }
               }}
               placeholder="Nome da conversa ou da pessoa"
-              className="min-h-toque-md w-full rounded-dm border border-borda-forte bg-superficie px-3 pr-10 text-base text-texto placeholder:text-texto-fraco"
+              className="min-h-toque-md w-full rounded-dm border border-borda-forte bg-superficie px-3 pr-10 text-base text-texto placeholder:text-texto-suave"
             />
             {busca && (
               <button
@@ -232,7 +232,7 @@ export function ListaConversas({
       )}
       <ul onScroll={aoRolar} aria-label={vendoArquivadas ? 'Conversas arquivadas' : 'Conversas'} className="min-h-0 flex-1 overflow-y-auto">
         {(conversas.isPending || !chat.pronto) && (
-          <li className="px-3 py-6 text-center text-sm text-texto-fraco">
+          <li className="px-3 py-6 text-center text-sm text-texto-suave">
             {conversas.fetchStatus === 'paused'
               ? 'Sem internet: as conversas aparecem quando a conexão voltar.'
               : 'Carregando conversas…'}
@@ -247,7 +247,7 @@ export function ListaConversas({
           </li>
         )}
         {!conversas.isPending && !conversas.isError && itens.length === 0 && (
-          <li className="px-3 py-8 text-center text-sm text-texto-fraco">
+          <li className="px-3 py-8 text-center text-sm text-texto-suave">
             {buscaFeita
               ? 'Nenhuma conversa com esse nome.'
               : vendoArquivadas
@@ -428,7 +428,7 @@ function LinhaConversa({
             <span className={cn('min-w-0 flex-1 truncate text-sm text-texto', naoLida ? 'font-bold' : 'font-medium')}>
               {titulo}
             </span>
-            <span className={cn('shrink-0 text-xs tabular-nums', naoLida && !silenciada ? 'font-semibold text-texto' : 'text-texto-fraco')}>
+            <span className={cn('shrink-0 text-xs tabular-nums', naoLida && !silenciada ? 'font-semibold text-texto' : 'text-texto-suave')}>
               {horaNaLista(c.atividade_em)}
             </span>
           </span>
@@ -441,8 +441,8 @@ function LinhaConversa({
             >
               {digitando ?? (previa || ' ')}
             </span>
-            {silenciada && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-fraco" />}
-            {c.fixada_em && <Pin aria-label="Fixada" className="size-3.5 shrink-0 text-texto-fraco" />}
+            {silenciada && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-suave" />}
+            {c.fixada_em && <Pin aria-label="Fixada" className="size-3.5 shrink-0 text-texto-suave" />}
             {temMencao && (
               <span
                 aria-label="Menção a você"

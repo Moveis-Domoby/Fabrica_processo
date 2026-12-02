@@ -268,7 +268,7 @@ export default function ImportarFigurinhas({
             <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {erroGeral}
           </p>
         )}
-        {lendo && <p className="text-sm text-texto-fraco">Preparando as figurinhas…</p>}
+        {lendo && <p className="text-sm text-texto-suave">Preparando as figurinhas…</p>}
 
         {itens.length > 0 && (
           <>
@@ -286,7 +286,7 @@ export default function ImportarFigurinhas({
                     {i.enviada ? '✓ Salva' : i.nome}
                   </span>
                   {i.pronta && !i.erro && (
-                    <span className="text-[11px] text-texto-fraco tabular-nums">
+                    <span className="text-[11px] text-texto-suave tabular-nums">
                       {Math.ceil(i.pronta.webp.size / 1024)} kB{i.pronta.animada ? ' · animada' : ''}
                     </span>
                   )}

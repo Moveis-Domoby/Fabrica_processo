@@ -471,7 +471,7 @@ export function ModalNovoCanalAvisos({
         />
         {publico === 'setores' && (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Setores">
-            {listaSetores.isPending && <p className="text-sm text-texto-fraco">Carregando os setores…</p>}
+            {listaSetores.isPending && <p className="text-sm text-texto-suave">Carregando os setores…</p>}
             {listaSetores.isError && <p className="text-sm text-danificado-texto">{listaSetores.error.message}</p>}
             {listaSetores.data?.map((s) => {
               const marcado = setores.includes(s.id)

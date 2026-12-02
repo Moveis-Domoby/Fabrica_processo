@@ -143,7 +143,7 @@ export function CorpoAudio({ mensagem, minha }: PropsCorpo) {
   }
 
   const ouvido = Boolean(mensagem.ouvido)
-  const corMic = minha ? (ouvido ? 'text-info-forte' : 'text-texto-fraco') : ouvido ? 'text-info-forte' : 'text-perfeito-forte'
+  const corMic = minha ? (ouvido ? 'text-info-forte' : 'text-texto-suave') : ouvido ? 'text-info-forte' : 'text-perfeito-forte'
   const corBarraTocada = minha ? 'bg-acao' : 'bg-info-forte'
   const corBarra = minha ? 'bg-white/45' : 'bg-texto-fraco/60'
 

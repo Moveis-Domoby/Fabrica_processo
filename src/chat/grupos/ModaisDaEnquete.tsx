@@ -199,10 +199,10 @@ export function ModalVotos({ mensagem, aoFechar }: { mensagem: MensagemChat | nu
           ))}
         </div>
         <ul className="flex max-h-[min(22rem,50dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {votos.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(votos)}</li>}
+          {votos.isPending && <li className="px-3 py-4 text-sm text-texto-suave">{textoCarregando(votos)}</li>}
           {votos.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{votos.error.message}</li>}
           {!votos.isPending && !votos.isError && lista.length === 0 && (
-            <li className="px-3 py-4 text-sm text-texto-fraco">Ninguém votou nesta opção ainda.</li>
+            <li className="px-3 py-4 text-sm text-texto-suave">Ninguém votou nesta opção ainda.</li>
           )}
           {lista.map((v) => (
             <li key={`${v.usuario_id}-${v.opcao}`} className="flex min-h-toque-md items-center gap-3 border-b border-borda px-3 py-2 last:border-b-0">
@@ -287,10 +287,10 @@ export function ModalCiencias({ mensagem, aoFechar }: { mensagem: MensagemChat |
           ]}
         />
         <ul id="chat-ciencia-painel" className="flex max-h-[min(22rem,50dvh)] flex-col overflow-y-auto rounded-dm border border-borda">
-          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-fraco">{textoCarregando(lista)}</li>}
+          {lista.isPending && <li className="px-3 py-4 text-sm text-texto-suave">{textoCarregando(lista)}</li>}
           {lista.isError && <li className="px-3 py-4 text-sm text-danificado-texto">{lista.error.message}</li>}
           {!lista.isPending && !lista.isError && pessoas.length === 0 && (
-            <li className="px-3 py-4 text-sm text-texto-fraco">
+            <li className="px-3 py-4 text-sm text-texto-suave">
               {aba === 'faltam' ? 'Ninguém falta: todos confirmaram.' : 'Ninguém confirmou ainda.'}
             </li>
           )}

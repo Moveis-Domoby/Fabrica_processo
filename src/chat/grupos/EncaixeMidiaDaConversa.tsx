@@ -29,7 +29,7 @@ export function EncaixeMidiaDaConversa({
       >
         <Images aria-hidden className="size-4" />
         <span className="flex-1">Mídia, links e documentos</span>
-        <ChevronRight aria-hidden className="size-4 text-texto-fraco" />
+        <ChevronRight aria-hidden className="size-4 text-texto-suave" />
       </button>
       {aberto && (
         <Suspense fallback={null}>

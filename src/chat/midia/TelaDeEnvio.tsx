@@ -187,7 +187,7 @@ export default function TelaDeEnvio({
                 mandar()
               }
             }}
-            className="min-h-toque-md min-w-0 flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-fraco"
+            className="min-h-toque-md min-w-0 flex-1 resize-none rounded-dm border border-borda-forte bg-superficie px-3 py-2.5 text-base text-texto placeholder:text-texto-suave"
           />
           <Botao
             type="button"

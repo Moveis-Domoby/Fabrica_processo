@@ -94,10 +94,10 @@ export function ModalEncaminhar({
           prefixo={<Search aria-hidden className="size-4" />}
         />
         <ul className="flex max-h-[50dvh] flex-col overflow-y-auto" aria-label="Conversas para encaminhar">
-          {lista.isPending && <li className="py-4 text-center text-sm text-texto-fraco">Carregando conversas…</li>}
+          {lista.isPending && <li className="py-4 text-center text-sm text-texto-suave">Carregando conversas…</li>}
           {lista.isError && <li className="py-4 text-center text-sm text-danificado-texto">{lista.error.message}</li>}
           {!lista.isPending && conversas.length === 0 && (
-            <li className="py-4 text-center text-sm text-texto-fraco">Nenhuma conversa encontrada.</li>
+            <li className="py-4 text-center text-sm text-texto-suave">Nenhuma conversa encontrada.</li>
           )}
           {conversas.map((c) => {
             const marcada = escolhidas.includes(c.conversa_id)
@@ -178,7 +178,7 @@ export function ModalDadosMensagem({ mensagem, aoFechar }: { mensagem: MensagemC
           valor={aba}
           aoMudar={setAba}
         />
-        {pessoas.isPending && <p className="text-sm text-texto-fraco">Carregando…</p>}
+        {pessoas.isPending && <p className="text-sm text-texto-suave">Carregando…</p>}
         {pessoas.isError && <p className="text-sm text-danificado-texto">{pessoas.error.message}</p>}
         {!pessoas.isPending && !pessoas.isError && (
           <p className="text-xs text-texto-suave">
@@ -225,7 +225,7 @@ export function ModalQuemReagiu({ mensagem, aoFechar }: { mensagem: MensagemChat
   return (
     <Modal aberto={mensagem !== null} aoFechar={(v) => !v && aoFechar()} titulo="Reações">
       <div className="flex flex-col gap-2">
-        {pessoas.isPending && <p className="text-sm text-texto-fraco">Carregando…</p>}
+        {pessoas.isPending && <p className="text-sm text-texto-suave">Carregando…</p>}
         {pessoas.isError && <p className="text-sm text-danificado-texto">{pessoas.error.message}</p>}
         <ul className="flex flex-col">
           {linhas.map((p) => (

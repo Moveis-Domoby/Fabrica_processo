@@ -54,7 +54,7 @@ export default function VerPacote({ pacoteId, aoFechar }: { pacoteId: number; ao
       }
     >
       <div className="flex h-[min(60dvh,26rem)] flex-col">
-        {pacote.isPending && <p className="p-6 text-center text-sm text-texto-fraco">Carregando…</p>}
+        {pacote.isPending && <p className="p-6 text-center text-sm text-texto-suave">Carregando…</p>}
         {pacote.isError && <p className="p-6 text-center text-sm text-danificado-texto">{pacote.error.message}</p>}
         {pacote.data && (
           <GradeFigurinhas
@@ -62,14 +62,14 @@ export default function VerPacote({ pacoteId, aoFechar }: { pacoteId: number; ao
             colunas={4}
             aoTocar={(f) => mudar(f, f.favorita ? 'desfavoritar' : 'favoritar')}
             rotuloDoItem={(f) => (f.favorita ? 'Tirar a figurinha das favoritas' : 'Favoritar a figurinha')}
-            vazio={<p className="p-6 text-center text-sm text-texto-fraco">Este pacote está vazio.</p>}
+            vazio={<p className="p-6 text-center text-sm text-texto-suave">Este pacote está vazio.</p>}
             extra={(f) => (
               <span className="absolute top-0 right-0 flex flex-col gap-0.5">
                 <span
                   aria-hidden
                   className={cn('inline-flex size-6 items-center justify-center rounded-full bg-superficie shadow-sm', ocupado === f.id && 'opacity-50')}
                 >
-                  <Star className={cn('size-3.5', f.favorita ? 'fill-acao text-acao-ativa' : 'text-texto-fraco')} />
+                  <Star className={cn('size-3.5', f.favorita ? 'fill-acao text-acao-ativa' : 'text-texto-suave')} />
                 </span>
                 {!f.minha && (
                   <button
