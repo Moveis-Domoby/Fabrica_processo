@@ -122,3 +122,14 @@ Medições com volume ×100 (a pessoa em 122 conversas, 36 mil mensagens): a tab
 - Dívida: **a mensagem chega duas vezes a quem está com a conversa aberta** (canal da conversa + canal pessoal) — ~0,3 milhão/mês do Realtime. **Caminho:** um canal só por pessoa com a mensagem completa (muda o contrato de websocket das frentes).
 - Dívida: **7 índices de `plt_chat_mensagens` criados sem `concurrently`** — hoje a tabela é pequena; ligar fora do expediente. **Caminho:** índice novo numa atualização própria com `concurrently` quando a tabela passar de ~1 milhão de linhas.
 - Dívida: **mandar foto = 4 idas** (foto e miniatura em série + a mensagem + o link assinado da própria foto). **Caminho:** subir as duas juntas e reaproveitar o endereço local no lugar do link.
+
+#### SESSAO-68 · as decisões do dono e o portão de qualidade
+
+Medições ×100 (a mesma bancada da 67) e o pacote: [[SESSAO-68 - Portao de qualidade]].
+
+- ✅ **Busca geral com palavra comum** (a dívida da 67): 155 ms (p90 554) → **27 ms (p90 29)** — a busca anda por janelas de número de mensagem, da mais nova para trás; a resposta é a mesma (provado na bateria).
+- ✅ Páginas com o teto NO BANCO: 10 mensagens, 7 conversas (+ fixadas) — o navegador não consegue pedir mais.
+- ✅ Pacote inicial 238,6 → **237,4 KB**: o motor das chamadas e o da presença viraram pedaços próprios (a casca fica e roda ao lado das telas); as ações das chaves só no pedaço da Configuração.
+- ✅ Figurinhas: links assinados em lote, guardados até perto de vencer (abrir a aba = 1 ida de links; abrir conversa com figurinhas = 1).
+- Realtime com o "online/ausente" novo: ≈ 0,36 milhão/mês da presença (só a troca de estado é anunciada; uma aba por navegador no canal) + ≈ 1,44 milhão do resto = **≈ 1,8 de 2 milhões** — cabe com ~10% de folga. **Atenção:** é a parte que mais cresce com gente nova; com mais de ~35 pessoas, rever (o caminho: anunciar só a entrada/saída e calcular o "ausente" no aparelho de quem vê).
+- Dívida: ligar a chave "Chamadas" deixa a lista guardada dos OUTROS aparelhos com o "posso ligar" antigo até a pessoa reabrir o app (no aparelho do admin a lista é relida). **Caminho:** um sinal "recursos" no canal pessoal (1 mensagem por pessoa, só no gesto do admin).

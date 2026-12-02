@@ -21,7 +21,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 ## As notas do banco, por domínio
 
 - [[Banco - Cards e Eventos do Kanban]] (10.7 KB)
-- [[Banco - Chat 2.0]] (16.1 KB)
+- [[Banco - Chat 2.0]] (21.3 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
 - [[Banco - Comercial]] (11.8 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
@@ -40,7 +40,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
-## Tabela → nota (117 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (118 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -74,6 +74,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_figurinha_pacotes` → [[Banco - Chat 2.0]]
 - `plt_chat_figurinhas` → [[Banco - Chat 2.0]]
 - `plt_chat_fixadas` → [[Banco - Chat 2.0]]
+- `plt_chat_gravacao_codigos` → [[Banco - Chat 2.0]]
 - `plt_chat_gravacao_config` → [[Banco - Chat 2.0]]
 - `plt_chat_gravacoes` → [[Banco - Chat 2.0]]
 - `plt_chat_mensagens` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]

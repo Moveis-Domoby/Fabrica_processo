@@ -109,3 +109,7 @@ Achados com prova: [[SESSAO-67 - Auditoria do Chat 2.0]] · handoff (com "Como t
 - **Mudou:** 3 críticos (gravação × Drive, foto dos grupos, arquivada e silenciada tocando) e 17 importantes corrigidos — a lista no handoff da 67.
 - **Para ligar (muda o §3):** depois das 11, a **12ª** `20261201170000_plt_chat2_auditoria.sql` (só permissão — provisória D-487; antes `has_table_privilege('authenticated','public.plt_chat_mensagens','select')` → true, depois → false). As 11 mudaram por dentro (nenhuma estava no ar). Funções `chat-gravacao`, `chat-push`, `chat-chamada`, `chat-limpar-orfaos`: publicar as da branch 67. n8n: sem mudança. ⚠️ Nunca reaplicar sozinha uma das 11 do meio.
 - **Ficou:** quem sai do grupo continua na chamada em curso; o tamanho do banco no uso pesado (~800 MB/ano — retenção ou plano); reagir/votar em grupo arquivado (decisão); os detalhes ⏸️ da nota de auditoria.
+
+## 9. SESSAO-68
+
+A ordem de ligar nova: [[handoff_2026_12_02_sessao68_chat2_decisoes_do_dono]].

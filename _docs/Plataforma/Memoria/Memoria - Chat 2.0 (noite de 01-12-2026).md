@@ -345,3 +345,17 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 ### A-294
 
 - [2026-12-01] **A-294** (Claude Code, SESSAO-67, fila — tema: Testes e validação) · (Testes e Validação ao Vivo) · **Auditoria hostil em frentes paralelas, só de leitura, e correção em arquivos separados**: quatro leituras ao mesmo tempo (banco com ataques de verdade num PGlite com as permissões da Supabase simuladas; rede e websocket contados no código; telas, textos e acessibilidade; funções do servidor) dão a lista com prova; depois as correções correm em paralelo com os ARQUIVOS divididos (ninguém edita o mesmo), e cada correção ganha uma verificação nova (bloco próprio na bateria, teste da função ou de componente).
+
+#### As decisões do dono (SESSAO-68)
+
+### E-387
+
+- [2026-12-02] **E-387** (Claude Code, SESSAO-68, fila — tema: Migrations) · (Migrations, Aplicador e Ensaio) · **Mudar o que uma porta VIVA devolve quebra a reaplicação**: a porta de apagar de setembro (`void`) virou `jsonb` com `drop` + `create` — a 2ª rodada da bateria reaplicou a migration de setembro (`create or replace … returns void`) e caiu em "cannot change return type". **Correção:** porta nova (`plt_fn_chat_apagar_v2`) com a forma nova; a antiga continua com a mesma forma e chama a nova. Regra: em função que já está no ar, forma nova = nome novo.
+
+### E-388
+
+- [2026-12-02] **E-388** (Claude Code, SESSAO-68, fila — tema: Testes e validação) · (Testes e Validação ao Vivo) · **Teste que depende do relógio da máquina fica vermelho só numa hora do dia**: o "lote do banco → fluxo do n8n" da SESSAO-33 passou em 01/12 e falhou em 02/12 às 04:44 — na madrugada da fábrica o lote deixa a conta dela de fora (regra certa), e o teste esperava as duas. **Correção:** dentro da transação do bloco a regra da madrugada é fixada em "fora da varredura" (desfeita no rollback); a regra em si já tinha teste próprio. Os blocos irmãos já liam o relógio (`varredura33`) — este tinha ficado de fora.
+
+### A-295
+
+- [2026-12-02] **A-295** (Claude Code, SESSAO-68, fila — tema: Migrations) · (Migrations, Aplicador e Ensaio) · **Decisões do dono sobre um pacote ainda não publicado**: estrutura e portas numa atualização NOVA, recriando cada função da vigente (o diff mostra só as decisões); **troca no lugar só onde a reaplicação em ordem quebraria ou onde mudaria um dado** (a regra do texto que precisa aceitar a apagada; a semente da configuração nascendo "todos" em vez de um `update` depois); o ajuste de dados autorizado numa atualização SEPARADA com a conferência de antes/depois no cabeçalho. A bateria reaplica a nova depois de cada bloco que reaplica uma antiga (E-81).

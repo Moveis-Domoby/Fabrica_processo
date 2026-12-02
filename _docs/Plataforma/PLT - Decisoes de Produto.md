@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**446 decisões** · 162 vigentes · 239 provisórias ⏳ (valem até o dono dizer o contrário) · 45 revisadas por outra. **Próxima livre: D-490.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**462 decisões** · 176 vigentes · 228 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-507.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (34) — [[MOC - Kanban e Producao]]
 
@@ -334,7 +334,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (105) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (108) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -362,11 +362,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-387 - O aviso Busca de endereco fora do ar para admin e logistica|D-387]] · O aviso Busca de endereço fora do ar para admin e logística ⏳
 - [[D-388 - A busca que volta nao vira aviso no sino|D-388]] · A busca que volta não vira aviso no sino ⏳
 - [[D-389 - A chamada que so leu do guardado tambem avisa a busca fora|D-389]] · A chamada que só leu do guardado também avisa a busca fora ⏳
-- [[D-411 - Paginas do chat 30 mensagens e 15 conversas|D-411]] · Páginas do chat: 30 mensagens e 15 conversas ⏳
 - [[D-412 - Fixar ate 5 conversas, na ordem de fixacao|D-412]] · Fixar até 5 conversas, na ordem de fixação ⏳
 - [[D-413 - Fixar ate 3 mensagens por conversa|D-413]] · Fixar até 3 mensagens por conversa ⏳
 - [[D-414 - Reacoes 1 por pessoa por mensagem|D-414]] · Reações: 1 por pessoa por mensagem ⏳
-- [[D-415 - Presenca so online agora|D-415]] · Presença só 'online agora' ⏳
 - [[D-416 - Confirmacao de leitura sempre ligada|D-416]] · Confirmação de leitura sempre ligada ⏳
 - [[D-417 - Digitando so com a conversa aberta|D-417]] · 'Digitando…' só com a conversa aberta ⏳
 - [[D-418 - Os gestos pessoais do chat nao vao para a trilha de atividad|D-418]] · Os gestos pessoais do chat não vão para a trilha de atividade ⏳
@@ -376,7 +374,6 @@ tags: [plataforma, decisoes, produto]
 - [[D-422 - Encaminhar|D-422]] · Encaminhar ⏳
 - [[D-423 - Busca de mensagens|D-423]] · Busca de mensagens ⏳
 - [[D-424 - Rascunho por conversa guardado no aparelho|D-424]] · Rascunho por conversa guardado no aparelho ⏳
-- [[D-425 - Ir ate a mensagem traz ate 300 mensagens de uma vez|D-425]] · 'Ir até a mensagem' traz até 300 mensagens de uma vez; ⏳
 - [[D-426 - Arquivos do chat ate 25 MB programas bloqueados|D-426]] · Arquivos do chat até 25 MB; programas bloqueados ⏳
 - [[D-427 - Uma mensagem por envio, ate 10 arquivos, uma legenda|D-427]] · Uma mensagem por envio, até 10 arquivos, uma legenda ⏳
 - [[D-428 - Foto comprimida no aparelho|D-428]] · Foto comprimida no aparelho ⏳
@@ -387,14 +384,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-433 - Limpeza diaria dos orfaos|D-433]] · Limpeza diária dos órfãos ⏳
 - [[D-434 - Espaco dos arquivos|D-434]] · Espaço dos arquivos ⏳
 - [[D-435 - O mini reprodutor|D-435]] · O mini reprodutor ⏳
-- [[D-436 - Apagar mensagem de arquivoaudio|D-436]] · Apagar mensagem de arquivo/áudio ⏳
 - [[D-437 - Emojis com o desenho do aparelho|D-437]] · Emojis com o desenho do aparelho ⏳
 - [[D-438 - Recentes e tom de pele no aparelho|D-438]] · Recentes e tom de pele no aparelho ⏳
 - [[D-439 - Atalho|D-439]] · Atalho `:` ⏳
-- [[D-440 - Figurinha guardada uma vez pelo conteudo|D-440]] · Figurinha guardada uma vez pelo conteúdo ⏳
 - [[D-441 - Limites|D-441]] · Limites ⏳
 - [[D-442 - Pacote da empresa|D-442]] · Pacote da empresa ⏳
-- [[D-443 - Remover das minhas|D-443]] · Remover das minhas ⏳
 - [[D-444 - GIF animado vira figurinha parada|D-444]] · GIF animado vira figurinha parada ⏳
 - [[D-445 - Sem remover fundo|D-445]] · Sem 'remover fundo' ⏳
 - [[D-446 - Chamadas de voz e video pelo LiveKit, nada de midia na Supab|D-446]] · Chamadas de voz e vídeo pelo LiveKit, nada de mídia na Supabase ⏳
@@ -402,23 +396,18 @@ tags: [plataforma, decisoes, produto]
 - [[D-448 - Uma chamada viva por conversa|D-448]] · Uma chamada viva por conversa ⏳
 - [[D-449 - Perdida em 45 s|D-449]] · Perdida em 45 s ⏳
 - [[D-450 - Particular acaba quando um sai grupo acaba quando o ultimo s|D-450]] · Particular acaba quando um sai; grupo acaba quando o último sai ⏳
-- [[D-451 - O tablet do setor toca|D-451]] · O tablet do setor toca ⏳
 - [[D-452 - Ate 16 quadros de video por pagina e ate 50 pessoas na chama|D-452]] · Até 16 quadros de vídeo por página e até 50 pessoas na chamada ⏳
-- [[D-453 - Atender uma chamada nova encerra a atual|D-453]] · Atender uma chamada nova encerra a atual ⏳
 - [[D-454 - Economia de dados|D-454]] · 'Economia de dados' ⏳
 - [[D-455 - Toque sintetizado no navegador|D-455]] · Toque sintetizado no navegador ⏳
 - [[D-456 - Gravacao no navegador de quem grava, direto para o Google Dr|D-456]] · Gravação no navegador de quem grava, direto para o Google Drive da conta da empresa ⏳
-- [[D-457 - E-mail de fora da empresa|D-457]] · E-mail de fora da empresa ⏳
 - [[D-458 - Uma gravacao por vez em cada chamada|D-458]] · Uma gravação por vez em cada chamada ⏳
 - [[D-459 - Quem grava pode parar ninguem mais para a gravacao dos outro|D-459]] · Quem grava pode parar; ninguém mais para a gravação dos outros ⏳
 - [[D-460 - O e-mail de destino so aparece para quem gravou|D-460]] · O e-mail de destino só aparece para quem gravou ⏳
 - [[D-461 - Chamada de voz grava so o audio de video, a grade composta|D-461]] · Chamada de voz grava só o áudio; de vídeo, a grade composta ⏳
 - [[D-462 - Plano B do envio|D-462]] · Plano B do envio ⏳
-- [[D-463 - Quem cria grupo lideres e admins o admin libera para todos|D-463]] · Quem cria grupo: líderes e admins; o admin libera para todos ⏳
 - [[D-464 - Grupo aberto x privado|D-464]] · Grupo aberto x privado ⏳
 - [[D-465 - So administradores poem, tiram, promovem e rebaixam|D-465]] · Só administradores põem, tiram, promovem e rebaixam ⏳
 - [[D-466 - Ultimo admin sai o membro mais antigo vira admin|D-466]] · Último admin sai → o membro mais antigo vira admin ⏳
-- [[D-467 - Apagar o grupo = arquivar|D-467]] · 'Apagar o grupo' = arquivar ⏳
 - [[D-468 - Varios canais de avisos o padrao e o mais antigo Avisos gera|D-468]] · Vários canais de avisos; o padrão é o mais antigo (Avisos gerais), sempre obrigatório e da… ⏳
 - [[D-469 - Publico do canal pelo fato|D-469]] · Público do canal pelo fato ⏳
 - [[D-470 - Canal obrigatorio|D-470]] · Canal obrigatório ⏳
@@ -437,10 +426,24 @@ tags: [plataforma, decisoes, produto]
 - [[D-483 - O push nasce DESLIGADO no banco|D-483]] · O push nasce DESLIGADO no banco ⏳
 - [[D-484 - A enquete virou item do clipe|D-484]] · A enquete virou item do clipe ⏳
 - [[D-485 - A conta do tablet nao aparece como online agora|D-485]] · A conta do tablet não aparece como 'online agora' ⏳
-- [[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]] · Começar chamada em grupo segue a regra de escrever ⏳
-- [[D-487 - A leitura direta das mensagens e conversas sai da API|D-487]] · A leitura direta das mensagens e conversas sai da API (só pelas portas) ⏳
+- [[D-487 - A leitura direta das mensagens e conversas sai da API|D-487]] · A leitura direta das mensagens e conversas sai da API (só pelas portas)
 - [[D-488 - No celular e no tablet o Enter quebra a linha|D-488]] · No celular e no tablet o Enter quebra a linha (envia pelo botão) ⏳
-- [[D-489 - Online agora e digitando mais economicos|D-489]] · “Online agora” e “digitando…” mais econômicos (5 min e 5 s) ⏳
+- [[D-491 - Apagar mensagem apaga de verdade|D-491]] · Apagar mensagem apaga de verdade
+- [[D-492 - Quem criou o grupo e administrador para sempre|D-492]] · Quem criou o grupo é administrador para sempre
+- [[D-493 - Funcionarios tambem criam grupos|D-493]] · Funcionários também criam grupos
+- [[D-494 - Arquivar e so pessoal e a conversa fica arquivada|D-494]] · Arquivar é só pessoal e a conversa fica arquivada
+- [[D-495 - Figurinhas so dentro da plataforma|D-495]] · Figurinhas só dentro da plataforma
+- [[D-496 - Limpeza das figurinhas sem dono aos sabados|D-496]] · Limpeza das figurinhas sem dono: uma vez por semana, aos sábados
+- [[D-497 - Paginas do chat 10 mensagens e 7 conversas no banco|D-497]] · Páginas do chat: 10 mensagens e 7 conversas, com o teto no banco
+- [[D-498 - Online segue o temporizador de ausente da plataforma|D-498]] · Online segue o temporizador de "ausente" da plataforma
+- [[D-499 - O tablet so toca em chamada de grupo|D-499]] · O tablet só toca em chamada de grupo
+- [[D-500 - Chamada em espera|D-500]] · Chamada em espera
+- [[D-501 - Chamadas no grupo todos so administradores ou desligadas|D-501]] · Chamadas no grupo: todos, só administradores ou desligadas
+- [[D-502 - Gravar para e-mail de fora pede codigo de confirmacao|D-502]] · Gravar para e-mail de fora pede código de confirmação
+- [[D-503 - O que depende de conta externa fica escondido ate ligar|D-503]] · O que depende de conta externa fica escondido até ligar
+- [[D-504 - O criador que sai do grupo|D-504]] · O criador que sai do grupo ⏳
+- [[D-505 - Conversa arquivada nao avisa nem com mencao|D-505]] · Conversa arquivada não avisa nem com menção ⏳
+- [[D-506 - O codigo da gravacao dura 10 minutos e aceita 5 tentativas|D-506]] · O código da gravação dura 10 minutos e aceita 5 tentativas ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 
@@ -465,7 +468,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-338 - Os tetos de tamanho do cofre o que e erro o que e aviso|D-338]] · Os tetos de tamanho do cofre: o que é erro, o que é aviso e o que não se cobra ⏳
 - [[D-339 - O que saiu da frente o Arquivo a Ordem curta e a copia|D-339]] · O que saiu da frente: o Arquivo, a Ordem curta e a cópia repetida ⏳
 
-### Revisadas por outra decisão (45) — ficam para a história; vale a que revisou
+### Revisadas por outra decisão (58) — ficam para a história; vale a que revisou
 
 - [[D-003 - Destino do card manual hoje automacao via API amanha|D-3]] · Destino do card: manual hoje, automação via API amanhã → [[D-059 - Quadros de producao so por arrasto o unico botao e Concluir|D-59]], [[D-099 - A automacao pode mover o card sozinha e serve para tudo quem|D-99]]
 - [[D-004 - Produtividade e bonificacao|D-4]] · Produtividade e bonificação → [[D-094 - Bonificacao descartada|D-94]]
@@ -512,10 +515,23 @@ tags: [plataforma, decisoes, produto]
 - [[D-140 - SESSAO-32 pedido excluido no Tiny nao existe em nenhum modulo|D-140]] · SESSAO-32: pedido excluído no Tiny não existe em nenhum módulo — uma… → [[D-311 - O pedido excluido no Tiny sai do PCP de vez e segue o caminho|D-311]]
 - [[D-189 - O TABLET NAO CAI cada aparelho com a sua sessao quem sai|D-189]] · O TABLET NÃO CAI: cada aparelho com a sua sessão; quem sai do setor… → [[D-197 - Sem card so 5 minutos contam como trabalho a tela segue|D-197]]
 - [[D-195 - A ENTREGA PARCIAL o entregador ou a logistica marca o que foi|D-195]] · A ENTREGA PARCIAL: o entregador (ou a logística) marca o que foi… → [[D-325 - Na entrega parcial o que ainda esta na fabrica CONTINUA|D-325]]
+- [[D-411 - Paginas do chat 30 mensagens e 15 conversas|D-411]] · Páginas do chat: 30 mensagens e 15 conversas → [[D-497 - Paginas do chat 10 mensagens e 7 conversas no banco|D-497]]
+- [[D-415 - Presenca so online agora|D-415]] · Presença só 'online agora' → [[D-498 - Online segue o temporizador de ausente da plataforma|D-498]]
+- [[D-425 - Ir ate a mensagem traz ate 300 mensagens de uma vez|D-425]] · 'Ir até a mensagem' traz até 300 mensagens de uma vez; → [[D-497 - Paginas do chat 10 mensagens e 7 conversas no banco|D-497]]
+- [[D-436 - Apagar mensagem de arquivoaudio|D-436]] · Apagar mensagem de arquivo/áudio → [[D-491 - Apagar mensagem apaga de verdade|D-491]]
+- [[D-440 - Figurinha guardada uma vez pelo conteudo|D-440]] · Figurinha guardada uma vez pelo conteúdo → [[D-495 - Figurinhas so dentro da plataforma|D-495]]
+- [[D-443 - Remover das minhas|D-443]] · Remover das minhas → [[D-496 - Limpeza das figurinhas sem dono aos sabados|D-496]]
+- [[D-451 - O tablet do setor toca|D-451]] · O tablet do setor toca → [[D-499 - O tablet so toca em chamada de grupo|D-499]]
+- [[D-453 - Atender uma chamada nova encerra a atual|D-453]] · Atender uma chamada nova encerra a atual → [[D-500 - Chamada em espera|D-500]]
+- [[D-457 - E-mail de fora da empresa|D-457]] · E-mail de fora da empresa → [[D-502 - Gravar para e-mail de fora pede codigo de confirmacao|D-502]]
+- [[D-463 - Quem cria grupo lideres e admins o admin libera para todos|D-463]] · Quem cria grupo: líderes e admins; o admin libera para todos → [[D-493 - Funcionarios tambem criam grupos|D-493]]
+- [[D-467 - Apagar o grupo = arquivar|D-467]] · 'Apagar o grupo' = arquivar → [[D-494 - Arquivar e so pessoal e a conversa fica arquivada|D-494]]
+- [[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]] · Começar chamada em grupo segue a regra de escrever → [[D-501 - Chamadas no grupo todos so administradores ou desligadas|D-501]]
+- [[D-489 - Online agora e digitando mais economicos|D-489]] · “Online agora” e “digitando…” mais econômicos (5 min e 5 s) → [[D-498 - Online segue o temporizador de ausente da plataforma|D-498]]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-490 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
