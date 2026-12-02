@@ -12,7 +12,14 @@
 //   · ao terminar, pede ao n8n para compartilhar com o e-mail digitado e
 //     mandar o e-mail com o link; registra no banco.
 //
-//   POST { acao: 'iniciar', chamada_id, destino?, confirmou_externo?, formato }
+//   POST { acao: 'iniciar', chamada_id, destino?, formato }
+//        (SESSAO-68: e-mail de FORA da Domoby só com o código confirmado — o
+//        banco exige; o "confirmar" da tela não vale mais)
+//   POST { acao: 'codigo_pedir', chamada_id, email }      → { ok, espera_s, janela_s, … }
+//   POST { acao: 'codigo_conferir', chamada_id, email, codigo }
+//        → { ok, motivo?, restam?, espera_s, janela_s }
+//   POST { acao: 'conferir_chave' }  (admin: confere o n8n e liga a chave
+//        "Gravação" de Configurações → Chat) → { recursos }
 //        → { gravacao, sessao, modo, nome_arquivo, mime }
 //   POST { acao: 'parar', gravacao_id }                  → { gravacao }
 //   POST { acao: 'concluir', gravacao_id, tamanho, duracao_s, arquivo_id?, sessao? }
@@ -34,7 +41,7 @@ export interface ErroBanco {
 }
 
 export interface ConfigN8n {
-  /** Base dos webhooks: {url}/abrir, {url}/concluir, {url}/parte */
+  /** Base dos webhooks: {url}/abrir, {url}/concluir, {url}/parte, {url}/codigo (SESSAO-68) */
   url: string
   segredo: string
 }
@@ -74,6 +81,14 @@ export const MSG_SEM_LOGIN = 'Entre de novo na plataforma para gravar.'
 export const MSG_FALHA = 'Não deu para completar a gravação agora. Tente de novo em instantes.'
 export const MSG_EMAIL_NAO_SAIU =
   'A gravação está no Drive da empresa, mas o e-mail com o link não saiu. Avise o administrador.'
+/** SESSAO-68: o código de confirmação do e-mail de fora. */
+export const MSG_CODIGO_NAO_SAIU = 'Não deu para mandar o código agora. Tente de novo em instantes.'
+export const MSG_CODIGO_FORMATO = 'Digite os 6 números do código.'
+export const MSG_CHAVE_SEM_SEGREDO =
+  'A automação da gravação ainda não foi configurada no servidor. Peça para pôr os dois segredos dela (o endereço e o segredo do n8n) e tente de novo.'
+export const MSG_CHAVE_SEM_RESPOSTA =
+  'A automação da gravação não respondeu. Confira se o fluxo do n8n está publicado e tente de novo.'
+export const VALIDADE_CODIGO_MIN = 10
 export const MSG_CONCLUIR_DEPOIS =
   'A gravação subiu, mas não consegui terminar de organizar no Drive agora. Vou tentar de novo.'
 
@@ -161,7 +176,7 @@ type ResultadoN8n = { ok: true; dados: Record<string, unknown> } | { ok: false; 
 
 async function chamarN8n(
   amb: AmbienteGravacao,
-  caminho: 'abrir' | 'concluir' | 'parte',
+  caminho: 'abrir' | 'concluir' | 'parte' | 'codigo',
   corpo: BodyInit,
   cabecalhos: Record<string, string>,
   tentativas = TENTATIVAS,
@@ -244,6 +259,65 @@ interface DadosGravacao {
   participantes: string[]
 }
 
+/**
+ * SESSAO-68: 6 dígitos ao acaso, SEM viés (o número que passaria do último
+ * múltiplo de 1.000.000 é descartado e sorteado de novo).
+ */
+export function gerarCodigo(
+  sortear: (b: Uint32Array<ArrayBuffer>) => Uint32Array<ArrayBuffer> = (b) => crypto.getRandomValues(b),
+): string {
+  const LIMITE = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000
+  const b = new Uint32Array(new ArrayBuffer(4))
+  for (;;) {
+    const n = sortear(b)[0]
+    if (n < LIMITE) return String(n % 1_000_000).padStart(6, '0')
+  }
+}
+
+/** O resumo que o banco guarda e compara: sha-256 de "chamada:e-mail:código". */
+export async function resumoDoCodigo(chamadaId: number, email: string, codigo: string): Promise<string> {
+  const texto = `${chamadaId}:${email.trim().toLowerCase()}:${codigo}`
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** O que a tela pode saber do código (NUNCA o código). */
+function respostaDoCodigo(d: Record<string, unknown>) {
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+  return {
+    ok: d.ok === true,
+    ...(typeof d.motivo === 'string' ? { motivo: d.motivo } : {}),
+    ...(typeof d.restam === 'number' ? { restam: d.restam } : {}),
+    ...(typeof d.expira_em === 'string' ? { expira_em: d.expira_em } : {}),
+    espera_s: num(d.espera_s),
+    janela_s: num(d.janela_s) || 30,
+  }
+}
+
+/** Liga a chave "Gravação": os segredos existem e o n8n responde (< 500 em até 5 s). */
+async function conferirChave(sub: string, amb: AmbienteGravacao): Promise<Resposta> {
+  if (!amb.n8n) return erro(503, MSG_CHAVE_SEM_SEGREDO)
+  const buscar = amb.buscar ?? fetch
+  try {
+    const r = await buscar(`${amb.n8n.url.replace(/\/+$/, '')}/codigo`, {
+      method: 'POST',
+      headers: { 'x-plt-segredo': amb.n8n.segredo, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conferir: true }),
+      signal: AbortSignal.timeout(amb.tempoLimiteMs ?? 5000),
+    })
+    if (r.status >= 500) {
+      amb.registro?.(`chat-gravacao: conferir a chave — n8n respondeu ${r.status}`)
+      return erro(503, MSG_CHAVE_SEM_RESPOSTA)
+    }
+  } catch (e) {
+    amb.registro?.(`chat-gravacao: conferir a chave — n8n sem resposta (${(e as Error)?.name ?? 'rede'})`)
+    return erro(503, MSG_CHAVE_SEM_RESPOSTA)
+  }
+  const res = await amb.rpc('plt_fn_chat_recurso_ligar', { p_auth: sub, p_recurso: 'gravacao' })
+  if (res.error) return erroDoBanco(res.error, amb)
+  return { status: 200, corpo: { recursos: res.data } }
+}
+
 export async function tratarPedido(
   metodo: string,
   url: string,
@@ -258,11 +332,13 @@ export async function tratarPedido(
   const token = (cabecalhos.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
   const sub = token ? await amb.conferirToken(token).catch(() => null) : null
   if (!sub || !UUID.test(sub)) return erro(401, MSG_SEM_LOGIN)
-  if (!amb.n8n) return erro(503, MSG_SEM_N8N)
 
   // ---- PLANO B: a parte da gravação passa pela função e pelo n8n
   const params = new URL(url).searchParams
-  if (params.get('acao') === 'parte') return parte(sub, params, cabecalhos, corpoBruto, amb)
+  if (params.get('acao') === 'parte') {
+    if (!amb.n8n) return erro(503, MSG_SEM_N8N)
+    return parte(sub, params, cabecalhos, corpoBruto, amb)
+  }
 
   let corpo: Record<string, unknown>
   try {
@@ -272,6 +348,50 @@ export async function tratarPedido(
     return erro(400, 'Pedido ilegível.')
   }
   const acao = corpo.acao
+
+  // SESSAO-68: ligar a chave "Gravação" (admin) — antes da conferência do n8n,
+  // que é justamente o que ela confere
+  if (acao === 'conferir_chave') return conferirChave(sub, amb)
+  if (!amb.n8n) return erro(503, MSG_SEM_N8N)
+
+  // SESSAO-68 · o código do e-mail de fora. O código nunca volta na resposta
+  // nem vai para registro: o banco guarda só o resumo; o n8n manda o e-mail.
+  if (acao === 'codigo_pedir' || acao === 'codigo_conferir') {
+    if (!idValido(corpo.chamada_id) || typeof corpo.email !== 'string' || corpo.email.length > 300)
+      return erro(400, 'Pedido incompleto.')
+    const email = corpo.email.trim().toLowerCase()
+    if (acao === 'codigo_conferir') {
+      const digitado = typeof corpo.codigo === 'string' ? corpo.codigo.replace(/\s+/g, '') : ''
+      if (!/^[0-9]{6}$/.test(digitado)) return erro(400, MSG_CODIGO_FORMATO)
+      const res = await amb.rpc('plt_fn_chat_gravacao_codigo_conferir', {
+        p_auth: sub,
+        p_chamada_id: corpo.chamada_id,
+        p_email: email,
+        p_resumo: await resumoDoCodigo(corpo.chamada_id, email, digitado),
+      })
+      if (res.error) return erroDoBanco(res.error, amb)
+      return { status: 200, corpo: respostaDoCodigo((res.data ?? {}) as Record<string, unknown>) }
+    }
+    const codigo = gerarCodigo()
+    const res = await amb.rpc('plt_fn_chat_gravacao_codigo_pedir', {
+      p_auth: sub,
+      p_chamada_id: corpo.chamada_id,
+      p_email: email,
+      p_resumo: await resumoDoCodigo(corpo.chamada_id, email, codigo),
+    })
+    if (res.error) return erroDoBanco(res.error, amb)
+    const d = (res.data ?? {}) as Record<string, unknown>
+    if (d.ok !== true) return { status: 200, corpo: respostaDoCodigo(d) }
+    const r = await chamarN8n(
+      amb,
+      'codigo',
+      JSON.stringify({ email, codigo, validade_min: VALIDADE_CODIGO_MIN }),
+      { 'Content-Type': 'application/json' },
+    )
+    // o pedido conta mesmo assim (o banco já gravou): o limite não se fura
+    if (!r.ok) return erro(503, MSG_CODIGO_NAO_SAIU, { espera_s: respostaDoCodigo(d).espera_s })
+    return { status: 200, corpo: respostaDoCodigo(d) }
+  }
 
   if (acao === 'iniciar') {
     if (!idValido(corpo.chamada_id)) return erro(400, 'Pedido incompleto.')
@@ -284,7 +404,6 @@ export async function tratarPedido(
       p_auth: sub,
       p_chamada_id: corpo.chamada_id,
       p_destino: destino,
-      p_confirmou_externo: corpo.confirmou_externo === true,
     })
     if (res.error) return erroDoBanco(res.error, amb)
     const g = res.data as LinhaIniciada

@@ -25,6 +25,12 @@ import { PESSOAS } from '../vitrine-s63/servicoFalso'
 export const GOOGLE_FALSO = 'http://127.0.0.1:8764'
 const CHAVE = 'vitrine-s64-gravacoes'
 const CHAVE_CFG = 'vitrine-s64-config'
+const codigos = {
+  pedidos: [] as number[],
+  falhas: 0,
+  atual: null as null | { chave: string; codigo: string; expira: number; erros: number },
+  confirmados: new Set<string>(),
+}
 const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('vitrine-s64') : null
 
 interface GravacaoFalsa {
@@ -89,6 +95,43 @@ export function criarServicoGravacaoFalso(
       if (new URLSearchParams(location.search).get('configfalha') === '1') throw new Error('sem rede')
       return configFalsa()
     },
+    // SESSAO-68: o código do e-mail de fora — na vitrine, o "e-mail" é o console
+    // do navegador (o código aparece lá); o limite imita o do banco
+    pedirCodigo: async (p) => {
+      await rede()
+      const email = normalizarEmail(p.email)
+      const agora = Date.now()
+      const janela = (30 + 30 * Math.floor(codigos.falhas / 2)) * 1000
+      const recentes = codigos.pedidos.filter((t) => t > agora - janela)
+      if (recentes.length >= 2) {
+        const espera = Math.ceil((recentes[recentes.length - 2] + janela - agora) / 1000)
+        return { ok: false, motivo: 'espera' as const, espera_s: espera, janela_s: janela / 1000 }
+      }
+      codigos.pedidos.push(agora)
+      const codigo = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+      codigos.atual = { chave: `${p.chamada_id}:${email}`, codigo, expira: agora + 600_000, erros: 0 }
+      console.info(`[vitrine] código para ${email}: ${codigo}`)
+      const r = codigos.pedidos.filter((t) => t > agora - janela)
+      return { ok: true, espera_s: r.length >= 2 ? Math.ceil((r[r.length - 2] + janela - agora) / 1000) : 0, janela_s: janela / 1000 }
+    },
+    conferirCodigo: async (p) => {
+      await rede()
+      const chave = `${p.chamada_id}:${normalizarEmail(p.email)}`
+      const est = { espera_s: 0, janela_s: 30 + 30 * Math.floor(codigos.falhas / 2) }
+      const a = codigos.atual
+      if (!a || a.chave !== chave) return { ok: false, motivo: 'sem_codigo' as const, ...est }
+      if (a.erros >= 5) return { ok: false, motivo: 'esgotado' as const, ...est }
+      if (a.expira < Date.now()) return { ok: false, motivo: 'vencido' as const, ...est }
+      if (p.codigo !== a.codigo) {
+        a.erros += 1
+        codigos.falhas += 1
+        return { ok: false, motivo: a.erros >= 5 ? ('esgotado' as const) : ('errado' as const), restam: Math.max(0, 5 - a.erros), ...est }
+      }
+      codigos.confirmados.add(chave)
+      codigos.falhas = 0
+      codigos.pedidos = []
+      return { ok: true, espera_s: 0, janela_s: 30 }
+    },
     iniciar: async (p) => {
       await rede()
       const cfg = configFalsa()
@@ -101,11 +144,8 @@ export function criarServicoGravacaoFalso(
           'O administrador não permite enviar gravações para e-mail de fora da empresa.',
           409,
         )
-      if (fora && !p.confirmou_externo)
-        throw new ErroDaFuncao(
-          'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.',
-          409,
-        )
+      if (fora && !codigos.confirmados.has(`${p.chamada_id}:${destino}`))
+        throw new ErroDaFuncao('Este e-mail não é da Domoby: digite o código que mandamos para ele.', 409)
       const l = ler()
       const viva = l.find((g) => g.chamada === p.chamada_id && g.situacao === 'gravando')
       if (viva)

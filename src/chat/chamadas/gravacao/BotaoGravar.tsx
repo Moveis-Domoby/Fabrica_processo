@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react'
 import { Circle, Loader2, Square } from 'lucide-react'
 import { useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
+import { useRecursosChat } from '../../recursos'
 import { useChamadas } from '../contexto'
 import type { PropsBotaoGravar } from '../encaixeGravacao'
 import { useGravacaoDaChamada, useMeuGravador } from './estado'
@@ -26,6 +27,9 @@ export function BotaoGravar({ sala, chamadaId }: PropsBotaoGravar) {
   const video = ch?.chamada?.video ?? false
   const souEu = meu.chamadaId === chamadaId && meu.fase !== 'ocioso'
   const agora = useRelogioDaTela(souEu && meu.fase === 'gravando')
+  // SESSAO-68 (o dono, 02/12): a chave "Gravação" de Configurações → Chat
+  // desligada = nenhum botão (a gravação que já está em curso continua até parar)
+  const recursos = useRecursosChat()
 
   const avisar = (titulo: string) => notificar({ titulo, tom: 'atencao' })
 
@@ -48,6 +52,8 @@ export function BotaoGravar({ sala, chamadaId }: PropsBotaoGravar) {
     }
     setJanela(true)
   }
+
+  if (!recursos.gravacao && !souEu) return null
 
   const gravando = souEu && meu.fase === 'gravando'
   const ocupado = souEu && (meu.fase === 'abrindo' || meu.fase === 'terminando')

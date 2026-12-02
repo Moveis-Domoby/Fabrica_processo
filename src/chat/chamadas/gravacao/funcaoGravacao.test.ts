@@ -5,8 +5,13 @@ import {
   MSG_N8N_FORA,
   MSG_SEM_LOGIN,
   MSG_SEM_N8N,
+  MSG_CHAVE_SEM_RESPOSTA,
+  MSG_CHAVE_SEM_SEGREDO,
+  MSG_CODIGO_NAO_SAIU,
+  gerarCodigo,
   limparTitulo,
   nomeDoArquivo,
+  resumoDoCodigo,
   resumoDaSessao,
   sessaoDoGoogle,
   tratarPedido,
@@ -122,6 +127,9 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
         ),
       })
     }
+    if (caminho === 'codigo') {
+      return Response.json(corpo.conferir === true ? { ok: true, conferido: true } : { ok: true })
+    }
     if (caminho === 'concluir') {
       const id = (corpo.arquivo_id as string) ?? `arquivoAchadoPelaSessao_${n8n.length}`
       return Response.json({ arquivo_id: id, link: `https://drive.google.com/file/d/${id}/view` })
@@ -204,7 +212,7 @@ describe('chat-gravacao · iniciar', () => {
       acao: 'iniciar',
       chamada_id: 7,
       destino: 'Fulano@Gmail.com',
-      confirmou_externo: true,
+      confirmou_externo: true, // SESSAO-68: ignorado (o banco exige o código confirmado)
       formato: 'mp4',
     })
     expect(r.status).toBe(200)
@@ -214,7 +222,6 @@ describe('chat-gravacao · iniciar', () => {
         p_auth: EU,
         p_chamada_id: 7,
         p_destino: 'Fulano@Gmail.com',
-        p_confirmou_externo: true,
       },
     })
     const abrir = t.n8n[0]
@@ -554,5 +561,122 @@ describe('o nome do arquivo', () => {
     expect(limparTitulo('a/b\\c:d*e?"f<g>h|i\u0001 j')).toBe('a b c d e f g h i j')
     expect(limparTitulo('x'.repeat(200)).length).toBe(80)
     expect(limparTitulo('   ')).toBe('Conversa')
+  })
+})
+
+describe('SESSAO-68 · o código do e-mail de fora', () => {
+  const ESTADO = { espera_s: 30, janela_s: 30 }
+  it('pedir: sorteia 6 números, guarda SÓ o resumo no banco, manda o código ao n8n — e a resposta nunca traz o código', async () => {
+    const t = montar({}, { plt_fn_chat_gravacao_codigo_pedir: { ok: true, codigo_id: 9, expira_em: '2026-12-02T10:10:00Z', ...ESTADO } })
+    const r = await t.pedir({ acao: 'codigo_pedir', chamada_id: 7, email: ' Fulano@Gmail.com ' })
+    expect(r.status).toBe(200)
+    const rpc = t.rpcs.find((x) => x.nome === 'plt_fn_chat_gravacao_codigo_pedir')!
+    expect(rpc.args).toMatchObject({ p_auth: EU, p_chamada_id: 7, p_email: 'fulano@gmail.com' })
+    expect(String(rpc.args.p_resumo)).toMatch(/^[0-9a-f]{64}$/)
+    const enviado = t.n8n.find((x) => x.caminho === 'codigo')!
+    expect(enviado.segredo).toBe(N8N.segredo)
+    const codigo = String(enviado.corpo!.codigo)
+    expect(codigo).toMatch(/^[0-9]{6}$/)
+    expect(enviado.corpo).toEqual({ email: 'fulano@gmail.com', codigo, validade_min: 10 })
+    expect(rpc.args.p_resumo).toBe(await resumoDoCodigo(7, 'fulano@gmail.com', codigo))
+    expect(JSON.stringify(r.corpo)).not.toContain(codigo)
+    expect(r.corpo).toEqual({ ok: true, expira_em: '2026-12-02T10:10:00Z', espera_s: 30, janela_s: 30 })
+  })
+
+  it('pedir dentro da espera: o banco diz "espere" e nada vai ao n8n', async () => {
+    const t = montar({}, { plt_fn_chat_gravacao_codigo_pedir: { ok: false, motivo: 'espera', espera_s: 42, janela_s: 60 } })
+    const r = await t.pedir({ acao: 'codigo_pedir', chamada_id: 7, email: 'x@gmail.com' })
+    expect(r).toEqual({ status: 200, corpo: { ok: false, motivo: 'espera', espera_s: 42, janela_s: 60 } })
+    expect(t.n8n).toHaveLength(0)
+  })
+
+  it('o n8n caiu: mensagem humana com a espera do banco (o pedido conta — o limite não se fura); o código não vai para o registro', async () => {
+    const registro: string[] = []
+    const t = montar({ registro: (l) => registro.push(l) }, { plt_fn_chat_gravacao_codigo_pedir: { ok: true, codigo_id: 9, ...ESTADO } })
+    t.foraDoAr(3)
+    const r = await t.pedir({ acao: 'codigo_pedir', chamada_id: 7, email: 'x@gmail.com' })
+    expect(r).toEqual({ status: 503, corpo: { erro: MSG_CODIGO_NAO_SAIU, espera_s: 30 } })
+    expect(registro.join(' ')).not.toMatch(/[0-9]{6}/)
+  })
+
+  it('e-mail da Domoby (ou o banco recusa): a mensagem do banco volta e nada vai ao n8n', async () => {
+    const t = montar({}, { plt_fn_chat_gravacao_codigo_pedir: { erro: { code: '23514', message: 'E-mail da Domoby não precisa de código.' } } })
+    const r = await t.pedir({ acao: 'codigo_pedir', chamada_id: 7, email: 'ana@domoby.com.br' })
+    expect(r).toEqual({ status: 409, corpo: { erro: 'E-mail da Domoby não precisa de código.' } })
+    expect(t.n8n).toHaveLength(0)
+  })
+
+  it('conferir: manda ao banco o resumo do que foi digitado (certo, errado, vencido, de outra chamada) e devolve só o resultado', async () => {
+    const respostas: Record<string, unknown>[] = [
+      { ok: true, ...ESTADO },
+      { ok: false, motivo: 'errado', restam: 3, ...ESTADO },
+      { ok: false, motivo: 'vencido', ...ESTADO },
+      { ok: false, motivo: 'sem_codigo', ...ESTADO },
+    ]
+    const t = montar()
+    const rpcOriginal = t.amb.rpc
+    t.amb.rpc = async (nome, args) =>
+      nome === 'plt_fn_chat_gravacao_codigo_conferir'
+        ? (t.rpcs.push({ nome, args }), { data: respostas.shift(), error: null })
+        : rpcOriginal(nome, args)
+    const certo = await t.pedir({ acao: 'codigo_conferir', chamada_id: 7, email: 'X@gmail.com', codigo: '123 456' })
+    expect(certo).toEqual({ status: 200, corpo: { ok: true, espera_s: 30, janela_s: 30 } })
+    expect(t.rpcs.at(-1)!.args).toEqual({
+      p_auth: EU,
+      p_chamada_id: 7,
+      p_email: 'x@gmail.com',
+      p_resumo: await resumoDoCodigo(7, 'x@gmail.com', '123456'),
+    })
+    const errado = await t.pedir({ acao: 'codigo_conferir', chamada_id: 7, email: 'x@gmail.com', codigo: '000000' })
+    expect(errado.corpo).toEqual({ ok: false, motivo: 'errado', restam: 3, espera_s: 30, janela_s: 30 })
+    const vencido = await t.pedir({ acao: 'codigo_conferir', chamada_id: 7, email: 'x@gmail.com', codigo: '123456' })
+    expect((vencido.corpo as { motivo: string }).motivo).toBe('vencido')
+    const outra = await t.pedir({ acao: 'codigo_conferir', chamada_id: 8, email: 'x@gmail.com', codigo: '123456' })
+    expect((outra.corpo as { motivo: string }).motivo).toBe('sem_codigo')
+    // o resumo da OUTRA chamada é outro (o código de uma chamada não vale na outra)
+    expect(t.rpcs.at(-1)!.args.p_resumo).not.toBe(await resumoDoCodigo(7, 'x@gmail.com', '123456'))
+    expect(t.n8n).toHaveLength(0)
+  })
+
+  it('conferir com algo que não são 6 números: 400 sem ir ao banco', async () => {
+    const t = montar()
+    const r = await t.pedir({ acao: 'codigo_conferir', chamada_id: 7, email: 'x@gmail.com', codigo: '12345' })
+    expect(r).toEqual({ status: 400, corpo: { erro: 'Digite os 6 números do código.' } })
+    expect(t.rpcs).toHaveLength(0)
+  })
+
+  it('o sorteio: sempre 6 números, com zeros à esquerda, e descarta o número que daria viés', () => {
+    const fila = [0xffff_ffff, 42]
+    expect(gerarCodigo((b) => ((b[0] = fila.shift()!), b))).toBe('000042')
+    for (let i = 0; i < 200; i++) expect(gerarCodigo()).toMatch(/^[0-9]{6}$/)
+  })
+})
+
+describe('SESSAO-68 · a chave "Gravação" de Configurações → Chat', () => {
+  it('sem os segredos do n8n: não liga, explica', async () => {
+    const t = montar({ n8n: null })
+    const r = await t.pedir({ acao: 'conferir_chave' })
+    expect(r).toEqual({ status: 503, corpo: { erro: MSG_CHAVE_SEM_SEGREDO } })
+    expect(t.rpcs).toHaveLength(0)
+  })
+
+  it('o n8n responde: liga a chave pelo banco (que confere se é admin)', async () => {
+    const t = montar({}, { plt_fn_chat_recurso_ligar: { chamadas: true, gravacao: true, avisos: false } })
+    const r = await t.pedir({ acao: 'conferir_chave' })
+    expect(r).toEqual({ status: 200, corpo: { recursos: { chamadas: true, gravacao: true, avisos: false } } })
+    expect(t.n8n[0]).toMatchObject({ caminho: 'codigo', corpo: { conferir: true } })
+    expect(t.rpcs).toEqual([{ nome: 'plt_fn_chat_recurso_ligar', args: { p_auth: EU, p_recurso: 'gravacao' } }])
+  })
+
+  it('o n8n fora do ar: não liga; quem não é admin: o banco recusa (403)', async () => {
+    const t = montar()
+    t.foraDoAr(1)
+    expect(await t.pedir({ acao: 'conferir_chave' })).toEqual({ status: 503, corpo: { erro: MSG_CHAVE_SEM_RESPOSTA } })
+    expect(t.rpcs).toHaveLength(0)
+    const s = montar({}, { plt_fn_chat_recurso_ligar: { erro: { code: '42501', message: 'Só o administrador liga as chaves do chat.' } } })
+    expect(await s.pedir({ acao: 'conferir_chave' })).toEqual({
+      status: 403,
+      corpo: { erro: 'Só o administrador liga as chaves do chat.' },
+    })
   })
 })

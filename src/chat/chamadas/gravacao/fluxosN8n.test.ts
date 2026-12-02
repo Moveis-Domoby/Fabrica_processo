@@ -176,3 +176,42 @@ describe('os fluxos do n8n da gravação (arquivos para importar)', () => {
     ).toThrow()
   })
 })
+
+describe('SESSAO-68 · o fluxo do código de confirmação (e-mail de fora)', () => {
+  const CODIGO = ler('domoby-gravacao-codigo.json')
+
+  it('existe, ligações certas, webhook com o segredo, credenciais só pelo nome, nada de e-mail ou chave dentro', () => {
+    const nomes = new Set(CODIGO.nodes.map((n) => n.name))
+    for (const [de, c] of Object.entries(CODIGO.connections)) {
+      expect(nomes.has(de)).toBe(true)
+      for (const saida of c.main) for (const x of saida) expect(nomes.has(x.node)).toBe(true)
+    }
+    const w = CODIGO.nodes.find((n) => n.type === 'n8n-nodes-base.webhook')!
+    expect(w.parameters.authentication).toBe('headerAuth')
+    expect(w.parameters.path).toBe('plt-gravacao/codigo')
+    const texto = JSON.stringify(CODIGO)
+    expect(texto).not.toMatch(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/i)
+    expect(texto).not.toMatch(/eyJ[a-zA-Z0-9_-]{10,}|sk_[a-z0-9]|AIza[0-9A-Za-z_-]{10,}/)
+    for (const n of CODIGO.nodes) for (const c of Object.values(n.credentials ?? {})) expect(c.id).toBe('')
+    expect(CODIGO.nodes.some((n) => n.type === 'n8n-nodes-base.gmail')).toBe(true)
+  })
+
+  it('o código NUNCA fica guardado nas execuções do n8n (nem nas que dão erro)', () => {
+    expect(CODIGO.settings.saveDataSuccessExecution).toBe('none')
+    expect(CODIGO.settings.saveDataErrorExecution).toBe('none')
+  })
+
+  it('monta o e-mail "Seu código … vale 10 minutos"; recusa pedido torto; "conferir" não manda e-mail', () => {
+    const ok = rodar(CODIGO, 'Conferir o pedido', {
+      json: { body: { email: 'fulano@gmail.com', codigo: '012345', validade_min: 10 } },
+    })[0].json
+    expect(ok.conferir).toBe(false)
+    expect(ok.para).toBe('fulano@gmail.com')
+    expect(String(ok.html)).toContain('Seu código para receber a gravação da chamada: ')
+    expect(String(ok.html)).toContain('012345')
+    expect(String(ok.html)).toContain('vale 10 minutos')
+    expect(() => rodar(CODIGO, 'Conferir o pedido', { json: { body: { email: 'x@gmail', codigo: '012345' } } })).toThrow()
+    expect(() => rodar(CODIGO, 'Conferir o pedido', { json: { body: { email: 'x@gmail.com', codigo: '12a456' } } })).toThrow()
+    expect(rodar(CODIGO, 'Conferir o pedido', { json: { body: { conferir: true } } })[0].json).toEqual({ conferir: true })
+  })
+})

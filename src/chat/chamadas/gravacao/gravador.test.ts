@@ -82,6 +82,8 @@ beforeEach(() => {
   servico = {
     chamadas,
     config: vi.fn(),
+    pedirCodigo: vi.fn(),
+    conferirCodigo: vi.fn(),
     iniciar: vi.fn(async (p) => {
       chamadas.push(`iniciar:${p.formato}`)
       return {
@@ -136,7 +138,6 @@ const opcoes = (sala: ReturnType<typeof salaFalsa>) => ({
   chamadaId: 7,
   video: true,
   destino: 'contato@domoby.com.br',
-  confirmouExterno: false,
   eu: 'eu',
   avisar: (t: string) => void avisos.push(t),
 })

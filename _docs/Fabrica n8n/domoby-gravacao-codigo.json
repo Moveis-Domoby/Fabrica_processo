@@ -1,0 +1,194 @@
+{
+  "name": "Gravação — código de confirmação do e-mail de fora",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plt-gravacao/codigo",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "s68-webhook-1",
+      "name": "Webhook · código",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "plt-gravacao-codigo",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Segredo da gravação (x-plt-segredo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const b = $input.first().json.body || {};\n// SESSAO-68: o banco só confere a ligação (a chave \"Gravação\" de Configurações → Chat)\nif (b.conferir === true) return [{ json: { conferir: true } }];\nconst email = /^[a-z0-9._%+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$/;\nif (!email.test(b.email || '') || !/^[0-9]{6}$/.test(String(b.codigo || ''))) {\n  throw new Error('Pedido do código incompleto');\n}\nconst min = Number.isInteger(b.validade_min) && b.validade_min > 0 && b.validade_min <= 30 ? b.validade_min : 10;\nconst texto = 'Seu código para receber a gravação da chamada: ' + b.codigo + ' — vale ' + min + ' minutos.';\nconst html = '<p>Olá!</p><p>Alguém da Móveis Domoby quer enviar a gravação de uma chamada para este e-mail.</p>'\n  + '<p style=\"font-size:18px\">' + texto.replace(b.codigo, '<b style=\"font-size:24px;letter-spacing:4px\">' + b.codigo + '</b>') + '</p>'\n  + '<p>Se você não esperava este e-mail, pode ignorá-lo.</p>';\nreturn [{ json: { conferir: false, para: b.email, assunto: 'Seu código para receber a gravação da chamada', html } }];"
+      },
+      "id": "s68-code-2",
+      "name": "Conferir o pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "s68-cond-3",
+              "leftValue": "={{ $json.conferir === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s68-if-3",
+      "name": "Só conferir a ligação?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, conferido: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s68-resp-4",
+      "name": "Responder: ligação conferida",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.assunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "s68-gmail-5",
+      "name": "Mandar o código (Gmail da conta da empresa)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        120
+      ],
+      "webhookId": "s68-gmail",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "s68-resp-6",
+      "name": "Responder: código enviado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook · código": {
+      "main": [
+        [
+          {
+            "node": "Conferir o pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir o pedido": {
+      "main": [
+        [
+          {
+            "node": "Só conferir a ligação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Só conferir a ligação?": {
+      "main": [
+        [
+          {
+            "node": "Responder: ligação conferida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mandar o código (Gmail da conta da empresa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar o código (Gmail da conta da empresa)": {
+      "main": [
+        [
+          {
+            "node": "Responder: código enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

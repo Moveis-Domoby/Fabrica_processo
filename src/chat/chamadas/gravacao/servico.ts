@@ -56,14 +56,28 @@ export interface SinalGravacao {
   video: boolean
 }
 
+/**
+ * SESSAO-68 (o dono, 02/12): o código de 6 dígitos que confirma um e-mail de
+ * FORA da Domoby. A resposta NUNCA traz o código — só o resultado e o limite
+ * (espera_s = quanto falta para pedir outro; janela_s = o tamanho da janela).
+ */
+export type MotivoCodigo = 'espera' | 'errado' | 'vencido' | 'esgotado' | 'sem_codigo'
+export interface RespostaCodigo {
+  ok: boolean
+  motivo?: MotivoCodigo
+  restam?: number
+  expira_em?: string
+  espera_s: number
+  janela_s: number
+}
+
 export interface ServicoGravacao {
   config(): Promise<ConfigGravacao>
-  iniciar(p: {
-    chamada_id: number
-    destino: string
-    confirmou_externo: boolean
-    formato: Formato
-  }): Promise<RespostaIniciar>
+  /** SESSAO-68: manda o código para o e-mail de fora (pelo n8n). */
+  pedirCodigo(p: { chamada_id: number; email: string }): Promise<RespostaCodigo>
+  /** SESSAO-68: confere o código digitado (vale só para esta chamada). */
+  conferirCodigo(p: { chamada_id: number; email: string; codigo: string }): Promise<RespostaCodigo>
+  iniciar(p: { chamada_id: number; destino: string; formato: Formato }): Promise<RespostaIniciar>
   parar(gravacaoId: number): Promise<void>
   concluir(p: {
     gravacao_id: number
@@ -85,12 +99,20 @@ const SEM_REDE = 'Sem conexão com a plataforma. Confira a internet e tente de n
 export class ErroDaFuncao extends Error {
   status: number
   tentarDeNovo: boolean
-  constructor(mensagem: string, status: number, tentarDeNovo = false) {
+  /** SESSAO-68: quanto falta para pedir outro código (quando a função disse). */
+  esperaS: number | null
+  constructor(mensagem: string, status: number, tentarDeNovo = false, esperaS: number | null = null) {
     super(mensagem)
     this.name = 'ErroDaFuncao'
     this.status = status
     this.tentarDeNovo = tentarDeNovo
+    this.esperaS = esperaS
   }
+}
+
+/** O pedido à função chat-gravacao (exportado para a chave de Configurações). */
+export async function pedirGravacao<T>(corpo: Record<string, unknown>): Promise<T> {
+  return pedir<T>(corpo)
 }
 
 async function pedir<T>(corpo: Record<string, unknown>): Promise<T> {
@@ -99,18 +121,20 @@ async function pedir<T>(corpo: Record<string, unknown>): Promise<T> {
     let mensagem = SEM_REDE
     let status = 0
     let tentar = false
+    let espera: number | null = null
     const contexto = (error as { context?: unknown }).context
     if (contexto instanceof Response) {
       status = contexto.status
       try {
-        const c = (await contexto.json()) as { erro?: string; tentar_de_novo?: boolean }
+        const c = (await contexto.json()) as { erro?: string; tentar_de_novo?: boolean; espera_s?: number }
         if (c.erro) mensagem = c.erro
         tentar = c.tentar_de_novo === true
+        if (typeof c.espera_s === 'number') espera = c.espera_s
       } catch {
         /* sem corpo: fica a mensagem de rede */
       }
     }
-    throw new ErroDaFuncao(mensagem, status, tentar || status === 0)
+    throw new ErroDaFuncao(mensagem, status, tentar || status === 0, espera)
   }
   return data as T
 }
@@ -139,6 +163,8 @@ export const servicoReal: ServicoGravacao = {
     if (error) throw new Error(error.message ? mensagemDeErro(error.message) : SEM_REDE)
     return data as ConfigGravacao
   },
+  pedirCodigo: (p) => pedir<RespostaCodigo>({ acao: 'codigo_pedir', ...p }),
+  conferirCodigo: (p) => pedir<RespostaCodigo>({ acao: 'codigo_conferir', ...p }),
   iniciar: async (p) => {
     void token()
     return pedir<RespostaIniciar>({ acao: 'iniciar', ...p })

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { CHAVE_RECURSOS_CHAT } from '../../recursos'
 import type { Room } from 'livekit-client'
 import { ProvedorNotificacao } from '@/componentes/ui'
 import { ContextoChamadas } from '../contexto'
@@ -10,7 +12,8 @@ import JanelaGravar from './JanelaGravar'
 import { SeloGravacao } from './SeloGravacao'
 import { atualizarGravador, zerarEstado } from './estado'
 import { trocarServicoGravacao } from './servico'
-import type { ConfigGravacao, ServicoGravacao, SinalGravacao } from './servico'
+import { ErroDaFuncao } from './servico'
+import type { ConfigGravacao, RespostaCodigo, ServicoGravacao, SinalGravacao } from './servico'
 
 /**
  * SESSAO-64 — as telas da gravação com o serviço SIMULADO: a janela "Gravar
@@ -41,6 +44,8 @@ function servico(cfg: Partial<ConfigGravacao> = {}) {
       permitir_externo: true,
       ...cfg,
     })),
+    pedirCodigo: vi.fn(async (): Promise<RespostaCodigo> => ({ ok: true, espera_s: 0, janela_s: 30 })),
+    conferirCodigo: vi.fn(async (): Promise<RespostaCodigo> => ({ ok: true, espera_s: 0, janela_s: 30 })),
     iniciar: vi.fn(),
     parar: vi.fn(),
     concluir: vi.fn(),
@@ -55,15 +60,24 @@ function servico(cfg: Partial<ConfigGravacao> = {}) {
   return { s, emitir: (x: SinalGravacao) => ouvinte?.(x) }
 }
 
-function comChamada(children: ReactNode, situacao: 'em_andamento' | 'tocando' = 'em_andamento') {
+function comChamada(
+  children: ReactNode,
+  situacao: 'em_andamento' | 'tocando' = 'em_andamento',
+  gravacaoLigada = true,
+) {
   const valor = {
     eu: EU,
     chamada: { chamadaId: 7, conversaId: 3, video: true, situacao },
   } as unknown as EstadoChamadas
+  // SESSAO-68: a chave "Gravação" de Configurações → Chat (vem na abertura do app)
+  const qc = new QueryClient()
+  qc.setQueryData(CHAVE_RECURSOS_CHAT, { chamadas: true, gravacao: gravacaoLigada, avisos: false })
   return (
-    <ProvedorNotificacao>
-      <ContextoChamadas.Provider value={valor}>{children}</ContextoChamadas.Provider>
-    </ProvedorNotificacao>
+    <QueryClientProvider client={qc}>
+      <ProvedorNotificacao>
+        <ContextoChamadas.Provider value={valor}>{children}</ContextoChamadas.Provider>
+      </ProvedorNotificacao>
+    </QueryClientProvider>
   )
 }
 
@@ -96,30 +110,109 @@ describe('a janela "Gravar esta chamada?"', () => {
     )
     const campo = await screen.findByLabelText('Enviar a gravação para')
     fireEvent.change(campo, { target: { value: 'fulano@gmail' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar a gravar' }))
     expect(await screen.findByText(/não parece um endereço válido/)).toBeInTheDocument()
     expect(comecar).not.toHaveBeenCalled()
   })
 
-  it('e-mail de fora: "Este e-mail não é da Domoby. Enviar mesmo assim?" e só então começa (com a confirmação)', async () => {
-    trocarServicoGravacao(servico().s)
+  it('SESSAO-68 · e-mail de fora: manda o código, digita, confirma e só então começa a gravar', async () => {
+    const { s: sv } = servico()
+    trocarServicoGravacao(sv)
     const fechar = vi.fn()
     render(comChamada(<JanelaGravar sala={salaFalsa()} chamadaId={7} video aoFechar={fechar} />))
     fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), {
       target: { value: ' Fulano@Gmail.com ' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
-    expect(await screen.findByText(/Este e-mail não é da Domoby\./)).toBeInTheDocument()
+    expect(screen.getByText(/Este e-mail não é da Domoby\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Começar a gravar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar código para este e-mail' }))
+    await waitFor(() =>
+      expect(sv.pedirCodigo).toHaveBeenCalledWith({ chamada_id: 7, email: 'fulano@gmail.com' }),
+    )
+    expect(await screen.findByText(/Mandamos um código de 6 números para fulano@gmail.com/)).toBeInTheDocument()
+    const campo = screen.getByLabelText('Código que chegou no e-mail')
+    expect(campo).toHaveAttribute('inputmode', 'numeric')
+    expect(campo).toHaveAttribute('autocomplete', 'one-time-code')
+    fireEvent.change(campo, { target: { value: '12a34 56' } })
+    expect(campo).toHaveValue('123456')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(sv.conferirCodigo).toHaveBeenCalledWith({ chamada_id: 7, email: 'fulano@gmail.com', codigo: '123456' }),
+    )
     expect(comecar).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar mesmo assim' }))
+    expect(await screen.findByText(/E-mail confirmado/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Começar a gravar' }))
     await waitFor(() => expect(comecar).toHaveBeenCalledTimes(1))
-    expect(comecar.mock.calls[0][0]).toMatchObject({
-      destino: 'fulano@gmail.com',
-      confirmouExterno: true,
-      chamadaId: 7,
-      video: true,
-    })
+    expect(comecar.mock.calls[0][0]).toMatchObject({ destino: 'fulano@gmail.com', chamadaId: 7, video: true })
+    expect(comecar.mock.calls[0][0]).not.toHaveProperty('confirmouExterno')
     await waitFor(() => expect(fechar).toHaveBeenCalled())
+  })
+
+  it('SESSAO-68 · código errado: diz quantas tentativas restam; vencido e esgotado pedem um código novo', async () => {
+    const { s: sv } = servico()
+    sv.conferirCodigo = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, motivo: 'errado', restam: 3, espera_s: 0, janela_s: 30 })
+      .mockResolvedValueOnce({ ok: false, motivo: 'vencido', espera_s: 0, janela_s: 60 })
+    trocarServicoGravacao(sv)
+    render(comChamada(<JanelaGravar sala={salaFalsa()} chamadaId={7} video aoFechar={() => undefined} />))
+    fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), { target: { value: 'x@gmail.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar código para este e-mail' }))
+    const campo = await screen.findByLabelText('Código que chegou no e-mail')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Digite os 6 números do código.')).toBeInTheDocument()
+    fireEvent.change(campo, { target: { value: '000000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Código errado. Restam 3 tentativas.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText(/Este código venceu/)).toBeInTheDocument()
+    // vencido: volta ao "Mandar código"
+    expect(screen.getByRole('button', { name: 'Mandar código para este e-mail' })).toBeInTheDocument()
+    expect(comecar).not.toHaveBeenCalled()
+  })
+
+  it('SESSAO-68 · o limite: "espere" do banco vira a contagem na tela e o botão fica parado até zerar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { s: sv } = servico()
+      sv.pedirCodigo = vi.fn(async () => ({ ok: false, motivo: 'espera' as const, espera_s: 3, janela_s: 60 }))
+      trocarServicoGravacao(sv)
+      render(comChamada(<JanelaGravar sala={salaFalsa()} chamadaId={7} video aoFechar={() => undefined} />))
+      fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), { target: { value: 'x@gmail.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Mandar código para este e-mail' }))
+      expect(await screen.findByText('Espere 3 segundos para pedir outro código.')).toBeInTheDocument()
+      const botao = await screen.findByRole('button', { name: /Mandar código \(em [123] s\)/ })
+      expect(botao).toBeDisabled()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000)
+      })
+      expect(await screen.findByRole('button', { name: 'Mandar código para este e-mail' })).not.toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('SESSAO-68 · o n8n não mandou o código: a mensagem humana aparece e a espera do banco vale', async () => {
+    const { s: sv } = servico()
+    sv.pedirCodigo = vi.fn(async () => {
+      throw new ErroDaFuncao('Não deu para mandar o código agora. Tente de novo em instantes.', 503, false, 20)
+    })
+    trocarServicoGravacao(sv)
+    render(comChamada(<JanelaGravar sala={salaFalsa()} chamadaId={7} video aoFechar={() => undefined} />))
+    fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), { target: { value: 'x@gmail.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar código para este e-mail' }))
+    expect(await screen.findByText(/Não deu para mandar o código agora/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Mandar código \(em 2\d s\)/ })).toBeDisabled()
+  })
+
+  it('SESSAO-68 · e-mail da Domoby não pede código: começa direto', async () => {
+    const { s: sv } = servico()
+    trocarServicoGravacao(sv)
+    render(comChamada(<JanelaGravar sala={salaFalsa()} chamadaId={7} video aoFechar={() => undefined} />))
+    fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), { target: { value: 'ana@domoby.com.br' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Começar a gravar' }))
+    await waitFor(() => expect(comecar).toHaveBeenCalledTimes(1))
+    expect(sv.pedirCodigo).not.toHaveBeenCalled()
   })
 
   it('o admin proibiu e-mail de fora: explica e não deixa começar', async () => {
@@ -132,7 +225,7 @@ describe('a janela "Gravar esta chamada?"', () => {
     fireEvent.change(await screen.findByLabelText('Enviar a gravação para'), {
       target: { value: 'x@gmail.com' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar a gravar' }))
     expect(
       await screen.findByText(/não permite enviar gravações para e-mail de fora/),
     ).toBeInTheDocument()
@@ -167,7 +260,7 @@ describe('a janela "Gravar esta chamada?"', () => {
       ),
     )
     await screen.findByDisplayValue('contato@domoby.com.br')
-    fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar a gravar' }))
     expect(await screen.findByText(/A chamada continua normalmente/)).toBeInTheDocument()
   })
 })
@@ -201,6 +294,13 @@ describe('o botão "Gravar"', () => {
     expect(
       await screen.findByText('Espere alguém entrar na chamada para gravar.'),
     ).toBeInTheDocument()
+  })
+
+  it('SESSAO-68 · a chave "Gravação" desligada: nenhum botão de gravar', () => {
+    comGravador()
+    trocarServicoGravacao(servico().s)
+    render(comChamada(<BotaoGravar sala={salaFalsa()} chamadaId={7} conversaId={3} />, 'em_andamento', false))
+    expect(screen.queryByRole('button', { name: /Gravar/ })).toBeNull()
   })
 
   it('pode gravar: o toque abre a janela (que baixa só agora)', async () => {

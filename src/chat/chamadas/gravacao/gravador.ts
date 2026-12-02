@@ -44,7 +44,6 @@ export interface OpcoesGravacao {
   chamadaId: number
   video: boolean
   destino: string
-  confirmouExterno: boolean
   eu: string
   avisar: Avisar
 }
@@ -203,7 +202,6 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     r = await servico.iniciar({
       chamada_id: o.chamadaId,
       destino: o.destino,
-      confirmou_externo: o.confirmouExterno,
       formato: fmt.formato,
     })
   } catch (e) {
