@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Archive,
   ArrowLeft,
   BellOff,
   Camera,
@@ -24,7 +23,6 @@ import { previaDoTipo } from '../mensagem/previa'
 import type { Pessoa } from '../tipos'
 import {
   adicionarPessoas,
-  arquivarConversa,
   dadosDaConversa,
   editarConversa,
   favoritasDaConversa,
@@ -34,6 +32,7 @@ import { EncaixeMidiaDaConversa } from './EncaixeMidiaDaConversa'
 import { enviarFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
 import { ListaDeMembros } from './ListaDeMembros'
 import type { CamposDaConversa, DadosConversa } from './tipos'
+import type { ChamadasDoGrupo } from '../tipos'
 import { textoCarregando } from './carregando'
 
 /**
@@ -42,8 +41,10 @@ import { textoCarregando } from './carregando'
  * 1ª página dos membros vêm numa leitura. Foto grande, nome e descrição
  * (editáveis por quem pode), as regras, as pessoas (busca, menu de cada um,
  * adicionar), mídia/links/documentos (o lugar da frente de arquivos), as
- * favoritas desta conversa, silenciar, sair e — para quem administra —
- * arquivar o grupo (ninguém escreve mais; o histórico fica).
+ * favoritas desta conversa, silenciar e sair.
+ * ↩️ SESSAO-68 (o dono, 02/12): o "arquivar o grupo para todos" saiu
+ * (arquivar é só pessoal, na lista); quem criou o grupo é marcado e nunca é
+ * rebaixado nem tirado; quem administra escolhe quem inicia chamada.
  */
 export function DadosDaConversa({
   conversaId,
@@ -179,14 +180,13 @@ function Conteudo({
   const notificar = useNotificacao()
   const ehAvisos = d.tipo === 'avisos'
   const coisa = ehAvisos ? 'canal' : 'grupo'
-  const arquivado = Boolean(d.arquivada_em)
   const foto = useFotoDoGrupo(d.foto_caminho)
   const arquivoFoto = useRef<HTMLInputElement>(null)
   const [nome, setNome] = useState<string | null>(null)
   const [descricao, setDescricao] = useState<string | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const [escolhidos, setEscolhidos] = useState<Pessoa[]>([])
-  const [confirmar, setConfirmar] = useState<'sair' | 'arquivar' | null>(null)
+  const [confirmar, setConfirmar] = useState<'sair' | null>(null)
   const [verFavoritas, setVerFavoritas] = useState(false)
 
   const editar = useMutation({
@@ -228,15 +228,6 @@ function Conteudo({
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para sair', descricao: e.message, tom: 'atencao' }),
   })
-  const arquivar = useMutation({
-    mutationFn: () => arquivarConversa(d.conversa_id),
-    onSuccess: () => {
-      setConfirmar(null)
-      notificar({ titulo: 'Grupo arquivado — o histórico continua guardado', tom: 'perfeito' })
-      reler()
-    },
-    onError: (e: Error) => notificar({ titulo: 'Não deu para arquivar', descricao: e.message, tom: 'atencao' }),
-  })
   const favoritas = useQuery({
     queryKey: ['chat-favoritas-conversa', d.conversa_id],
     queryFn: () => favoritasDaConversa(d.conversa_id, null),
@@ -245,8 +236,8 @@ function Conteudo({
     refetchOnWindowFocus: false,
   })
 
-  const podeEditar = d.eu.pode_editar && !arquivado
-  const regras = d.eu.administra && !arquivado
+  const podeEditar = d.eu.pode_editar
+  const regras = d.eu.administra
 
   return (
     <div className="flex flex-col">
@@ -319,7 +310,7 @@ function Conteudo({
         <p className="text-xs text-texto-suave">
           {ehAvisos ? 'Canal de avisos' : d.visibilidade === 'aberto' ? 'Grupo aberto' : 'Grupo privado'} ·{' '}
           {d.membros === 1 ? '1 pessoa' : `${d.membros} pessoas`}
-          {arquivado && ' · arquivado'}
+          {d.eu.criador && ' · você criou'}
         </p>
 
         {descricao === null ? (
@@ -385,6 +376,11 @@ function Conteudo({
             desabilitado={!regras || editar.isPending}
             aoMudar={(v) => editar.mutate({ visibilidade: v ? 'aberto' : 'privado' })}
           />
+          <EscolhaChamadas
+            valor={d.chamadas ?? 'todos'}
+            desabilitado={!regras || editar.isPending}
+            aoMudar={(v) => editar.mutate({ chamadas: v })}
+          />
           {!regras && <p className="text-xs text-texto-fraco">Só quem administra o grupo muda as regras.</p>}
         </Secao>
       )}
@@ -398,7 +394,7 @@ function Conteudo({
             rotulo="Canal obrigatório"
             ajuda="Ninguém sai, e silenciar vale por no máximo 8 horas."
             ligado={d.obrigatorio}
-            desabilitado={!d.eu.admin_plataforma || d.padrao || editar.isPending || arquivado}
+            desabilitado={!d.eu.admin_plataforma || d.padrao || editar.isPending}
             aoMudar={(v) => editar.mutate({ obrigatorio: v })}
           />
           {d.padrao && <p className="text-xs text-texto-fraco">Os Avisos gerais são sempre da empresa toda e obrigatórios.</p>}
@@ -408,7 +404,7 @@ function Conteudo({
 
       {/* as pessoas */}
       <Secao titulo={ehAvisos ? 'Quem recebe' : 'Pessoas'}>
-        {d.eu.administra && !arquivado && (
+        {d.eu.administra && (
           adicionando ? (
             <div className="flex flex-col gap-3 rounded-dm-lg border border-borda p-3">
               <SeletorPessoas
@@ -487,22 +483,17 @@ function Conteudo({
         ) : (
           ehAvisos && <p className="text-xs text-texto-fraco">Este canal é obrigatório: não dá para sair (silenciar vale por até 8 horas).</p>
         )}
-        {d.tipo === 'canal' && d.eu.administra && !arquivado && (
-          <Botao variante="secundaria" icone={<Archive />} className="self-start text-danificado-texto" onClick={() => setConfirmar('arquivar')}>
-            Arquivar o grupo
-          </Botao>
-        )}
       </Secao>
 
       <Modal
         aberto={confirmar !== null}
         aoFechar={(v) => !v && setConfirmar(null)}
-        titulo={confirmar === 'arquivar' ? 'Arquivar o grupo?' : `Sair do ${coisa}?`}
+        titulo={`Sair do ${coisa}?`}
         descricao={
-          confirmar === 'arquivar'
-            ? 'Ninguém poderá mais enviar mensagens. O histórico continua guardado e todos continuam lendo.'
-            : d.visibilidade === 'aberto' || ehAvisos
-              ? `Você deixa de receber as mensagens. Dá para voltar pelo “Explorar”.`
+          d.visibilidade === 'aberto' || ehAvisos
+            ? `Você deixa de receber as mensagens. Dá para voltar pelo “Explorar”.`
+            : d.eu.criador
+              ? 'Você deixa de receber as mensagens. Você continua sendo quem criou: se alguém que administra adicionar você de novo, volta como administrador.'
               : 'Você deixa de receber as mensagens. Para voltar, alguém que administra precisa adicionar você.'
         }
         rodape={
@@ -512,14 +503,60 @@ function Conteudo({
             </Botao>
             <Botao
               variante="perigo"
-              carregando={sair.isPending || arquivar.isPending}
-              onClick={() => (confirmar === 'arquivar' ? arquivar.mutate() : sair.mutate())}
+              carregando={sair.isPending}
+              onClick={() => sair.mutate()}
             >
-              {confirmar === 'arquivar' ? 'Arquivar' : 'Sair'}
+              Sair
             </Botao>
           </>
         }
       />
     </div>
+  )
+}
+
+const OPCOES_CHAMADAS: { valor: ChamadasDoGrupo; rotulo: string; ajuda: string }[] = [
+  { valor: 'todos', rotulo: 'Todos podem iniciar', ajuda: 'Qualquer pessoa do grupo liga.' },
+  { valor: 'admins', rotulo: 'Só administradores iniciam', ajuda: 'Os outros entram na chamada que já começou.' },
+  { valor: 'desligadas', rotulo: 'Desligadas', ajuda: 'Ninguém liga neste grupo; os botões somem.' },
+]
+
+/** SESSAO-68 (o dono, 02/12): quem inicia chamada neste grupo. */
+function EscolhaChamadas({
+  valor,
+  desabilitado,
+  aoMudar,
+}: {
+  valor: ChamadasDoGrupo
+  desabilitado: boolean
+  aoMudar: (v: ChamadasDoGrupo) => void
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1.5" disabled={desabilitado}>
+      <legend className="mb-1 text-sm font-medium text-texto">Chamadas</legend>
+      {OPCOES_CHAMADAS.map((o) => (
+        <label
+          key={o.valor}
+          className={cn(
+            'flex min-h-toque-md cursor-pointer items-start gap-3 rounded-dm border px-3 py-2',
+            valor === o.valor ? 'border-acao-ativa bg-superficie-sutil' : 'border-borda',
+            desabilitado && 'cursor-not-allowed opacity-70',
+          )}
+        >
+          <input
+            type="radio"
+            name="chamadas-do-grupo"
+            value={o.valor}
+            checked={valor === o.valor}
+            onChange={() => o.valor !== valor && aoMudar(o.valor)}
+            className="mt-1 size-4 accent-current"
+          />
+          <span className="flex flex-col">
+            <span className="text-sm text-texto">{o.rotulo}</span>
+            <span className="text-xs text-texto-suave">{o.ajuda}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   )
 }

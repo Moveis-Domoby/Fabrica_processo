@@ -99,7 +99,10 @@ export function ListaDeMembros({
     if (aoAbrirConversa && m.ativo) {
       lista.push({ rotulo: 'Mandar mensagem', icone: <MessageCircle />, aoEscolher: () => conversar.mutate(m) })
     }
-    if (administra && !dados.arquivada_em) {
+    // SESSAO-68 (o dono, 02/12): quem criou o grupo é administrador para sempre —
+    // ninguém o rebaixa nem o tira (o banco também recusa)
+    const criador = !ehAvisos && !!dados.criada_por && m.usuario_id === dados.criada_por
+    if (administra && !criador) {
       if (!ehAvisos) {
         lista.push(
           m.papel === 'administrador'
@@ -158,7 +161,14 @@ export function ListaDeMembros({
                 {(m.papel === 'administrador' || m.papel === 'escritor' || !m.ativo) && (
                   <span className="text-xs text-texto-suave">
                     {[
-                      m.papel === 'administrador' ? 'Administrador' : m.papel === 'escritor' ? 'Publica avisos' : '',
+                      // SESSAO-68: o criador do grupo é marcado
+                      !ehAvisos && dados.criada_por && m.usuario_id === dados.criada_por
+                        ? 'Criador · Administrador'
+                        : m.papel === 'administrador'
+                          ? 'Administrador'
+                          : m.papel === 'escritor'
+                            ? 'Publica avisos'
+                            : '',
                       m.ativo ? '' : 'não está mais ativo',
                     ]
                       .filter(Boolean)

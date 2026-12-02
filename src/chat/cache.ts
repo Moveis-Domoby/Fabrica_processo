@@ -11,6 +11,10 @@ import type { ConversaResumo, CursorConversas, PaginaConversas, PreviaDados, Sin
  * Chat 2.0: as fixadas (até 5) ficam no topo da 1ª página, na ordem de
  * fixação, e não sobem com mensagem nova; a silenciada só soma no badge o que
  * menciona você; "marcada como não lida" soma 1.
+ *
+ * ↩️ SESSAO-68 (o dono, 02/12): arquivar é pessoal e FICA, como no WhatsApp —
+ * a arquivada não sai da pasta quando chega mensagem, não soma no badge e a
+ * linha "Arquivadas" diz quantas têm mensagem não lida.
  */
 export type CacheConversas = InfiniteData<PaginaConversas, CursorConversas | null>
 
@@ -40,15 +44,21 @@ export function estaSilenciada(c: Pick<ConversaResumo, 'silenciada_ate'>, agora 
   return Number.isNaN(quando) ? true : quando > agora
 }
 
-/** Quanto esta conversa soma no badge (a mesma conta do banco). */
+/** SESSAO-68: tem mensagem não lida (ou foi marcada como não lida)? — a conta da pasta "Arquivadas". */
+export function temNaoLida(c: Pick<ConversaResumo, 'nao_lidas' | 'marcada_nao_lida'>): boolean {
+  return c.nao_lidas > 0 || c.marcada_nao_lida === true
+}
+
+/** Quanto esta conversa soma no badge (a mesma conta do banco). A arquivada não soma (SESSAO-68). */
 export function contribuicao(c: ConversaResumo, agora = Date.now()): number {
+  if (c.arquivada) return 0
   const silenciada = estaSilenciada(c, agora)
   const base = silenciada ? (c.mencoes_nao_lidas ?? 0) : c.nao_lidas
   return base + (c.marcada_nao_lida && c.nao_lidas === 0 && !silenciada ? 1 : 0)
 }
 
-function comTotal(cache: CacheConversas, delta: number, deltaArquivadas = 0): CacheConversas {
-  if ((delta === 0 && deltaArquivadas === 0) || cache.pages.length === 0) return cache
+function comTotal(cache: CacheConversas, delta: number, deltaArquivadas = 0, deltaArqNaoLidas = 0): CacheConversas {
+  if ((delta === 0 && deltaArquivadas === 0 && deltaArqNaoLidas === 0) || cache.pages.length === 0) return cache
   const [primeira, ...resto] = cache.pages
   return {
     ...cache,
@@ -61,6 +71,10 @@ function comTotal(cache: CacheConversas, delta: number, deltaArquivadas = 0): Ca
           primeira.arquivadas === null || primeira.arquivadas === undefined
             ? primeira.arquivadas
             : Math.max(0, primeira.arquivadas + deltaArquivadas),
+        arquivadasNaoLidas:
+          primeira.arquivadasNaoLidas === null || primeira.arquivadasNaoLidas === undefined
+            ? primeira.arquivadasNaoLidas
+            : Math.max(0, primeira.arquivadasNaoLidas + deltaArqNaoLidas),
       },
       ...resto,
     ],
@@ -234,8 +248,9 @@ export function aplicarPreferencias(
   const saiDaLista = lista === 'principal' ? estado.arquivada : !estado.arquivada
   if (saiDaLista) {
     const deltaArq = lista === 'principal' ? 1 : -1
-    // a arquivada continua somando o que tinha (a mesma conta do banco)
-    return { cache: comTotal(semConversa(cache, estado.conversa_id), delta, deltaArq), achada: true }
+    // SESSAO-68: a arquivada sai do badge; a pasta conta se ela tem não lida
+    const deltaArqNl = temNaoLida(nova) ? deltaArq : 0
+    return { cache: comTotal(semConversa(cache, estado.conversa_id), delta, deltaArq, deltaArqNl), achada: true }
   }
   if ((atual.fixada_em ?? null) !== (estado.fixada_em ?? null)) {
     return { cache: comTotal(naPrimeira(cache, nova), delta), achada: true }
@@ -261,6 +276,15 @@ export function aplicarUltimaMudou(
     },
     0,
   )
+}
+
+/**
+ * SESSAO-68: a pasta "Arquivadas" da lista principal muda de contagem (uma
+ * arquivada ganhou a 1ª não lida, foi lida, entrou ou saiu da pasta) — sem
+ * reler a lista.
+ */
+export function ajustarArquivadas(cache: CacheConversas, deltaArquivadas: number, deltaNaoLidas: number): CacheConversas {
+  return comTotal(cache, 0, deltaArquivadas, deltaNaoLidas)
 }
 
 /** "99+" a partir de 100 — o banco conta até 100 e para (teto). */

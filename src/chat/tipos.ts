@@ -81,13 +81,20 @@ export interface ConversaResumo {
   total_nao_lidas: number | null
   /** Só na 1ª página: quantas conversas estão arquivadas. */
   arquivadas?: number | null
+  /** SESSAO-68: só na 1ª página — quantas arquivadas têm mensagem não lida (a pasta). */
+  arquivadas_nao_lidas?: number | null
   /** SESSAO-65: grupo em que só quem administra envia. */
   so_admins_enviam?: boolean
-  /** SESSAO-65: grupo arquivado (ninguém escreve mais). */
-  conversa_arquivada?: boolean
   /** SESSAO-65: canal de avisos obrigatório (não sai; silencia até 8 h). */
   obrigatorio?: boolean
+  /** SESSAO-68: quem inicia chamada no grupo (todos · só administradores · desligadas). */
+  chamadas?: ChamadasDoGrupo
+  /** SESSAO-68: EU posso começar uma chamada aqui (a regra mora no banco). */
+  pode_ligar?: boolean
 }
+
+/** SESSAO-68 (o dono, 02/12): a configuração "Chamadas" do grupo. */
+export type ChamadasDoGrupo = 'todos' | 'admins' | 'desligadas'
 
 /** Cursor da lista: a atividade e o id da última conversa NÃO fixada da página. */
 export interface CursorConversas {
@@ -101,6 +108,8 @@ export interface PaginaConversas {
   totalNaoLidas: number | null
   /** Só a 1ª página: quantas estão arquivadas (a linha "Arquivadas"). */
   arquivadas: number | null
+  /** SESSAO-68: só a 1ª página — quantas arquivadas têm mensagem não lida. */
+  arquivadasNaoLidas?: number | null
   /** Cursor da próxima página; null = acabou. */
   proximo: CursorConversas | null
 }
@@ -131,7 +140,7 @@ export interface MensagemChat {
   autor_nome: string
   autor_foto: string | null
   tipo: TipoMensagem
-  /** Nulo na apagada (o admin vê o texto — D-131). */
+  /** Nulo na apagada (SESSAO-68: apagar é apagar de verdade — ninguém vê, nem o admin). */
   texto: string | null
   criada_em: string
   card_id?: number | null

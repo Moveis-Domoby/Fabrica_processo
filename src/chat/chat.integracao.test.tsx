@@ -10,9 +10,9 @@ import { BalaoChat } from './BalaoChat'
  * O critério de aceite da aba Network, provado em teste (SESSAO-26 → Chat 2.0,
  * SESSAO-60): o Supabase é simulado e CONTA as leituras e os canais.
  *  - balão fechado: o canal da pessoa (+ a presença) e 1 leitura (a 1ª página
- *    da lista: as fixadas + 15), e a leitura só depois de o canal ouvir;
+ *    da lista: as fixadas + 7 — o dono, 02/12), e a leitura só depois de o canal ouvir;
  *  - sinal do websocket muda o badge sem reler nada;
- *  - abrir uma conversa: o canal dela (+ o dos efêmeros) e 1 leitura (30);
+ *  - abrir uma conversa: o canal dela (+ o dos efêmeros) e 1 leitura (10 — o dono, 02/12);
  *  - mensagem, reação e "lida" chegam pelo websocket, sem reler;
  *  - enviar é idempotente: caiu a rede → "Não enviada — tocar para reenviar"
  *    com o MESMO id do aparelho; a bolha não duplica;
@@ -240,7 +240,7 @@ async function abrirBalaoNaMontagem() {
 }
 
 describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da aba Network)', () => {
-  it('fechado: 1 leitura (fixadas + 15); a conversa: +1 leitura de 30; o websocket muda tudo no lugar', async () => {
+  it('fechado: 1 leitura (fixadas + 7); a conversa: +1 leitura de 10; o websocket muda tudo no lugar', async () => {
     estado.canais.length = 0
     const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
@@ -262,10 +262,10 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     expect(leituras()).toHaveLength(0)
     act(() => canal('plt-chat-u:u1')!.status!('SUBSCRIBED'))
 
-    // 2 · a 1ª página (as fixadas + 15) acende o badge — é a ÚNICA leitura
+    // 2 · a 1ª página (as fixadas + 7) acende o badge — é a ÚNICA leitura
     const balao = await screen.findByRole('button', { name: /Chat: 3 mensagens não lidas/ })
     expect(leituras().map((c) => c.fn)).toEqual(['plt_fn_chat_conversas_v2'])
-    expect(leituras()[0].args).toMatchObject({ p_antes_em: null, p_limite: 15, p_filtro: 'todas' })
+    expect(leituras()[0].args).toMatchObject({ p_antes_em: null, p_limite: 7, p_filtro: 'todas' })
 
     // 3 · sinal do websocket: badge sobe, nada é relido
     act(() =>
@@ -290,14 +290,17 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
 
     // 4 · abrir o painel não relê a lista; a fixada vem no topo, com a prévia por tipo
     fireEvent.keyDown(balao, { key: 'Enter' })
-    const linhas = await screen.findAllByRole('listitem')
+    // SESSAO-68: a pasta "Arquivadas" fica no topo (como no WhatsApp); as conversas vêm depois
+    const todas = await screen.findAllByRole('listitem')
+    expect(todas[0]).toHaveTextContent('Arquivadas')
+    const linhas = todas.slice(1)
     expect(linhas[0]).toHaveTextContent('Bruno Lima')
     expect(within(linhas[0]).getByLabelText('Fixada')).toBeInTheDocument()
     expect(screen.getByText('🎤 Áudio 0:42')).toBeInTheDocument()
     expect(screen.getByText('Ana: Reunião às 16h')).toBeInTheDocument()
     expect(leituras()).toHaveLength(1)
 
-    // 5 · abrir a conversa: o canal dela + o dos efêmeros e, depois de ouvir, 1 página de 30
+    // 5 · abrir a conversa: o canal dela + o dos efêmeros e, depois de ouvir, 1 página de 10
     fireEvent.click(screen.getByRole('button', { name: /^Montagem/ }))
     await waitFor(() => expect(canal('plt-chat-c:2')).toMatchObject({ privado: true }))
     expect(canal('plt-chat-e:2')).toMatchObject({ privado: true })
@@ -307,7 +310,7 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
     expect((await screen.findByText('dia')).tagName).toBe('STRONG')
     const pagina = leituras().filter((c) => c.fn === 'plt_fn_chat_mensagens_v2')
     expect(pagina).toHaveLength(1)
-    expect(pagina[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 30 })
+    expect(pagina[0].args).toMatchObject({ p_conversa_id: 2, p_antes_id: null, p_limite: 10 })
     // SESSAO-61: o anexo já tem desenho (pedaço próprio): o documento com nome, tamanho e "baixar"
     expect(await screen.findByText('x.pdf', undefined, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Baixar x.pdf' })).toBeInTheDocument()

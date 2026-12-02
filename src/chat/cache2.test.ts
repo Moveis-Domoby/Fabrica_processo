@@ -125,7 +125,7 @@ describe('lista 2.0 no cache', () => {
     expect(arquivou.cache.pages[0].arquivadas).toBe(1)
   })
 
-  it('o cursor da próxima página ignora as fixadas (15 normais = tem mais)', () => {
+  it('o cursor da próxima página ignora as fixadas (uma página cheia de normais = tem mais)', () => {
     const fixadas = [1, 2].map((i) => conversa(i, { fixada_em: `2026-11-0${i}T00:00:00Z` }))
     const normais = Array.from({ length: POR_PAGINA_CONVERSAS }, (_, i) => conversa(100 + i))
     const p = montarPaginaConversas([...fixadas, ...normais], true)

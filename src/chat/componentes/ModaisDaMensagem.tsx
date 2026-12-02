@@ -265,7 +265,8 @@ export function ModalApagar({
       aberto={mensagem !== null}
       aoFechar={(v) => !v && aoFechar()}
       titulo="Apagar a mensagem?"
-      descricao="Para todos, ela vira “Mensagem apagada”."
+      // SESSAO-68 (o dono, 02/12): apagar é apagar de verdade
+      descricao="Ela some para todos, com o que tiver junto (foto, arquivo, áudio, reações), e não dá para recuperar. No lugar fica só “Mensagem apagada”."
       rodape={
         <>
           <Botao variante="fantasma" onClick={aoFechar}>

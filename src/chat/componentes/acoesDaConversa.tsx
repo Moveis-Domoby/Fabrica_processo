@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, Bell, BellOff, CircleDot, MailOpen, Pin, PinOf
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
 import { buscarConversa, marcarLida, preferir } from '../api'
 import type { AcaoConversa, EstadoPreferencias } from '../api'
-import { acharConversa, aplicarLida, aplicarPreferencias, contribuicao, entrarNaLista, estaSilenciada } from '../cache'
+import { acharConversa, ajustarArquivadas, aplicarLida, aplicarPreferencias, contribuicao, entrarNaLista, estaSilenciada, temNaoLida } from '../cache'
 import type { CacheConversas } from '../cache'
 import { chaveConversa, chaveConversas, mexerNasListas } from '../consultas'
 import type { ConversaResumo } from '../tipos'
@@ -47,7 +47,13 @@ export function useAcoesDaConversa(eu: string) {
           if (!agora || acharConversa(agora, c.conversa_id)) return
           clienteQuery.setQueryData(principal, entrarNaLista(agora, c, contribuicao(c)))
         }
-        if (daArquivada) entrar({ ...daArquivada, ...estado, arquivada: false })
+        if (daArquivada) {
+          // SESSAO-68: saiu da pasta — a contagem dela (e das não lidas) acompanha
+          clienteQuery.setQueryData<CacheConversas>(principal, (c) =>
+            c ? ajustarArquivadas(c, -1, temNaoLida(daArquivada) ? -1 : 0) : c,
+          )
+          entrar({ ...daArquivada, ...estado, arquivada: false })
+        }
         else
           void buscarConversa(estado.conversa_id)
             .then((r) => r && entrar(r))
@@ -116,7 +122,7 @@ export function useAcoesDaConversa(eu: string) {
           : {
               rotulo: 'Arquivar',
               icone: <Archive />,
-              aoEscolher: () => void executar(c, 'arquivar', null, 'Conversa arquivada — ela volta sozinha se chegar mensagem'),
+              aoEscolher: () => void executar(c, 'arquivar', null, 'Conversa arquivada — ela fica na pasta Arquivadas, sem avisos'),
             },
       )
     }

@@ -51,7 +51,8 @@ describe('a conversa do card no cache (SESSAO-31)', () => {
 })
 
 describe('o chat no cache (D-131)', () => {
-  it('a apagada chega sem o texto: quem já tinha o texto (o admin) só ganha a marca', () => {
+  // ↩️ SESSAO-68 (o dono, 02/12: apagar é apagar de verdade): ninguém guarda o texto, nem o admin
+  it('a apagada chega sem o texto: quem já tinha o texto perde o texto também (apagar de verdade)', () => {
     const msg: MensagemChat = {
       id: 9,
       conversa_id: 1,
@@ -68,7 +69,7 @@ describe('o chat no cache (D-131)', () => {
       texto: null,
       apagada_em: '2026-10-14T03:01:00Z',
     })
-    expect(apagada?.pages[0].mensagens[0]).toMatchObject({ texto: 'oi', apagada_em: '2026-10-14T03:01:00Z' })
+    expect(apagada?.pages[0].mensagens[0]).toMatchObject({ texto: null, apagada_em: '2026-10-14T03:01:00Z' })
     const editada = trocarMensagem(atual, {
       id: 9,
       texto: 'oi, tudo bem?',

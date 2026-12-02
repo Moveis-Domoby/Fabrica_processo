@@ -52,7 +52,7 @@ export function ehListaPrincipal(filtro: FiltroConversas, busca: string): boolea
 }
 
 /**
- * A lista: as fixadas + 15 por página. A 1ª página da principal é a única
+ * A lista: as fixadas + 7 por página (↩️ o dono, 02/12). A 1ª página da principal é a única
  * leitura do chat na abertura do app (ela já vem na abertura). Com filtro ou
  * busca, uma leitura por troca (1 por clique) — e o mesmo cache por cima.
  */
@@ -113,7 +113,8 @@ export function mexerNasListas(
 }
 
 /**
- * As mensagens de UMA conversa aberta: 30 por página, a mais nova primeiro.
+ * As mensagens de UMA conversa aberta: 10 por página (↩️ o dono, 02/12 — o
+ * teto é do banco), a mais nova primeiro; a próxima só ao rolar até o topo.
  * O canal da conversa é assinado ANTES da 1ª leitura — assim nada escapa
  * entre ler e começar a ouvir — e sai quando a conversa fecha; o cache morre
  * junto (reabrir = 1 página). Os eventos do websocket mudam o cache NO LUGAR:

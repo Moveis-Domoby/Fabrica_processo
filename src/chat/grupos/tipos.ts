@@ -1,4 +1,4 @@
-import type { PapelNoChat, TipoConversa } from '../tipos'
+import type { ChamadasDoGrupo, PapelNoChat, TipoConversa } from '../tipos'
 
 /**
  * Grupos, canais de avisos e enquetes (SESSAO-65) como o front os enxerga — os
@@ -21,7 +21,10 @@ export interface DadosConversa {
   obrigatorio: boolean
   /** O canal padrão (os Avisos gerais). */
   padrao: boolean
-  arquivada_em: string | null
+  /** SESSAO-68 (o dono, 02/12): quem inicia chamada no grupo. */
+  chamadas?: ChamadasDoGrupo
+  /** SESSAO-68: quem criou o grupo — administrador para sempre (nulo nos de antes e nos canais). */
+  criada_por?: string | null
   criada_em: string
   membros: number
   administradores: number
@@ -34,6 +37,10 @@ export interface DadosConversa {
     administra: boolean
     pode_editar: boolean
     pode_escrever: boolean
+    /** SESSAO-68: eu criei este grupo. */
+    criador?: boolean
+    /** SESSAO-68: EU posso começar chamada aqui (a regra mora no banco). */
+    pode_ligar?: boolean
     pode_sair: boolean
     admin_plataforma: boolean
   }
@@ -118,6 +125,8 @@ export interface CamposDaConversa {
   visibilidade?: Visibilidade
   obrigatorio?: boolean
   publico_setores?: number[] | null
+  /** SESSAO-68: quem inicia chamada no grupo. */
+  chamadas?: ChamadasDoGrupo
 }
 
 /** Os dados de uma mensagem de sistema (a tela monta a frase). */

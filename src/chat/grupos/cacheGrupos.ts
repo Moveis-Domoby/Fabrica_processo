@@ -83,13 +83,13 @@ export function resumoComDadosNovos(
   if (typeof evento.so_admins_enviam === 'boolean') {
     novo.so_admins_enviam = evento.so_admins_enviam
     // a regra do banco: com "só admins enviam", só quem administra escreve
-    if (resumo.tipo === 'canal' && !resumo.conversa_arquivada) {
+    if (resumo.tipo === 'canal') {
       novo.pode_escrever = !evento.so_admins_enviam || resumo.administra
     }
   }
-  if (evento.arquivada === true) {
-    novo.conversa_arquivada = true
-    novo.pode_escrever = false
+  // SESSAO-68: a configuração "Chamadas" do grupo (o "pode ligar" de cada um vem no sinal de permissão)
+  if (evento.chamadas === 'todos' || evento.chamadas === 'admins' || evento.chamadas === 'desligadas') {
+    novo.chamadas = evento.chamadas
   }
   if (typeof evento.obrigatorio === 'boolean') novo.obrigatorio = evento.obrigatorio
   return novo

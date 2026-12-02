@@ -87,6 +87,13 @@ export function fraseDoSistema(dados: DadosSistema | null | undefined, ctx: Cont
       return dados.valor === 'aberto'
         ? `${autor} abriu o grupo: ele aparece em “Explorar grupos”`
         : `${autor} deixou o grupo privado`
+    // SESSAO-68 (o dono, 02/12): a configuração "Chamadas" do grupo
+    case 'chamadas':
+      return dados.valor === 'admins'
+        ? `${autor} deixou só os administradores iniciarem chamadas`
+        : dados.valor === 'desligadas'
+          ? `${autor} desligou as chamadas deste grupo`
+          : `${autor} deixou todos iniciarem chamadas`
     case 'obrigatorio':
       return ligado ? `${autor} tornou o canal obrigatório` : `${autor} tornou o canal opcional`
     case 'publico':
@@ -134,6 +141,8 @@ export function previaDoSistema(acao: string | undefined, textoGuardado: string 
     case 'obrigatorio':
     case 'publico':
       return 'As regras mudaram'
+    case 'chamadas':
+      return 'As chamadas do grupo mudaram'
     case 'arquivou':
       return 'Grupo arquivado'
     case 'gravou_chamada':

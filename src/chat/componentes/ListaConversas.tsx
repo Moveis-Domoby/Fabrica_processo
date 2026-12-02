@@ -11,7 +11,7 @@ import { useChat } from '../contexto'
 import { textoDeQuemDigita, useQuemDigita } from '../efemeros'
 import { horaNaLista, previaDaConversa } from '../formato'
 import { previaDoTipo } from '../mensagem/previa'
-import { useOnline } from '../presenca'
+import { BolinhaPresenca } from '../BolinhaPresenca'
 import { useSemRede } from '../rede'
 import { ConviteAvisos } from '../notificacoes/AvisosDoChat'
 import type { ConversaResumo, FiltroConversas } from '../tipos'
@@ -59,6 +59,8 @@ export function ListaConversas({
   const conversas = useConversas(eu, chat.pronto && eu !== '', filtro, buscaFeita)
   const itens = conversas.data?.pages.flatMap((p) => p.itens) ?? []
   const arquivadas = conversas.data?.pages[0]?.arquivadas ?? 0
+  // SESSAO-68 (o dono, 02/12): a pasta diz quantas arquivadas têm mensagem não lida
+  const arquivadasNaoLidas = conversas.data?.pages[0]?.arquivadasNaoLidas ?? 0
   const [novaConversa, setNovaConversa] = useState(false)
   const [novoCanal, setNovoCanal] = useState(false)
   // SESSAO-65: o "+" (novo grupo, explorar, novo canal de avisos)
@@ -255,6 +257,32 @@ export function ListaConversas({
                   : 'Nenhuma conversa neste filtro.'}
           </li>
         )}
+        {/* SESSAO-68: a pasta no TOPO (como no WhatsApp — com 7 por página, no fim
+            ela sumia atrás do "Ver mais"); o número é quantas têm não lida */}
+        {filtro === 'todas' && !buscaFeita && arquivadas > 0 && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setFiltro('arquivadas')}
+              aria-label={
+                arquivadasNaoLidas > 0
+                  ? `Arquivadas — ${arquivadasNaoLidas} com mensagem não lida`
+                  : 'Arquivadas'
+              }
+              className="flex min-h-toque-lg w-full items-center gap-3 px-3 text-left text-sm text-texto-suave hover:bg-superficie-sutil"
+            >
+              <span className="inline-flex size-10 items-center justify-center">
+                <Archive aria-hidden className="size-5" />
+              </span>
+              <span className="flex-1 font-medium">Arquivadas</span>
+              {arquivadasNaoLidas > 0 && (
+                <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-superficie-sutil px-1.5 text-xs font-semibold text-texto tabular-nums">
+                  {rotuloContagem(arquivadasNaoLidas)}
+                </span>
+              )}
+            </button>
+          </li>
+        )}
         {itens.map((c, i) => (
           <LinhaConversa
             key={c.conversa_id}
@@ -277,21 +305,6 @@ export function ListaConversas({
             >
               Ver mais conversas
             </Botao>
-          </li>
-        )}
-        {filtro === 'todas' && !buscaFeita && !conversas.hasNextPage && arquivadas > 0 && (
-          <li>
-            <button
-              type="button"
-              onClick={() => setFiltro('arquivadas')}
-              className="flex min-h-toque-lg w-full items-center gap-3 px-3 text-left text-sm text-texto-suave hover:bg-superficie-sutil"
-            >
-              <span className="inline-flex size-10 items-center justify-center">
-                <Archive aria-hidden className="size-5" />
-              </span>
-              <span className="flex-1 font-medium">Arquivadas</span>
-              <span className="tabular-nums">{arquivadas}</span>
-            </button>
           </li>
         )}
       </ul>
@@ -338,7 +351,6 @@ function LinhaConversa({
   aoEscolher: (id: number) => void
   aoAbrirMenu: (x: number, y: number) => void
 }) {
-  const online = useOnline(c.tipo === 'particular' ? c.outro_id : null)
   const digitando = textoDeQuemDigita(useQuemDigita(c.conversa_id), c.tipo === 'particular')
   const segurar = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number; abriu: boolean } | null>(null)
   const titulo = c.titulo ?? 'Conta excluída'
@@ -408,12 +420,8 @@ function LinhaConversa({
       >
         <span className="relative shrink-0">
           <AvatarChat tipo={c.tipo} nome={titulo} foto={c.foto_caminho} />
-          {online && (
-            <span
-              aria-label="online agora"
-              className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-superficie bg-perfeito-forte"
-            />
-          )}
+          {/* SESSAO-68: online (verde) / ausente (amarelo) — o mesmo tempo de "ausente" da plataforma */}
+          {c.tipo === 'particular' && <BolinhaPresenca usuarioId={c.outro_id} />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-2">

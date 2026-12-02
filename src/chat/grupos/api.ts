@@ -157,11 +157,6 @@ export async function sairDaConversa(conversaId: number): Promise<void> {
   if (error) throw falha(error)
 }
 
-export async function arquivarConversa(conversaId: number): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_chat_arquivar_conversa', { p_conversa_id: conversaId })
-  if (error) throw falha(error)
-}
-
 export async function explorar(
   tipo: 'grupos' | 'canais',
   busca: string,

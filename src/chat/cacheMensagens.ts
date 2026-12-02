@@ -108,23 +108,55 @@ export function tirarLocal(atual: CacheMensagens | undefined, clienteId: string)
 }
 
 /**
- * SESSAO-31 (D-131): troca a mensagem já mostrada (editada ou apagada). A
- * apagada chega sem o texto — quem já o tinha (o admin) só ganha a marca.
+ * SESSAO-31 (D-131): troca a mensagem já mostrada (editada ou apagada).
+ * ↩️ SESSAO-68 (o dono, 02/12: "apagar uma mensagem de fato delete ela da
+ * existência"): a apagada perde TUDO no cache também — texto, dados,
+ * reações, favorita —, sai da faixa das fixadas e a citação de quem
+ * respondeu a ela vira "Mensagem apagada". Ninguém (nem o admin) guarda o texto.
  */
 export function trocarMensagem(
   atual: CacheMensagens | undefined,
   mudanca: Pick<MensagemChat, 'id'> & Partial<MensagemChat>,
 ): CacheMensagens | undefined {
   if (!atual) return atual
+  if (mudanca.apagada_em) return aplicarApagada(atual, mudanca.id, mudanca.apagada_em)
   return mexerNasMensagens(atual, (m) =>
-    m.id === mudanca.id
-      ? {
-          ...m,
-          ...mudanca,
-          texto: mudanca.texto === null && mudanca.apagada_em ? m.texto : (mudanca.texto ?? m.texto),
-        }
-      : m,
+    m.id === mudanca.id ? { ...m, ...mudanca, texto: mudanca.texto ?? m.texto } : m,
   )
+}
+
+/** SESSAO-68: a mensagem apagada de verdade, em todo lugar do cache da conversa. */
+export function aplicarApagada(
+  atual: CacheMensagens | undefined,
+  id: number,
+  apagadaEm: string,
+): CacheMensagens | undefined {
+  if (!atual) return atual
+  const limpo = mexerNasMensagens(atual, (m) => {
+    if (m.id === id) {
+      return {
+        ...m,
+        texto: null,
+        dados: null,
+        apagada_em: apagadaEm,
+        reacoes: [],
+        favorita: false,
+        editada_vezes: 0,
+        enquete: undefined,
+        ciencia: undefined,
+      } as MensagemChat
+    }
+    if (m.resposta && m.resposta.id === id && !m.resposta.apagada) {
+      return { ...m, resposta: { ...m.resposta, texto: null, previa_dados: null, apagada: true } }
+    }
+    return m
+  })
+  return {
+    ...limpo,
+    pages: limpo.pages.map((p) =>
+      p.fixadas ? { ...p, fixadas: p.fixadas.filter((f) => f.mensagem_id !== id) } : p,
+    ),
+  }
 }
 
 /** Soma/tira uma reação na lista agregada. */

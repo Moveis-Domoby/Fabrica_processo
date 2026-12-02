@@ -11,15 +11,21 @@ const TAMANHO_DO_EMOJI_SOZINHO = ['', 'text-5xl', 'text-4xl', 'text-3xl'] as con
 
 /** Os desenhos da fundação (SESSAO-60): texto, sistema, aniversário, menção e o aviso do tipo sem desenho. O registro é porTipo.ts. */
 
-export function MensagemTexto({ mensagem, souAdmin }: PropsCorpo) {
-  if (mensagem.apagada_em) {
-    return (
-      <p className="text-sm italic opacity-75">
-        Mensagem apagada
-        {souAdmin && mensagem.texto && <span className="block line-through not-italic">“{mensagem.texto}”</span>}
-      </p>
-    )
-  }
+/**
+ * SESSAO-68 (o dono, 02/12: "apagar uma mensagem de fato delete ela da
+ * existência"): a marca que fica no lugar de QUALQUER mensagem apagada — sem
+ * conteúdo nenhum, para todos (nem o admin vê o texto: ele não existe mais).
+ */
+export function MensagemApagada() {
+  return (
+    <p className="text-sm italic opacity-75">
+      <span aria-hidden>🚫 </span>Mensagem apagada
+    </p>
+  )
+}
+
+export function MensagemTexto({ mensagem }: PropsCorpo) {
+  if (mensagem.apagada_em) return <MensagemApagada />
   // SESSAO-62: só 1 a 3 emojis = grande (1 maior, 3 menor), como no WhatsApp
   const emojis = mensagem.resposta ? 0 : soEmojis(mensagem.texto)
   if (emojis > 0) {
@@ -60,7 +66,7 @@ export function MensagemAniversario({ mensagem }: PropsCorpo) {
 }
 
 /** SESSAO-31 (§3): o cartão "mencionou você no card" — com o card para abrir. */
-export function MensagemMencao({ mensagem, souAdmin }: PropsCorpo) {
+export function MensagemMencao({ mensagem }: PropsCorpo) {
   const abrirCard = useAbrirCard()
   const apagada = Boolean(mensagem.apagada_em)
   return (
@@ -70,7 +76,7 @@ export function MensagemMencao({ mensagem, souAdmin }: PropsCorpo) {
         <div className="min-w-0">
           <p className="whitespace-pre-wrap break-words text-sm text-texto">
             <span className="font-semibold">{mensagem.autor_nome}</span>{' '}
-            {apagada && !souAdmin ? 'Mensagem apagada' : mensagem.texto}
+            {apagada ? '🚫 Mensagem apagada' : mensagem.texto}
           </p>
           <p className="mt-0.5 text-xs text-texto-fraco">{horaDaMensagem(mensagem.criada_em)}</p>
         </div>

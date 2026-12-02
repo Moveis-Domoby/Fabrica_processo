@@ -13,6 +13,7 @@ import {
   favoritar,
   fixarMensagem,
   marcarLida,
+  MAX_PAGINAS_ATE_CITADA,
   novoIdDeEnvio,
   reagir,
 } from '../api'
@@ -43,7 +44,8 @@ import { Bolha } from '../mensagem/Bolha'
 import { previaDadosDe, previaDoTipo } from '../mensagem/previa'
 import { rolagemSuave } from '../aparelho'
 import type { AcoesDaBolha } from '../mensagem/Bolha'
-import { useOnline } from '../presenca'
+import { textoPresenca, usePresencaDe } from '../presenca'
+import { BolinhaPresenca } from '../BolinhaPresenca'
 import { useSemRede } from '../rede'
 import type { ConversaResumo, MensagemChat } from '../tipos'
 import { useAcoesDaConversa } from './acoesDaConversa'
@@ -61,6 +63,12 @@ import { ContextoConversaGrupo } from '../grupos/contextoConversa'
 import type { ContextoDaConversa } from '../grupos/contextoConversa'
 import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
 import { BotoesChamada } from '../chamadas/BotoesChamada'
+import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
+
+/** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
+function pararAudioApagado(mensagemId: number) {
+  if (estadoDoReprodutor().faixa?.mensagemId === mensagemId) fecharReprodutor()
+}
 
 /**
  * Uma conversa aberta (SESSAO-26 → Chat 2.0). Abrir = UMA assinatura de
@@ -96,6 +104,11 @@ export function PainelConversa({
   const mensagens = useMensagens(eu, conversaId)
   const cache = mensagens.data
   const ordenadas = useMemo(() => emOrdem(cache), [cache])
+  // SESSAO-68: apagada por quem escreveu (ao vivo) — o áudio dela para aqui também
+  useEffect(() => {
+    const f = estadoDoReprodutor().faixa
+    if (f && f.conversaId === conversaId && ordenadas.some((m) => m.id === f.mensagemId && m.apagada_em)) fecharReprodutor()
+  }, [ordenadas, conversaId])
   const primeira = cache?.pages[0]
   const minLida = primeira?.min_lida ?? 0
   const fixadas = primeira?.fixadas ?? []
@@ -105,7 +118,8 @@ export function PainelConversa({
 
   const avisar = useEfemeros(conversaId, eu, perfil?.nome ?? '')
   const quemDigita = useQuemDigita(conversaId)
-  const outroOnline = useOnline(resumo?.tipo === 'particular' ? resumo.outro_id : null)
+  // SESSAO-68 (o dono, 02/12): online / ausente pelo mesmo tempo da plataforma
+  const outroPresenca = usePresencaDe(resumo?.tipo === 'particular' ? resumo.outro_id : null)
   const acoesConversa = useAcoesDaConversa(eu)
   const semRede = useSemRede()
 
@@ -250,7 +264,7 @@ export function PainelConversa({
   }, [ultima, eu])
 
   // ir até uma mensagem: se ela já está carregada, rola e destaca; senão, o
-  // trecho que falta vem numa leitura só (até 300 — o banco avisa se passar)
+  // trecho que falta vem de 10 em 10 (até 100 — o banco avisa se passar)
   const irPara = useCallback(
     async (id: number) => {
       const caixa = rolagem.current
@@ -267,8 +281,18 @@ export function PainelConversa({
       const maisAntiga = emOrdem(atual).find((m) => !m.local)?.id ?? null
       if (maisAntiga !== null && id > maisAntiga) return // já devia estar à vista
       try {
-        const trecho = await buscarMensagens(conversaId, maisAntiga, id)
-        clienteQuery.setQueryData<CacheMensagens>(chave, (c) => juntarTrecho(c, trecho, maisAntiga))
+        // ↩️ SESSAO-68 (o dono, 02/12): o banco devolve no máximo 10 por vez —
+        // as páginas seguem uma a uma até a citada (a 1ª confere que ela está
+        // a até 100 mensagens; no máximo 10 idas)
+        let cursor = maisAntiga
+        for (let i = 0; i < MAX_PAGINAS_ATE_CITADA; i += 1) {
+          const trecho = await buscarMensagens(conversaId, cursor, i === 0 ? id : null)
+          const antes = cursor
+          clienteQuery.setQueryData<CacheMensagens>(chave, (c) => juntarTrecho(c, trecho, antes))
+          const reais = trecho.mensagens.filter((m) => !m.local)
+          if (reais.length === 0 || reais.some((m) => m.id <= id)) break
+          cursor = reais[reais.length - 1].id
+        }
         setAlvo(id)
       } catch (e) {
         notificar({
@@ -434,7 +458,9 @@ export function PainelConversa({
   const apagarMut = useMutation({
     mutationFn: (m: MensagemChat) => apagarMensagem(m.id),
     onSuccess: (_v, m) => {
-      mexer((c) => trocarMensagem(c, { id: m.id, apagada_em: new Date().toISOString(), ...(souAdmin ? {} : { texto: null }) }))
+      // SESSAO-68: apagar é apagar de verdade — some tudo, para todos (nem o admin guarda o texto)
+      mexer((c) => trocarMensagem(c, { id: m.id, apagada_em: new Date().toISOString() }))
+      pararAudioApagado(m.id)
       setApagar(null)
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para apagar', descricao: e.message, tom: 'danificado' }),
@@ -587,8 +613,8 @@ export function PainelConversa({
             : 'Canal de avisos · só quem publica escreve'
           : resumo.outro_ativo === false
             ? 'Esta pessoa não está mais ativa'
-            : outroOnline
-              ? 'online agora'
+            : outroPresenca
+              ? textoPresenca(outroPresenca)
               : 'Conversa particular — só vocês dois leem'
   // SESSAO-65: grupo e canal de avisos têm o painel "Dados do grupo/canal"
   const mostraPessoas = resumo && (resumo.tipo === 'canal' || resumo.tipo === 'avisos')
@@ -617,9 +643,7 @@ export function PainelConversa({
         )}
         <span className="relative shrink-0">
           <AvatarChat tipo={resumo?.tipo ?? 'particular'} nome={titulo} foto={resumo?.foto_caminho} />
-          {outroOnline && (
-            <span aria-hidden className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-superficie bg-perfeito-forte" />
-          )}
+          {resumo?.tipo === 'particular' && <BolinhaPresenca usuarioId={resumo.outro_id} />}
         </span>
         <div
           className={cn('min-w-0 flex-1 rounded-dm pl-1', mostraPessoas && 'cursor-pointer hover:bg-superficie-sutil')}
@@ -655,10 +679,21 @@ export function PainelConversa({
         </div>
         <BotoesChamada
           compacto={compacto}
-          // SESSAO-67 (auditoria): no grupo arquivado ou "só administradores enviam",
-          // quem não escreve não começa chamada (o banco recusa) — mas entra na que existe
-          podeComecar={!resumo || resumo.tipo === 'particular' || resumo.pode_escrever}
-          conversa={resumo ? { conversa_id: conversaId, tipo: resumo.tipo, titulo, foto_caminho: resumo.foto_caminho } : null}
+          // ↩️ SESSAO-68 (o dono, 02/12): quem começa chamada é a regra do banco
+          // (a chave da empresa, a configuração "Chamadas" do grupo, o tablet) —
+          // pode_ligar e chamadas vão na conversa; o sinal de permissão os troca ao vivo
+          conversa={
+            resumo
+              ? {
+                  conversa_id: conversaId,
+                  tipo: resumo.tipo,
+                  titulo,
+                  foto_caminho: resumo.foto_caminho,
+                  pode_ligar: resumo.pode_ligar,
+                  chamadas: resumo.chamadas,
+                }
+              : null
+          }
         />
         {/* SESSAO-67 (auditoria): no celular e no balão a lupa mora no menu (o nome
             da conversa precisa do espaço) */}
@@ -803,9 +838,7 @@ export function PainelConversa({
 
       {resumo && !resumo.pode_escrever ? (
         <p role="status" className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
-          {resumo.conversa_arquivada
-            ? 'Este grupo foi arquivado: o histórico fica, mas ninguém envia mais mensagens.'
-            : resumo.tipo === 'avisos'
+          {resumo.tipo === 'avisos'
               ? 'Só quem publica pode escrever aqui. Você pode reagir aos avisos.'
               : resumo.tipo === 'particular'
                 ? 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'

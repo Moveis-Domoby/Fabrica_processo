@@ -6,6 +6,7 @@ import { urlDaFoto } from '@/perfil/api'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
   acharConversa,
+  ajustarArquivadas,
   contribuicao,
   entrarNaLista,
   estaSilenciada,
@@ -15,6 +16,7 @@ import {
   aplicarUltimaMudou,
   atualizarConversa,
   removerConversa,
+  temNaoLida,
   totalNaoLidas,
 } from './cache'
 import type { CacheConversas } from './cache'
@@ -87,6 +89,43 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
         .catch(() => relerLista())
     }
 
+    // SESSAO-68 (o dono, 02/12): arquivar é pessoal e FICA — a pasta
+    // "Arquivadas" da lista principal diz quantas têm mensagem não lida.
+    // A arquivada que já se sabe com não lida (sem reler a cada mensagem):
+    const arqComNaoLida = new Set<number>()
+    const arquivadaNoCache = (conversaId: number): ConversaResumo | undefined => {
+      for (const [, c] of clienteQuery.getQueriesData<CacheConversas>({ queryKey: [...chaveLista, 'arquivadas'] })) {
+        const achada = acharConversa(c, conversaId)
+        if (achada) return achada
+      }
+      return undefined
+    }
+    const pastaGanhouNaoLida = (conversaId: number) => {
+      if (arqComNaoLida.has(conversaId)) return
+      arqComNaoLida.add(conversaId)
+      mexerNaPrincipal((c) => ajustarArquivadas(c, 0, 1))
+    }
+    const mexerNaPrincipal = (mudar: (cache: CacheConversas) => CacheConversas) =>
+      clienteQuery.setQueryData<CacheConversas>(chaveLista, (c) => (c ? mudar(c) : c))
+    // uma mensagem chegou numa conversa ARQUIVADA: fica na pasta, quieta
+    const chegouNaArquivada = (conversaId: number, sinal: SinalMensagem, aVista: boolean) => {
+      if (sinal.autor_id === eu || aVista) return
+      const naPasta = arquivadaNoCache(conversaId)
+      if (naPasta) {
+        if (!temNaoLida(naPasta)) pastaGanhouNaoLida(conversaId)
+        else arqComNaoLida.add(conversaId)
+        return
+      }
+      if (arqComNaoLida.has(conversaId)) return
+      // fora das páginas carregadas: lê SÓ ela, uma vez (depois o conjunto lembra)
+      arqComNaoLida.add(conversaId)
+      buscarConversa(conversaId)
+        .then((r) => {
+          if (r?.arquivada && r.nao_lidas <= 1 && !r.marcada_nao_lida) mexerNaPrincipal((c) => ajustarArquivadas(c, 0, 1))
+        })
+        .catch(() => arqComNaoLida.delete(conversaId))
+    }
+
     const parar = ouvirCanal(
       topicoDaPessoa(eu),
       (evento, dados) => {
@@ -103,7 +142,11 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           // SESSAO-66 (P18): som e aviso do navegador — só para sinal NOVO
           // (a reprise depois de reconectar não toca de novo)
           const conversa = acharConversa(atual, conversaId)
-          if (!conversa || conversa.ultima_id === null || sinal.mensagem_id > conversa.ultima_id) {
+          // SESSAO-68: arquivada = não toca, não avisa, não soma (fica na pasta)
+          const arquivada = sinal.arquivada === true || conversa?.arquivada === true
+          if (arquivada) {
+            chegouNaArquivada(conversaId, sinal, aVista)
+          } else if (!conversa || conversa.ultima_id === null || sinal.mensagem_id > conversa.ultima_id) {
             const decisao = comoAvisar({
               sinal,
               eu,
@@ -119,10 +162,10 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           }
           const { cache, achada } = aplicarMensagemNova(atual, sinal, { eu, visivel: aVista })
           if (achada) clienteQuery.setQueryData(chaveLista, cache)
-          else if (sinal.arquivada !== true) {
-            // SESSAO-67 (auditoria): conversa fora das páginas carregadas (ou
-            // arquivada que voltou): lê SÓ ela e põe no topo — nada de reler a
-            // lista inteira a cada mensagem. A arquivada e silenciada nem lê.
+          else if (!arquivada) {
+            // SESSAO-67 (auditoria): conversa fora das páginas carregadas: lê
+            // SÓ ela e põe no topo — nada de reler a lista inteira a cada
+            // mensagem. ↩️ SESSAO-68: a arquivada não volta (fica na pasta).
             const conta =
               sinal.autor_id !== eu && !aVista && (sinal.silenciada !== true || sinal.menciona === true) ? 1 : 0
             trazerConversa(conversaId, conta)
@@ -142,7 +185,15 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
             }),
           )
         } else if (evento === 'lida') {
+          // SESSAO-68: a arquivada lida sai da conta da pasta
+          const naPasta = arquivadaNoCache(conversaId)
+          const antes = naPasta ? temNaoLida(naPasta) : arqComNaoLida.has(conversaId)
           mexerNaLista((c) => aplicarLida(c, conversaId, Number(dados.ultima_lida_id)))
+          const depois = arquivadaNoCache(conversaId)
+          if (antes && (depois ? !temNaoLida(depois) : true)) {
+            arqComNaoLida.delete(conversaId)
+            mexerNaPrincipal((c) => ajustarArquivadas(c, 0, -1))
+          }
         } else if (evento === 'conversa_alterada') {
           const estado = {
             conversa_id: conversaId,
@@ -153,10 +204,21 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           }
           const atual = clienteQuery.getQueryData<CacheConversas>(chaveLista)
           if (atual) {
+            const naPasta = arquivadaNoCache(conversaId)
             const { cache, achada } = aplicarPreferencias(atual, estado)
-            if (achada) clienteQuery.setQueryData(chaveLista, cache)
-            // desarquivada noutra aba: volta à lista — SESSAO-67 (auditoria): só ela
-            else if (!estado.arquivada) trazerConversa(conversaId, null)
+            if (achada) {
+              clienteQuery.setQueryData(chaveLista, cache)
+              if (estado.arquivada && cache !== atual) {
+                const c = acharConversa(atual, conversaId)
+                if (c && temNaoLida(c)) arqComNaoLida.add(conversaId)
+              }
+            } else if (!estado.arquivada && (naPasta || arqComNaoLida.has(conversaId))) {
+              // desarquivada (aqui ou noutra aba): sai da pasta e volta à lista — só ela
+              const tinha = naPasta ? temNaoLida(naPasta) : true
+              arqComNaoLida.delete(conversaId)
+              mexerNaPrincipal((c) => ajustarArquivadas(c, -1, tinha ? -1 : 0))
+              trazerConversa(conversaId, null)
+            } else if (!estado.arquivada) trazerConversa(conversaId, null)
           }
           // a lista "Arquivadas" (se aberta) também acompanha
           clienteQuery.setQueriesData<CacheConversas>(
@@ -186,12 +248,14 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
           clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
             r ? { ...r, ...mudanca } : r,
           )
-        } else if (evento === 'permissao' && !souAdmin) {
-          // admin escreve sempre nos avisos — o sinal só vale para os demais
-          const pode = dados.pode_escrever === true
+        } else if (evento === 'permissao') {
+          // admin escreve sempre nos avisos — o "pode escrever" do sinal só vale para os demais
+          const mudanca: Partial<ConversaResumo> = {}
+          if (!souAdmin) mudanca.pode_escrever = dados.pode_escrever === true
           // SESSAO-65: virou (ou deixou de ser) administrador do grupo
-          const mudanca: Partial<ConversaResumo> =
-            typeof dados.administra === 'boolean' ? { pode_escrever: pode, administra: dados.administra } : { pode_escrever: pode }
+          if (typeof dados.administra === 'boolean') mudanca.administra = dados.administra
+          // SESSAO-68: pode (ou não) começar chamada — a regra mora no banco
+          if (typeof dados.pode_ligar === 'boolean') mudanca.pode_ligar = dados.pode_ligar
           mexerNaLista((c) => atualizarConversa(c, conversaId, mudanca))
           clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) =>
             r ? { ...r, ...mudanca } : r,

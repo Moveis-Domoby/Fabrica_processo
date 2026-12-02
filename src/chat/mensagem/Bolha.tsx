@@ -29,6 +29,7 @@ import type { ItemMenu } from '../componentes/MenuDeAcoes'
 import { SeletorDeReacao, TEM_SELETOR_DE_REACAO } from '../compositor/EncaixeEmoji'
 import { horaDaMensagem } from '../formato'
 import type { MensagemChat } from '../tipos'
+import { MensagemApagada } from './corpos'
 import { desenhoDe } from './porTipo'
 import { previaDoTipo, REACOES_RAPIDAS } from './previa'
 
@@ -48,6 +49,8 @@ export interface AcoesDaBolha {
 }
 
 const LIMIAR_DESLIZE = 56
+/** SESSAO-68 (o dono, 02/12): o que o autor apaga de verdade (sistema, chamada e aniversário não se apagam). */
+const TIPOS_QUE_SE_APAGAM = new Set(['texto', 'mencao', 'anexo', 'audio', 'figurinha', 'enquete'])
 const TEMPO_SEGURAR_MS = 450
 
 /**
@@ -88,7 +91,7 @@ export const Bolha = memo(function Bolha({
   const desenho = desenhoDe(mensagem.tipo)
   const { Corpo, formato } = desenho
   // SESSAO-62: figurinha e "só emojis" aparecem sem o balão
-  const solto = Boolean(desenho.semBalao?.(mensagem))
+  const solto = !mensagem.apagada_em && Boolean(desenho.semBalao?.(mensagem))
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [seletor, setSeletor] = useState(false)
   const [deslize, setDeslize] = useState(0)
@@ -176,7 +179,8 @@ export const Bolha = memo(function Bolha({
   if (minha && podeAgir) itens.push({ rotulo: 'Dados da mensagem', icone: <Info />, aoEscolher: () => acoes.dados(mensagem) })
   if (minha && podeAgir && mensagem.tipo === 'texto')
     itens.push({ rotulo: 'Editar', icone: <Pencil />, aoEscolher: () => acoes.editar(mensagem) })
-  if (minha && podeAgir && (mensagem.tipo === 'texto' || mensagem.tipo === 'mencao'))
+  // SESSAO-68: o autor apaga de verdade texto, menção, arquivo, áudio, figurinha e enquete
+  if (minha && podeAgir && TIPOS_QUE_SE_APAGAM.has(mensagem.tipo))
     itens.push({ rotulo: 'Apagar', icone: <Trash2 />, perigo: true, aoEscolher: () => acoes.apagar(mensagem) })
 
   const minhaAgora = minhaReacao(mensagem)
@@ -361,17 +365,24 @@ export const Bolha = memo(function Bolha({
               <CornerUpRight aria-hidden className="size-3" /> Encaminhada
             </p>
           )}
-          {citacao}
-          {/* SESSAO-61: os corpos de arquivo e áudio chegam num pedaço próprio */}
-          <Suspense fallback={<span aria-hidden className="block h-11 w-[min(66vw,17rem)] animate-pulse rounded bg-black/10" />}>
-            <Corpo mensagem={mensagem} minha={minha} souAdmin={souAdmin} />
-          </Suspense>
+          {/* SESSAO-68: a apagada é só a marca — de qualquer tipo, sem citação nem conteúdo */}
+          {apagada ? (
+            <MensagemApagada />
+          ) : (
+            <>
+              {citacao}
+              {/* SESSAO-61: os corpos de arquivo e áudio chegam num pedaço próprio */}
+              <Suspense fallback={<span aria-hidden className="block h-11 w-[min(66vw,17rem)] animate-pulse rounded bg-black/10" />}>
+                <Corpo mensagem={mensagem} minha={minha} souAdmin={souAdmin} />
+              </Suspense>
+            </>
+          )}
           {rodape}
           {versoesDaBolha}
         </div>
         {botaoMenu}
       </div>
-      {chips}
+      {!apagada && chips}
       {mensagem.local === 'falhou' && (
         <button
           type="button"

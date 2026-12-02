@@ -17,13 +17,17 @@ import type {
 
 /**
  * A camada de dados do chat (SESSAO-26 → Chat 2.0, SESSAO-60). Lei do dono: a
- * comunicação é por websocket; LEITURA só por página. P1 (01/12): 15
- * conversas (fora as fixadas, que vêm junto na 1ª página) e 30 mensagens por
- * página — uma ida ao servidor abre a conversa. O resto é POST. Erro de regra
- * vem do banco já em português e é mostrado como veio.
+ * comunicação é por websocket; LEITURA só por página. ↩️ Decisão do dono
+ * (02/12, SESSAO-68): 7 conversas (fora as fixadas, que vêm junto na 1ª
+ * página) e 10 mensagens por página — e o TETO é do banco (a porta nunca
+ * devolve mais, mesmo pedindo). Abrir uma conversa continua sendo uma ida ao
+ * servidor; a próxima página só quando a pessoa rola até o topo. O resto é
+ * POST. Erro de regra vem do banco já em português e é mostrado como veio.
  */
-export const POR_PAGINA_CONVERSAS = 15
-export const POR_PAGINA_MENSAGENS = 30
+export const POR_PAGINA_CONVERSAS = 7
+export const POR_PAGINA_MENSAGENS = 10
+/** "Pular até a citada": no máximo 10 páginas (o banco recusa além de 100 mensagens). */
+export const MAX_PAGINAS_ATE_CITADA = 10
 export const POR_PAGINA_PESSOAS = 10
 export const POR_PAGINA_FAVORITAS = 30
 export const POR_PAGINA_BUSCA = 20
@@ -62,6 +66,7 @@ export function montarPaginaConversas(itens: ConversaResumo[], primeira: boolean
     itens,
     totalNaoLidas: primeira ? (itens[0]?.total_nao_lidas ?? 0) : null,
     arquivadas: primeira ? (itens[0]?.arquivadas ?? 0) : null,
+    arquivadasNaoLidas: primeira ? (itens[0]?.arquivadas_nao_lidas ?? 0) : null,
     proximo:
       normais.length >= POR_PAGINA_CONVERSAS && ultima
         ? { em: ultima.atividade_em, id: ultima.conversa_id }
@@ -79,8 +84,9 @@ export async function buscarConversa(conversaId: number): Promise<ConversaResumo
 }
 
 /**
- * Uma página de mensagens (30), da mais nova para a mais antiga. `ateId`:
- * "ir até a mensagem" — tudo entre a página carregada e ela, de uma vez.
+ * Uma página de mensagens (10), da mais nova para a mais antiga. `ateId`:
+ * "ir até a mensagem" — o banco confere que ela existe e não está a mais de
+ * 100 mensagens; a página continua de 10 (quem pula pede as seguintes).
  */
 export async function buscarMensagens(
   conversaId: number,
@@ -113,10 +119,24 @@ export async function editarMensagem(mensagemId: number, texto: string): Promise
   if (error) throw falha(error)
 }
 
-/** SESSAO-31 (D-131): apagar a própria mensagem — vira "Mensagem apagada"; o texto fica. */
+/**
+ * Apagar a própria mensagem — ↩️ SESSAO-68 (o dono, 02/12: "apagar uma
+ * mensagem de fato delete ela da existência"): o banco tira todo o conteúdo e
+ * devolve os arquivos que ficaram sem uso; o navegador de quem apagou os tira
+ * do armário. Se o armário falhar, a tela não trava (a limpeza diária pega).
+ */
 export async function apagarMensagem(mensagemId: number): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_chat_apagar', { p_mensagem_id: mensagemId })
+  const { data, error } = await supabase.rpc('plt_fn_chat_apagar_v2', { p_mensagem_id: mensagemId })
   if (error) throw falha(error)
+  const caminhos = ((data ?? {}) as { caminhos?: unknown }).caminhos
+  const lista = Array.isArray(caminhos) ? caminhos.filter((c): c is string => typeof c === 'string') : []
+  if (lista.length > 0) {
+    try {
+      await supabase.storage.from('plt-chat').remove(lista)
+    } catch {
+      // a limpeza diária dos arquivos sem uso tira o que escapar
+    }
+  }
 }
 
 /** SESSAO-31 (D-131): as versões anteriores — só o admin, só onde participa. */
