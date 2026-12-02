@@ -36,6 +36,8 @@ import type { EstadoChamadas } from '@/chat/chamadas/contexto'
 import { SecaoAvisosDoChat } from '@/chat/notificacoes/AvisosDoChat'
 import { EU } from './dados'
 import { papel, recursosIniciais } from './supabaseFalso'
+// SESSAO-68 (portão): o roteiro do navegador em fases (window.roteiro68)
+import './roteiro'
 import { definirRecursos } from '@/chat/recursos'
 
 const sessao: EstadoSessao = {
@@ -43,7 +45,7 @@ const sessao: EstadoSessao = {
   sessao: null,
   perfil: { id: EU, nome: 'Wellington Prado', papel, ativo: true, foto_caminho: null } as unknown as Perfil,
   vinculos: [],
-  ehLider: true,
+  ehLider: papel === 'lider',
   recarregarPerfil: async () => undefined,
   sair: async () => undefined,
 }

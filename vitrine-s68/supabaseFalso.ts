@@ -25,13 +25,19 @@ import {
   mensagensDosAvisos,
   mensagensSoAdmins,
 } from './dadosGrupos'
+// SESSAO-68 (portão): as figurinhas da vitrine da SESSAO-62 (armário privado, links assinados)
+import { armazenamento, dadosDaFigurinha, respostasFigurinhas } from '../vitrine-s62/figurinhasFalsas'
+// e o armário de mentira da vitrine dos arquivos (SESSAO-61): o que a tela envia fica na memória da aba
+import { arquivoFalso, guardarArquivo } from '../vitrine-s61/armarioFalso'
 
 type Dados = Record<string, unknown>
 type Ouvinte = (m: { event: string; payload: unknown }) => void
 
 const cena = new URLSearchParams(location.search).get('cena')
 // SESSAO-65: ?papel=admin mostra o que só o administrador vê (novo canal de avisos)
-export const papel = new URLSearchParams(location.search).get('papel') === 'admin' ? 'admin' : 'lider'
+// SESSAO-68: ?papel=operador = um funcionário (cria grupo com a configuração "todos")
+const papelUrl = new URLSearchParams(location.search).get('papel')
+export const papel = papelUrl === 'admin' ? 'admin' : papelUrl === 'operador' ? 'operador' : 'lider'
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // ?cena=uma (1 conversa) | cinquenta (50 conversas, 4 páginas)
@@ -138,6 +144,7 @@ function exploraveisDaCena(base: Dados[]): Dados[] {
 }
 
 const respostas: Record<string, (a: Dados) => unknown> = {
+  ...respostasFigurinhas,
   // SESSAO-66: a tela da frente de arquivos (copiado da vitrine dela)
   async plt_fn_chat_midia(a) {
     await espera(250)
@@ -208,7 +215,8 @@ const respostas: Record<string, (a: Dados) => unknown> = {
     if (cena === 'lento') await espera(60_000)
     const conversa = Number(a.p_conversa_id)
     const todas = conversa === 2 ? estado.mensagens : (estado.outras[conversa] ?? [])
-    let lista = todas.filter((m) => !a.p_antes_id || Number(m.id) < Number(a.p_antes_id))
+    // SESSAO-68: como o banco — da mais nova para a mais antiga (a página de 10 mostra a ordem certa)
+    let lista = [...todas].sort((x, y) => Number(y.id) - Number(x.id)).filter((m) => !a.p_antes_id || Number(m.id) < Number(a.p_antes_id))
     lista = lista.slice(0, 10)
     return {
       mensagens: lista,
@@ -232,7 +240,7 @@ const respostas: Record<string, (a: Dados) => unknown> = {
       autor_foto: null,
       tipo: a.p_tipo,
       texto: a.p_texto,
-      dados: a.p_dados,
+      dados: a.p_tipo === 'figurinha' ? dadosDaFigurinha(a.p_dados as Dados) : a.p_dados,
       criada_em: new Date().toISOString(),
       cliente_id: a.p_cliente_id,
       encaminhada: false,
@@ -360,7 +368,7 @@ const respostas: Record<string, (a: Dados) => unknown> = {
   },
   plt_fn_chat_membros: () => [],
   // --- SESSAO-65: grupos, canais de avisos e enquetes
-  plt_fn_chat_config: async () => (await cenaDosGrupos(), { criar_grupos: estado.config, pode_criar_grupo: true, sou_admin: papel === 'admin', recursos: { ...estado.recursos } }),
+  plt_fn_chat_config: async () => (await cenaDosGrupos(), { criar_grupos: estado.config, pode_criar_grupo: estado.config === 'todos' || papel !== 'operador', sou_admin: papel === 'admin', recursos: { ...estado.recursos } }),
   plt_fn_chat_definir_config: (a) => {
     estado.config = a.p_criar_grupos as 'lideres' | 'todos'
     return { criar_grupos: estado.config, pode_criar_grupo: true, sou_admin: true, recursos: { ...estado.recursos } }
@@ -419,6 +427,9 @@ const respostas: Record<string, (a: Dados) => unknown> = {
       const sist = { id: estado.proximoId++, conversa_id: a.p_conversa_id, autor_id: EU, autor_nome: PESSOAS.eu.nome, autor_foto: null, tipo: 'sistema', texto: 'Atualização do grupo', dados: { acao: 'chamadas', valor: campos.chamadas }, criada_em: new Date().toISOString(), reacoes: [] }
       if (Number(a.p_conversa_id) === 2) estado.mensagens.unshift(sist)
       setTimeout(() => emitir(`plt-chat-c:${a.p_conversa_id}`, 'mensagem', sist), 30)
+      // como o banco: a conversa mudou (todos que a têm aberta) e a permissão de cada um (o botão de ligar)
+      setTimeout(() => emitir(`plt-chat-c:${a.p_conversa_id}`, 'conversa_alterada', { conversa_id: a.p_conversa_id, chamadas: campos.chamadas }), 40)
+      setTimeout(() => emitir(`plt-chat-u:${EU}`, 'permissao', { conversa_id: a.p_conversa_id, pode_escrever: true, pode_ligar: estado.recursos.chamadas && campos.chamadas !== 'desligadas' }), 50)
     }
     return respostas.plt_fn_chat_dados_conversa({ p_conversa_id: a.p_conversa_id })
   },
@@ -575,6 +586,8 @@ function consultaPessoas() {
 
 export const supabase = {
   async rpc(fn: string, args: Dados) {
+    // SESSAO-68 (portão): a vitrine conta as idas ao "banco" (window.__idas) para provar as requisições
+    ;((window as unknown as { __idas?: string[] }).__idas ??= []).push(fn + (args?.p_antes_id ? "@" + String(args.p_antes_id) : ""))
     if (semRede) return { data: null, error: { message: 'TypeError: Failed to fetch' } }
     try {
       const r = respostas[fn]
@@ -644,15 +657,25 @@ export const supabase = {
     }
     throw new Error(`A vitrine não lê ${tabela}.`)
   },
+  auth: { getSession: async () => ({ data: { session: { access_token: 'vitrine' } } }) },
   storage: {
-    from: () => ({
+    async subirComProgresso(caminho: string, arquivo: Blob, _tipo: string, aoAndar: (f: number) => void, sinal: AbortSignal) {
+      for (let i = 1; i <= 4; i++) {
+        if (sinal.aborted) throw Object.assign(new Error('Envio cancelado.'), { cancelado: true })
+        await espera(100)
+        aoAndar(i / 4)
+      }
+      guardarArquivo(caminho, arquivo)
+    },
+    from: (balde?: string) => balde === 'plt-figurinhas' ? armazenamento.from() : ({
       getPublicUrl: () => ({ data: { publicUrl: '' } }),
       upload: async () => ({ data: { path: 'ok' }, error: null }),
       remove: async (caminhos: string[]) => (console.info('[vitrine] armário: tirados', caminhos.length, 'arquivo(s)'), { data: caminhos.map((name) => ({ name })), error: null }),
       createSignedUrls: async (caminhos: string[]) => ({
-        data: caminhos.map((path) => ({ path, signedUrl: FOTO_FALSA(path), error: null })),
+        data: await Promise.all(caminhos.map(async (path) => ({ path, signedUrl: path.includes('/40/') || path.startsWith('40/') ? FOTO_FALSA(path) : await arquivoFalso(path), error: null }))),
         error: null,
       }),
+      createSignedUrl: async (c: string) => ({ data: { signedUrl: await arquivoFalso(c) }, error: null }),
     }),
   },
 }

@@ -28,6 +28,8 @@ import { definirRecursos } from '../src/chat/recursos'
 const clienteQuery = new QueryClient()
 definirRecursos(clienteQuery, { chamadas: true, gravacao: true, avisos: true })
 const souTablet = new URLSearchParams(location.search).get('tablet') === '1'
+// ?tabletDe=caio: o Caio é a conta do tablet do setor (como o banco: ninguém liga para ele em particular)
+const contaTablet = new URLSearchParams(location.search).get('tabletDe')
 
 const quem = new URLSearchParams(location.search).get('quem') ?? 'ana'
 const eu = PESSOAS[quem] ?? PESSOAS.ana
@@ -52,7 +54,7 @@ function Conversas() {
             </p>
           </div>
           <BotoesChamada
-            conversa={{ conversa_id: c.conversa_id, tipo: c.tipo, titulo: tituloDe(c), foto_caminho: null, pode_ligar: c.tipo !== 'avisos', chamadas: 'todos' }}
+            conversa={{ conversa_id: c.conversa_id, tipo: c.tipo, titulo: tituloDe(c), foto_caminho: null, pode_ligar: c.tipo !== 'avisos' && !(c.tipo === 'particular' && contaTablet !== null && c.membros.includes(contaTablet)), chamadas: 'todos' }}
           />
         </li>
       ))}
