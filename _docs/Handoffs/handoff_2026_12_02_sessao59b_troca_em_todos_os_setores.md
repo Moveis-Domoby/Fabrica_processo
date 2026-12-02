@@ -8,7 +8,7 @@ tags: [handoff, sessao, sessao-59, area/kanban-producao, area/expedicao]
 
 # 📋 Handoff — 02/12/2026 · SESSAO-59b: a troca de peças com botão próprio, em todos os setores
 
-Continuação da [[SESSAO-59 - Troca de Pecas entre Pedidos]] (handoff [[handoff_2026_12_01_sessao59_troca_de_pecas]]) · diário: [[SESSAO-59#SESSAO-59b|SESSAO-59, seção 59b]] · executada pela fila do Escritório. **Nada aplicado nem publicado.**
+Continuação da [[SESSAO-59 - Troca de Pecas entre Pedidos]] (handoff [[handoff_2026_12_01_sessao59_troca_de_pecas]]) · diário: [[SESSAO-59#SESSAO-59b|SESSAO-59, seção 59b]] · executada pela fila do Escritório. **✅ Banco ligado pela fila em 02/12/2026 05:08; site publicado em seguida** ↪️ *na entrega: "nada aplicado nem publicado"*.
 
 ## 1. O que o dono pediu
 
@@ -59,6 +59,13 @@ Prints (pasta da sala `.escritorio/telas/domoby/sessao-59b-troca-em-secc-cnc-fur
 - Agrupamento no SECC/CNC: não achei risco (o corte lá é por card avulso de lote, sem pedido; o "montar juntos" fica com a peça física; a contagem de cada pedido é recalculada pela própria troca) — detalhe no diário.
 
 ## 6. O que está no ar e o que não está — a ordem de ligar (para o publicador)
+
+> **✅ Ligado pela fila em 02/12/2026, 05:08:**
+> - **Conferências de antes — ✅ bateram:** o corpo vivo de `plt_fn_troca_avaliar` era idêntico ao da `20261201100000` (md5 igual, 388 caracteres — ninguém mexeu à mão); a função existia, `anon` sem execução e `authenticated` com; `fn_tiny_entrega_desde` e `fn_troca_avaliar` (privadas) existem; 0 registro `peca_trocada`.
+> - **Banco — ✅ ligado pela fila em 02/12/2026 05:08:** `20261202100000_plt_troca_tiny_ligado.sql` aplicada (integração do Tiny intacta: estrutura e linhas idênticas). Nenhum dado gravado, mudado ou apagado.
+> - **Conferências de depois — ✅ bateram:** a definição tem `tiny_ligado`; `anon` não executa, `authenticated` executa; continua `security definer` e `stable`; 0 registro `peca_trocada` (o mesmo de antes).
+> - **Funções do servidor:** nenhuma.
+> - **Site — ✅ publicado pela fila em 02/12/2026, logo depois do banco** (só os 3 commits da 59b + o do registro da publicação). A conferência no ar com login fica com o dono — o publicador não entra no site.
 
 Na entrega: **nada no ar**. Ordem: **1) banco → 2) site.** Nenhuma função do servidor. (O site novo funciona também com o banco antigo — sem a resposta nova ele trata o Tiny como ligado, como hoje; mas suba o banco primeiro.)
 

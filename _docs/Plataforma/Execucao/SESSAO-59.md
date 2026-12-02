@@ -91,3 +91,11 @@ Continuação da 59 (padrão da 56b), 02/12/2026 ~03:45–04:40, fila do Escrit�
 ## Validação na tela (banco de produção, só leitura)
 - FURAÇÃO real (14027): botão próprio ao lado do Mover; o Mover sem a troca; a janela da troca lê o banco; "13918" → "não tem esse móvel em produção". LIMPEZA real (13918, João limpando): botão + janela; "14041" → "está programado para a entrega de 01/12: tire-o da programação antes". **Nenhum "Trocar" tocado**; a porta de escrita ficou bloqueada no navegador durante os prints simulados.
 - SECC e CNC sem peça de pedido no momento: prints com o **mesmo card do 14027 e o nome do setor trocado só no navegador** (a janela real veio do banco; só o rótulo do setor foi simulado) — computador, 768 e 375. A troca com candidata, o texto "em MONTAGEM · Montando" e os botões do Tiny apagados: resposta simulada no navegador (o banco vivo ainda não manda `tiny_ligado`). Prints `01…12` em `.escritorio/telas/domoby/sessao-59b-troca-em-secc-cnc-furacao/`.
+
+### 59b · publicação pela fila (02/12/2026, 05:08)
+
+- Antes: md5 do corpo vivo de `plt_fn_troca_avaliar` = o da `20261201100000` (`3100afef…`, 388 caracteres); 0 `peca_trocada`. Mesa = main do GitHub + os 3 commits da 59b (nada de `chat2` nem 60–67).
+- Bateria antes de ligar: lint 0 erro, build ok (122,13 kB), banco TUDO VERDE; vitest 945/945 com 2 processos (nas duas rodadas cheias em paralelo caíram 12 e 7 testes **diferentes** por tempo — máquina carregada, o mesmo padrão que a revisão anotou).
+- `publicar.mjs banco 20261202100000_plt_troca_tiny_ligado.sql` → aplicada; integração do Tiny idêntica (estrutura e linhas).
+- Depois: definição com `tiny_ligado`; `anon` sem execução, `authenticated` com; `security definer`, `stable`; 0 `peca_trocada`.
+- Cofre: bloco 14 no arquivo do esquema, a nota do banco, o handoff, a Ordem e o mapa marcados como ligados. Depois, `publicar.mjs site`.
