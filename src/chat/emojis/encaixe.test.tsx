@@ -47,7 +47,15 @@ vi.mock('@/lib/supabase', () => ({
       if (fn === 'plt_fn_chat_figurinhas_do_pacote') return { data: [{ id: 8, sha256: SHA, animada: true, ordem: 1, minha: false, favorita: false }], error: null }
       return { data: null, error: { message: `não simulada: ${fn}` } }
     },
-    storage: { from: () => ({ getPublicUrl: (c: string) => ({ data: { publicUrl: `https://armazem.teste/${c}` } }) }) },
+    // SESSAO-68: o armário das figurinhas é privado — links assinados em lote (contados)
+    storage: {
+      from: () => ({
+        async createSignedUrls(caminhos: string[]) {
+          estado.chamadas.push({ fn: 'links_assinados', args: { caminhos } })
+          return { data: caminhos.map((c) => ({ path: c, signedUrl: `https://armazem.teste/${c}`, error: null })), error: null }
+        },
+      }),
+    },
   },
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
@@ -198,12 +206,14 @@ describe('o encaixe do emoji', () => {
     await u.click(await within(painel).findByRole('button', { name: 'Minhas figurinhas' }))
     await u.click((await within(painel).findAllByRole('button', { name: 'Enviar a figurinha' }))[0])
     expect(enviar).toHaveBeenCalledWith({ tipo: 'figurinha', texto: '', dados: { figurinha_id: 7 } })
-    expect(estado.chamadas.map((c) => c.fn)).toEqual(['plt_fn_chat_figurinhas_abrir'])
+    // SESSAO-68: abrir a aba = a leitura + UMA ida dos links assinados (a capa e a grade juntas)
+    await waitFor(() => expect(estado.chamadas.map((c) => c.fn)).toEqual(['plt_fn_chat_figurinhas_abrir', 'links_assinados']))
     // o pacote da empresa: uma leitura no clique; a figurinha leva o pacote
     await u.click(within(painel).getByRole('button', { name: 'Pacote Domoby (da empresa)' }))
     await u.click((await within(painel).findAllByRole('button', { name: 'Enviar a figurinha' }))[0])
     expect(enviar).toHaveBeenLastCalledWith({ tipo: 'figurinha', texto: '', dados: { figurinha_id: 8, pacote_id: 9 } })
-    expect(estado.chamadas.map((c) => c.fn)).toEqual(['plt_fn_chat_figurinhas_abrir', 'plt_fn_chat_figurinhas_do_pacote'])
+    // o pacote: uma leitura no clique; a figurinha dele já tinha link (mesmo conteúdo) — nenhuma ida a mais
+    expect(estado.chamadas.map((c) => c.fn)).toEqual(['plt_fn_chat_figurinhas_abrir', 'links_assinados', 'plt_fn_chat_figurinhas_do_pacote'])
     // a recente fica no aparelho
     expect(JSON.parse(localStorage.getItem('chat-figurinhas-recentes:u1') ?? '[]')[0]).toMatchObject({ id: 8, pacote_id: 9 })
   })

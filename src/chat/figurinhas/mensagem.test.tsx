@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ProvedorNotificacao } from '@/componentes/ui'
 import { MensagemFigurinha } from './MensagemFigurinha'
 import { MensagemTexto } from '../mensagem/corpos'
+import { contagemFigurinhas, zerarLinksFigurinhas } from './links'
 import type { MensagemChat } from '../tipos'
 
 /**
@@ -12,7 +13,10 @@ import type { MensagemChat } from '../tipos'
  * e o menu ao tocar: adicionar às minhas, favoritar, ver pacote (só quando
  * veio do pacote da empresa). E o emoji sozinho grande.
  */
-const estado = vi.hoisted(() => ({ chamadas: [] as { fn: string; args: Record<string, unknown> }[] }))
+const estado = vi.hoisted(() => ({
+  chamadas: [] as { fn: string; args: Record<string, unknown> }[],
+  assinaturas: [] as { balde: string; caminhos: string[]; validade: number }[],
+}))
 const SHA = 'cd'.repeat(32)
 
 vi.mock('@/lib/supabase', () => ({
@@ -21,7 +25,15 @@ vi.mock('@/lib/supabase', () => ({
       estado.chamadas.push({ fn, args })
       return { data: { figurinha_id: args.p_figurinha_id, minha: true, favorita: args.p_acao === 'favoritar' }, error: null }
     },
-    storage: { from: (b: string) => ({ getPublicUrl: (c: string) => ({ data: { publicUrl: `https://armazem.teste/${b}/${c}` } }) }) },
+    // SESSAO-68: o armário das figurinhas é privado — só links assinados, em lote
+    storage: {
+      from: (b: string) => ({
+        async createSignedUrls(caminhos: string[], validade: number) {
+          estado.assinaturas.push({ balde: b, caminhos, validade })
+          return { data: caminhos.map((c) => ({ path: c, signedUrl: `https://armazem.teste/assinado/${b}/${c}`, error: null })), error: null }
+        },
+      }),
+    },
   },
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
@@ -30,6 +42,8 @@ vi.mock('@/autenticacao/sessao-contexto', () => ({
 
 beforeEach(() => {
   estado.chamadas.length = 0
+  estado.assinaturas.length = 0
+  zerarLinksFigurinhas()
 })
 
 const msg = (x: Partial<MensagemChat>) =>
@@ -46,10 +60,11 @@ function montar(m: MensagemChat, Corpo = MensagemFigurinha, minha = false) {
 }
 
 describe('a bolha da figurinha', () => {
-  it('desenha a imagem do balde público pelo resumo, preguiçosa e com o tamanho reservado', () => {
+  it('SESSAO-68: desenha a imagem pelo link ASSINADO (armário privado), preguiçosa e com o tamanho reservado', async () => {
     montar(msg({ dados: { figurinha_id: 7, sha256: SHA, animada: false } }))
-    const img = screen.getByRole('img', { name: 'Figurinha' })
-    expect(img).toHaveAttribute('src', `https://armazem.teste/plt-figurinhas/figurinhas/${SHA}.webp`)
+    const img = await screen.findByRole('img', { name: 'Figurinha' })
+    expect(img).toHaveAttribute('src', `https://armazem.teste/assinado/plt-figurinhas/figurinhas/${SHA}.webp`)
+    expect(estado.assinaturas).toEqual([{ balde: 'plt-figurinhas', caminhos: [`figurinhas/${SHA}.webp`], validade: 3600 }])
     expect(img).toHaveAttribute('loading', 'lazy')
     expect(img).toHaveAttribute('width', '180')
   })
@@ -103,5 +118,39 @@ describe('emoji sozinho', () => {
   it('com texto, normal', () => {
     montar(msg({ tipo: 'texto', texto: 'bom dia 👍' }), MensagemTexto)
     expect(screen.getByText(/bom dia/).className).not.toMatch(/text-5xl/)
+  })
+})
+
+describe('SESSAO-68 · figurinhas só dentro da plataforma: links assinados em lote', () => {
+  it('uma página de mensagens com figurinhas = UMA ida ao armário; a mesma figurinha não pede de novo', async () => {
+    const OUTRA = 'ef'.repeat(32)
+    const pagina = [
+      msg({ id: 1, dados: { figurinha_id: 7, sha256: SHA, animada: false } }),
+      msg({ id: 2, dados: { figurinha_id: 8, sha256: OUTRA, animada: false } }),
+      msg({ id: 3, dados: { figurinha_id: 7, sha256: SHA, animada: false } }),
+    ]
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProvedorNotificacao>
+          {pagina.map((m) => (
+            <MensagemFigurinha key={m.id} mensagem={m} minha={false} souAdmin={false} />
+          ))}
+        </ProvedorNotificacao>
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(screen.getAllByRole('img', { name: 'Figurinha' })).toHaveLength(3))
+    expect(contagemFigurinhas.idas).toBe(1)
+    expect(estado.assinaturas[0].caminhos.sort()).toEqual([`figurinhas/${SHA}.webp`, `figurinhas/${OUTRA}.webp`])
+    unmount()
+    // a conversa reaberta (o link guardado ainda vale): nenhuma ida a mais
+    montar(pagina[0])
+    expect(await screen.findByRole('img', { name: 'Figurinha' })).toBeInTheDocument()
+    expect(contagemFigurinhas.idas).toBe(1)
+  })
+
+  it('enquanto o link não chega, o espaço fica reservado (nada pula)', () => {
+    montar(msg({ dados: { figurinha_id: 7, sha256: SHA, animada: false } }))
+    expect(screen.queryByRole('img', { name: 'Figurinha' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Figurinha — opções/ }).className).toMatch(/size-40/)
   })
 })

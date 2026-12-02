@@ -197,6 +197,17 @@ export const armazenamento = {
       const sha = /figurinhas\/([0-9a-f]{64})\.webp$/.exec(caminho)?.[1] ?? ''
       return { data: { publicUrl: imagens.get(sha) ?? '' } }
     },
+    // SESSAO-68: o armário das figurinhas é privado — links assinados em lote
+    async createSignedUrls(caminhos: string[]) {
+      return {
+        data: caminhos.map((path) => {
+          const sha = /figurinhas\/([0-9a-f]{64})\.webp$/.exec(path)?.[1] ?? ''
+          const url = imagens.get(sha)
+          return { path, signedUrl: url ?? null, error: url ? null : 'not found' }
+        }),
+        error: null,
+      }
+    },
     async upload(caminho: string, arquivo: Blob) {
       const sha = /figurinhas\/([0-9a-f]{64})\.webp$/.exec(caminho)?.[1]
       if (!sha) return { data: null, error: { message: 'caminho fora do padrão' } }

@@ -14,10 +14,10 @@ import {
   minhasFigurinhas,
   POR_PAGINA_FIGURINHAS,
   proximoCursor,
-  urlDaFigurinha,
 } from '@/chat/figurinhas/api'
 import type { AberturaFigurinhas, Figurinha, PacoteFigurinhas } from '@/chat/figurinhas/api'
 import { chaveAberturaFigurinhas, chaveFigurinhas, chavePacote } from '@/chat/figurinhas/chaves'
+import { ImagemFigurinha } from '@/chat/figurinhas/ImagemFigurinha'
 import { esquecerFigurinha } from '@/chat/emojis/preferencias'
 
 const ImportarFigurinhas = lazy(() => import('@/chat/figurinhas/ImportarFigurinhas'))
@@ -222,7 +222,7 @@ export function ChatFigurinhas() {
         )}
       >
         {capa ? (
-          <img src={urlDaFigurinha(capa)} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 object-contain" />
+          <ImagemFigurinha sha256={capa} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 object-contain" />
         ) : (
           <Sticker aria-hidden className="size-8 shrink-0 p-1 text-texto-fraco" />
         )}
@@ -336,7 +336,7 @@ export function ChatFigurinhas() {
             <ul className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Figurinhas">
               {lista.map((f, i) => (
                 <li key={f.id} className="flex flex-col items-center gap-1.5 rounded-dm border border-borda p-2">
-                  <img src={urlDaFigurinha(f.sha256)} alt={f.animada ? 'Figurinha animada' : 'Figurinha'} width={96} height={96} loading="lazy" className="size-24 object-contain" />
+                  <ImagemFigurinha sha256={f.sha256} alt={f.animada ? 'Figurinha animada' : 'Figurinha'} width={96} height={96} loading="lazy" className="size-24 object-contain" />
                   <div className="flex flex-wrap items-center justify-center gap-1">
                     {(f.minha !== false || !pacote) && (
                       <button

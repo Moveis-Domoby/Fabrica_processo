@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Star } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { urlDaFigurinha } from './api'
+import { ImagemFigurinha } from './ImagemFigurinha'
 import type { Figurinha } from './api'
 
 /**
@@ -66,8 +66,8 @@ export function GradeFigurinhas({
                   aria-label={rotuloDoItem(f)}
                   className="flex size-20 items-center justify-center rounded-dm p-1 hover:bg-superficie-sutil focus-visible:bg-superficie-sutil"
                 >
-                  <img
-                    src={urlDaFigurinha(f.sha256)}
+                  <ImagemFigurinha
+                    sha256={f.sha256}
                     alt=""
                     width={72}
                     height={72}

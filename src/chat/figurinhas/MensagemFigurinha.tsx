@@ -6,7 +6,8 @@ import { useSessao } from '@/autenticacao/sessao-contexto'
 import { MenuDeAcoes } from '../componentes/MenuDeAcoes'
 import type { ItemMenu } from '../componentes/MenuDeAcoes'
 import type { PropsCorpo } from '../mensagem/porTipo'
-import { acaoFigurinha, urlDaFigurinha } from './api'
+import { acaoFigurinha } from './api'
+import { useLinkFigurinha } from './links'
 import type { AberturaFigurinhas } from './api'
 import { chaveAberturaFigurinhas, chaveFigurinhas } from './chaves'
 
@@ -68,6 +69,8 @@ export function MensagemFigurinha({ mensagem, minha }: PropsCorpo) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const menosMovimento = useMenosMovimento()
+  // SESSAO-68: o link assinado (armário privado), pedido junto com o resto da página
+  const link = useLinkFigurinha(d.sha256 ?? null)
   const [animar, setAnimar] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [pacote, setPacote] = useState(false)
@@ -79,7 +82,7 @@ export function MensagemFigurinha({ mensagem, minha }: PropsCorpo) {
   if (!d.sha256 || !d.figurinha_id) {
     return <p className="text-sm italic opacity-80">Figurinha indisponível</p>
   }
-  const url = urlDaFigurinha(d.sha256)
+  const url = link.url
   const id = d.figurinha_id
   const parada = Boolean(d.animada) && menosMovimento && !animar
 
@@ -125,10 +128,13 @@ export function MensagemFigurinha({ mensagem, minha }: PropsCorpo) {
         aria-haspopup="menu"
         className="block size-40 overflow-hidden rounded-dm sm:size-[180px]"
       >
-        {falhou ? (
+        {falhou || link.falhou ? (
           <span className="flex size-full items-center justify-center rounded-dm border border-dashed border-borda text-xs text-texto-fraco">
             Figurinha indisponível
           </span>
+        ) : !url ? (
+          // o espaço reservado enquanto o link chega (nada pula)
+          <span aria-hidden className="block size-full rounded-dm bg-superficie-sutil motion-safe:animate-pulse" />
         ) : parada ? (
           <QuadroParado url={url} rotulo="Figurinha animada (parada)" />
         ) : (

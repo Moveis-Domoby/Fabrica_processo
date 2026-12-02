@@ -4,10 +4,10 @@ import { mensagemDeErro } from '../rede'
 /**
  * SESSAO-62 · a camada de dados das figurinhas. Leitura só por porta e por
  * página; abrir a aba Figurinhas = UMA ida (pacotes + a 1ª página das
- * minhas); um pacote = uma ida no clique. O arquivo mora no balde PÚBLICO
- * `plt-figurinhas`, com o nome = o resumo (sha256) do conteúdo: o endereço
- * se calcula aqui, sem perguntar nada ao servidor, e o navegador guarda a
- * figurinha em cache para sempre (o mesmo nome é sempre o mesmo arquivo).
+ * minhas); um pacote = uma ida no clique. O arquivo mora no balde
+ * `plt-figurinhas`, com o nome = o resumo (sha256) do conteúdo.
+ * ↩️ SESSAO-68 (o dono: "só dentro da plataforma"): o balde é PRIVADO — os
+ * links de leitura são assinados em lote (links.ts), uma ida por desenho.
  */
 export const BALDE_FIGURINHAS = 'plt-figurinhas'
 export const POR_PAGINA_FIGURINHAS = 60
@@ -50,10 +50,6 @@ function falha(erro: { message: string }): Error {
 
 export const caminhoDaFigurinha = (sha256: string) => `figurinhas/${sha256}.webp`
 
-/** O endereço público da figurinha (calculado aqui — nenhuma ida ao servidor). */
-export function urlDaFigurinha(sha256: string): string {
-  return supabase.storage.from(BALDE_FIGURINHAS).getPublicUrl(caminhoDaFigurinha(sha256)).data.publicUrl
-}
 
 export async function abrirFigurinhas(): Promise<AberturaFigurinhas> {
   const { data, error } = await supabase.rpc('plt_fn_chat_figurinhas_abrir', { p_limite: POR_PAGINA_FIGURINHAS })

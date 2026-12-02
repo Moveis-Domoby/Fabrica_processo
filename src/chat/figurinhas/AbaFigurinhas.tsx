@@ -7,7 +7,8 @@ import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { SEM_RELEITURA } from '../consultas'
 import { figurinhasRecentes } from '../emojis/preferencias'
-import { abrirFigurinhas, figurinhasDoPacote, minhasFigurinhas, POR_PAGINA_FIGURINHAS, proximoCursor, urlDaFigurinha } from './api'
+import { abrirFigurinhas, figurinhasDoPacote, minhasFigurinhas, POR_PAGINA_FIGURINHAS, proximoCursor } from './api'
+import { ImagemFigurinha } from './ImagemFigurinha'
 import type { AberturaFigurinhas, Figurinha } from './api'
 import { chaveAberturaFigurinhas, chavePacote } from './chaves'
 import { GradeFigurinhas } from './GradeFigurinhas'
@@ -156,7 +157,7 @@ export default function AbaFigurinhas({
             p.id,
             `Pacote ${p.nome}${p.empresa ? ' (da empresa)' : ''}`,
             p.capa ? (
-              <img src={urlDaFigurinha(p.capa)} alt="" width={32} height={32} loading="lazy" className="size-8 object-contain" />
+              <ImagemFigurinha sha256={p.capa} alt="" width={32} height={32} loading="lazy" className="size-8 object-contain" />
             ) : (
               <span className="max-w-10 truncate text-[10px] font-semibold">{p.nome}</span>
             ),
