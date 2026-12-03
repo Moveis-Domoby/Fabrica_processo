@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**463 decisões** · 177 vigentes · 228 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-507.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**470 decisões** · 177 vigentes · 235 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-518.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (35) — [[MOC - Kanban e Producao]]
 
@@ -335,7 +335,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (108) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (115) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -445,6 +445,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-504 - O criador que sai do grupo|D-504]] · O criador que sai do grupo ⏳
 - [[D-505 - Conversa arquivada nao avisa nem com mencao|D-505]] · Conversa arquivada não avisa nem com menção ⏳
 - [[D-506 - O codigo da gravacao dura 10 minutos e aceita 5 tentativas|D-506]] · O código da gravação dura 10 minutos e aceita 5 tentativas ⏳
+- [[D-511 - O contato da plataforma guarda so a pessoa o de fora guarda o nome|D-511]] · O contato da plataforma guarda só a pessoa; o de fora guarda o nome ⏳
+- [[D-512 - As respostas do evento moram na tabela dos votos|D-512]] · As respostas do evento moram na tabela dos votos ⏳
+- [[D-513 - Evento quem mexe e quando congela|D-513]] · Evento: quem mexe e quando congela ⏳
+- [[D-514 - Encaminhar contato sim evento nao|D-514]] · Encaminhar: contato sim, evento não ⏳
+- [[D-515 - Lembrete do evento pelo arquivo de agenda sem rotina nova|D-515]] · Lembrete do evento pelo arquivo de agenda, sem rotina nova no servidor ⏳
+- [[D-516 - O clipe na ordem do WhatsApp so com o que existe|D-516]] · O clipe na ordem do WhatsApp, só com o que existe ⏳
+- [[D-517 - Seletor de data e interruptor proprios no evento|D-517]] · Seletor de data e interruptor próprios no evento ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 
@@ -532,7 +539,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-507…D-510 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

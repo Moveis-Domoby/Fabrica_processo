@@ -22,7 +22,7 @@ tags: [plataforma, memoria, aprendizado, erros, acertos]
 <!-- gerado:inicio -->
 ## As lições, por tema
 
-**591 entradas** · 321 erros · 241 acertos · 16 modelos mentais · 9 fórmulas · 4 possibilidades. **Próximos livres: E-391 · A-297 · M-17 · F-10 · X-5.**
+**593 entradas** · 322 erros · 242 acertos · 16 modelos mentais · 9 fórmulas · 4 possibilidades. **Próximos livres: E-396 · A-301 · M-17 · F-10 · X-5.**
 
 ### [[Memoria - Acesso Seguranca e Credenciais]] (18)
 
@@ -117,6 +117,11 @@ tags: [plataforma, memoria, aprendizado, erros, acertos]
 - [[Memoria - Banco e SQL 2#A-261|A-261]] · Estado pequeno de serviço numa linha reservada de tabela que já…
 - [[Memoria - Banco e SQL 2#A-267|A-267]] · O arquivo do esquema é carregado pela bateria do banco — o que…
 - [[Memoria - Banco e SQL 2#A-269|A-269]] · Trocar duas linhas de lugar num índice único NÃO adiável, sem…
+
+### [[Memoria - Chat 2.0 (continuacao)]] (2)
+
+- [[Memoria - Chat 2.0 (continuacao)#E-395|E-395]] · (Migrations, Aplicador e Ensaio) · Gerador de migration em JS…
+- [[Memoria - Chat 2.0 (continuacao)#A-300|A-300]] · (Migrations, Aplicador e Ensaio) · Recriar portas vivas por…
 
 ### [[Memoria - Chat 2.0 (noite de 01-12-2026)]] (78)
 

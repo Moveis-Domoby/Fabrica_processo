@@ -359,3 +359,6 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 ### A-295
 
 - [2026-12-02] **A-295** (Claude Code, SESSAO-68, fila — tema: Migrations) · (Migrations, Aplicador e Ensaio) · **Decisões do dono sobre um pacote ainda não publicado**: estrutura e portas numa atualização NOVA, recriando cada função da vigente (o diff mostra só as decisões); **troca no lugar só onde a reaplicação em ordem quebraria ou onde mudaria um dado** (a regra do texto que precisa aceitar a apagada; a semente da configuração nascendo "todos" em vez de um `update` depois); o ajuste de dados autorizado numa atualização SEPARADA com a conferência de antes/depois no cabeçalho. A bateria reaplica a nova depois de cada bloco que reaplica uma antiga (E-81).
+
+
+> Continua em [[Memoria - Chat 2.0 (continuacao)]] (a nota chegou ao teto).
