@@ -7,7 +7,7 @@ export interface Notificacao {
   descricao?: string
   /** Reaproveita a paleta de estados: uma linguagem visual só na plataforma. */
   tom?: Extract<Estado, 'perfeito' | 'atencao' | 'danificado' | 'informativo'>
-  duracaoMs?: number
+  // SESSAO-71: sem duração por aviso — todo aviso some em 5 s (pausa com o mouse/foco)
 }
 
 export type EntradaNotificacao = Omit<Notificacao, 'id'>
