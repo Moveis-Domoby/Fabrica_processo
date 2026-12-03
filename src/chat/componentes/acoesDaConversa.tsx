@@ -25,7 +25,11 @@ const OPCOES_SILENCIO = [
  * principal e a "Arquivadas"); as outras abas recebem pelo websocket.
  * Devolve os itens do menu e o modal do "silenciar por quanto tempo".
  */
-export function useAcoesDaConversa(eu: string) {
+export function useAcoesDaConversa(
+  eu: string,
+  /** SESSAO-71 (revisão r1): apagou da lista — quem tem a conversa aberta fecha o painel */
+  aoApagado?: (conversaId: number) => void,
+) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const [silenciar, setSilenciar] = useState<ConversaResumo | null>(null)
@@ -39,8 +43,9 @@ export function useAcoesDaConversa(eu: string) {
     setApagando(true)
     try {
       await apagarDaLista(c.conversa_id)
-      tirarDaLista(clienteQuery, eu, c.conversa_id)
       setApagar(null)
+      aoApagado?.(c.conversa_id)
+      tirarDaLista(clienteQuery, eu, c.conversa_id)
       notificar({ titulo: 'Grupo apagado da sua lista', tom: 'perfeito' })
     } catch (e) {
       notificar({ titulo: 'Não deu para apagar', descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' })
@@ -194,7 +199,6 @@ export function useAcoesDaConversa(eu: string) {
       aberto={apagar !== null}
       aoFechar={(v) => !v && setApagar(null)}
       titulo="Apagar da sua lista?"
-      descricao={`O grupo “${apagar?.titulo ?? ''}” some da sua lista. Não dá para trazer de volta.`}
       rodape={
         <>
           <Botao variante="secundaria" onClick={() => setApagar(null)}>
@@ -205,7 +209,10 @@ export function useAcoesDaConversa(eu: string) {
           </Botao>
         </>
       }
-    />
+    >
+      {/* revisão r1: o texto vai no corpo (sem a faixa vazia entre o título e os botões) */}
+      <p className="text-sm text-texto">O grupo “{apagar?.titulo ?? ''}” some da sua lista. Não dá para trazer de volta.</p>
+    </Modal>
   )
 
   return {

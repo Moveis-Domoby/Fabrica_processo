@@ -36,7 +36,7 @@ export function Chat() {
             selecionada !== null && 'hidden lg:block',
           )}
         >
-          <ListaConversas selecionada={selecionada} aoEscolher={escolher} />
+          <ListaConversas selecionada={selecionada} aoEscolher={escolher} aoFecharConversa={() => escolher(null)} />
         </div>
         <div className={cn('min-h-0 min-w-0', selecionada === null && 'hidden lg:block')}>
           {selecionada === null ? (

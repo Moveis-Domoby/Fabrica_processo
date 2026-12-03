@@ -98,6 +98,8 @@ export function useResumoConversa(eu: string, conversaId: number | null, prontoP
     resumo: daLista ?? avulsa.data ?? null,
     carregando: daLista === undefined && avulsa.isPending && avulsa.fetchStatus !== 'idle',
     erro: daLista === undefined ? avulsa.error : null,
+    /** SESSAO-71 (revisão r1): o banco respondeu que esta conversa não é (mais) minha. */
+    ausente: daLista === undefined && avulsa.isSuccess && avulsa.data === null,
   }
 }
 

@@ -24,7 +24,8 @@ export function PainelGrupoExcluido({
   aoVoltar?: () => void
   compacto?: boolean
 }) {
-  const acoes = useAcoesDaConversa(eu)
+  // revisão r1: apagou → volta para a lista (nada de conversa fantasma com a caixa de escrever)
+  const acoes = useAcoesDaConversa(eu, () => aoVoltar?.())
   const titulo = conversa.titulo ?? 'Grupo'
   const ehCanal = conversa.tipo === 'avisos'
   const quem = conversa.excluida_por_nome ?? 'quem criou'

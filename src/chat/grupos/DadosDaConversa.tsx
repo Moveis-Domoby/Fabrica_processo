@@ -509,7 +509,6 @@ function Conteudo({
         aberto={confirmar === 'excluir'}
         aoFechar={(v) => !v && setConfirmar(null)}
         titulo={`Excluir o ${coisa} “${d.nome ?? ''}”?`}
-        descricao={`Todos saem do ${coisa}, ninguém mais poderá mandar mensagens nem ver o que foi conversado. Cada pessoa vê o ${coisa} como excluído até apagá-lo da própria lista.`}
         rodape={
           <>
             <Botao variante="secundaria" onClick={() => setConfirmar(null)}>
@@ -520,7 +519,13 @@ function Conteudo({
             </Botao>
           </>
         }
-      />
+      >
+        {/* revisão r1: o texto no corpo (sem a faixa vazia) */}
+        <p className="text-sm text-texto">
+          Todos saem do {coisa}, ninguém mais poderá mandar mensagens nem ver o que foi conversado. Cada pessoa vê o{' '}
+          {coisa} como excluído até apagá-lo da própria lista.
+        </p>
+      </Modal>
       <Modal
         aberto={confirmar === 'sair'}
         aoFechar={(v) => !v && setConfirmar(null)}

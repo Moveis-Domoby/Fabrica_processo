@@ -47,10 +47,13 @@ export function ListaConversas({
   selecionada,
   aoEscolher,
   compacta = false,
+  aoFecharConversa,
 }: {
   selecionada: number | null
   aoEscolher: (conversaId: number) => void
   compacta?: boolean
+  /** SESSAO-71 (revisão r1): a conversa aberta à direita foi apagada da lista pelo menu — fecha */
+  aoFecharConversa?: () => void
 }) {
   const { perfil, ehLider } = useSessao()
   const chat = useChat()
@@ -99,7 +102,9 @@ export function ListaConversas({
     }
   }
   const [menu, setMenu] = useState<{ conversa: ConversaResumo; x: number; y: number } | null>(null)
-  const acoes = useAcoesDaConversa(eu)
+  const acoes = useAcoesDaConversa(eu, (id) => {
+    if (id === selecionada) aoFecharConversa?.()
+  })
   const semRede = useSemRede()
 
   // a busca vai ao servidor depois de uma pausa (uma leitura por intenção)

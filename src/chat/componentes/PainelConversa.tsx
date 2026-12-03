@@ -106,9 +106,23 @@ export function PainelConversa(props: PropsPainel) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const { pronto } = useChat()
-  const { resumo, carregando } = useResumoConversa(eu, props.conversaId, pronto)
+  const { resumo, carregando, ausente } = useResumoConversa(eu, props.conversaId, pronto)
   if (!resumo && carregando) {
     return <p className="flex h-full items-center justify-center p-6 text-sm text-texto-suave">Abrindo a conversa…</p>
+  }
+  // revisão r1: conversa que não é mais minha (apaguei da lista pelo menu com ela aberta,
+  // ou um link velho) — nunca o painel normal com a caixa de escrever
+  if (!resumo && ausente) {
+    return (
+      <div role="status" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm text-texto-suave">Esta conversa não está mais na sua lista.</p>
+        {props.aoVoltar && (
+          <Botao variante="secundaria" icone={<ArrowLeft />} onClick={props.aoVoltar}>
+            Voltar às conversas
+          </Botao>
+        )}
+      </div>
+    )
   }
   if (resumo?.excluida_em && !resumo.so_leitura) {
     return <PainelGrupoExcluido conversa={resumo} eu={eu} aoVoltar={props.aoVoltar} compacto={props.compacto} />

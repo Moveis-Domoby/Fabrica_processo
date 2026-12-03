@@ -130,7 +130,7 @@ describe('excluir o grupo (só quem criou)', () => {
     expect(await screen.findByText('Área de perigo')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Excluir grupo' }))
     const janela = await screen.findByRole('dialog')
-    expect(within(janela).getByText('Excluir o grupo “Montagem”?')).not.toBeNull()
+    expect(within(janela).getByRole('heading', { name: 'Excluir o grupo “Montagem”?' })).not.toBeNull()
     expect(
       within(janela).getByText(
         'Todos saem do grupo, ninguém mais poderá mandar mensagens nem ver o que foi conversado. Cada pessoa vê o grupo como excluído até apagá-lo da própria lista.',
