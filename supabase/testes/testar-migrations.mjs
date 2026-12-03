@@ -29131,6 +29131,11 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-68 · as decisões do dono (02/12) — bloco em arquivo próprio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-68-decisoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-69 · o incidente de 03/12: nenhuma função de regra sem permissão para
+// quem está logado + a leitura do armário como `authenticated` (num banco irmão
+// que nasce com o esquema storage). Item fixo do portão daqui em diante.
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-69-permissoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS, RAIZ })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
