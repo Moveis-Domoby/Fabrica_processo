@@ -21,6 +21,9 @@ export type TipoMensagem =
   | 'figurinha'
   | 'enquete'
   | 'chamada'
+  // SESSAO-70: o contato (da plataforma ou de fora) e o evento, pelo clipe
+  | 'contato'
+  | 'evento'
 
 /** Os filtros rápidos da lista (as pílulas). */
 export type FiltroConversas =
@@ -155,7 +158,11 @@ export interface MensagemChat {
   resposta?: CitacaoChat | null
   reacoes?: ReacaoAgregada[]
   favorita?: boolean
-  /** SESSAO-65: o resultado da enquete (só no tipo enquete). */
+  /**
+   * SESSAO-65: o resultado da enquete (só no tipo enquete). SESSAO-70: no
+   * evento, as respostas no MESMO formato (contagem [Vou, Talvez, Não vou]) —
+   * o evento ao vivo "voto" serve para os dois.
+   */
   enquete?: { contagem: number[]; votantes: number; minhas: number[] }
   /** SESSAO-65: o aviso que pede ciência — quantos confirmaram e se eu confirmei. */
   ciencia?: { qtd: number; minha: boolean }
@@ -166,6 +173,8 @@ export interface MensagemChat {
    * azul); áudio dos outros — EU já ouvi.
    */
   ouvido?: boolean | null
+  /** SESSAO-70: o cartão do contato da plataforma (do cadastro, na mesma leitura da página). */
+  contato?: CartaoContato | null
   /** SESSAO-66: na mensagem de chamada, o que EU fiz (atendeu, recusou, perdeu…). */
   minha_resposta?: string | null
   /**
@@ -223,6 +232,17 @@ export interface SinalMensagem {
    */
   arquivada?: boolean
   silenciada?: boolean
+}
+
+/** SESSAO-70: o cartão do contato da plataforma (plt_privado.fn_chat_contato_cartao). */
+export interface CartaoContato {
+  usuario_id: string
+  nome: string
+  foto_caminho: string | null
+  /** Falso = a pessoa saiu da plataforma (o cartão fica sem botões). */
+  ativo: boolean
+  /** O setor (até dois) ou o papel. */
+  funcao: string | null
 }
 
 export interface Pessoa {

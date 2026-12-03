@@ -51,6 +51,11 @@ export function previaDoTipo(parametros: {
       return 'Figurinha'
     case 'enquete':
       return `📊 Enquete: ${texto ?? ''}`.trim()
+    // SESSAO-70: o contato da plataforma traz o nome na prévia (do cadastro); o de fora e o evento, no texto
+    case 'contato':
+      return `👤 Contato: ${d.nome || texto || ''}`.trim()
+    case 'evento':
+      return d.situacao === 'cancelado' ? `📅 Evento cancelado: ${texto ?? ''}`.trim() : `📅 Evento: ${texto ?? ''}`.trim()
     case 'chamada': {
       const video = d.video === true
       if (d.situacao === 'perdida') return video ? '📹 Chamada de vídeo perdida' : '📞 Chamada perdida'
@@ -79,5 +84,8 @@ export const REACOES_RAPIDAS = ['👍', '❤️', '😂', '😮', '😢', '🙏'
 export function previaDadosDe(m: MensagemChat): PreviaDados | null {
   const d = m.dados as PreviaDados | null | undefined
   if (!d) return null
+  // SESSAO-70: o nome do contato da plataforma vem do cartão (o banco não guarda o nome junto)
+  if (m.tipo === 'contato') return { nome: m.contato?.nome }
+  if (m.tipo === 'evento') return (d as { cancelado?: boolean }).cancelado ? { situacao: 'cancelado' } : null
   return { nome: d.nome, mime: d.mime, duracao_s: d.duracao_s, imagem: d.imagem, video: d.video, situacao: d.situacao }
 }

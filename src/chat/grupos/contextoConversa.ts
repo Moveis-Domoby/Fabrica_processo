@@ -25,6 +25,12 @@ export interface ContextoDaConversa {
   /** SESSAO-66: o nome e a foto da conversa (o "Ligar de volta" da mensagem da chamada). */
   titulo?: string
   foto?: string | null
+  /** SESSAO-70: EU administro este grupo (edito e cancelo o evento dos outros). */
+  administra?: boolean
+  /** SESSAO-70: troca a mensagem no cache (o evento editado ou cancelado volta pronto do servidor). */
+  trocarMensagem?: (parcial: Pick<MensagemChat, 'id'> & Partial<MensagemChat>) => void
+  /** SESSAO-70: abre outra conversa (o "Conversar" do cartão do contato). */
+  abrirConversa?: (conversaId: number) => void
 }
 
 export const ContextoConversaGrupo = createContext<ContextoDaConversa | null>(null)

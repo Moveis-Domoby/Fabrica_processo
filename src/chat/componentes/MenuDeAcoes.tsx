@@ -15,6 +15,11 @@ export interface ItemMenu {
   icone: ReactNode
   aoEscolher: () => void
   perigo?: boolean
+  /**
+   * SESSAO-70: o ícone num círculo colorido (o clipe, como no WhatsApp) —
+   * classes de fundo e texto dos tokens (ex.: bg-etiqueta-azul-fundo text-etiqueta-azul-texto).
+   */
+  cor?: string
 }
 
 export function MenuDeAcoes({
@@ -109,11 +114,18 @@ export function MenuDeAcoes({
             }}
             className={cn(
               'flex w-full items-center gap-3 px-4 text-left text-sm hover:bg-superficie-sutil focus-visible:bg-superficie-sutil',
-              celular ? 'min-h-12' : 'min-h-10',
+              // SESSAO-70: 44 px no computador também (o alvo mínimo da casa)
+              celular ? 'min-h-12' : 'min-h-11',
               item.perigo ? 'text-danificado-texto' : 'text-texto',
             )}
           >
-            <span aria-hidden className="inline-flex size-5 shrink-0 items-center justify-center [&>svg]:size-[18px]">
+            <span
+              aria-hidden
+              className={cn(
+                'inline-flex shrink-0 items-center justify-center',
+                item.cor ? cn('size-8 rounded-full [&>svg]:size-[18px]', item.cor) : 'size-5 [&>svg]:size-[18px]',
+              )}
+            >
               {item.icone}
             </span>
             {item.rotulo}

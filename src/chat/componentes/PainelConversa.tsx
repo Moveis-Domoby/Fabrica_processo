@@ -577,6 +577,10 @@ export function PainelConversa({
     trocarEnquete: (id, enquete) => mexer((c) => trocarEnquete(c, id, enquete)),
     titulo: resumo?.titulo ?? 'Chamada',
     foto: resumo?.foto_caminho ?? null,
+    // SESSAO-70: o cartão do evento (editar, cancelar) e o do contato (Conversar)
+    administra: Boolean(resumo?.administra),
+    trocarMensagem: (parcial) => mexer((c) => trocarMensagem(c, parcial)),
+    abrirConversa: aoAbrirConversa,
   }
 
   function editarUltimaMinha(): boolean {
