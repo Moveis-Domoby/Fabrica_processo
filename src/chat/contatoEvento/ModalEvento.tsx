@@ -178,8 +178,8 @@ export default function ModalEvento({
           ligado={diaInteiro}
           aoMudar={setDiaInteiro}
         />
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3">
+          <div className="min-w-0">
             <SeletorData
               rotulo={diaInteiro ? 'Dia' : 'Começa'}
               valor={diaIni}
@@ -205,8 +205,8 @@ export default function ModalEvento({
           }}
         />
         {temFim && (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-3">
+            <div className="min-w-0">
               <SeletorData
                 rotulo={diaInteiro ? 'Último dia' : 'Termina'}
                 valor={diaFim}
