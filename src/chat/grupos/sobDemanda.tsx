@@ -8,6 +8,8 @@ import type { ComponentProps, ReactNode } from 'react'
  * confirmou, nova enquete). Quem usa só monta quando vai mostrar.
  */
 const DadosLazy = lazy(() => import('./DadosDaConversa').then((m) => ({ default: m.DadosDaConversa })))
+// SESSAO-71: os dados do grupo vazio (só o super admin) — pedaço próprio
+const DadosVazioLazy = lazy(() => import('./DadosGrupoVazio').then((m) => ({ default: m.DadosGrupoVazio })))
 const NovoGrupoLazy = lazy(() => import('./ModaisNovosGrupos').then((m) => ({ default: m.ModalNovoGrupo })))
 const NovoCanalLazy = lazy(() => import('./ModaisNovosGrupos').then((m) => ({ default: m.ModalNovoCanalAvisos })))
 const ExplorarLazy = lazy(() => import('./ModalExplorar').then((m) => ({ default: m.ModalExplorar })))
@@ -29,6 +31,19 @@ export function DadosDaConversaSobDemanda(p: ComponentProps<typeof DadosLazy>) {
       }
     >
       <DadosLazy {...p} />
+    </Suspense>
+  )
+}
+export function DadosGrupoVazioSobDemanda(p: ComponentProps<typeof DadosVazioLazy>) {
+  return (
+    <Suspense
+      fallback={
+        <aside className="absolute inset-0 z-20 flex items-center justify-center bg-superficie text-sm text-texto-suave sm:left-auto sm:w-[min(24rem,100%)] sm:border-l sm:border-borda">
+          Carregando…
+        </aside>
+      }
+    >
+      <DadosVazioLazy {...p} />
     </Suspense>
   )
 }

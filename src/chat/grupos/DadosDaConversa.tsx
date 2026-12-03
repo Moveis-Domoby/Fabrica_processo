@@ -25,9 +25,11 @@ import {
   adicionarPessoas,
   dadosDaConversa,
   editarConversa,
+  excluirGrupo,
   favoritasDaConversa,
   sairDaConversa,
 } from './api'
+import { aplicarExclusao } from './exclusao'
 import { EncaixeMidiaDaConversa } from './EncaixeMidiaDaConversa'
 import { enviarFotoDoGrupo, espalharFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
 import { ListaDeMembros } from './ListaDeMembros'
@@ -168,7 +170,7 @@ function Conteudo({
   const [descricao, setDescricao] = useState<string | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const [escolhidos, setEscolhidos] = useState<Pessoa[]>([])
-  const [confirmar, setConfirmar] = useState<'sair' | null>(null)
+  const [confirmar, setConfirmar] = useState<'sair' | 'excluir' | null>(null)
   const [verFavoritas, setVerFavoritas] = useState(false)
 
   const clienteFoto = useQueryClient()
@@ -214,6 +216,17 @@ function Conteudo({
       aoSair()
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para sair', descricao: e.message, tom: 'atencao' }),
+  })
+  // SESSAO-71 (o dono, 03/12): excluir o grupo — só quem criou (o banco confere)
+  const excluir = useMutation({
+    mutationFn: () => excluirGrupo(d.conversa_id),
+    onSuccess: (r) => {
+      setConfirmar(null)
+      notificar({ titulo: ehAvisos ? 'Canal excluído' : 'Grupo excluído', tom: 'perfeito' })
+      // a lista e a conversa aberta trocam na hora (o aviso ao vivo chega igual)
+      aplicarExclusao(clienteFoto, eu, d.conversa_id, r.excluida_em, r.excluida_por_nome)
+    },
+    onError: (e: Error) => notificar({ titulo: 'Não deu para excluir', descricao: e.message, tom: 'danificado' }),
   })
   const favoritas = useQuery({
     queryKey: ['chat-favoritas-conversa', d.conversa_id],
@@ -477,8 +490,39 @@ function Conteudo({
         )}
       </Secao>
 
+      {/* SESSAO-71 (o dono, 03/12): a área de perigo — só quem criou; nunca o canal obrigatório */}
+      {d.eu.pode_excluir && (
+        <section aria-labelledby="chat-zona-perigo" className="flex flex-col gap-2 border-t-4 border-t-danificado-borda px-4 py-3">
+          <h3 id="chat-zona-perigo" className="text-xs font-semibold tracking-wide text-danificado-texto uppercase">
+            Área de perigo
+          </h3>
+          <p className="text-xs text-texto-suave">
+            Só quem criou vê esta opção. Excluir tira todo mundo e ninguém mais vê o que foi conversado.
+          </p>
+          <Botao variante="perigo" icone={<Trash2 />} className="self-start" onClick={() => setConfirmar('excluir')}>
+            Excluir {coisa}
+          </Botao>
+        </section>
+      )}
+
       <Modal
-        aberto={confirmar !== null}
+        aberto={confirmar === 'excluir'}
+        aoFechar={(v) => !v && setConfirmar(null)}
+        titulo={`Excluir o ${coisa} “${d.nome ?? ''}”?`}
+        descricao={`Todos saem do ${coisa}, ninguém mais poderá mandar mensagens nem ver o que foi conversado. Cada pessoa vê o ${coisa} como excluído até apagá-lo da própria lista.`}
+        rodape={
+          <>
+            <Botao variante="secundaria" onClick={() => setConfirmar(null)}>
+              Cancelar
+            </Botao>
+            <Botao variante="perigo" icone={<Trash2 />} carregando={excluir.isPending} onClick={() => excluir.mutate()}>
+              Excluir {coisa}
+            </Botao>
+          </>
+        }
+      />
+      <Modal
+        aberto={confirmar === 'sair'}
         aoFechar={(v) => !v && setConfirmar(null)}
         titulo={`Sair do ${coisa}?`}
         descricao={

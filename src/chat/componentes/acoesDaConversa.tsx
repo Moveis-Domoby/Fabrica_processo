@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Bell, BellOff, CircleDot, MailOpen, Pin, PinOff } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, BellOff, CircleDot, MailOpen, Pin, PinOff, Trash2 } from 'lucide-react'
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
 import { buscarConversa, marcarLida, preferir } from '../api'
 import type { AcaoConversa, EstadoPreferencias } from '../api'
@@ -8,6 +8,8 @@ import { acharConversa, ajustarArquivadas, aplicarLida, aplicarPreferencias, con
 import type { CacheConversas } from '../cache'
 import { chaveConversa, chaveConversas, mexerNasListas } from '../consultas'
 import type { ConversaResumo } from '../tipos'
+import { apagarDaLista } from '../grupos/api'
+import { tirarDaLista } from '../grupos/exclusao'
 import type { ItemMenu } from './MenuDeAcoes'
 
 /** Por quanto tempo silenciar (benchmark 2.1): 8 horas, 1 semana, sempre. */
@@ -27,6 +29,25 @@ export function useAcoesDaConversa(eu: string) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const [silenciar, setSilenciar] = useState<ConversaResumo | null>(null)
+  // SESSAO-71: "Apagar da minha lista" (o grupo excluído) — confirma antes, sem volta
+  const [apagar, setApagar] = useState<ConversaResumo | null>(null)
+  const [apagando, setApagando] = useState(false)
+
+  async function confirmarApagar() {
+    const c = apagar
+    if (!c) return
+    setApagando(true)
+    try {
+      await apagarDaLista(c.conversa_id)
+      tirarDaLista(clienteQuery, eu, c.conversa_id)
+      setApagar(null)
+      notificar({ titulo: 'Grupo apagado da sua lista', tom: 'perfeito' })
+    } catch (e) {
+      notificar({ titulo: 'Não deu para apagar', descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' })
+    } finally {
+      setApagando(false)
+    }
+  }
 
   function aplicar(estado: EstadoPreferencias) {
     const principal = chaveConversas(eu)
@@ -92,6 +113,12 @@ export function useAcoesDaConversa(eu: string) {
   }
 
   function itensDoMenu(c: ConversaResumo): ItemMenu[] {
+    // SESSAO-71: o grupo vazio do super admin é só leitura (nada para mudar)
+    if (c.so_leitura) return []
+    // SESSAO-71: o grupo excluído só se apaga da lista (nada mais funciona nele)
+    if (c.excluida_em) {
+      return [{ rotulo: 'Apagar da minha lista', icone: <Trash2 />, perigo: true, aoEscolher: () => setApagar(c) }]
+    }
     const itens: ItemMenu[] = []
     const silenciada = estaSilenciada(c)
     if (!c.arquivada) {
@@ -162,5 +189,36 @@ export function useAcoesDaConversa(eu: string) {
     </Modal>
   )
 
-  return { itensDoMenu, modalSilenciar, executar, silenciarConversa: setSilenciar }
+  const modalApagar = (
+    <Modal
+      aberto={apagar !== null}
+      aoFechar={(v) => !v && setApagar(null)}
+      titulo="Apagar da sua lista?"
+      descricao={`O grupo “${apagar?.titulo ?? ''}” some da sua lista. Não dá para trazer de volta.`}
+      rodape={
+        <>
+          <Botao variante="secundaria" onClick={() => setApagar(null)}>
+            Cancelar
+          </Botao>
+          <Botao variante="perigo" icone={<Trash2 />} carregando={apagando} onClick={() => void confirmarApagar()}>
+            Apagar da minha lista
+          </Botao>
+        </>
+      }
+    />
+  )
+
+  return {
+    itensDoMenu,
+    // SESSAO-71: os dois modais da conversa (silenciar e apagar da lista)
+    modais: (
+      <>
+        {modalSilenciar}
+        {modalApagar}
+      </>
+    ),
+    executar,
+    silenciarConversa: setSilenciar,
+    apagarDaLista: setApagar,
+  }
 }

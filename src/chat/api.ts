@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { mensagemDeErro } from './rede'
+import { ehSoLeitura } from './soLeitura'
 import type {
   ConversaResumo,
   CursorConversas,
@@ -93,12 +94,19 @@ export async function buscarMensagens(
   antesId: number | null,
   ateId: number | null = null,
 ): Promise<PaginaMensagens> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_mensagens_v2', {
-    p_conversa_id: conversaId,
-    p_antes_id: antesId,
-    p_limite: POR_PAGINA_MENSAGENS,
-    ...(ateId ? { p_ate_id: ateId } : {}),
-  })
+  // SESSAO-71: o grupo vazio do super admin lê pela porta dele (só leitura, com a trilha)
+  const { data, error } = ehSoLeitura(conversaId)
+    ? await supabase.rpc('plt_fn_chat_vazia_mensagens', {
+        p_conversa_id: conversaId,
+        p_antes_id: antesId,
+        p_limite: POR_PAGINA_MENSAGENS,
+      })
+    : await supabase.rpc('plt_fn_chat_mensagens_v2', {
+        p_conversa_id: conversaId,
+        p_antes_id: antesId,
+        p_limite: POR_PAGINA_MENSAGENS,
+        ...(ateId ? { p_ate_id: ateId } : {}),
+      })
   if (error) throw falha(error)
   const pagina = (data ?? {}) as Partial<PaginaMensagens>
   return {

@@ -121,11 +121,14 @@ export function mexerNasListas(
  * mensagem, mensagem_mudou, reacao, fixada, lida. Quem usa monta com
  * `key={conversaId}`.
  */
-export function useMensagens(eu: string, conversaId: number) {
+export function useMensagens(eu: string, conversaId: number, aoVivo = true) {
   const clienteQuery = useQueryClient()
   const [ouvindo, setOuvindo] = useState(false)
 
   useEffect(() => {
+    // SESSAO-71: o grupo vazio do super admin é só leitura e parado — sem tópico
+    // ao vivo (ele nem pode ouvir), a 1ª página vem na hora
+    if (!aoVivo) return
     let caiu = false
     const chave = chaveMensagens(eu, conversaId)
     const mexer = (mudar: (c: CacheMensagens | undefined) => CacheMensagens | undefined) =>
@@ -231,7 +234,7 @@ export function useMensagens(eu: string, conversaId: number) {
       clearTimeout(desistir)
       parar()
     }
-  }, [eu, conversaId, clienteQuery])
+  }, [eu, conversaId, clienteQuery, aoVivo])
 
   return useInfiniteQuery<
     PaginaMensagens,
@@ -248,7 +251,7 @@ export function useMensagens(eu: string, conversaId: number) {
       if (ultima.continua && reais.length > 0) return reais[reais.length - 1].id
       return reais.length >= POR_PAGINA_MENSAGENS ? reais[reais.length - 1].id : undefined
     },
-    enabled: ouvindo,
+    enabled: ouvindo || !aoVivo,
     gcTime: 0,
     ...SEM_RELEITURA,
   })

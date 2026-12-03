@@ -33,6 +33,7 @@ import {
   useConversas,
 } from './consultas'
 import { ContextoChat } from './contexto'
+import { aplicarExclusao } from './grupos/exclusao'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
 import { useMiniAtivo } from './midia/miniAtivo'
@@ -194,6 +195,10 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
             arqComNaoLida.delete(conversaId)
             mexerNaPrincipal((c) => ajustarArquivadas(c, 0, -1))
           }
+        } else if (evento === 'conversa_alterada' && typeof dados.excluida_em === 'string') {
+          // SESSAO-71 (o dono, 03/12): quem criou EXCLUIU o grupo — a linha fica
+          // apagada ("Grupo excluído"), a conversa aberta troca na hora
+          aplicarExclusao(clienteQuery, eu, conversaId, dados.excluida_em, (dados.excluida_por_nome as string | null) ?? null)
         } else if (evento === 'conversa_alterada') {
           const estado = {
             conversa_id: conversaId,

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { mensagemDeErro } from '../rede'
+import { ehSoLeitura } from '../soLeitura'
 
 /**
  * As portas da frente de arquivos e áudio (SESSAO-61). Leitura só no clique
@@ -76,7 +77,8 @@ export interface CursorMidia {
 
 /** Uma página de uma aba de "Mídia, links e documentos" (cursor = mensagem, ordem). */
 export async function buscarMidia(conversaId: number, aba: AbaMidia, cursor: CursorMidia | null): Promise<ItemMidia[]> {
-  const { data, error } = await supabase.rpc('plt_fn_chat_midia', {
+  // SESSAO-71: no grupo vazio do super admin, a porta dele (só leitura)
+  const { data, error } = await supabase.rpc(ehSoLeitura(conversaId) ? 'plt_fn_chat_vazia_midia' : 'plt_fn_chat_midia', {
     p_conversa_id: conversaId,
     p_aba: aba,
     p_antes_id: cursor?.id ?? null,

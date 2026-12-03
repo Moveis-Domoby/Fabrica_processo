@@ -31,6 +31,8 @@ export type FiltroConversas =
   | 'particulares'
   | 'mencoes'
   | 'arquivadas'
+  /** SESSAO-71: a pasta dos grupos vazios — só o super admin (o banco confere). */
+  | 'excluidos'
 
 /** O pouco dos dados que a prévia usa ("🎤 Áudio 0:42", "📄 relatorio.pdf"). */
 export interface PreviaDados {
@@ -91,6 +93,14 @@ export interface ConversaResumo {
   chamadas?: ChamadasDoGrupo
   /** SESSAO-68: EU posso começar uma chamada aqui (a regra mora no banco). */
   pode_ligar?: boolean
+  /**
+   * SESSAO-71 (o dono, 03/12): o grupo foi EXCLUÍDO por quem criou — na lista
+   * de quem estava, sem mensagem nem contagem, até a pessoa apagar.
+   */
+  excluida_em?: string | null
+  excluida_por_nome?: string | null
+  /** SESSAO-71: grupo VAZIO aberto pelo super admin — só leitura (a pasta "Grupos excluídos"). */
+  so_leitura?: boolean
 }
 
 /** SESSAO-68 (o dono, 02/12): a configuração "Chamadas" do grupo. */

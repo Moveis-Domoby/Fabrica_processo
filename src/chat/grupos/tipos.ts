@@ -41,6 +41,8 @@ export interface DadosConversa {
     criador?: boolean
     /** SESSAO-68: EU posso começar chamada aqui (a regra mora no banco). */
     pode_ligar?: boolean
+    /** SESSAO-71: excluir o grupo/canal — só quem criou, nunca o canal obrigatório (o banco confere). */
+    pode_excluir?: boolean
     pode_sair: boolean
     admin_plataforma: boolean
   }
@@ -142,4 +144,26 @@ export interface DadosSistema {
   video?: boolean
   destino?: string
   duracao_s?: number
+}
+
+/** SESSAO-71: a resposta de "Excluir grupo". */
+export interface GrupoExcluido {
+  conversa_id: number
+  excluida_em: string
+  excluida_por_nome: string
+  pessoas: number
+}
+
+/** SESSAO-71: o grupo VAZIO, para o super admin (só no clique). */
+export interface DadosGrupoVazio {
+  conversa_id: number
+  tipo: 'canal' | 'avisos'
+  nome: string | null
+  descricao: string | null
+  criada_em: string
+  criada_por_nome: string | null
+  excluida_em: string | null
+  excluida_por_nome: string | null
+  membros_total: number
+  membros: { usuario_id: string; nome: string; papel: string; saiu_em: string | null }[]
 }

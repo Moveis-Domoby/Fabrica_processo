@@ -61,7 +61,10 @@ import { confirmarCiencia as confirmarCienciaApi, encerrarEnquete, votar } from 
 import { aplicarCiencia, trocarEnquete, votoOtimista } from '../grupos/cacheGrupos'
 import { ContextoConversaGrupo } from '../grupos/contextoConversa'
 import type { ContextoDaConversa } from '../grupos/contextoConversa'
-import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
+import { DadosDaConversaSobDemanda as DadosDaConversa, DadosGrupoVazioSobDemanda as DadosGrupoVazio, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
+import { PainelGrupoExcluido } from '../grupos/PainelGrupoExcluido'
+import { quandoExcluiu } from '../grupos/exclusao'
+import { marcarSoLeitura } from '../soLeitura'
 import { BotoesChamada } from '../chamadas/BotoesChamada'
 import { ChamadasDesligadasAdmin } from '../chamadas/ChamadasDesligadas'
 import { podeLigarNaConversa } from '../chamadas/regras'
@@ -82,20 +85,50 @@ function pararAudioApagado(mensagemId: number) {
  * Quem usa monta com `key={conversaId}` (cada conversa nasce limpa).
  * `irParaInicial`: abrir já rolando até uma mensagem (favoritas, busca).
  */
-export function PainelConversa({
-  conversaId,
-  aoVoltar,
-  compacto = false,
-  irParaInicial = null,
-  aoAbrirConversa,
-}: {
+interface PropsPainel {
   conversaId: number
   aoVoltar?: () => void
   compacto?: boolean
   irParaInicial?: number | null
   /** SESSAO-65: abrir outra conversa (o "Mandar mensagem" dos membros). */
   aoAbrirConversa?: (conversaId: number) => void
-}) {
+}
+
+/**
+ * A conversa aberta. ↩️ SESSAO-71 (o dono, 03/12): o grupo EXCLUÍDO (na lista
+ * de quem estava) abre só o aviso "Este grupo foi excluído…" e o "Apagar da
+ * minha lista" — nada de mensagens, mídia nem membros; o grupo VAZIO aberto
+ * pelo super admin abre só para leitura (as portas dele, sem nada ao vivo).
+ * Enquanto o resumo ainda não chegou (aberto por link), espera — para não
+ * pedir mensagens que o banco vai recusar.
+ */
+export function PainelConversa(props: PropsPainel) {
+  const { perfil } = useSessao()
+  const eu = perfil?.id ?? ''
+  const { pronto } = useChat()
+  const { resumo, carregando } = useResumoConversa(eu, props.conversaId, pronto)
+  if (!resumo && carregando) {
+    return <p className="flex h-full items-center justify-center p-6 text-sm text-texto-suave">Abrindo a conversa…</p>
+  }
+  if (resumo?.excluida_em && !resumo.so_leitura) {
+    return <PainelGrupoExcluido conversa={resumo} eu={eu} aoVoltar={props.aoVoltar} compacto={props.compacto} />
+  }
+  if (resumo?.so_leitura) {
+    // as leituras desta conversa vão pelas portas do super admin (registro idempotente)
+    marcarSoLeitura(props.conversaId)
+    return <PainelConversaAberta {...props} soLeitura />
+  }
+  return <PainelConversaAberta {...props} />
+}
+
+function PainelConversaAberta({
+  conversaId,
+  aoVoltar,
+  compacto = false,
+  irParaInicial = null,
+  aoAbrirConversa,
+  soLeitura = false,
+}: PropsPainel & { soLeitura?: boolean }) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const souAdmin = perfil?.papel === 'admin'
@@ -108,7 +141,7 @@ export function PainelConversa({
   const chave = chaveMensagens(eu, conversaId)
 
   const { resumo, carregando, erro } = useResumoConversa(eu, conversaId, pronto)
-  const mensagens = useMensagens(eu, conversaId)
+  const mensagens = useMensagens(eu, conversaId, !soLeitura)
   const cache = mensagens.data
   const ordenadas = useMemo(() => emOrdem(cache), [cache])
   // SESSAO-68: apagada por quem escreveu (ao vivo) — o áudio dela para aqui também
@@ -123,7 +156,7 @@ export function PainelConversa({
   const ultima = ordenadas[ordenadas.length - 1]
   const ultimaRealId = reais[reais.length - 1]?.id ?? null
 
-  const avisar = useEfemeros(conversaId, eu, perfil?.nome ?? '')
+  const avisar = useEfemeros(conversaId, eu, perfil?.nome ?? '', !soLeitura)
   const quemDigita = useQuemDigita(conversaId)
   // SESSAO-68 (o dono, 02/12): online / ausente pelo mesmo tempo da plataforma
   const outroPresenca = usePresencaDe(resumo?.tipo === 'particular' ? resumo.outro_id : null)
@@ -206,14 +239,15 @@ export function PainelConversa({
   }, [clienteQuery, eu, conversaId])
 
   useEffect(() => {
-    if (ultimaRealId === null || !abaVisivel || (ultimaRealId <= ultimaLida && !marcada)) return
+    // SESSAO-71: no grupo vazio do super admin não há "lida" (ele não participa)
+    if (soLeitura || ultimaRealId === null || !abaVisivel || (ultimaRealId <= ultimaLida && !marcada)) return
     const pendente = lidaPendente.current
     if (pendente) {
       pendente.id = Math.max(pendente.id, ultimaRealId)
       return
     }
     lidaPendente.current = { id: ultimaRealId, espera: setTimeout(enviarLidaPendente, 2000) }
-  }, [ultimaRealId, ultimaLida, marcada, abaVisivel, enviarLidaPendente])
+  }, [ultimaRealId, ultimaLida, marcada, abaVisivel, enviarLidaPendente, soLeitura])
 
   useEffect(() => {
     const aoMudar = () => {
@@ -544,6 +578,9 @@ export function PainelConversa({
     },
   }
 
+  // SESSAO-71: no grupo vazio do super admin nada se mexe
+  const avisarSoLeitura = () =>
+    notificar({ titulo: 'Este grupo é só para leitura', descricao: 'Ninguém mais participa dele.', tom: 'informativo' })
   // SESSAO-61: o visualizador de fotos encaminha e vai até a mensagem pelos mesmos caminhos
   const acoesDaMidia: AcoesDaMidia = { irPara: (id) => void irPara(id), encaminhar: setEncaminhar }
   // SESSAO-65: o que os desenhos da enquete e do aviso com ciência usam
@@ -553,6 +590,7 @@ export function PainelConversa({
     tipo: resumo?.tipo ?? 'particular',
     podePublicar: resumo?.tipo === 'avisos' && Boolean(resumo?.pode_escrever),
     votar: (m, opcoes) => {
+      if (soLeitura) return avisarSoLeitura()
       const antes = m.enquete ?? { contagem: [], votantes: 0, minhas: [] }
       mexer((c) => trocarEnquete(c, m.id, votoOtimista(m, opcoes)))
       votar(m.id, opcoes)
@@ -563,6 +601,7 @@ export function PainelConversa({
         })
     },
     encerrarEnquete: (m) => {
+      if (soLeitura) return avisarSoLeitura()
       encerrarEnquete(m.id)
         .then(() => {
           mexer((c) => trocarMensagem(c, { id: m.id, dados: { ...(m.dados ?? {}), encerrada: true } }))
@@ -572,6 +611,7 @@ export function PainelConversa({
     },
     verVotos: setVotosDe,
     confirmarCiencia: (m) => {
+      if (soLeitura) return avisarSoLeitura()
       mexer((c) => aplicarCiencia(c, { mensagem_id: m.id, qtd: (m.ciencia?.qtd ?? 0) + 1, usuario_id: eu }, eu))
       confirmarCienciaApi(m.id)
         .then((r) => mexer((c) => aplicarCiencia(c, { mensagem_id: m.id, qtd: r.qtd, usuario_id: eu }, eu)))
@@ -610,6 +650,10 @@ export function PainelConversa({
   const digitando = textoDeQuemDigita(quemDigita, resumo?.tipo === 'particular')
   const subtitulo = !resumo
     ? ''
+    : soLeitura
+      ? resumo.excluida_em
+        ? `Grupo excluído por ${resumo.excluida_por_nome ?? 'alguém'} em ${quandoExcluiu(resumo.excluida_em)} · só leitura`
+        : 'Todos saíram deste grupo · só leitura'
     : digitando
       ? digitando
       : resumo.tipo === 'canal'
@@ -685,10 +729,10 @@ export function PainelConversa({
             {digitando || ''}
           </span>
         </div>
-        {souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
+        {!soLeitura && souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
           <ChamadasDesligadasAdmin compacto={compacto} />
         )}
-        <BotoesChamada
+        {!soLeitura && <BotoesChamada
           compacto={compacto}
           // ↩️ SESSAO-68 (o dono, 02/12): quem começa chamada é a regra do banco
           // (a chave da empresa, a configuração "Chamadas" do grupo, o tablet) —
@@ -705,7 +749,7 @@ export function PainelConversa({
                 }
               : null
           }
-        />
+        />}
         {/* SESSAO-67 (auditoria): no celular e no balão a lupa mora no menu (o nome
             da conversa precisa do espaço) */}
         <button
@@ -713,7 +757,7 @@ export function PainelConversa({
           onClick={() => setBuscando((b) => !b)}
           aria-label="Buscar nesta conversa"
           aria-pressed={buscando}
-          className={cn(botaoIcone, compacto ? 'hidden' : 'hidden sm:inline-flex')}
+          className={cn(botaoIcone, compacto || soLeitura ? 'hidden' : 'hidden sm:inline-flex')}
         >
           <Search aria-hidden className="size-5" />
         </button>
@@ -825,6 +869,7 @@ export function PainelConversa({
                 podeResponder={Boolean(resumo?.pode_escrever)}
                 destacada={destacada === m.id}
                 acoes={acoes}
+                somenteLeitura={soLeitura}
               />
             </div>
           )
@@ -854,7 +899,9 @@ export function PainelConversa({
 
       {resumo && !resumo.pode_escrever ? (
         <p role="status" className="flex min-h-toque-md items-center justify-center border-t border-borda px-3 py-2 text-center text-sm text-texto-suave">
-          {resumo.tipo === 'avisos'
+          {soLeitura
+            ? 'Ninguém mais participa deste grupo — você vê só para leitura.'
+            : resumo.tipo === 'avisos'
               ? 'Só quem publica pode escrever aqui. Você pode reagir aos avisos.'
               : resumo.tipo === 'particular'
                 ? 'Esta pessoa não está mais ativa — a conversa fica só para leitura.'
@@ -917,7 +964,7 @@ export function PainelConversa({
                 }]
               : []),
             // SESSAO-67 (auditoria): no celular e no balão a busca só existe aqui
-            { rotulo: 'Buscar nesta conversa', icone: <Search />, aoEscolher: () => setBuscando(true) },
+            ...(soLeitura ? [] : [{ rotulo: 'Buscar nesta conversa', icone: <Search />, aoEscolher: () => setBuscando(true) }]),
             // SESSAO-61: as fotos, os documentos e os links da conversa
             { rotulo: 'Mídia, links e documentos', icone: <Images />, aoEscolher: () => setMidiaAberta(true) },
             ...acoesConversa.itensDoMenu(resumo),
@@ -925,7 +972,7 @@ export function PainelConversa({
           aoFechar={() => setMenuConversa(null)}
         />
       )}
-      {acoesConversa.modalSilenciar}
+      {acoesConversa.modais}
       {midiaAberta && (
         <Suspense fallback={null}>
           <ModalMidiaDaConversa
@@ -938,7 +985,17 @@ export function PainelConversa({
       )}
       <ModalVotos mensagem={votosDe} aoFechar={() => setVotosDe(null)} />
       <ModalCiencias mensagem={cienciasDe} aoFechar={() => setCienciasDe(null)} />
-      {dadosAberto && resumo && mostraPessoas && (
+      {dadosAberto && resumo && mostraPessoas && soLeitura && (
+        <DadosGrupoVazio
+          conversaId={conversaId}
+          aoFechar={() => setDadosAberto(false)}
+          aoIrPara={(id) => {
+            setDadosAberto(false)
+            void irPara(id)
+          }}
+        />
+      )}
+      {dadosAberto && resumo && mostraPessoas && !soLeitura && (
         <DadosDaConversa
           conversaId={conversaId}
           eu={eu}

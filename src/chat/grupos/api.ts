@@ -6,6 +6,8 @@ import type {
   ConfigChat,
   ConversaExplorada,
   DadosConversa,
+  DadosGrupoVazio,
+  GrupoExcluido,
   MembroGrupo,
   PessoaCiencia,
   ResultadoEnquete,
@@ -155,6 +157,26 @@ export async function definirPapel(
 export async function sairDaConversa(conversaId: number): Promise<void> {
   const { error } = await supabase.rpc('plt_fn_chat_sair', { p_conversa_id: conversaId })
   if (error) throw falha(error)
+}
+
+/** SESSAO-71: excluir o grupo/canal (só quem criou — o banco confere). */
+export async function excluirGrupo(conversaId: number): Promise<GrupoExcluido> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_excluir_grupo', { p_conversa_id: conversaId })
+  if (error) throw falha(error)
+  return data as GrupoExcluido
+}
+
+/** SESSAO-71: apagar o grupo excluído da minha lista (sem volta). */
+export async function apagarDaLista(conversaId: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_chat_apagar_da_lista', { p_conversa_id: conversaId })
+  if (error) throw falha(error)
+}
+
+/** SESSAO-71: quem criou, quem excluiu e quem eram os membros de um grupo vazio (super admin, no clique). */
+export async function dadosDoGrupoVazio(conversaId: number): Promise<DadosGrupoVazio> {
+  const { data, error } = await supabase.rpc('plt_fn_chat_vazia_dados', { p_conversa_id: conversaId })
+  if (error) throw falha(error)
+  return data as DadosGrupoVazio
 }
 
 export async function explorar(

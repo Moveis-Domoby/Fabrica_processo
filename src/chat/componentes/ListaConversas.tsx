@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro, UIEvent } from 'react'
 import { Link } from 'react-router'
-import { Archive, ArrowLeft, AtSign, BellOff, Compass, EllipsisVertical, Hash, Megaphone, MessageSquarePlus, Pin, Plus, Search, Star, WifiOff, X } from 'lucide-react'
+import { Archive, ArrowLeft, AtSign, BellOff, Compass, EllipsisVertical, FolderX, Hash, Megaphone, MessageSquarePlus, Pin, Plus, Search, Star, WifiOff, X } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
+import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { useQueryClient } from '@tanstack/react-query'
+import { quandoExcluiu } from '../grupos/exclusao'
 import { estaSilenciada, rotuloContagem } from '../cache'
-import { useConversas } from '../consultas'
+import { chaveConversa, useConversas } from '../consultas'
 import { useChat } from '../contexto'
 import { textoDeQuemDigita, useQuemDigita } from '../efemeros'
 import { horaNaLista, previaDaConversa } from '../formato'
@@ -69,6 +72,14 @@ export function ListaConversas({
   const [novoAviso, setNovoAviso] = useState(false)
   const notificar = useNotificacao()
   const souAdmin = perfil?.papel === 'admin'
+  // SESSAO-71 (o dono, 03/12): os grupos vazios ficam numa pasta à parte, só dele
+  const souSuperAdmin = ehSuperAdmin(perfil)
+  const clienteQuery = useQueryClient()
+  // abrir pela pasta (lista filtrada): o resumo já está aqui — a conversa não relê
+  function escolher(c: ConversaResumo) {
+    if (filtro !== 'todas' || buscaFeita) clienteQuery.setQueryData(chaveConversa(eu, c.conversa_id), c)
+    aoEscolher(c.conversa_id)
+  }
 
   // P2: quem cria grupo sai da configuração (líder e admin sempre; os
   // demais só se o admin liberou) — a pergunta só vai ao servidor no clique
@@ -103,7 +114,10 @@ export function ListaConversas({
     if (perto && conversas.hasNextPage && !conversas.isFetchingNextPage) void conversas.fetchNextPage()
   }
 
-  const vendoArquivadas = filtro === 'arquivadas'
+  // SESSAO-71: as duas pastas (Arquivadas e, para o super admin, Grupos excluídos)
+  const vendoExcluidos = filtro === 'excluidos'
+  const vendoPasta = filtro === 'arquivadas' || vendoExcluidos
+  const vendoArquivadas = vendoPasta
   const fixadas = itens.filter((c) => c.fixada_em).length
 
   return (
@@ -120,7 +134,15 @@ export function ListaConversas({
               <ArrowLeft aria-hidden className="size-5" />
             </button>
             <p className="flex items-center gap-1.5 text-sm font-semibold text-texto">
-              <Archive aria-hidden className="size-4" /> Arquivadas
+              {vendoExcluidos ? (
+                <>
+                  <FolderX aria-hidden className="size-4" /> Grupos excluídos
+                </>
+              ) : (
+                <>
+                  <Archive aria-hidden className="size-4" /> Arquivadas
+                </>
+              )}
             </p>
           </div>
         ) : (
@@ -230,7 +252,16 @@ export function ListaConversas({
           Sem internet — a lista volta a se atualizar sozinha quando a conexão voltar.
         </p>
       )}
-      <ul onScroll={aoRolar} aria-label={vendoArquivadas ? 'Conversas arquivadas' : 'Conversas'} className="min-h-0 flex-1 overflow-y-auto">
+      {vendoExcluidos && (
+        <p className="border-b border-borda bg-superficie-sutil px-3 py-1.5 text-xs text-texto">
+          Grupos que ninguém mais tem na lista. Só você vê, e só para ler.
+        </p>
+      )}
+      <ul
+        onScroll={aoRolar}
+        aria-label={vendoExcluidos ? 'Grupos excluídos' : vendoArquivadas ? 'Conversas arquivadas' : 'Conversas'}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
         {(conversas.isPending || !chat.pronto) && (
           <li className="px-3 py-6 text-center text-sm text-texto-suave">
             {conversas.fetchStatus === 'paused'
@@ -250,7 +281,9 @@ export function ListaConversas({
           <li className="px-3 py-8 text-center text-sm text-texto-suave">
             {buscaFeita
               ? 'Nenhuma conversa com esse nome.'
-              : vendoArquivadas
+              : vendoExcluidos
+                ? 'Nenhum grupo excluído.'
+                : vendoArquivadas
                 ? 'Nenhuma conversa arquivada.'
                 : filtro === 'todas'
                   ? 'Nenhuma conversa ainda. Toque em “Nova conversa”.'
@@ -283,6 +316,21 @@ export function ListaConversas({
             </button>
           </li>
         )}
+        {/* SESSAO-71: a pasta dos grupos vazios — só o super admin (o banco confere de novo) */}
+        {filtro === 'todas' && !buscaFeita && souSuperAdmin && !conversas.isPending && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setFiltro('excluidos')}
+              className="flex min-h-toque-lg w-full items-center gap-3 px-3 text-left text-sm text-texto-suave hover:bg-superficie-sutil"
+            >
+              <span className="inline-flex size-10 items-center justify-center">
+                <FolderX aria-hidden className="size-5" />
+              </span>
+              <span className="flex-1 font-medium">Grupos excluídos</span>
+            </button>
+          </li>
+        )}
         {itens.map((c, i) => (
           <LinhaConversa
             key={c.conversa_id}
@@ -290,8 +338,9 @@ export function ListaConversas({
             eu={eu}
             ativa={c.conversa_id === selecionada}
             separarFixadas={fixadas > 0 && i === fixadas}
-            aoEscolher={aoEscolher}
-            aoAbrirMenu={(x, y) => setMenu({ conversa: c, x, y })}
+            aoEscolher={() => escolher(c)}
+            // SESSAO-71: o vazio do super admin não tem menu (só leitura)
+            aoAbrirMenu={(x, y) => !c.so_leitura && setMenu({ conversa: c, x, y })}
           />
         ))}
         {conversas.hasNextPage && (
@@ -316,7 +365,7 @@ export function ListaConversas({
         itens={menu ? acoes.itensDoMenu(menu.conversa) : []}
         aoFechar={() => setMenu(null)}
       />
-      {acoes.modalSilenciar}
+      {acoes.modais}
       <ModalNovaConversa eu={eu} aberto={novaConversa} aoFechar={() => setNovaConversa(false)} aoAbrir={aoEscolher} />
       <ModalNovoGrupo eu={eu} aberto={novoCanal} aoFechar={() => setNovoCanal(false)} aoCriar={aoEscolher} />
       <ModalNovoCanalAvisos eu={eu} aberto={novoAviso} aoFechar={() => setNovoAviso(false)} aoCriar={aoEscolher} />
@@ -348,7 +397,7 @@ function LinhaConversa({
   eu: string
   ativa: boolean
   separarFixadas: boolean
-  aoEscolher: (id: number) => void
+  aoEscolher: () => void
   aoAbrirMenu: (x: number, y: number) => void
 }) {
   const digitando = textoDeQuemDigita(useQuemDigita(c.conversa_id), c.tipo === 'particular')
@@ -371,6 +420,17 @@ function LinhaConversa({
   })
   const temMencao = (c.mencoes_nao_lidas ?? 0) > 0
   const naoLida = c.nao_lidas > 0 || c.marcada_nao_lida
+  // SESSAO-71: excluído (na lista de quem estava) ou vazio (na pasta do super admin)
+  const excluida = Boolean(c.excluida_em) && !c.so_leitura
+  const textoLinha = excluida
+    ? 'Grupo excluído'
+    : c.so_leitura
+      ? c.excluida_em
+        ? `Excluído por ${c.excluida_por_nome ?? 'alguém'} em ${quandoExcluiu(c.excluida_em)}`
+        : c.ultima_id !== null && previa
+          ? `Todos saíram · ${previa}`
+          : 'Todos saíram'
+      : previa
 
   function aoApertar(e: EventoPonteiro<HTMLButtonElement>) {
     if (e.pointerType !== 'touch') return
@@ -399,7 +459,7 @@ function LinhaConversa({
             segurar.current = null
             return
           }
-          aoEscolher(c.conversa_id)
+          aoEscolher()
         }}
         onContextMenu={(e) => {
           e.preventDefault()
@@ -413,19 +473,25 @@ function LinhaConversa({
           if (s && (Math.abs(e.clientX - s.x) > 8 || Math.abs(e.clientY - s.y) > 8)) cancelarSegurar()
         }}
         aria-current={ativa ? 'true' : undefined}
+        aria-label={excluida ? `${titulo} — grupo excluído` : undefined}
         className={cn(
           'flex w-full min-h-toque-lg items-center gap-3 border-b border-borda py-2.5 pr-12 pl-3 text-left transition-colors select-none hover:bg-superficie-sutil',
           ativa && 'border-l-4 border-l-acao-ativa bg-superficie-sutil pl-2',
         )}
       >
-        <span className="relative shrink-0">
+        <span className={cn('relative shrink-0', excluida && 'opacity-50')}>
           <AvatarChat tipo={c.tipo} nome={titulo} foto={c.foto_caminho} />
           {/* SESSAO-68: online (verde) / ausente (amarelo) — o mesmo tempo de "ausente" da plataforma */}
           {c.tipo === 'particular' && <BolinhaPresenca usuarioId={c.outro_id} />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-2">
-            <span className={cn('min-w-0 flex-1 truncate text-sm text-texto', naoLida ? 'font-bold' : 'font-medium')}>
+            <span
+              className={cn(
+                'min-w-0 flex-1 truncate text-sm',
+                excluida ? 'font-medium text-texto-suave' : naoLida ? 'font-bold text-texto' : 'font-medium text-texto',
+              )}
+            >
               {titulo}
             </span>
             <span className={cn('shrink-0 text-xs tabular-nums', naoLida && !silenciada ? 'font-semibold text-texto' : 'text-texto-suave')}>
@@ -437,9 +503,10 @@ function LinhaConversa({
               className={cn(
                 'min-w-0 flex-1 truncate text-xs',
                 digitando ? 'font-medium text-perfeito-texto' : 'text-texto-suave',
+                excluida && 'italic',
               )}
             >
-              {digitando ?? (previa || ' ')}
+              {digitando ?? (textoLinha || ' ')}
             </span>
             {silenciada && <BellOff aria-label="Silenciada" className="size-3.5 shrink-0 text-texto-suave" />}
             {c.fixada_em && <Pin aria-label="Fixada" className="size-3.5 shrink-0 text-texto-suave" />}
@@ -469,6 +536,7 @@ function LinhaConversa({
           </span>
         </span>
       </button>
+      {!c.so_leitura && (
       <button
         type="button"
         onClick={(e) => {
@@ -481,6 +549,7 @@ function LinhaConversa({
       >
         <EllipsisVertical aria-hidden className="size-4" />
       </button>
+      )}
     </li>
   )
 }

@@ -62,13 +62,15 @@ export function textoDeQuemDigita(lista: QuemEsta[], particular: boolean): strin
  * Liga os efêmeros da conversa aberta: ouve os dos outros e devolve `avisar`
  * (para o compositor) — com o freio de 3 s e o "parou" ao enviar/apagar.
  */
-export function useEfemeros(conversaId: number, eu: string, meuNome: string) {
+export function useEfemeros(conversaId: number, eu: string, meuNome: string, ligado = true) {
   const ultimoEnvio = useRef<{ evento: EventoEfemero | 'parou'; em: number }>({ evento: 'parou', em: 0 })
   // SESSAO-67 (auditoria): o freio vale para QUALQUER aviso (alternar
   // digitando → parou → digitando mandava tudo)
   const ultimoAviso = useRef(0)
 
   useEffect(() => {
+    // SESSAO-71: o grupo vazio do super admin não tem ninguém digitando (e ele não ouve o tópico)
+    if (!ligado) return
     const prazos = new Map<string, ReturnType<typeof setTimeout>>()
     const tirar = (usuarioId: string) => {
       const lista = (estado.get(conversaId) ?? []).filter((q) => q.usuarioId !== usuarioId)
@@ -101,7 +103,7 @@ export function useEfemeros(conversaId: number, eu: string, meuNome: string) {
       estado.delete(conversaId)
       avisarTodos()
     }
-  }, [conversaId, eu])
+  }, [conversaId, eu, ligado])
 
   const avisar = useCallback(
     (evento: EventoEfemero | 'parou') => {
@@ -112,11 +114,12 @@ export function useEfemeros(conversaId: number, eu: string, meuNome: string) {
       } else if (agora - ultimoAviso.current < INTERVALO_ENVIO_MS && (anterior.evento === evento || anterior.evento === 'parou')) {
         return
       }
+      if (!ligado) return
       if (evento !== 'parou') ultimoAviso.current = agora
       ultimoEnvio.current = { evento, em: agora }
       transmitir(topicoDosEfemeros(conversaId), evento, { usuario_id: eu, nome: meuNome })
     },
-    [conversaId, eu, meuNome],
+    [conversaId, eu, meuNome, ligado],
   )
 
   return avisar

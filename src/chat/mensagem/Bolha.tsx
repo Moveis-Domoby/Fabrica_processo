@@ -74,6 +74,7 @@ export const Bolha = memo(function Bolha({
   podeResponder,
   destacada,
   acoes,
+  somenteLeitura = false,
 }: {
   mensagem: MensagemChat
   eu: string
@@ -87,6 +88,8 @@ export const Bolha = memo(function Bolha({
   podeResponder: boolean
   destacada: boolean
   acoes: AcoesDaBolha
+  /** SESSAO-71: o grupo vazio aberto pelo super admin — nenhuma ação, nenhum menu. */
+  somenteLeitura?: boolean
 }) {
   const desenho = desenhoDe(mensagem.tipo)
   const { Corpo, formato } = desenho
@@ -116,10 +119,10 @@ export const Bolha = memo(function Bolha({
 
   const reacoes = mensagem.reacoes ?? []
   const leitura = minha ? estadoDeLeitura(mensagem, minLida) : null
-  const podeAgir = !apagada && !local
+  const podeAgir = !apagada && !local && !somenteLeitura
 
   function abrirMenu(x: number, y: number) {
-    if (local) return
+    if (local || somenteLeitura) return
     setMenu({ x, y })
   }
 
@@ -287,7 +290,8 @@ export const Bolha = memo(function Bolha({
         <button
           key={r.emoji}
           type="button"
-          onClick={() => acoes.quemReagiu(mensagem)}
+          disabled={somenteLeitura}
+          onClick={() => !somenteLeitura && acoes.quemReagiu(mensagem)}
           aria-label={`${r.emoji} ${r.qtd} ${r.qtd === 1 ? 'pessoa reagiu' : 'pessoas reagiram'}${r.minha ? ', você também' : ''} — ver quem`}
           className={cn(
             // SESSAO-67 (auditoria): toque-seguro = área de toque de 44 px (o chip continua pequeno)
