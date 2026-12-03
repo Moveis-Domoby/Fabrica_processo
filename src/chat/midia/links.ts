@@ -11,6 +11,15 @@ import { assinar } from './armario'
  */
 const VALIDADE_MS = 3600_000
 const FOLGA_MS = 5 * 60_000
+/**
+ * SESSAO-69 (o incidente de 03/12 — o link voltava 400 e a bolha ficava com
+ * o ↻ para sempre): a 1ª falha tenta de novo UMA vez sozinha, um instante
+ * depois (não é relógio buscando dado: é uma única nova tentativa); na 2ª, a
+ * bolha troca o ↻ por "Não deu para abrir esta imagem" com "Tentar de novo".
+ */
+export const FALHAS_PARA_DESISTIR = 2
+const ESPERA_NOVA_TENTATIVA_MS = 1500
+const tentativas = new Map<string, number>()
 
 interface Link {
   url: string
@@ -43,13 +52,26 @@ async function despachar() {
     const vence = Date.now() + VALIDADE_MS
     for (const c of lote) {
       const url = assinados.get(c)
-      if (url) links.set(c, { url, vence })
-      else falharam.add(c)
+      if (url) {
+        links.set(c, { url, vence })
+        tentativas.delete(c)
+      } else falhar(c)
     }
   } catch {
-    for (const c of lote) falharam.add(c)
+    for (const c of lote) falhar(c)
   }
   avisar()
+}
+
+function falhar(caminho: string) {
+  const n = (tentativas.get(caminho) ?? 0) + 1
+  tentativas.set(caminho, n)
+  if (n < FALHAS_PARA_DESISTIR) {
+    // a 1ª falha: mais uma tentativa sozinha (rede que piscou)
+    setTimeout(() => pedirLink(caminho), ESPERA_NOVA_TENTATIVA_MS)
+    return
+  }
+  falharam.add(caminho)
 }
 
 /** Pede o link de um caminho (junta com os outros pedidos do mesmo instante). */
@@ -98,6 +120,7 @@ export function useLink(caminho: string | null | undefined, ligado = true): { ur
 /** Tentar de novo os que falharam (o "tocar para carregar"). */
 export function tentarDeNovo(caminho: string) {
   falharam.delete(caminho)
+  tentativas.delete(caminho)
   pedirLink(caminho)
   avisar()
 }
@@ -107,6 +130,7 @@ export function zerarLinks() {
   links.clear()
   pendentes.clear()
   falharam.clear()
+  tentativas.clear()
   contagem.idas = 0
   agendado = false
   avisar()

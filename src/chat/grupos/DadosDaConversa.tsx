@@ -29,7 +29,7 @@ import {
   sairDaConversa,
 } from './api'
 import { EncaixeMidiaDaConversa } from './EncaixeMidiaDaConversa'
-import { enviarFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
+import { enviarFotoDoGrupo, espalharFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
 import { ListaDeMembros } from './ListaDeMembros'
 import type { CamposDaConversa, DadosConversa } from './tipos'
 import type { ChamadasDoGrupo } from '../tipos'
@@ -171,10 +171,13 @@ function Conteudo({
   const [confirmar, setConfirmar] = useState<'sair' | null>(null)
   const [verFavoritas, setVerFavoritas] = useState(false)
 
+  const clienteFoto = useQueryClient()
   const editar = useMutation({
     mutationFn: (campos: CamposDaConversa) => editarConversa(d.conversa_id, campos),
-    onSuccess: (novo) => {
+    onSuccess: (novo, campos) => {
       atualizar(novo)
+      // SESSAO-69: "Remover a foto" some na hora da lista e do cabeçalho também
+      if ('foto_caminho' in campos) espalharFotoDoGrupo(clienteFoto, eu, d.conversa_id, novo.foto_caminho ?? null)
       setNome(null)
       setDescricao(null)
     },
@@ -187,6 +190,8 @@ function Conteudo({
     },
     onSuccess: (novo) => {
       atualizar(novo)
+      // SESSAO-69: a foto nova aparece na hora na lista e no cabeçalho
+      espalharFotoDoGrupo(clienteFoto, eu, d.conversa_id, novo.foto_caminho ?? null)
       notificar({ titulo: 'Foto trocada', tom: 'perfeito' })
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para trocar a foto', descricao: e.message, tom: 'danificado' }),
