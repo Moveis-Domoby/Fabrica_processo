@@ -29131,6 +29131,10 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-68 · as decisões do dono (02/12) — bloco em arquivo próprio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-68-decisoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-70 · contato e evento no clipe — bloco em arquivo próprio (reaplica a
+// própria atualização por cima: os blocos de cima reaplicaram as antigas, E-81)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-70-contato-evento.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
