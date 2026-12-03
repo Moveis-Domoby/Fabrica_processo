@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as EventoPonteiro, WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, CornerUpRight, Download, LocateFixed, Loader2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CornerUpRight, Download, LocateFixed, Loader2, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { useNotificacao } from '@/componentes/ui'
 import { emOrdem } from '../cacheMensagens'
@@ -15,7 +15,7 @@ import type { ArquivoDaMensagem } from './api'
 import { linkDeBaixar } from './armario'
 import { useAcoesDaMidia } from './contexto'
 import { ehMidiaDaBolha } from './arquivos'
-import { useLink } from './links'
+import { tentarDeNovo, useLink } from './links'
 import { useFocoDeVolta } from '../foco'
 
 /**
@@ -36,6 +36,23 @@ interface Item {
 function itensDaMensagem(m: MensagemChat): Item[] {
   const lista = ((m.dados as { arquivos?: ArquivoDaMensagem[] } | null)?.arquivos ?? []).filter(ehMidiaDaBolha)
   return lista.map((arquivo) => ({ mensagem: m, mensagemId: m.id, autorNome: m.autor_nome, criadaEm: m.criada_em, arquivo }))
+}
+
+/** SESSAO-69: o link falhou duas vezes — diz o que houve e deixa tentar de novo (nada de ↻ sem fim). */
+function NaoAbriu({ caminho, video }: { caminho: string; video?: boolean }) {
+  return (
+    <div role="alert" className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 flex-col items-center gap-3 text-center text-white">
+      <p className="text-base font-medium">{video ? 'Não deu para abrir este vídeo' : 'Não deu para abrir esta imagem'}</p>
+      <button
+        type="button"
+        onClick={() => tentarDeNovo(caminho)}
+        className="inline-flex min-h-toque-md items-center gap-2 rounded-dm border border-white/40 bg-white/10 px-4 text-sm font-medium hover:bg-white/20"
+      >
+        <RotateCw aria-hidden className="size-4" />
+        Tentar de novo
+      </button>
+    </div>
+  )
 }
 
 export default function Visualizador({
@@ -75,7 +92,7 @@ export default function Visualizador({
   const fechar = useRef<HTMLButtonElement>(null)
 
   const video = atual?.arquivo.mime.startsWith('video/')
-  const { url: original } = useLink(atual?.arquivo.caminho, Boolean(atual) && !atual.arquivo.local_url)
+  const { url: original, falhou: originalFalhou } = useLink(atual?.arquivo.caminho, Boolean(atual) && !atual.arquivo.local_url)
   const { url: mini } = useLink(atual?.arquivo.miniatura, Boolean(atual?.arquivo.miniatura))
 
   const carregarAnteriores = useCallback(async () => {
@@ -264,6 +281,8 @@ export default function Visualizador({
         {video ? (
           fonte ? (
             <video key={atual.arquivo.caminho} src={fonte} controls autoPlay playsInline className="max-h-full max-w-full" />
+          ) : originalFalhou ? (
+            <NaoAbriu video caminho={atual.arquivo.caminho} />
           ) : (
             <Loader2 aria-hidden className="size-8 animate-spin" />
           )
@@ -280,7 +299,8 @@ export default function Visualizador({
                 style={{ transform: `translate(${desloca.x}px, ${desloca.y}px) scale(${zoom})` }}
               />
             )}
-            {!fonte && !mini && <Loader2 aria-hidden className="size-8 animate-spin" />}
+            {!fonte && originalFalhou && <NaoAbriu caminho={atual.arquivo.caminho} />}
+            {!fonte && !mini && !originalFalhou && <Loader2 aria-hidden className="size-8 animate-spin" />}
           </>
         )}
         {(indice > 0 || !acabou) && (

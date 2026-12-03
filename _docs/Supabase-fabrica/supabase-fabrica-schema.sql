@@ -1234,6 +1234,10 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       as chaves chamadas_ligadas/gravacao_ligada em plt_chat_config (desligadas), plt_fn_chat_recurso_ligar)
 -- 27. 20261202109000_plt_chat2_apagadas_sem_conteudo.sql  (ajuste de dados autorizado pelo dono em 02/12 04:03: as
 --       mensagens já apagadas perdem o conteúdo — em 03/12 eram 0, nenhuma linha mudou)
+-- 28. 20261203100000_plt_chat_permissao_leitura_figurinhas.sql  (SESSAO-69: grant execute de
+--       plt_privado.fn_chat_figurinha_pode_ler(text) para authenticated — sem ele NENHUMA leitura de arquivo privado
+--       funcionava (o incidente de 03/12, 02:21–03:01). JÁ APLICADO à mão pelo orquestrador às ~03:01 de 03/12,
+--       com o OK do dono; o arquivo só registra. Nunca reaplicar a 26 sozinha depois desta.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

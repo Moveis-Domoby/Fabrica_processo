@@ -16,7 +16,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react'
-import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Botao, Campo, EscolhaUnica, Interruptor, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { SeletorPessoas } from '../componentes/SeletorPessoas'
 import { previaDoTipo } from '../mensagem/previa'
@@ -29,7 +29,7 @@ import {
   sairDaConversa,
 } from './api'
 import { EncaixeMidiaDaConversa } from './EncaixeMidiaDaConversa'
-import { enviarFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
+import { enviarFotoDoGrupo, espalharFotoDoGrupo, useFotoDoGrupo } from './fotoGrupo'
 import { ListaDeMembros } from './ListaDeMembros'
 import type { CamposDaConversa, DadosConversa } from './tipos'
 import type { ChamadasDoGrupo } from '../tipos'
@@ -140,41 +140,6 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   )
 }
 
-function Interruptor({
-  rotulo,
-  ajuda,
-  ligado,
-  desabilitado,
-  salvando,
-  aoMudar,
-}: {
-  rotulo: string
-  ajuda: string
-  ligado: boolean
-  desabilitado?: boolean
-  /** SESSAO-68 (portão, teclado): salvando = ocupado, sem desabilitar (o foco não se perde). */
-  salvando?: boolean
-  aoMudar: (v: boolean) => void
-}) {
-  return (
-    <label className={cn('flex min-h-toque-md items-start gap-3', desabilitado && 'opacity-60')}>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={ligado}
-        disabled={desabilitado}
-        aria-busy={salvando || undefined}
-        onChange={(e) => !salvando && aoMudar(e.target.checked)}
-        className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
-      />
-      <span className="flex flex-col">
-        <span className="text-sm font-medium text-texto">{rotulo}</span>
-        <span className="text-xs text-texto-suave">{ajuda}</span>
-      </span>
-    </label>
-  )
-}
-
 function Conteudo({
   d,
   eu,
@@ -206,10 +171,13 @@ function Conteudo({
   const [confirmar, setConfirmar] = useState<'sair' | null>(null)
   const [verFavoritas, setVerFavoritas] = useState(false)
 
+  const clienteFoto = useQueryClient()
   const editar = useMutation({
     mutationFn: (campos: CamposDaConversa) => editarConversa(d.conversa_id, campos),
-    onSuccess: (novo) => {
+    onSuccess: (novo, campos) => {
       atualizar(novo)
+      // SESSAO-69: "Remover a foto" some na hora da lista e do cabeçalho também
+      if ('foto_caminho' in campos) espalharFotoDoGrupo(clienteFoto, eu, d.conversa_id, novo.foto_caminho ?? null)
       setNome(null)
       setDescricao(null)
     },
@@ -222,6 +190,8 @@ function Conteudo({
     },
     onSuccess: (novo) => {
       atualizar(novo)
+      // SESSAO-69: a foto nova aparece na hora na lista e no cabeçalho
+      espalharFotoDoGrupo(clienteFoto, eu, d.conversa_id, novo.foto_caminho ?? null)
       notificar({ titulo: 'Foto trocada', tom: 'perfeito' })
     },
     onError: (e: Error) => notificar({ titulo: 'Não deu para trocar a foto', descricao: e.message, tom: 'danificado' }),
@@ -377,7 +347,7 @@ function Conteudo({
             ajuda="Os outros leem e reagem."
             ligado={d.so_admins_enviam}
             desabilitado={!regras}
-            salvando={editar.isPending}
+            ocupado={editar.isPending}
             aoMudar={(v) => editar.mutate({ so_admins_enviam: v })}
           />
           <Interruptor
@@ -385,7 +355,7 @@ function Conteudo({
             ajuda="Nome, descrição e foto."
             ligado={d.so_admins_editam}
             desabilitado={!regras}
-            salvando={editar.isPending}
+            ocupado={editar.isPending}
             aoMudar={(v) => editar.mutate({ so_admins_editam: v })}
           />
           <Interruptor
@@ -393,7 +363,7 @@ function Conteudo({
             ajuda="Aparece em “Explorar grupos” e qualquer pessoa entra sozinha. Privado: só quem administra adiciona."
             ligado={d.visibilidade === 'aberto'}
             desabilitado={!regras}
-            salvando={editar.isPending}
+            ocupado={editar.isPending}
             aoMudar={(v) => editar.mutate({ visibilidade: v ? 'aberto' : 'privado' })}
           />
           <EscolhaChamadas
@@ -416,7 +386,7 @@ function Conteudo({
             ajuda="Ninguém sai, e silenciar vale por no máximo 8 horas."
             ligado={d.obrigatorio}
             desabilitado={!d.eu.admin_plataforma || d.padrao}
-            salvando={editar.isPending}
+            ocupado={editar.isPending}
             aoMudar={(v) => editar.mutate({ obrigatorio: v })}
           />
           {d.padrao && <p className="text-xs text-texto-suave">Os Avisos gerais são sempre da empresa toda e obrigatórios.</p>}
@@ -537,13 +507,13 @@ function Conteudo({
   )
 }
 
-const OPCOES_CHAMADAS: { valor: ChamadasDoGrupo; rotulo: string; ajuda: string }[] = [
-  { valor: 'todos', rotulo: 'Todos podem iniciar', ajuda: 'Qualquer pessoa do grupo liga.' },
-  { valor: 'admins', rotulo: 'Só administradores iniciam', ajuda: 'Os outros entram na chamada que já começou.' },
-  { valor: 'desligadas', rotulo: 'Desligadas', ajuda: 'Ninguém liga neste grupo; os botões somem.' },
+const OPCOES_CHAMADAS: { valor: ChamadasDoGrupo; titulo: string; ajuda: string }[] = [
+  { valor: 'todos', titulo: 'Todos podem iniciar', ajuda: 'Qualquer pessoa do grupo liga.' },
+  { valor: 'admins', titulo: 'Só administradores iniciam', ajuda: 'Os outros entram na chamada que já começou.' },
+  { valor: 'desligadas', titulo: 'Desligadas', ajuda: 'Ninguém liga neste grupo; os botões somem.' },
 ]
 
-/** SESSAO-68 (o dono, 02/12): quem inicia chamada neste grupo. */
+/** SESSAO-68 (o dono, 02/12): quem inicia chamada neste grupo. SESSAO-69: cartões da casa, sem a bolinha nativa. */
 function EscolhaChamadas({
   valor,
   desabilitado,
@@ -555,35 +525,16 @@ function EscolhaChamadas({
   salvando?: boolean
   aoMudar: (v: ChamadasDoGrupo) => void
 }) {
+  // SESSAO-68 (portão, teclado): enquanto salva, a escolha fica ocupada mas NÃO
+  // desabilitada — desabilitar tirava o foco do teclado (e o Esc deixava de fechar o painel)
   return (
-    // SESSAO-68 (portão, teclado): enquanto salva, a escolha fica marcada como
-    // ocupada mas NÃO desabilitada — desabilitar tirava o foco do teclado (ia para
-    // a página inteira e o Esc deixava de fechar o painel)
-    <fieldset className="flex flex-col gap-1.5" disabled={desabilitado} aria-busy={salvando || undefined}>
-      <legend className="mb-1 text-sm font-medium text-texto">Chamadas</legend>
-      {OPCOES_CHAMADAS.map((o) => (
-        <label
-          key={o.valor}
-          className={cn(
-            'flex min-h-toque-md cursor-pointer items-start gap-3 rounded-dm border px-3 py-2',
-            valor === o.valor ? 'border-acao-ativa bg-superficie-sutil' : 'border-borda',
-            desabilitado && 'cursor-not-allowed opacity-70',
-          )}
-        >
-          <input
-            type="radio"
-            name="chamadas-do-grupo"
-            value={o.valor}
-            checked={valor === o.valor}
-            onChange={() => !salvando && o.valor !== valor && aoMudar(o.valor)}
-            className="mt-1 size-4 accent-current"
-          />
-          <span className="flex flex-col">
-            <span className="text-sm text-texto">{o.rotulo}</span>
-            <span className="text-xs text-texto-suave">{o.ajuda}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
+    <EscolhaUnica
+      rotulo="Chamadas"
+      valor={valor}
+      opcoes={OPCOES_CHAMADAS}
+      desabilitado={desabilitado}
+      ocupado={salvando}
+      aoMudar={aoMudar}
+    />
   )
 }

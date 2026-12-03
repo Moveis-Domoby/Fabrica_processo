@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileVideo,
+  ImageOff,
   Loader2,
   Play,
   RotateCw,
@@ -71,7 +72,12 @@ export function IconeDoArquivo({ mime, nome, className }: { mime: string; nome: 
   return <Icone aria-hidden className={className} />
 }
 
-/** Uma foto/vídeo do mosaico: o espaço reservado, a prévia borrada, a miniatura assinada. */
+/**
+ * Uma foto/vídeo do mosaico: o espaço reservado na proporção de verdade, a
+ * prévia borrada por baixo (nunca um quadro preto), a miniatura assinada.
+ * SESSAO-69: se o link falhar duas vezes, a bolha diz "Não deu para abrir
+ * esta imagem" com "Tentar de novo" (no lugar do ↻ sem fim).
+ */
 function Ladrilho({
   a,
   ligado,
@@ -88,17 +94,52 @@ function Ladrilho({
   aoAbrir: () => void
 }) {
   const borrada = useMemo(() => prevBorrada(a.thumbhash), [a.thumbhash])
-  const { url, falhou } = useLink(a.miniatura ?? (a.mime.startsWith('image/') ? a.caminho : undefined), ligado && !a.local_url)
+  const pedido = a.miniatura ?? (a.mime.startsWith('image/') ? a.caminho : undefined)
+  const { url, falhou } = useLink(pedido, ligado && !a.local_url)
   const fonte = a.local_url && a.mime.startsWith('image/') ? a.local_url : url
   const [carregou, setCarregou] = useState(false)
+  const [quebrou, setQuebrou] = useState(false)
   const video = a.mime.startsWith('video/')
+  const fundo: React.CSSProperties = {
+    ...estilo,
+    backgroundImage: borrada ? `url(${borrada})` : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }
+  if ((falhou || quebrou) && !a.local_url) {
+    return (
+      <div
+        role="group"
+        aria-label={`${video ? 'Vídeo' : 'Foto'} ${a.nome}`}
+        className={cn('relative flex flex-col items-center justify-center gap-2 overflow-hidden bg-superficie-sutil p-3 text-center', className)}
+        style={fundo}
+      >
+        <span className="absolute inset-0 bg-superficie/75" aria-hidden />
+        <span className="relative flex items-center gap-1.5 text-sm font-medium text-texto">
+          <ImageOff aria-hidden className="size-4 shrink-0" />
+          {video ? 'Não deu para abrir este vídeo' : 'Não deu para abrir esta imagem'}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setQuebrou(false)
+            if (pedido) tentarDeNovo(pedido)
+          }}
+          className="toque-seguro relative inline-flex min-h-toque-md items-center gap-1.5 rounded-dm border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
+        >
+          <RotateCw aria-hidden className="size-4" />
+          Tentar de novo
+        </button>
+      </div>
+    )
+  }
   return (
     <button
       type="button"
-      onClick={falhou && a.miniatura ? () => tentarDeNovo(a.miniatura!) : aoAbrir}
-      aria-label={falhou ? 'Não carregou — tocar para tentar de novo' : video ? `Ver o vídeo ${a.nome}` : `Ver a foto ${a.nome}`}
-      className={cn('relative block overflow-hidden bg-black/10', className)}
-      style={{ ...estilo, backgroundImage: borrada ? `url(${borrada})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}
+      onClick={aoAbrir}
+      aria-label={video ? `Ver o vídeo ${a.nome}` : `Ver a foto ${a.nome}`}
+      className={cn('relative block overflow-hidden bg-superficie-sutil', className)}
+      style={fundo}
     >
       {fonte && (
         <img
@@ -107,6 +148,7 @@ function Ladrilho({
           loading="lazy"
           decoding="async"
           onLoad={() => setCarregou(true)}
+          onError={() => setQuebrou(true)}
           className={cn('absolute inset-0 size-full object-cover transition-opacity duration-200', carregou ? 'opacity-100' : 'opacity-0')}
         />
       )}
@@ -123,9 +165,10 @@ function Ladrilho({
           )}
         </span>
       )}
-      {falhou && (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
-          <RotateCw aria-hidden className="size-6" />
+      {!fonte && !borrada && !video && (
+        // sem prévia borrada (foto antiga): o ícone da foto, discreto, enquanto o link chega
+        <span className="absolute inset-0 flex items-center justify-center text-texto-fraco" aria-hidden>
+          <FileImage className="size-8" />
         </span>
       )}
       {mais !== undefined && mais > 0 && (
@@ -156,12 +199,16 @@ function VideoNaBolha({ a, ligado, estilo }: { a: ArquivoDaMensagem; ligado: boo
   return <Ladrilho a={a} ligado={ligado} className="rounded-dm" estilo={estilo} aoAbrir={() => setTocar(true)} />
 }
 
-function medidasDaUnica(a: ArquivoDaMensagem): React.CSSProperties {
-  const l = a.largura ?? 4
-  const h = a.altura ?? 3
-  // nem muito alta nem muito baixa (como o WhatsApp): de 9:16 a 16:9 no balão
+/**
+ * O espaço da foto única, reservado ANTES de carregar, na proporção de
+ * verdade (largura/altura que vêm com a mensagem), com teto e piso — nem
+ * muito alta nem muito baixa (como o WhatsApp): de 9:16 a 16:9 no balão.
+ */
+function medidasDaUnica(a: Pick<ArquivoDaMensagem, 'largura' | 'altura'>): React.CSSProperties {
+  const l = a.largura && a.largura > 0 ? a.largura : 4
+  const h = a.altura && a.altura > 0 ? a.altura : 3
   const proporcao = Math.min(16 / 9, Math.max(9 / 16, l / h))
-  return { width: 'min(66vw, 17rem)', aspectRatio: String(proporcao) }
+  return { width: 'min(66vw, 17rem)', aspectRatio: String(Math.round(proporcao * 1000) / 1000) }
 }
 
 export function CorpoAnexo({ mensagem, minha }: PropsCorpo) {

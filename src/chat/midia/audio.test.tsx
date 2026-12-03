@@ -316,3 +316,50 @@ describe('revisão r1: o teto de 15 minutos vale com a aba escondida', () => {
     }
   })
 })
+
+// SESSAO-69 (o dono: "o áudio corta o primeiro segundo, mesmo mostrando o
+// símbolo de que já está gravando"): enquanto o microfone não entrega som, a
+// tela diz "Preparando o microfone…" — nada de ponto vermelho nem cronômetro;
+// o "gravando" só quando o gravador começou. (O som de verdade, decodificado,
+// é provado no navegador: scripts/teste-audio/gravacao-audio.mjs.)
+describe('SESSAO-69 · nunca mentir que está gravando', () => {
+  it('clique: "Preparando o microfone…" até o microfone ligar; depois o gravando', async () => {
+    let liberar: () => void = () => undefined
+    const pronto = new Promise<void>((ok) => {
+      liberar = ok
+    })
+    const original = navigator.mediaDevices.getUserMedia as unknown as () => Promise<unknown>
+    ;(navigator.mediaDevices as unknown as { getUserMedia: () => Promise<unknown> }).getUserMedia = vi.fn(async () => {
+      await pronto
+      return original()
+    })
+    montar()
+    fireEvent.click(botao())
+    expect(await screen.findByText('Preparando o microfone…')).toBeInTheDocument()
+    expect(document.querySelector('[data-gravacao="gravando"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pausar a gravação' })).toBeNull()
+    await act(async () => liberar())
+    await waitFor(() => expect(document.querySelector('[data-gravacao="gravando"]')).not.toBeNull())
+    expect(screen.queryByText('Preparando o microfone…')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Pausar a gravação' })).toBeInTheDocument()
+  })
+
+  it('dedo: segurar mostra "Preparando…" (sem o ponto vermelho) até o microfone ligar', async () => {
+    let liberar: () => void = () => undefined
+    const pronto = new Promise<void>((ok) => {
+      liberar = ok
+    })
+    const original = navigator.mediaDevices.getUserMedia as unknown as () => Promise<unknown>
+    ;(navigator.mediaDevices as unknown as { getUserMedia: () => Promise<unknown> }).getUserMedia = vi.fn(async () => {
+      await pronto
+      return original()
+    })
+    montar()
+    fireEvent.pointerDown(botao(), { pointerType: 'touch', pointerId: 3, clientX: 100, clientY: 100 })
+    expect(await screen.findByText('Preparando o microfone…')).toBeInTheDocument()
+    expect(screen.queryByText(/deslize para cancelar/)).toBeNull()
+    await act(async () => liberar())
+    expect(await screen.findByText(/deslize para cancelar/)).toBeInTheDocument()
+    expect(document.querySelector('[data-gravacao="gravando"]')).not.toBeNull()
+  })
+})

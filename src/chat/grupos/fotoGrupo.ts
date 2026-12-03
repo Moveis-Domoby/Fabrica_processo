@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
+import type { QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { atualizarConversa } from '../cache'
+import { chaveConversa, mexerNasListas } from '../consultas'
+import type { ConversaResumo } from '../tipos'
 
 /**
  * A foto do grupo/canal (SESSAO-65): comprimida NO NAVEGADOR para 512 px
@@ -74,6 +78,8 @@ export async function enviarFotoDoGrupo(conversaId: number, arquivo: File): Prom
 const VALIDADE_S = 3600
 const guardados = new Map<string, { url: string; ate: number }>()
 const pendentes = new Map<string, ((url: string | null) => void)[]>()
+/** SESSAO-69: a foto cujo link falhou tenta de novo UMA vez (rede que piscou); depois, o ícone. */
+const jaTentou = new Set<string>()
 let lote: ReturnType<typeof setTimeout> | null = null
 
 async function assinarLote() {
@@ -95,7 +101,16 @@ async function assinarLote() {
   } catch {
     // sem rede ou sem permissão: a tela mostra o ícone do grupo
   }
-  for (const lista of esperando.values()) for (const avisar of lista) avisar(null)
+  for (const [caminho, lista] of esperando) {
+    if (!jaTentou.has(caminho)) {
+      jaTentou.add(caminho)
+      setTimeout(() => {
+        for (const avisar of lista) void linkDaFoto(caminho).then(avisar)
+      }, 1500)
+      continue
+    }
+    for (const avisar of lista) avisar(null)
+  }
 }
 
 /** Pede o link de uma foto; as pedidas no mesmo instante viram uma chamada só. */
@@ -129,8 +144,22 @@ export function useFotoDoGrupo(caminho: string | null | undefined): string | nul
   return guardados.get(caminho)?.url ?? null
 }
 
+/**
+ * SESSAO-69 (o dono: "adicionei uma foto no grupo e ela não apareceu nem
+ * recarregando"): a foto trocada ou removida vale NA HORA na lista, no
+ * cabeçalho da conversa e nos dados do grupo de quem trocou — sem esperar o
+ * aviso ao vivo (que também leva o caminho novo para os outros). O link é
+ * guardado POR CAMINHO e toda foto nova tem caminho novo: nada de foto velha
+ * presa no cache.
+ */
+export function espalharFotoDoGrupo(clienteQuery: QueryClient, eu: string, conversaId: number, caminho: string | null) {
+  mexerNasListas(clienteQuery, eu, (c) => atualizarConversa(c, conversaId, { foto_caminho: caminho }))
+  clienteQuery.setQueryData<ConversaResumo | null>(chaveConversa(eu, conversaId), (r) => (r ? { ...r, foto_caminho: caminho } : r))
+}
+
 /** Só para os testes: esquece os links guardados. */
 export function esquecerFotos() {
   guardados.clear()
   pendentes.clear()
+  jaTentou.clear()
 }

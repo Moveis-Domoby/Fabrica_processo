@@ -64,6 +64,30 @@ function formatoReal(mimeDoGravador: string, pedido: Formato): Formato {
   return FORMATOS.find((f) => f.mime === base) ?? pedido
 }
 
+/** SESSAO-69: quanto esperar o microfone acordar antes de gravar assim mesmo (sala em silêncio total). */
+export const ESPERA_MAXIMA_MICROFONE_MS = 2500
+const PASSO_ESPERA_MS = 15
+
+function esperar(ms: number) {
+  return new Promise<void>((ok) => setTimeout(ok, ms))
+}
+
+/** Espera um evento (ou o prazo) — nunca trava. */
+function esperarEvento(alvo: EventTarget, evento: string, prazoMs: number): Promise<boolean> {
+  return new Promise((ok) => {
+    const pronto = () => {
+      clearTimeout(t)
+      alvo.removeEventListener(evento, pronto)
+      ok(true)
+    }
+    const t = setTimeout(() => {
+      alvo.removeEventListener(evento, pronto)
+      ok(false)
+    }, prazoMs)
+    alvo.addEventListener(evento, pronto)
+  })
+}
+
 export class Gravador {
   private fluxo: MediaStream | null = null
   private contexto: AudioContext | null = null
@@ -76,7 +100,28 @@ export class Gravador {
   private inicio = 0
   private ultimaAmostra = 0
   readonly amostras: number[] = []
-  estado: 'parado' | 'gravando' | 'pausado' | 'fim' = 'parado'
+  /**
+   * ↩️ SESSAO-69 (o dono: "o áudio corta o primeiro segundo, mesmo mostrando
+   * o símbolo de que já está gravando"): 'preparando' = o microfone foi pedido
+   * mas ainda não entrega som. A tela só mostra "gravando" (e o cronômetro só
+   * conta) quando o som JÁ está sendo gravado: a trilha viva e sem mudo, o
+   * primeiro sinal real na entrada e o gravador confirmando que começou.
+   */
+  estado: 'parado' | 'preparando' | 'gravando' | 'pausado' | 'fim' = 'parado'
+  private ouvintesEstado = new Set<(estado: Gravador['estado']) => void>()
+  /** A tela ouve "preparando → gravando → pausado…"; devolve como parar de ouvir. */
+  ouvirEstado(ouvinte: (estado: Gravador['estado']) => void): () => void {
+    this.ouvintesEstado.add(ouvinte)
+    return () => {
+      this.ouvintesEstado.delete(ouvinte)
+    }
+  }
+  private mudarEstado(novo: Gravador['estado']) {
+    this.estado = novo
+    for (const o of this.ouvintesEstado) o(novo)
+  }
+  /** Descartado no meio do preparo (saiu da conversa, cancelou): não começa. */
+  private desistiu = false
   /**
    * Revisão r1: o teto de 15 min (P7) mora AQUI, num temporizador — o quadro
    * de animação da tela congela com a aba escondida ou a tela apagada, e o
@@ -125,11 +170,13 @@ export class Gravador {
     if (!formato || !navigator.mediaDevices?.getUserMedia) {
       throw new ErroDoGravador('sem_suporte', 'Este navegador não grava áudio. Use o Chrome, o Edge ou o Safari atualizados.')
     }
+    this.mudarEstado('preparando')
     try {
       this.fluxo = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       })
     } catch (e) {
+      this.mudarEstado('parado')
       const nome = (e as { name?: string })?.name
       if (nome === 'NotAllowedError' || nome === 'SecurityError') {
         throw new ErroDoGravador('negado', 'O navegador está bloqueando o microfone para este site.')
@@ -142,6 +189,10 @@ export class Gravador {
       }
       throw new ErroDoGravador('outro', 'Não deu para ligar o microfone.')
     }
+    if (this.desistiu) {
+      this.soltar()
+      return
+    }
     try {
       const Contexto = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (Contexto) {
@@ -151,19 +202,51 @@ export class Gravador {
         this.analisador.fftSize = 512
         this.amostrasTempo = new Uint8Array(new ArrayBuffer(this.analisador.fftSize))
         fonte.connect(this.analisador)
+        if (this.contexto.state === 'suspended') await this.contexto.resume().catch(() => undefined)
       }
     } catch {
       // sem a onda ao vivo: grava do mesmo jeito
     }
+    // SESSAO-69: o microfone acordou de verdade? (o fone Bluetooth trocando de
+    // modo e o microfone do Windows ligando entregam ~1 s de silêncio digital)
+    await this.esperarMicrofoneAcordar()
+    if (this.desistiu) {
+      this.soltar()
+      return
+    }
     this.formato = formato
     this.gravador = new MediaRecorder(this.fluxo, { mimeType: formato.pedido, audioBitsPerSecond: 24000 })
     this.gravador.ondataavailable = (e) => {
+      // nenhum pedaço é descartado: o 1º leva o cabeçalho do arquivo
       if (e.data && e.data.size > 0) this.pedacos.push(e.data)
     }
+    // o gravador captura a partir do start() (o evento "start" chega um
+    // instante DEPOIS, já com som gravado — medido no teste do áudio): o
+    // "gravando" e o cronômetro valem a partir daqui, com o som já entrando
     this.gravador.start(1000)
     this.inicio = performance.now()
-    this.estado = 'gravando'
+    this.mudarEstado('gravando')
     this.agendarPrazos()
+  }
+
+  /**
+   * Espera o microfone entregar som de verdade: a trilha viva e sem mudo, e o
+   * primeiro sinal na entrada (qualquer amostra diferente do silêncio digital
+   * — o ruído de uma sala já conta). No máximo ESPERA_MAXIMA_MICROFONE_MS:
+   * depois disso grava assim mesmo (sala em silêncio total).
+   */
+  private async esperarMicrofoneAcordar() {
+    const limite = performance.now() + ESPERA_MAXIMA_MICROFONE_MS
+    const trilha = this.fluxo?.getAudioTracks?.()[0]
+    if (trilha && trilha.muted) await esperarEvento(trilha, 'unmute', ESPERA_MAXIMA_MICROFONE_MS)
+    const a = this.analisador
+    if (!a || !this.contexto || this.contexto.state !== 'running') return
+    const amostras = new Float32Array(new ArrayBuffer(a.fftSize * 4))
+    while (!this.desistiu && performance.now() < limite) {
+      a.getFloatTimeDomainData(amostras)
+      for (let i = 0; i < amostras.length; i++) if (amostras[i] !== 0) return
+      await esperar(PASSO_ESPERA_MS)
+    }
   }
 
   /** Quanto já foi gravado (sem as pausas). */
@@ -197,7 +280,7 @@ export class Gravador {
     if (this.estado !== 'gravando' || !this.gravador) return
     this.gravador.pause()
     this.acumuladoMs = Math.min(this.acumuladoMs + (performance.now() - this.inicio), AUDIO_MAX_S * 1000)
-    this.estado = 'pausado'
+    this.mudarEstado('pausado')
     this.desagendarPrazos()
   }
 
@@ -205,7 +288,7 @@ export class Gravador {
     if (this.estado !== 'pausado' || !this.gravador || this.noLimite) return
     this.gravador.resume()
     this.inicio = performance.now()
-    this.estado = 'gravando'
+    this.mudarEstado('gravando')
     this.agendarPrazos()
   }
 
@@ -232,7 +315,16 @@ export class Gravador {
     const g = this.gravador
     if (!g || !this.formato) throw new ErroDoGravador('outro', 'Nada foi gravado.')
     this.desagendarPrazos()
-    if (this.estado === 'gravando') this.acumuladoMs += performance.now() - this.inicio
+    if (this.estado === 'gravando') {
+      // SESSAO-69: pausa NA HORA do toque (o "parar" do navegador leva um
+      // instante e gravaria além do que a tela mostrou)
+      try {
+        g.pause()
+      } catch {
+        // já parado
+      }
+      this.acumuladoMs += performance.now() - this.inicio
+    }
     // o temporizador pausa no limite: aqui o número é o que foi gravado (a
     // folga de um quadro de relógio não passa de 15 min no banco)
     const duracaoMs = Math.min(this.acumuladoMs, AUDIO_MAX_S * 1000)
@@ -245,7 +337,7 @@ export class Gravador {
     }
     const formato = formatoReal(g.mimeType, this.formato)
     const blob = new Blob(this.pedacos, { type: formato.mime })
-    this.estado = 'fim'
+    this.mudarEstado('fim')
     this.soltar()
     return {
       blob,
@@ -259,13 +351,14 @@ export class Gravador {
 
   /** Joga fora (lixeira, cancelar, sair da conversa). */
   descartar() {
+    this.desistiu = true
     try {
       if (this.gravador && this.gravador.state !== 'inactive') this.gravador.stop()
     } catch {
       // já parado
     }
     this.pedacos = []
-    this.estado = 'fim'
+    this.mudarEstado('fim')
     this.soltar()
   }
 

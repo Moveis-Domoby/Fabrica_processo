@@ -183,6 +183,8 @@ export function Layout({ children }: { children: ReactNode }) {
     setPainelRecolhido(modoFoco ? true : lerGuardado(CHAVE_PAINEL))
     setGavetaAberta(false)
   }
+  // SESSAO-69: a tela do chat é de altura fixa (a página não rola; a conversa rola por dentro)
+  const telaDeConversa = perfil !== null && location.pathname === '/inicio/chat'
   const souAdmin = perfil?.papel === 'admin'
   const souSuperAdmin = ehSuperAdmin(perfil)
   // SESSAO-30 (D-115): o entregador vê só as entregas do dia — nem o quadro,
@@ -927,12 +929,16 @@ export function Layout({ children }: { children: ReactNode }) {
             <VagaDoTitulo.Provider value={vagaTitulo}>{children}</VagaDoTitulo.Provider>
           </main>
         ) : (
-          <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+          <div className={cn('flex min-w-0 flex-1 flex-col', telaDeConversa ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
             {barraDeCima}
             {/* Toda tela tem botão de voltar (D-36) — ↩️ ajuste de 06/11: ele mora
                 no cabeçalho de cada tela (`CabecalhoDaTela`), como a setinha à
                 esquerda do título; a linha só dele saiu daqui. */}
-            <main className="w-full flex-1 px-4 pt-3 pb-24 sm:px-6">
+            {/* SESSAO-69 (o dono: "rodapé grande e desnecessário"): a tela do chat
+                ocupa a altura toda da área útil, como app de conversa — sem a
+                folga de baixo das outras telas e sem rolagem da página (só a
+                lista e a conversa rolam por dentro). */}
+            <main className={cn('w-full flex-1 px-4 pt-3 sm:px-6', telaDeConversa ? 'flex min-h-0 flex-col pb-3' : 'pb-24')}>
               <VagaDoTitulo.Provider value={vagaTitulo}>{children}</VagaDoTitulo.Provider>
             </main>
             {/* ↩️ 06/11 (pedido do dono): o rodapé com a marca saiu de todas as telas. */}

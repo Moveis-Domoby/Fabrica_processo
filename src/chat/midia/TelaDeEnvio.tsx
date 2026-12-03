@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Plus, SendHorizontal, X } from 'lucide-react'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { Botao } from '@/componentes/ui'
+import { Botao, CaixaDeMarcar } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { aparelhoDeToque } from '../aparelho'
 import type { PropsEncaixe } from '../compositor/contrato'
@@ -174,11 +174,12 @@ export default function TelaDeEnvio({
           </p>
         )}
         {temFoto && (
-          <label className="flex min-h-toque-md items-center gap-2 text-sm text-texto">
-            <input type="checkbox" checked={original} onChange={(e) => setOriginal(e.target.checked)} className="size-5" />
-            Enviar como arquivo (qualidade original)
-            <span className="text-xs text-texto-suave">{original ? '— sem reduzir' : '— a foto vai reduzida, mais leve'}</span>
-          </label>
+          <CaixaDeMarcar
+            marcada={original}
+            aoMudar={setOriginal}
+            rotulo="Enviar como arquivo (qualidade original)"
+            ajuda={original ? 'Sem reduzir.' : 'A foto vai reduzida, mais leve.'}
+          />
         )}
         <div className="flex items-end gap-1.5">
           <label htmlFor="chat-legenda" className="sr-only">

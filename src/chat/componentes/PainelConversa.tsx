@@ -63,6 +63,10 @@ import { ContextoConversaGrupo } from '../grupos/contextoConversa'
 import type { ContextoDaConversa } from '../grupos/contextoConversa'
 import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
 import { BotoesChamada } from '../chamadas/BotoesChamada'
+import { ChamadasDesligadasAdmin } from '../chamadas/ChamadasDesligadas'
+import { podeLigarNaConversa } from '../chamadas/regras'
+import { useRecursosChat } from '../recursos'
+import { useFolgaDoChat } from '@/lib/folgaDoChat'
 import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
 
 /** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
@@ -95,6 +99,9 @@ export function PainelConversa({
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const souAdmin = perfil?.papel === 'admin'
+  // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
+  const chamadasLigadas = useRecursosChat().chamadas
+  const folgaDoChat = useFolgaDoChat()
   const { pronto, definirConversaVisivel } = useChat()
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -682,6 +689,9 @@ export function PainelConversa({
             {digitando || ''}
           </span>
         </div>
+        {souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
+          <ChamadasDesligadasAdmin compacto={compacto} />
+        )}
         <BotoesChamada
           compacto={compacto}
           // ↩️ SESSAO-68 (o dono, 02/12): quem começa chamada é a regra do banco
@@ -748,10 +758,14 @@ export function PainelConversa({
       )}
       <FaixaFixadas fixadas={fixadas} aoIrPara={(id) => void irPara(id)} />
 
+      {/* SESSAO-69: o papel de parede fica no envoltório (não rola junto) */}
+      <div className="chat-papel flex min-h-0 flex-1 flex-col">
       <div
         ref={rolagem}
         onScroll={aoRolar}
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-2 py-3 sm:px-3"
+        // SESSAO-69: na tela cheia do chat, a última mensagem rola para cima das bolinhas flutuantes
+        style={folgaDoChat ? { paddingBottom: folgaDoChat - 16 } : undefined}
         role="log"
         aria-label="Mensagens"
       >
@@ -821,6 +835,7 @@ export function PainelConversa({
         })}
         </ContextoMidia.Provider>
       </div>
+      </div>
 
       {/* SESSAO-67 (auditoria): a lista não fala sozinha — só a mensagem nova de outra pessoa */}
       <p ref={regiaoAnuncio} className="sr-only" aria-live="polite" aria-atomic="true" />
@@ -842,7 +857,7 @@ export function PainelConversa({
       )}
 
       {resumo && !resumo.pode_escrever ? (
-        <p role="status" className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
+        <p role="status" className="flex min-h-toque-md items-center justify-center border-t border-borda px-3 py-2 text-center text-sm text-texto-suave">
           {resumo.tipo === 'avisos'
               ? 'Só quem publica pode escrever aqui. Você pode reagir aos avisos.'
               : resumo.tipo === 'particular'

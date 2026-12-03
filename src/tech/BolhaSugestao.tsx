@@ -12,6 +12,7 @@ import { LIMIAR_ARRASTO, limitarPosicao } from '@/chat/posicao'
 import type { PosicaoBalao } from '@/chat/posicao'
 import { useAbrirSugestao } from './abrirSugestao'
 import { sugestaoDaTarefa } from './regras'
+import { useFolgaDoChat } from '@/lib/folgaDoChat'
 
 // O formulário (e o gravador de áudio) só baixa no primeiro "Sugerir" (Lei §9).
 const ModalSugerir = lazy(() => import('./ModalSugerir').then((m) => ({ default: m.ModalSugerir })))
@@ -65,6 +66,8 @@ export function BolhaSugestao() {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const abrirSugestao = useAbrirSugestao()
+  // SESSAO-69: no chat, acima da caixa de escrever
+  const folgaDoChat = useFolgaDoChat()
   const [posicao, setPosicao] = useState<PosicaoBalao>(() =>
     limitarPosicao(lerPosicao(eu) ?? posicaoPadrao(window.innerWidth), tela()),
   )
@@ -177,7 +180,7 @@ export function BolhaSugestao() {
               setAberto(true)
             }
           }}
-          style={{ right: posicao.direita, bottom: posicao.baixo, touchAction: 'none' }}
+          style={{ right: posicao.direita, bottom: Math.max(posicao.baixo, folgaDoChat), touchAction: 'none' }}
           className="botao-flutuante fixed z-40 inline-flex size-toque-lg cursor-grab select-none items-center justify-center rounded-full border-2 border-grafite-700 bg-acao text-acao-texto shadow-lg active:cursor-grabbing"
         >
           <Lightbulb aria-hidden className="size-6" />

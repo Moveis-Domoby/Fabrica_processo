@@ -122,6 +122,13 @@ A 13ª e a 14ª atualizações do chat novo. Funções recriadas a partir da vig
 - **Pendente (dono):** a linha da limpeza das figurinhas em `plt_webhooks` (evento `figurinhas_limpar`) não está em arquivo de atualização; sem ela o relógio de sábado roda e não chama a função.
 - As portas das figurinhas no ar são 7 (as 6 de tela + `plt_fn_chat_figurinhas_orfas_tirar`, da limpeza).
 
+## SESSAO-69 · a permissão da leitura das figurinhas (20261203100000)
+
+- **O incidente** ([[Memoria - Acesso Seguranca e Credenciais#E-391|E-391]]): a `20261202100000` tirou o `execute` de `plt_privado.fn_chat_figurinha_pode_ler(text)` de `authenticated`, e a regra `plt_figurinhas_ler` de `storage.objects` usa essa função → de 02:21 a ~03:01 de 03/12 nenhuma leitura de arquivo privado por quem está logado funcionou (`plt-chat`, `plt-anexos`, `plt-sugestoes`; o link assinado voltava 400). Os envios seguiram gravando.
+- **O conserto:** `grant execute on function plt_privado.fn_chat_figurinha_pode_ler(text) to authenticated` — ✅ **já aplicado em produção** pelo orquestrador às ~03:01 de 03/12, com o OK do dono ("Pode aplicar agora"); a `20261203100000` só registra (idempotente; guardada por `to_regprocedure`). Nenhum dado.
+- ⚠️ **Nunca reaplicar sozinha a `20261202100000`** depois desta: ela tem o `revoke` e a leitura do armário cairia de novo (se reaplicar, reaplicar esta logo depois).
+- **Conferência obrigatória depois de qualquer atualização do banco** (só leitura): a varredura das funções de regra sem `execute` para `authenticated` = 0 linhas (a consulta está em `supabase/testes/blocos/sessao-69-permissoes.mjs`, `VARREDURA`).
+- Bateria: bloco `supabase/testes/blocos/sessao-69-permissoes.mjs` — a varredura no banco principal e num banco irmão com o esquema `storage`; a leitura de `storage.objects` como `authenticated` nos 4 armários privados; e a prova de que pega (sem o grant: a varredura acha a função e o chat e os anexos dão "permission denied").
 ## SESSAO-70 · contato e evento no clipe (20261203110000 — ⏳ só na branch)
 
 A 15ª atualização do chat novo (a 14ª é a `20261203100000` da SESSAO-69, só a permissão das figurinhas). Nenhuma tabela, nenhuma coluna; **não grava, não muda e não apaga dado existente**.

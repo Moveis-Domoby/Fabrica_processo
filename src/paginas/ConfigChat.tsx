@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, CircleCheck, CircleOff, MessageCircle, Phone, Video } from 'lucide-react'
-import { Botao, useNotificacao } from '@/componentes/ui'
+import { Botao, EscolhaUnica, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { definirConfigChat, lerConfigChat } from '@/chat/grupos/api'
@@ -97,30 +97,16 @@ export function ConfigChat() {
           <p className="text-sm text-texto-suave">Só o administrador muda esta configuração.</p>
         )}
         {config.data && (
-          <fieldset className="flex flex-col gap-2" disabled={!config.data.sou_admin || mudar.isPending}>
-            <legend className="sr-only">Quem pode criar grupos</legend>
-            {OPCOES.map((o) => (
-              <label
-                key={o.valor}
-                className={cn(
-                  'flex min-h-toque-md cursor-pointer items-start gap-3 rounded-dm border px-3 py-2',
-                  atual === o.valor ? 'border-acao-ativa bg-superficie-sutil' : 'border-borda',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="criar-grupos"
-                  checked={atual === o.valor}
-                  onChange={() => mudar.mutate(o.valor)}
-                  className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
-                />
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium text-texto">{o.titulo}</span>
-                  <span className="text-xs text-texto-suave">{o.ajuda}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          // SESSAO-69: os cartões da casa (sem a bolinha nativa do navegador)
+          <EscolhaUnica
+            rotulo="Quem pode criar grupos"
+            rotuloOculto
+            valor={atual ?? 'todos'}
+            opcoes={OPCOES}
+            desabilitado={!config.data.sou_admin}
+            ocupado={mudar.isPending}
+            aoMudar={(v) => mudar.mutate(v)}
+          />
         )}
         <p className="text-xs text-texto-suave">
           Canais de avisos (para comunicar a empresa ou setores) são criados só pelo administrador, no “+” da lista de conversas.
