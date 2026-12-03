@@ -29136,6 +29136,10 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // que nasce com o esquema storage). Item fixo do portão daqui em diante.
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-69-permissoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS, RAIZ })
 
+// SESSAO-71 · excluir grupo (só quem criou), apagar da lista e a pasta "Grupos
+// excluídos" do super admin — como quem está logado (papel authenticated)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
