@@ -85,6 +85,7 @@ tags: [regras, leitura-obrigatoria, cofre]
 - [[Memoria - Migrations Aplicador e Ensaio 1#E-24|E-24]] · **Ajuste aplicado direto no banco some** na próxima reaplicação: tudo que muda o banco vira migration no repositório.
 - [[Memoria - Banco e SQL 1#E-20|E-20]] · `add column if not exists` **pula em silêncio** a coluna que outra frente criou diferente: conferir o desenho depois de aplicar.
 - [[Memoria - Acesso Seguranca e Credenciais#E-50|E-50]] · `revoke` por coluna não vale contra o grant da tabela: **leitura de usuário é por coluna, com grant explícito**.
+- [[Memoria - Acesso Seguranca e Credenciais#E-391|E-391]] · **Função usada em regra (política) sem `execute` para `authenticated` derruba a leitura da tabela INTEIRA** (03/12: todo arquivo privado parou de abrir): a varredura das funções de regra é item fixo do portão.
 - [[Memoria - Banco e SQL 1#E-14|E-14]] · Gatilho que não é `security definer` roda com o privilégio de quem grava: o teste local não pega.
 - [[Memoria - Desempenho e Tempo Real#E-65|E-65]] · Função com `set search_path` **não é embutida**: cadeia de funções pequenas em porta quente custa caro.
 - [[Memoria - Migrations Aplicador e Ensaio 1#E-66|E-66]] · **"Desfeito" não é "invisível"**: ensaio em transação no banco real segura trava até o fim — medir fora do horário e curto.

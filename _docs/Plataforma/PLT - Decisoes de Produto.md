@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**463 decisões** · 177 vigentes · 228 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-507.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**467 decisões** · 177 vigentes · 232 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-511.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (35) — [[MOC - Kanban e Producao]]
 
@@ -335,7 +335,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (108) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (112) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -445,6 +445,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-504 - O criador que sai do grupo|D-504]] · O criador que sai do grupo ⏳
 - [[D-505 - Conversa arquivada nao avisa nem com mencao|D-505]] · Conversa arquivada não avisa nem com menção ⏳
 - [[D-506 - O codigo da gravacao dura 10 minutos e aceita 5 tentativas|D-506]] · O código da gravação dura 10 minutos e aceita 5 tentativas ⏳
+- [[D-507 - O papel de parede do chat e desenho proprio sem opcao Liso|D-507]] · O papel de parede do chat é desenho próprio, sem a opção Liso ⏳
+- [[D-508 - Na tela do chat as bolinhas flutuantes ficam acima da caixa de escrever|D-508]] · Na tela do chat, as bolinhas flutuantes ficam acima da caixa de escrever ⏳
+- [[D-509 - O microfone tem ate 2,5 s para acordar antes de gravar|D-509]] · O microfone tem até 2,5 s para acordar antes de gravar ⏳
+- [[D-510 - Controles proprios configuracao e interruptor escolha do envio e caixa de marcar|D-510]] · Controles próprios: configuração é interruptor, escolha do envio é caixa de marcar ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 
