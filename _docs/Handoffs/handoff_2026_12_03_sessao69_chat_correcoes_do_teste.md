@@ -53,7 +53,9 @@ Provisórias desta sessão (o dono confirma ou troca): [[D-507 - O papel de pare
    - Antes (leitura): `select has_function_privilege('authenticated', 'plt_privado.fn_chat_figurinha_pode_ler(text)', 'execute')` → esperado `true` (o orquestrador já deu).
    - Registrar com `--ja-aplicada "grant aplicado pelo orquestrador às ~03:01 de 03/12, autorizado pelo dono"` (ou aplicar: o `grant` é idempotente).
    - **Dados:** nenhum. A atualização é só permissão; não grava, não muda nem apaga linha.
+   - ✅ ligado pela fila em 03/12/2026 ~04:55 (Brasília): antes deu `true`; registrada como já aplicada (antes: lint, build 238,2 KB, `npm test` 1.261 verdes, `test:banco` 2× com 2.857 ✔ / 0 ✘).
 3. **Conferência pós-banco OBRIGATÓRIA** (só leitura):
+   - ✅ conferida pela fila em 03/12/2026 ~04:57: (a) **0 linhas**; (b) a porta só aceita um comando por vez, então a troca de papel não coube — no lugar: as regras do armário (`storage.objects`) para `authenticated`/`public` citam **0** funções sem `execute` (em `plt_privado`, `public`, `storage` e `auth`), e a contagem por balde bate com a do orquestrador (plt-anexos 251, plt-chat 4, plt-sugestoes 14).
    - (a) a varredura — tem de voltar **0 linhas**:
      ```sql
      select n.nspname, p.proname, pol.tablename, pol.policyname
@@ -67,6 +69,7 @@ Provisórias desta sessão (o dono confirma ou troca): [[D-507 - O papel de pare
    - Erro em qualquer uma → **não suba o site** e avise.
 4. **Funções do servidor:** nenhuma mudou nesta sessão.
 5. **Site:** logo depois. Conferir: a tela de entrada abre sem erro no console.
+   - ✅ ligado pela fila em 03/12/2026 (~05:00 de Brasília), junto na main com este registro.
 6. **Depois:** a SESSAO-70 (contato e evento) sobe **depois** desta.
 
 ## 7. Desempenho
