@@ -17,6 +17,7 @@ import {
   tarefaRodando,
 } from './api'
 import { ModalTarefa } from './ModalTarefa'
+import { useFolgaDoChat } from '@/lib/folgaDoChat'
 import { useMeuTrabalho } from './meuTrabalho'
 import type { Tarefa } from './api'
 import type { ExecucaoAberta } from '@/kanban/tipos'
@@ -37,6 +38,7 @@ export function BolhaExecucao() {
   const clienteQuery = useQueryClient()
   const agora = useAgora()
   const [aberta, setAberta] = useState(false)
+  const folgaDoChat = useFolgaDoChat()
   const [tarefaAbertaId, setTarefaAbertaId] = useState<number | null>(null)
 
   // A mesma leitura das telas (E-22: uma chave, um formato) — a bolha não
@@ -101,6 +103,8 @@ export function BolhaExecucao() {
         onClick={() => setAberta(!aberta)}
         aria-label={`Em execução agora: ${total} item${total === 1 ? '' : 's'}`}
         aria-expanded={aberta}
+        // SESSAO-69: no chat, acima da caixa de escrever
+        style={folgaDoChat ? { bottom: folgaDoChat } : undefined}
         className={cn(
           'botao-flutuante-discreto fixed right-4 bottom-20 z-40 inline-flex size-toque-lg items-center justify-center rounded-full bg-acao text-acao-texto shadow-lg sm:bottom-6',
         )}

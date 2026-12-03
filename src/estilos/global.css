@@ -345,6 +345,37 @@
     font-size: clamp(1.1rem, 16cqi, 2rem);
     line-height: 1.1;
   }
+
+  /* ==========================================================================
+     O PAPEL DE PAREDE DO CHAT (SESSAO-69 — o dono: "coloque um plano de fundo,
+     está muito seco"). Desenho NOSSO, do galpão: cadeira, parafuso, trena,
+     martelo, guarda-roupa, serrote, chapas de MDF, chave e porca, em traço
+     fino. Um SVG pequeno embutido aqui (≈ 0,5 kB comprimido), em ladrilho —
+     nenhuma requisição a mais. Ele entra como MÁSCARA de uma camada da cor do
+     texto do tema, bem apagada: assim acompanha o claro e o escuro sem duas
+     imagens. A camada fica no envoltório (não na área que rola): o desenho
+     não "nada" com as mensagens e a rolagem não repinta o fundo.
+     ========================================================================== */
+  .chat-papel {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--dm-fundo);
+  }
+  .chat-papel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--dm-texto);
+    opacity: 0.07;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 16v44M26 40h26v20M26 40c0-8 4-12 10-12'/%3E%3Crect x='104' y='18' width='18' height='5' rx='2.5'/%3E%3Cpath d='M113 23v30l0 6M108 29l10 3M108 35l10 3M108 41l10 3M108 47l10 3'/%3E%3Crect x='164' y='18' width='34' height='34' rx='9'/%3E%3Ccircle cx='181' cy='35' r='7'/%3E%3Cpath d='M198 45h28v7h-28M206 45v3M214 45v3M222 45v3'/%3E%3Cpath d='M28 168l38-38M58 112l20 20M66 122l-8 8'/%3E%3Crect x='106' y='96' width='42' height='56' rx='2'/%3E%3Cpath d='M127 96v56M122 120v8M132 120v8M110 152v5M144 152v5'/%3E%3Cpath d='M166 152l52-38v13l-46 33zM166 152l-7 7 9 5 4-5M178 150l2 3M188 143l2 3M198 136l2 3M208 129l2 3'/%3E%3Cpath d='M16 196l32-11 32 11-32 11zM16 203l32 11 32-11M16 210l32 11 32-11'/%3E%3Cpath d='M110 228l28-28M138 200a9 9 0 1 0 9-15l-4 6-5-1-1-5 6-4a9 9 0 0 0-14 7'/%3E%3Cpath d='M186 190l11-6 11 6v13l-11 6-11-6z'/%3E%3Ccircle cx='197' cy='196.5' r='4.5'/%3E%3Ccircle cx='84' cy='74' r='2'/%3E%3Ccircle cx='226' cy='84' r='2'/%3E%3Ccircle cx='160' cy='226' r='2'/%3E%3Ccircle cx='62' cy='232' r='2'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 16v44M26 40h26v20M26 40c0-8 4-12 10-12'/%3E%3Crect x='104' y='18' width='18' height='5' rx='2.5'/%3E%3Cpath d='M113 23v30l0 6M108 29l10 3M108 35l10 3M108 41l10 3M108 47l10 3'/%3E%3Crect x='164' y='18' width='34' height='34' rx='9'/%3E%3Ccircle cx='181' cy='35' r='7'/%3E%3Cpath d='M198 45h28v7h-28M206 45v3M214 45v3M222 45v3'/%3E%3Cpath d='M28 168l38-38M58 112l20 20M66 122l-8 8'/%3E%3Crect x='106' y='96' width='42' height='56' rx='2'/%3E%3Cpath d='M127 96v56M122 120v8M132 120v8M110 152v5M144 152v5'/%3E%3Cpath d='M166 152l52-38v13l-46 33zM166 152l-7 7 9 5 4-5M178 150l2 3M188 143l2 3M198 136l2 3M208 129l2 3'/%3E%3Cpath d='M16 196l32-11 32 11-32 11zM16 203l32 11 32-11M16 210l32 11 32-11'/%3E%3Cpath d='M110 228l28-28M138 200a9 9 0 1 0 9-15l-4 6-5-1-1-5 6-4a9 9 0 0 0-14 7'/%3E%3Cpath d='M186 190l11-6 11 6v13l-11 6-11-6z'/%3E%3Ccircle cx='197' cy='196.5' r='4.5'/%3E%3Ccircle cx='84' cy='74' r='2'/%3E%3Ccircle cx='226' cy='84' r='2'/%3E%3Ccircle cx='160' cy='226' r='2'/%3E%3Ccircle cx='62' cy='232' r='2'/%3E%3C/svg%3E");
+    -webkit-mask-size: 240px 240px;
+    mask-size: 240px 240px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+  }
 }
 
 @layer utilities {

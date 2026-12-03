@@ -744,6 +744,8 @@ export function PainelConversa({
       )}
       <FaixaFixadas fixadas={fixadas} aoIrPara={(id) => void irPara(id)} />
 
+      {/* SESSAO-69: o papel de parede fica no envoltório (não rola junto) */}
+      <div className="chat-papel flex min-h-0 flex-1 flex-col">
       <div
         ref={rolagem}
         onScroll={aoRolar}
@@ -817,6 +819,7 @@ export function PainelConversa({
         })}
         </ContextoMidia.Provider>
       </div>
+      </div>
 
       {/* SESSAO-67 (auditoria): a lista não fala sozinha — só a mensagem nova de outra pessoa */}
       <p ref={regiaoAnuncio} className="sr-only" aria-live="polite" aria-atomic="true" />
@@ -838,7 +841,7 @@ export function PainelConversa({
       )}
 
       {resumo && !resumo.pode_escrever ? (
-        <p role="status" className="border-t border-borda px-3 py-3 text-center text-sm text-texto-suave">
+        <p role="status" className="flex min-h-toque-md items-center justify-center border-t border-borda px-3 py-2 text-center text-sm text-texto-suave">
           {resumo.tipo === 'avisos'
               ? 'Só quem publica pode escrever aqui. Você pode reagir aos avisos.'
               : resumo.tipo === 'particular'
