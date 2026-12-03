@@ -129,7 +129,7 @@ A 13ª e a 14ª atualizações do chat novo. Funções recriadas a partir da vig
 - ⚠️ **Nunca reaplicar sozinha a `20261202100000`** depois desta: ela tem o `revoke` e a leitura do armário cairia de novo (se reaplicar, reaplicar esta logo depois).
 - **Conferência obrigatória depois de qualquer atualização do banco** (só leitura): a varredura das funções de regra sem `execute` para `authenticated` = 0 linhas (a consulta está em `supabase/testes/blocos/sessao-69-permissoes.mjs`, `VARREDURA`).
 - Bateria: bloco `supabase/testes/blocos/sessao-69-permissoes.mjs` — a varredura no banco principal e num banco irmão com o esquema `storage`; a leitura de `storage.objects` como `authenticated` nos 4 armários privados; e a prova de que pega (sem o grant: a varredura acha a função e o chat e os anexos dão "permission denied").
-## SESSAO-70 · contato e evento no clipe (20261203110000 — ⏳ só na branch)
+## SESSAO-70 · contato e evento no clipe (20261203110000 — ✅ ligada pela fila em 03/12/2026 ~05:44)
 
 A 15ª atualização do chat novo (a 14ª é a `20261203100000` da SESSAO-69, só a permissão das figurinhas). Nenhuma tabela, nenhuma coluna; **não grava, não muda e não apaga dado existente**.
 

@@ -48,14 +48,14 @@ Demanda: [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · diário (o deta
 
 ## 6. O que está no ar e o que não está — a ordem de ligar (para o publicador)
 
-Nada no ar: tudo só na branch. **Condições** (pedido da fila): a SESSAO-69 publicada antes (traz a atualização anterior e a permissão das figurinhas); fora do expediente; review `APROVADO`; portão verde; `atualizar` + lint, build, `npm test`, `npm run test:banco` (2×) de novo.
+✅ **Ligada pela fila em 03/12/2026 (~05:44–05:50)**, depois da SESSAO-69. **Condições** (pedido da fila): a SESSAO-69 publicada antes (traz a atualização anterior e a permissão das figurinhas); fora do expediente; review `APROVADO`; portão verde; `atualizar` + lint, build, `npm test`, `npm run test:banco` (2×) de novo.
 
-1. **Banco — só `20261203110000_plt_chat_contato_e_evento.sql`.** Não grava, não muda e não apaga dado existente (só regras, funções e permissões) — **nenhuma autorização de dados é necessária.**
+1. ✅ ligado pela fila em 03/12/2026 05:44 (antes: 0 contato/evento, sem a regra nova, 31 mensagens; depois: os dois tipos aceitos, as 3 portas novas existem, 31 mensagens, varredura de permissão 0 linhas) — **Banco — só `20261203110000_plt_chat_contato_e_evento.sql`.** Não grava, não muda e não apaga dado existente (só regras, funções e permissões) — **nenhuma autorização de dados é necessária.**
    - Antes (leitura): `select count(*) from plt_chat_mensagens where tipo in ('contato','evento')` = 0; `select conname from pg_constraint where conname = 'plt_chat_mensagens_contato_evento_ck'` = 0 linhas; `select count(*) from plt_chat_mensagens` (anote).
    - Depois (leitura): o `check` de tipo aceita os dois (`select pg_get_constraintdef(oid) from pg_constraint where conname='plt_chat_mensagens_tipo_ck'` contém `contato` e `evento`); `select to_regprocedure('public.plt_fn_chat_responder_evento(bigint,smallint)') is not null` = true (idem `plt_fn_chat_editar_evento(bigint,text,jsonb)` e `plt_fn_chat_cancelar_evento(bigint)`); a contagem de mensagens igual à de antes.
    - **Obrigatória:** a varredura de permissão das funções de política (a da SESSAO-69 §0) = **0 linhas**. Senão, não suba o site e avise.
-2. **Função do servidor `chat-push`** (o texto do aviso: "👤 Contato" / "📅 Evento"). Antes/depois: a função responde como antes (os avisos com o sistema fechado continuam desligados na chave — não mexer).
-3. **Site** logo depois (o código das telas). Conferência: abre sem erro no console na tela de entrada.
+2. ✅ ligado pela fila em 03/12/2026 05:46 — **Função do servidor `chat-push`** (o texto do aviso: "👤 Contato" / "📅 Evento"). Antes/depois: a função responde como antes (os avisos com o sistema fechado continuam desligados na chave — não mexer).
+3. ✅ ligado pela fila em 03/12/2026 ~05:50 — **Site** logo depois (o código das telas). Conferência: abre sem erro no console na tela de entrada.
 - Volta (se precisar): o site anterior não manda contato nem evento; o banco novo não quebra o site anterior (as portas antigas mantêm a forma).
 
 ## 7. Desempenho
