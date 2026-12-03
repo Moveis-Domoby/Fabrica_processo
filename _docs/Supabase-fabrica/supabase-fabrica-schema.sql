@@ -1208,9 +1208,11 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --                  stable; execução só para authenticated (public e anon sem).
 --                  É A VERSÃO VIVA: a próxima que recriar esta porta parte dela.
 --
--- ── 01/12/2026 · Chat 2.0 (SESSAO-60 a 66, noite da fila) — ⏳ NÃO APLICADAS:
---    esperam o dono validar; a ordem de ligar está no handoff da junção
---    (handoff_2026_12_01_sessao66_chat2_juncao_notificacoes). O detalhe de cada
+-- ── 01/12/2026 · Chat 2.0 (SESSAO-60 a 68) — ✅ APLICADAS pela fila em
+--    03/12/2026, 02:21–02:26 (o dono: "pode publicar", 03/12 01:24), as 14 na
+--    ordem, com as conferências de antes e depois do handoff da SESSAO-68
+--    (handoff_2026_12_02_sessao68_chat2_decisoes_do_dono §6). Dados: nenhuma
+--    linha existente mudou (0 mensagens apagadas em produção). O detalhe de cada
 --    tabela e porta: _docs/Supabase-fabrica/Banco/Banco - Chat 2.0.md
 -- 14. 20261201100500_plt_chat2_fundacao_esquema.sql   (colunas novas das mensagens/participações, reações, favoritas, fixadas)
 -- 15. 20261201101000_plt_chat2_fundacao_portas.sql    (enviar_v2, encaminhar, reagir, favoritar, fixar, preferir, buscar)
@@ -1224,3 +1226,15 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 23. 20261201150000_plt_chat_gravacao.sql            (configuração com 1 linha nova + gravações; portas da chat-gravacao)
 -- 24. 20261201160000_plt_chat2_juncao_notificacoes.sql (junção: mensagens_v2 junta tudo; chamada e gravação na
 --       conversa; plt_chat_push_assinaturas + plt_chat_push_config (1 linha, DESLIGADA); portas do push)
+-- 25. 20261201170000_plt_chat2_auditoria.sql          (SESSAO-67: a leitura direta de plt_chat_mensagens e
+--       plt_chat_conversas sai do papel authenticated — só as portas leem)
+-- 26. 20261202100000_plt_chat2_decisoes_do_dono.sql   (SESSAO-68: apagar de verdade (plt_fn_chat_apagar_v2), criador do
+--       grupo, arquivar só pessoal (sai plt_fn_chat_arquivar_conversa), armário plt-figurinhas PRIVADO, limpeza das
+--       figurinhas aos sábados (40 4 * * 6), páginas 10/7 no banco, chamadas do grupo e tablet, plt_chat_gravacao_codigos,
+--       as chaves chamadas_ligadas/gravacao_ligada em plt_chat_config (desligadas), plt_fn_chat_recurso_ligar)
+-- 27. 20261202109000_plt_chat2_apagadas_sem_conteudo.sql  (ajuste de dados autorizado pelo dono em 02/12 04:03: as
+--       mensagens já apagadas perdem o conteúdo — em 03/12 eram 0, nenhuma linha mudou)
+--    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
+--    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
+--    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em
+--    nenhuma atualização — sem ela a limpeza de sábado só não roda.

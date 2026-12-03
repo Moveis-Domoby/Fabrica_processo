@@ -111,3 +111,13 @@ A 13ª e a 14ª atualizações do chat novo. Funções recriadas a partir da vig
 - **As chaves** ([[D-503 - O que depende de conta externa fica escondido ate ligar|D-503]]): `plt_chat_config` + `chamadas_ligadas`, `gravacao_ligada` (padrão `false`); os avisos são `plt_chat_push_config.ligado`. `plt_privado.fn_chat_recursos()` (grant para quem tem login — a abertura é *invoker*); `plt_fn_chat_recurso_ligar(p_auth, recurso)` só da chave de serviço (a função do servidor que conferiu a conta); `plt_fn_chat_recurso_desligar(recurso)` o admin; `plt_fn_chat_config` + `recursos`.
 - **O ajuste de dados** (`20261202109000`, autorizado pelo dono 02/12 04:03): as já apagadas passam pela `fn_chat_apagar_conteudo`. Conferência no cabeçalho do arquivo.
 - Bateria: bloco `supabase/testes/blocos/sessao-68-decisoes.mjs`; a bateria reaplica a 13ª depois dos blocos que reaplicam as das chamadas e da gravação (E-81).
+
+## 03/12/2026 · o Chat 2.0 inteiro NO AR (as 14 atualizações, pela fila)
+
+✅ Aplicadas pela fila em 03/12/2026, 02:21–02:26, na ordem (`20261201100500` … `20261202109000`), depois do "pode publicar" do dono (03/12 01:24). Conferências de antes e depois do [[handoff_2026_12_02_sessao68_chat2_decisoes_do_dono]] (§6) todas bateram:
+
+- Estado vivo: `plt_chat_config` = chamadas e gravação **desligadas**, `criar_grupos = todos`; `plt_chat_push_config.ligado = false`; armários `plt-chat` e `plt-figurinhas` **privados**; agendamentos `plt-chat-orfaos` (`40 6 * * *`) e `plt-chat-figurinhas-limpar` (`40 4 * * 6`); a leitura direta de `plt_chat_mensagens` pelo papel `authenticated` saiu.
+- Dados: **nenhuma linha existente mudou** — 21 mensagens antes e depois, 0 apagadas (o ajuste `20261202109000` rodou em zero linhas).
+- A conferência dos grupos sem administrador achou 1 (o grupo de teste antigo, vazio): **não foi mexido** (o dono, 02/12).
+- **Pendente (dono):** a linha da limpeza das figurinhas em `plt_webhooks` (evento `figurinhas_limpar`) não está em arquivo de atualização; sem ela o relógio de sábado roda e não chama a função.
+- As portas das figurinhas no ar são 7 (as 6 de tela + `plt_fn_chat_figurinhas_orfas_tirar`, da limpeza).

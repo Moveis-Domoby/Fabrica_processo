@@ -2,7 +2,7 @@
 titulo: Handoff — 2026-12-02 · SESSAO-68 Chat 2.0 · as decisões do dono e o portão de qualidade
 tipo: handoff
 data: 2026-12-02
-atualizado: 2026-12-02
+atualizado: 2026-12-03
 tags: [handoff, sessao, sessao-68, chat, area/chat]
 ---
 
@@ -57,7 +57,7 @@ Do dono: [[D-491 - Apagar mensagem apaga de verdade|D-491]] · [[D-492 - Quem cr
 
 ## 6. O que está no ar e o que não está — a ORDEM DE LIGAR
 
-Nada no ar. **Banco, funções e site juntos, fora do expediente.** Aplicador sempre com `--so <arquivo>`, um por vez, nesta ordem. Conferências são **só leitura**.
+✅ **No ar desde 03/12/2026** (fim desta seção). **Banco, funções e site juntos, fora do expediente.** Aplicador sempre com `--so <arquivo>`, um por vez, nesta ordem. Conferências são **só leitura**.
 
 **A. Banco — as 14 atualizações**
 
@@ -84,6 +84,14 @@ Nada no ar. **Banco, funções e site juntos, fora do expediente.** Aplicador se
 - **Grupos sem administrador: 1, não 0** — o grupo "Teste do chat (pode ignorar) - renomeado" (28/09, 13 mensagens, o único membro já saiu). **O dono respondeu no chat da sala (02/12): seguir e deixar esse grupo quieto.** A 8ª continua só leitura.
 - **A linha da limpeza das figurinhas em `plt_webhooks` não está em nenhum arquivo de atualização** — a porta da fila só aplica arquivo; falta um arquivo pequeno para ela (ou o dono grava). Sem a linha, a limpeza de sábado só não roda.
 - Duas atualizações com o mesmo início `20261202100000` (a da troca de peças, no ar, e a do chat): o aplicador vai pelo nome do arquivo, não se confundem.
+
+### ✅ Ligado pela fila em 03/12/2026, 02:21–02:35 (o dono: "pode publicar", 03/12 01:24)
+
+- **A. Banco — ✅ ligado pela fila em 03/12/2026 02:21–02:26:** as 14, na ordem; as conferências de antes e depois bateram ([[Banco - Chat 2.0]], bloco de 03/12). A 14ª não mudou linha; o grupo de teste antigo não foi mexido.
+- **B. Funções — ✅ ligadas pela fila em 03/12/2026 02:27:** as cinco. Sem segredos, as três chaves ficam desligadas.
+- **C. Dados:** (a) ✅ a 14ª; (b) ⏳ **a linha da limpeza das figurinhas NÃO foi gravada** — fica com o dono.
+- **D. Site — ✅ enviado pela fila em 03/12/2026**.
+- Um teste do chat tinha corrida (falhou 2× com a máquina cheia): acertado só no teste; a suíte passou 2× depois.
 
 ## 7. Desempenho
 
