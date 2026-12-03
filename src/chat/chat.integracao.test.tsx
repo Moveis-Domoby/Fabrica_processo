@@ -257,7 +257,8 @@ describe('chat 2.0: o que o balão e a conversa pedem ao servidor (critério da 
 
     // 1 · o canal da PESSOA (privado) e o da presença — e nenhuma leitura antes de ouvir
     await waitFor(() => expect(canal('plt-chat-u:u1')).toMatchObject({ privado: true }))
-    expect(canal('plt-chat-online')).toMatchObject({ privado: true })
+    // (a presença abre num efeito próprio: com a máquina carregada chega um instante depois)
+    await waitFor(() => expect(canal('plt-chat-online')).toMatchObject({ privado: true }))
     expect(estado.canais).toHaveLength(2)
     expect(leituras()).toHaveLength(0)
     act(() => canal('plt-chat-u:u1')!.status!('SUBSCRIBED'))
