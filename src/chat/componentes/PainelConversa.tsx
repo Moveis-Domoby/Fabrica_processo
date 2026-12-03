@@ -63,6 +63,9 @@ import { ContextoConversaGrupo } from '../grupos/contextoConversa'
 import type { ContextoDaConversa } from '../grupos/contextoConversa'
 import { DadosDaConversaSobDemanda as DadosDaConversa, ModalCienciasSobDemanda as ModalCiencias, ModalVotosSobDemanda as ModalVotos } from '../grupos/sobDemanda'
 import { BotoesChamada } from '../chamadas/BotoesChamada'
+import { ChamadasDesligadasAdmin } from '../chamadas/ChamadasDesligadas'
+import { podeLigarNaConversa } from '../chamadas/regras'
+import { useRecursosChat } from '../recursos'
 import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
 
 /** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
@@ -95,6 +98,8 @@ export function PainelConversa({
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const souAdmin = perfil?.papel === 'admin'
+  // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
+  const chamadasLigadas = useRecursosChat().chamadas
   const { pronto, definirConversaVisivel } = useChat()
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -678,6 +683,9 @@ export function PainelConversa({
             {digitando || ''}
           </span>
         </div>
+        {souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
+          <ChamadasDesligadasAdmin compacto={compacto} />
+        )}
         <BotoesChamada
           compacto={compacto}
           // ↩️ SESSAO-68 (o dono, 02/12): quem começa chamada é a regra do banco
