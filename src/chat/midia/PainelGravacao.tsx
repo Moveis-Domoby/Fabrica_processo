@@ -1,5 +1,5 @@
 /** O painel de gravação e o aviso do microfone (SESSAO-61) — no pedaço do gravador. */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronLeft, Lock, Mic, Pause, Play, SendHorizontal, Trash2 } from 'lucide-react'
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
@@ -39,6 +39,10 @@ export function PainelGravacao({
   const [noLimite, setNoLimite] = useState(false)
   const ultimoAviso = useRef(0)
   const previa = useRef<HTMLAudioElement | null>(null)
+  // SESSAO-69: o estado do gravador de verdade — "preparando" até o som entrar
+  const ouvirGravador = useCallback((avisar: () => void) => (gravador ? gravador.ouvirEstado(avisar) : () => undefined), [gravador])
+  const estado = useSyncExternalStore(ouvirGravador, () => gravador?.estado ?? 'preparando')
+  const preparando = !gravador || estado === 'parado' || estado === 'preparando'
 
   // revisão r1: os 15 min e o aviso dos 14 vêm do PRÓPRIO gravador (temporizador
   // que vale com a aba escondida); a tela só mostra
@@ -124,10 +128,30 @@ export function PainelGravacao({
 
   const minutos = duracaoCurta(tempo / 1000)
 
+  if (preparando) {
+    // SESSAO-69: nunca mentir — o microfone ainda não entrega som
+    return (
+      <div
+        data-gravacao="preparando"
+        className="absolute inset-0 z-10 flex items-center gap-3 bg-superficie px-3"
+        role="status"
+        aria-live="polite"
+      >
+        <Mic aria-hidden className="size-5 shrink-0 animate-pulse text-texto-suave" />
+        <span className="min-w-0 flex-1 truncate text-sm text-texto-suave">Preparando o microfone…</span>
+        {modo === 'travado' && (
+          <button type="button" onClick={aoDescartar} aria-label="Cancelar a gravação" className="toque-seguro inline-flex size-11 shrink-0 items-center justify-center rounded-full text-danificado-texto hover:bg-danificado-fundo">
+            <Trash2 aria-hidden className="size-5" />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   if (modo === 'segurando') {
     const travaPerto = Math.min(1, -deslize.dy / 80)
     return (
-      <div className="absolute inset-0 z-10 flex items-center gap-3 bg-superficie px-3" role="status" aria-live="polite">
+      <div data-gravacao="gravando" className="absolute inset-0 z-10 flex items-center gap-3 bg-superficie px-3" role="status" aria-live="polite">
         <span aria-hidden className="size-3 shrink-0 animate-pulse rounded-full bg-danificado-forte" />
         <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-texto">{minutos}</span>
         <span
@@ -152,7 +176,7 @@ export function PainelGravacao({
   const tocou = ouvindo ? ouvindo.posicao / Math.max(0.1, ouvindo.total) : 0
   const botao = 'toque-seguro inline-flex size-11 shrink-0 items-center justify-center rounded-full'
   return (
-    <div className="absolute inset-0 z-10 flex items-center gap-1.5 bg-superficie px-2" role="group" aria-label="Gravação de áudio">
+    <div data-gravacao={pausado ? "pausado" : "gravando"} className="absolute inset-0 z-10 flex items-center gap-1.5 bg-superficie px-2" role="group" aria-label="Gravação de áudio">
       <button type="button" onClick={aoDescartar} aria-label="Descartar o áudio" className={cn(botao, 'text-danificado-texto hover:bg-danificado-fundo')}>
         <Trash2 aria-hidden className="size-5" />
       </button>

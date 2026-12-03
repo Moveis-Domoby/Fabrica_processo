@@ -668,6 +668,8 @@ export const supabase = {
         aoAndar(i / 4)
       }
       guardarArquivo(caminho, arquivo)
+      // SESSAO-69: o teste do áudio decodifica o arquivo que de fato saiu
+      ;(window as unknown as { ultimoEnvio?: unknown }).ultimoEnvio = { caminho, arquivo }
     },
     from: (balde?: string) => balde === 'plt-figurinhas' ? armazenamento.from() : ({
       getPublicUrl: () => ({ data: { publicUrl: '' } }),

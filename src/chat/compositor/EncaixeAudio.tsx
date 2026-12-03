@@ -22,10 +22,10 @@ import type { PropsEncaixe } from './contrato'
 export const AUDIO_LIGADO = true
 
 const carregarGravacao = () => import('../midia/gravacao')
-const PainelGravacao = lazy(() => carregarGravacao().then((m) => ({ default: m.PainelGravacao })))
 const AvisoMicrofone = lazy(() => carregarGravacao().then((m) => ({ default: m.AvisoMicrofone })))
 
 type Gravacao = import('../midia/gravacao').Gravador
+type ModuloGravacao = typeof import('../midia/gravacao')
 type Modo = 'inativo' | 'segurando' | 'travado'
 
 const LIMIAR_CANCELAR = 110
@@ -38,6 +38,9 @@ export function EncaixeAudio(props: PropsEncaixe) {
   const [modo, setModo] = useState<Modo>('inativo')
   const [deslize, setDeslize] = useState({ dx: 0, dy: 0 })
   const [gravador, setGravador] = useState<Gravacao | null>(null)
+  // SESSAO-69: o painel vem do pedaço JÁ carregado (sem o "lazy" do React, que
+  // segura a 1ª aparição por ~300 ms — o gravador começava antes de a tela mostrar)
+  const [modulo, setModulo] = useState<ModuloGravacao | null>(null)
   const [erro, setErro] = useState<{ motivo: string; mensagem: string } | null>(null)
   const gesto = useRef<{ x: number; y: number; t: number; id: number; solto: boolean } | null>(null)
   const atual = useRef<Gravacao | null>(null)
@@ -59,22 +62,29 @@ export function EncaixeAudio(props: PropsEncaixe) {
     if (atual.current) return atual.current
     try {
       const mod = await carregarGravacao()
+      setModulo(() => mod)
       mod.pararOutrosSons()
       const g = new mod.Gravador()
       atual.current = g
+      // SESSAO-69: o painel aparece JÁ, dizendo "Preparando o microfone…"; o
+      // "gravando" (ponto vermelho e cronômetro) só quando o som entra de verdade
+      setGravador(g)
+      setModo((m) => (m === 'inativo' ? novoModo : m))
       await g.iniciar()
       if (atual.current !== g) {
         g.descartar() // cancelado enquanto o microfone ligava
         return null
       }
-      setGravador(g)
-      setModo(novoModo)
       props.avisar('gravando_audio')
       return g
     } catch (e) {
       atual.current = null
+      setGravador(null)
       const motivo = (e as { motivo?: string })?.motivo ?? 'outro'
-      setErro({ motivo, mensagem: e instanceof Error ? e.message : 'Não deu para ligar o microfone.' })
+      setErro({
+        motivo,
+        mensagem: e instanceof Error ? e.message : 'Não deu para ligar o microfone.',
+      })
       setModo('inativo')
       return null
     }
@@ -101,7 +111,12 @@ export function EncaixeAudio(props: PropsEncaixe) {
         eu: perfil?.id ?? '',
         enviar: props.enviar,
         aoCurto: () =>
-          notificar({ titulo: 'Áudio curto demais', descricao: 'Segure o microfone para gravar (ou toque nele uma vez para gravar sem segurar).', tom: 'atencao' }),
+          notificar({
+            titulo: 'Áudio curto demais',
+            descricao:
+              'Segure o microfone para gravar (ou toque nele uma vez para gravar sem segurar).',
+            tom: 'atencao',
+          }),
       })
     } finally {
       encerrar()
@@ -112,8 +127,18 @@ export function EncaixeAudio(props: PropsEncaixe) {
   function aoApertar(e: EventoPonteiro<HTMLButtonElement>) {
     if (props.desabilitado || e.pointerType === 'mouse' || modo !== 'inativo') return
     e.preventDefault()
-    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* ponteiro já solto */ }
-    gesto.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, solto: false }
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    } catch {
+      /* ponteiro já solto */
+    }
+    gesto.current = {
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+      id: e.pointerId,
+      solto: false,
+    }
     setDeslize({ dx: 0, dy: 0 })
     setModo('segurando')
     void comecar('segurando').then((g) => {
@@ -142,8 +167,13 @@ export function EncaixeAudio(props: PropsEncaixe) {
   function aoSoltar(e: EventoPonteiro<HTMLButtonElement>) {
     const g = gesto.current
     if (!g || e.pointerId !== g.id) return
-    const toque = performance.now() - g.t < TOQUE_MS && Math.abs(deslize.dx) < 10 && Math.abs(deslize.dy) < 10
-    if (!atual.current || atual.current.estado === 'parado') {
+    const toque =
+      performance.now() - g.t < TOQUE_MS && Math.abs(deslize.dx) < 10 && Math.abs(deslize.dy) < 10
+    if (
+      !atual.current ||
+      atual.current.estado === 'parado' ||
+      atual.current.estado === 'preparando'
+    ) {
       // o microfone ainda está ligando: decide quando ligar
       g.solto = true
       return
@@ -185,7 +215,11 @@ export function EncaixeAudio(props: PropsEncaixe) {
         onClick={(e) => {
           // o clique do mouse e o teclado (Enter/Espaço); o dedo já tratou no apertar
           if (gesto.current || modo !== 'inativo') return
-          if ((e.nativeEvent as PointerEvent).pointerType && (e.nativeEvent as PointerEvent).pointerType !== 'mouse') return
+          if (
+            (e.nativeEvent as PointerEvent).pointerType &&
+            (e.nativeEvent as PointerEvent).pointerType !== 'mouse'
+          )
+            return
           void comecar('travado')
         }}
         onContextMenu={(e) => e.preventDefault()}
@@ -200,21 +234,23 @@ export function EncaixeAudio(props: PropsEncaixe) {
       >
         <Mic aria-hidden className="size-5" />
       </button>
-      {gravando && (
-        <Suspense fallback={null}>
-          <PainelGravacao
-            gravador={gravador}
-            modo={modo}
-            deslize={deslize}
-            avisar={props.avisar}
-            aoDescartar={descartar}
-            aoEnviar={() => atual.current && void enviarGravado(atual.current)}
-          />
-        </Suspense>
+      {gravando && modulo && (
+        <modulo.PainelGravacao
+          gravador={gravador}
+          modo={modo}
+          deslize={deslize}
+          avisar={props.avisar}
+          aoDescartar={descartar}
+          aoEnviar={() => atual.current && void enviarGravado(atual.current)}
+        />
       )}
       {erro && (
         <Suspense fallback={null}>
-          <AvisoMicrofone motivo={erro.motivo} mensagem={erro.mensagem} aoFechar={() => setErro(null)} />
+          <AvisoMicrofone
+            motivo={erro.motivo}
+            mensagem={erro.mensagem}
+            aoFechar={() => setErro(null)}
+          />
         </Suspense>
       )}
     </>
