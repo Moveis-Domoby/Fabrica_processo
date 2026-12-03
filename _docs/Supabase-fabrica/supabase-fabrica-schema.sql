@@ -1238,6 +1238,11 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_privado.fn_chat_figurinha_pode_ler(text) para authenticated — sem ele NENHUMA leitura de arquivo privado
 --       funcionava (o incidente de 03/12, 02:21–03:01). JÁ APLICADO à mão pelo orquestrador às ~03:01 de 03/12,
 --       com o OK do dono; o arquivo só registra. Nunca reaplicar a 26 sozinha depois desta.)
+-- 29. 20261203120000_plt_chat_excluir_grupo.sql  (SESSAO-71: excluir grupo — só quem criou; plt_chat_conversas
+--       + excluida_por (arquivada_em passa a ser "excluída em"); plt_chat_participantes + excluida_na_lista; o
+--       gatilho que recusa mensagem nova em conversa excluída; a pasta "Grupos excluídos" (os vazios) só do super
+--       admin, só leitura. Só estrutura e funções — nenhuma linha existente muda. Vem DEPOIS da 20261203110000
+--       (contato e evento, SESSAO-70) e não recria nenhuma função dela.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

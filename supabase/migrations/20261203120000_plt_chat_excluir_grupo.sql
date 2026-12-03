@@ -59,9 +59,8 @@ comment on column public.plt_chat_participantes.excluida_na_lista is
 -- a lista de cada um procura os excluídos que ainda tem (poucos, parcial)
 create index if not exists plt_chat_participantes_excluida_na_lista_idx
   on public.plt_chat_participantes (usuario_id, conversa_id) where excluida_na_lista;
--- o "vazio" procura, por conversa, quem ainda participa ou tem na lista
-create index if not exists plt_chat_participantes_na_lista_idx
-  on public.plt_chat_participantes (conversa_id) where saiu_em is null or excluida_na_lista;
+-- o "vazio" procura, por conversa, quem ainda participa ou tem na lista: a chave
+-- (conversa, pessoa) já serve — grupo tem poucas pessoas (sem índice a mais)
 
 -- ----------------------------------------------------------------------------
 -- 2 · As regras
@@ -513,7 +512,8 @@ begin
            p.fixada_em, p.arquivada_ate, p.silenciada_ate, p.marcada_nao_lida and c.arquivada_em is null as marcada_nao_lida,
            case when c.arquivada_em is null then c.foto_caminho end as c_foto, c.so_admins_enviam as c_so_admins,
            c.obrigatorio as c_obrig, c.chamadas as c_chamadas,
-           c.arquivada_em as c_excluida, c.excluida_por as c_excluida_por, false as vazia
+           c.arquivada_em as c_excluida, c.excluida_por as c_excluida_por, false as vazia,
+           null::timestamptz as v_quando
       from public.plt_chat_participantes p
       join public.plt_chat_conversas c on c.id = p.conversa_id
      where p.usuario_id = v_eu
@@ -523,23 +523,35 @@ begin
     union all
     -- SESSAO-71: os grupos VAZIOS (ninguém participa e ninguém tem na lista) —
     -- só o super admin, só na pasta "Grupos excluídos" (ou abrindo um deles)
-    select c.id, c.tipo, c.nome, c.criada_em, null::text, 9223372036854775807::bigint,
-           null::timestamptz, null::bigint, null::timestamptz, false,
-           null::text, c.so_admins_enviam, c.obrigatorio, c.chamadas,
-           c.arquivada_em, c.excluida_por, true
-      from public.plt_chat_conversas c
-     where v_super
-       and (v_filtro = 'excluidos' or p_conversa_id is not null)
-       and (p_conversa_id is null or c.id = p_conversa_id)
-       and c.tipo in ('canal', 'avisos')
-       and c.id is distinct from v_padrao
-       and not exists (select 1 from public.plt_chat_participantes x
-                        where x.conversa_id = c.id and (x.saiu_em is null or x.excluida_na_lista))
+    -- A ordem da pasta é QUANDO ficou vazio (a exclusão ou a última saída) e a
+    -- página (7, cursor) é cortada AQUI, antes de ler a última mensagem de cada um.
+    (select c.id, c.tipo, c.nome, c.criada_em, null::text, 9223372036854775807::bigint,
+            null::timestamptz, null::bigint, null::timestamptz, false,
+            null::text, c.so_admins_enviam, c.obrigatorio, c.chamadas,
+            c.arquivada_em, c.excluida_por, true,
+            coalesce(c.arquivada_em, z.ultima_saida, c.criada_em)
+       from public.plt_chat_conversas c
+       cross join lateral (
+         select bool_or(x.saiu_em is null or x.excluida_na_lista) as alguem, max(x.saiu_em) as ultima_saida
+           from public.plt_chat_participantes x
+          where x.conversa_id = c.id
+       ) z
+      where v_super
+        and (v_filtro = 'excluidos' or p_conversa_id is not null)
+        and (p_conversa_id is null or c.id = p_conversa_id)
+        and c.tipo in ('canal', 'avisos')
+        and c.id is distinct from v_padrao
+        and not coalesce(z.alguem, false)
+        and (p_antes_em is null
+             or (coalesce(c.arquivada_em, z.ultima_saida, c.criada_em), c.id) < (p_antes_em, coalesce(p_antes_id, 0)))
+      order by coalesce(c.arquivada_em, z.ultima_saida, c.criada_em) desc, c.id desc
+      limit v_lim)
   ), base as (
     select mi.*, u.id as u_id, u.texto as u_texto, u.autor_id as u_autor, u.tipo as u_tipo,
            u.dados as u_dados, u.apagada_em as u_apagada,
            -- SESSAO-71: o excluído (na lista de quem participava) fica na hora da exclusão
-           case when mi.c_excluida is not null and not mi.vazia then mi.c_excluida
+           case when mi.vazia then mi.v_quando
+                when mi.c_excluida is not null then mi.c_excluida
                 else coalesce(u.criada_em, mi.criada_em) end as atividade,
            o.id as o_id, o.nome as o_nome, o.foto_caminho as o_foto, o.ativo as o_ativo,
            coalesce(mi.silenciada_ate > now(), false) as silenciada,

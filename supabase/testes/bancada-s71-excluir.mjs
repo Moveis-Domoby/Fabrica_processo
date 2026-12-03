@@ -132,7 +132,7 @@ await medir('lista "Todas" (`plt_fn_chat_conversas_v2`, com 100 excluídos na li
 await medir('A/B: a MESMA lista com a porta de antes (SESSAO-68)', () => `select * from public.plt_fn_chat_conversas_v2_antes()`)
 await medir('lista "Grupos"', () => `select * from public.plt_fn_chat_conversas_v2('grupos')`)
 await medir('pasta "Grupos excluídos" 1ª página (super admin, 900 vazios em 3.122)', () => `select * from public.plt_fn_chat_conversas_v2('excluidos')`)
-await medir('pasta "Grupos excluídos" página seguinte (cursor)', () => `select * from public.plt_fn_chat_conversas_v2('excluidos', null, now() - interval '30 hours', 2147483647)`)
+await medir('pasta "Grupos excluídos" página seguinte (cursor)', () => `select * from public.plt_fn_chat_conversas_v2('excluidos', null, now() - interval '25 hours', 2147483647)`)
 await medir('uma conversa só (o resumo do vazio, abrir por link)', () => `select * from public.plt_fn_chat_conversas_v2('todas', null, null, null, 7, ${vazio})`)
 await medir('excluir o grupo (`plt_fn_chat_excluir_grupo`, 2 pessoas)', () => `select public.plt_fn_chat_excluir_grupo(${meu})`, { escrita: true })
 await medir('apagar da lista (`plt_fn_chat_apagar_da_lista`)', () => `select public.plt_fn_chat_apagar_da_lista(${naLista})`, { escrita: true })

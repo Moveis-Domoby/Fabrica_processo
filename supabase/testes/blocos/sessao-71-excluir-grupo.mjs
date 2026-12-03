@@ -316,6 +316,12 @@ export default async function blocoExcluirGrupo({ bd, conferir, titulo, MIGRATIO
     conferir(supG2.linhas.length === 1 && supG2.linhas[0].excluida_em === null, 'o grupo em que todos saíram aparece na pasta (sem "excluído por")', js(supG2))
     const pagina = await comoLogado('sup', `select count(*)::int as n from public.plt_fn_chat_conversas_v2('excluidos', null, null, null, 100)`)
     conferir(pagina.linhas[0].n <= 7, 'mesmo pedindo 100, a pasta devolve no máximo 7', js(pagina))
+    // a ordem é "quando ficou vazio" (a exclusão ou a última saída) e o cursor anda sem repetir
+    const p1 = await comoLogado('sup', `select conversa_id, atividade_em from public.plt_fn_chat_conversas_v2('excluidos', null, null, null, 1)`)
+    const c1 = p1.linhas[0]
+    const p2 = await comoLogado('sup', `select conversa_id from public.plt_fn_chat_conversas_v2('excluidos', null, '${new Date(c1.atividade_em).toISOString()}', ${c1.conversa_id}, 1)`)
+    conferir(Number(c1.conversa_id) === G2 && p2.linhas.length === 1 && Number(p2.linhas[0].conversa_id) !== G2,
+      'a pasta vem pela hora em que ficou vazio (o último a ficar vazio primeiro) e o cursor traz a próxima, sem repetir', js([p1, p2]))
   } finally {
     await bd.exec('rollback')
     await como(null)

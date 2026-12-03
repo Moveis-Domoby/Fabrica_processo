@@ -145,3 +145,7 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-328
 
 - [2026-11-25] **E-328** (Claude Code, subida de 25/11) · **A bateria aplica pela ordem do NOME do arquivo; produção, pela ordem em que se aplica.** A atualização da 53 (18/11, nunca aplicada) recriava a porta de Programar a partir de uma versão anterior ao ajuste de 24/11 (já aplicado): na bateria a de 24/11 vencia e tudo passava; em produção, aplicar a da 53 depois apagaria o aviso do ponto aproximado. *Correção:* a porta saiu da atualização antiga e foi para uma NOVA, com data depois de todas as que estão no ar, feita da versão viva + só o que a entrega trazia; a bateria prova as duas coisas juntas e que a nova = a viva + o acréscimo; a conferência de antes de aplicar compara o corpo vivo com a versão mais nova dos arquivos. Toda subida que junta frentes antigas confere cada função que elas recriam contra as atualizações que entraram na main depois.
+
+### E-396
+
+- [2026-12-03] **E-396** (Claude Code, SESSAO-71) · **Compor SQL com `String.replace(marcador, texto)` come um `$` de cada `$$`:** no texto de substituição do `replace` do JavaScript, `$$` quer dizer "um `$`" — os corpos das funções recriadas saíram com `$;` no lugar de `$$;` e a migration nem rodou ("syntax error at or near $"). *Correção:* substituir com uma função (`.replace(marca, () => texto)`), que não interpreta nada; e rodar a migration no banco local logo depois de compor.
