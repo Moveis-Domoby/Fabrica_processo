@@ -78,7 +78,7 @@ Provisórias desta sessão (o dono confirma ou troca): [[D-507 - O papel de pare
 
 ## 8. O cofre
 
-Verificador: o resumo está no [[SESSAO-69 - Portao de qualidade|portão]] (item 9). Notas: as 4 decisões; lições [[Memoria - Acesso Seguranca e Credenciais#E-391|E-391]], [[Memoria - Front Telas e React 2#E-392|E-392]], [[Memoria - Testes e Validacao ao Vivo#A-297|A-297]], [[Memoria - Testes e Validacao ao Vivo#A-298|A-298]]; uma linha nova nas [[000 - REGRAS DE OURO]] (função de regra sem permissão); bloco novo em [[Banco - Chat 2.0]]; o esquema anotado; mapa da área e ordem das sessões.
+Verificador (`--gerar` e depois a verificação): **✅ zero erro** (13 avisos, todos de notas antigas: tetos de handoffs de novembro, índices grandes, citações como texto e um id pulado); camada 1 em 31,7 de 40 KB; 870 notas, 0 ligação quebrada em nota viva. Notas: as 4 decisões; lições [[Memoria - Acesso Seguranca e Credenciais#E-391|E-391]], [[Memoria - Front Telas e React 2#E-392|E-392]], [[Memoria - Testes e Validacao ao Vivo#A-297|A-297]], [[Memoria - Testes e Validacao ao Vivo#A-298|A-298]]; uma linha nova nas [[000 - REGRAS DE OURO]] (função de regra sem permissão); bloco novo em [[Banco - Chat 2.0]]; o esquema anotado; mapa da área e ordem das sessões.
 
 ## 9. Ficou pendente
 
