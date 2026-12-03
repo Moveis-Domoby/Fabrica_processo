@@ -186,6 +186,13 @@ export default async function blocoExcluirGrupo({ bd, conferir, titulo, MIGRATIO
     for (const [sql, oque] of exMembro) {
       await recusa('bia', sql, `ex-membro: ${oque} — recusado`, /não participa|não encontrad|super administrador|permission denied/i)
     }
+    // "responder ao evento" (SESSAO-70): só existe depois de juntar com ela — aí é provado aqui também
+    const temEvento = (await um(`select to_regprocedure('public.plt_fn_chat_responder_evento(bigint,smallint)') is not null as t`)).t
+    if (temEvento) {
+      await recusa('bia', `select public.plt_fn_chat_responder_evento(${M1}, 1::smallint)`, 'ex-membro: responder a um evento — recusado', /não participa|não encontrad|evento/i)
+    } else {
+      conferir(true, 'responder a evento: a porta ainda não existe neste ramo (é da SESSAO-70) — a prova roda quando as duas estiverem juntas')
+    }
     const arqBia = await comoLogado('bia', `select plt_privado.fn_chat_pode_ler_arquivo('${ARQ}') as pode`)
     conferir(arqBia.erro === null && arqBia.linhas[0].pode === false, 'ex-membro: baixar o arquivo do grupo — o armário recusa', js(arqBia))
     const arqAna = await comoLogado('ana', `select plt_privado.fn_chat_pode_ler_arquivo('${ARQ}') as pode`)
