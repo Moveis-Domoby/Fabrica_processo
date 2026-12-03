@@ -39,3 +39,7 @@ Excluir 1 · apagar 1 · abrir o excluído 0 · a pasta 1 por página de 7 · ab
 ## Itens fixos
 
 Os itens 10 e 11 continuam fixos ([[Memoria - Testes e Validacao ao Vivo#A-297|A-297]]); o publicador roda a varredura no banco de produção depois de aplicar.
+
+## Rodada 2 (revisão r1)
+
+Depois dos ajustes (fechar a conversa ao apagar da lista, os modais sem a faixa vazia, os textos), de novo e na mesma máquina — registros em `C:\Users\wccau\.escritorio\tmp-s71\portao-r2\`: lint 0 · tipos 0 · montagem 239,3 KB · testes ×2 **170 arquivos · 1.274** verdes · bateria ×2 **2.950 ✔ / 0 ✘, TUDO VERDE**. Navegador (vitrine, 1280 e 390): apagar com o grupo aberto volta para a lista (pelo aviso e pelo menu da linha), sem caixa de escrever nem "Conta excluída"; os dois modais sem faixa vazia; console 0 erro / 0 aviso. Junção de teste com a main (a 70 dentro): 239,4 KB e bateria 3.046 ✔ / 0 ✘, com "responder ao evento" recusado ao ex-membro.

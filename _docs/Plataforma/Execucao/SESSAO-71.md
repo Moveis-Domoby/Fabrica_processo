@@ -34,3 +34,10 @@ Demanda: [[SESSAO-71 - Chat 2.0 - Excluir Grupo e Avisos de 5 Segundos]] · port
 - O lint recusou `setState` dentro de efeito no "sem ao vivo" das mensagens → a consulta fica habilitada direto quando não há ao vivo.
 - O navegador da mesa não alcança `localhost`/`127.0.0.1` da vitrine; alcança `http://[::1]:5171`.
 - A medição do peso com o roteiro próprio deu 244 KB na base: a base montada sem o `.env.local` sai sem a biblioteca do banco (a mesma armadilha da 69). Número oficial = o que a montagem imprime.
+
+## Rodada 2 (revisão r1, 03/12)
+
+- **Conversa fantasma depois de "Apagar da minha lista":** a conversa saía do cache, mas o painel aberto continuava e, sem resumo, montava o painel normal ("Conta excluída", caixa de escrever ligada). Agora: o gesto de apagar avisa quem tem a conversa aberta (o aviso do grupo excluído volta para a lista; o menu da lista fecha a conversa aberta à direita), e o envoltório da conversa, quando o banco diz que ela não é mais minha, mostra "Esta conversa não está mais na sua lista" + "Voltar às conversas" — nunca a caixa de escrever. Teste novo: `src/chat/grupos/apagarFecha.test.tsx`. Vitrine: prints `r2-01`…`r2-06` (1280 e 390).
+- **Faixa vazia nos dois modais novos:** o texto foi para o corpo do modal (o modal comum sempre desenha o corpo). O "Sair do grupo" antigo tem a mesma faixa — não mexi (fora do pedido).
+- **Junção com a 70 (já na main):** juntada de teste numa pasta temporária (desfeita): o código junta sozinho; 7 notas do cofre conflitam (mapa, ordem, banco do chat, esquema anotado e os 3 índices gerados). Resolvida como no handoff: montagem 239,4 KB; bateria 3.046 ✔ / 0 ✘ com a prova de "responder ao evento" no grupo excluído.
+- O passo 2 do "Como testar" dizia "por você": a tela mostra o nome de quem excluiu — texto acertado.

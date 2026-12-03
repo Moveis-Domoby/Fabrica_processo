@@ -25,7 +25,7 @@ Demanda: [[SESSAO-71 - Chat 2.0 - Excluir Grupo e Avisos de 5 Segundos]] · diá
 ## 3. Como testar, passo a passo (depois de publicado)
 
 1. Crie um grupo de teste com uma pessoa. Abra **Dados do grupo** e role até o fim: aparece **Área de perigo → Excluir grupo**. Com a outra pessoa, no mesmo grupo, o botão **não** aparece.
-2. Clique em **Excluir grupo**: a janela diz "Excluir o grupo "…"? Todos saem do grupo…" com **Cancelar** e **Excluir grupo**. Confirme: o aviso verde "Grupo excluído" some sozinho em 5 s; a conversa vira o aviso "Este grupo foi excluído por você em …".
+2. Clique em **Excluir grupo**: a janela diz "Excluir o grupo "…"? Todos saem do grupo…" com **Cancelar** e **Excluir grupo**. Confirme: o aviso verde "Grupo excluído" some sozinho em 5 s; a conversa vira o aviso "Este grupo foi excluído por <o seu nome> em …" (o nome de quem excluiu, também para quem excluiu).
 3. Na tela da outra pessoa (aberta ao mesmo tempo): a conversa troca na hora para o aviso, a caixa de escrever some e a lista mostra o grupo apagado com "Grupo excluído".
 4. A outra pessoa toca **Apagar da minha lista** → confirma → o grupo some só da lista dela. Você faz o mesmo: agora ninguém tem o grupo.
 5. Como você (super admin), na lista "Todas", toque **Grupos excluídos**: o grupo de teste está lá ("Excluído por … em …"). Abra: as mensagens aparecem, sem caixa de escrever, sem menu nas mensagens; em "Dados do grupo", quem criou, quem excluiu e quem estava. O grupo de teste antigo (vazio) também aparece aí — é esperado.
@@ -45,7 +45,12 @@ Provisórias (o dono confirma ou troca): **[[D-518 - Grupo excluido quem estava 
 ## 6. A ordem de ligar (para o publicador)
 
 1. **Condições do pedido:** a 69 publicada **e** a 70 publicada (`estado=publicado` nos dois `.status`); antes das 06:00 de Brasília (ou o "pode publicar" do dono); review `APROVADO`; portão verde; `atualizar` + lint, build com o orçamento, `npm test`, `npm run test:banco` 2×.
-   - ⚠️ Ao atualizar com a 70 na main: o conflito previsto é só em `supabase/testes/testar-migrations.mjs` (as chamadas dos blocos no fim) — manter todas, na ordem 69 → 70 → 71.
+   - ⚠️ **Ao atualizar com a main (a 70 já está lá):** o código, as atualizações do banco e o roteiro da bateria juntam **sozinhos** (provado juntando de teste numa pasta temporária, sem gravar). Os conflitos de verdade são **7 notas do cofre**, todos de "as duas sessões acrescentaram uma linha no mesmo lugar":
+     - o mapa do chat e a ordem das sessões → manter as duas linhas (70 antes, 71 depois);
+     - a nota do banco do chat → manter os dois blocos (o da 70 antes);
+     - o esquema anotado (`supabase-fabrica-schema.sql`) → a 70 fica como **29** e esta vira **30**; **sem marcador de conflito sobrando** — a bateria carrega esse arquivo;
+     - os três índices gerados (decisões, lições, esquema do banco) → pegar qualquer lado e rodar `node scripts/cofre/verificar.mjs --gerar` (eles se refazem).
+   - Na junção de teste (resolvida assim): **JS inicial 239,4 KB** (teto 240) e `npm run test:banco` **3.046 ✔ / 0 ✘, TUDO VERDE** — com a porta da 70 presente, o bloco desta sessão provou "ex-membro: responder a um evento — recusado".
 2. **Banco — só a `20261203120000_plt_chat_excluir_grupo.sql`**, depois da `20261203110000` (70).
    - Antes (leitura): `select count(*) from public.plt_chat_conversas where arquivada_em is not null` → esperado **0** (a coluna estava sem uso; se der mais que 0, **pare e avise**). `select to_regprocedure('public.plt_fn_chat_excluir_grupo(bigint)')` → nulo.
    - **Dados:** nenhum. Só estrutura e funções: duas colunas novas (nulas/falsas, sem reescrever tabela), índices, um gatilho, regras e portas. Nenhuma linha existente é gravada, mudada ou apagada — autorização de dado não é necessária.
