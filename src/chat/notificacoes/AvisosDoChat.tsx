@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BellRing, Smartphone, Volume2, VolumeX, X } from 'lucide-react'
-import { Botao, useNotificacao } from '@/componentes/ui'
+import { Botao, Interruptor, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useRecursosChat } from '../recursos'
 import { definirSom, somLigado } from './avisosNoApp'
@@ -181,19 +181,20 @@ export function SecaoAvisosDoChat() {
           </Botao>
         )}
       </div>
-      <label className="flex min-h-toque-md items-center gap-3 text-sm text-texto">
-        <input
-          type="checkbox"
-          checked={som}
-          onChange={(e) => {
-            definirSom(e.target.checked)
-            setSom(e.target.checked)
-          }}
-          className="size-5 accent-acao-ativa"
-        />
-        {som ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />}
-        Tocar um som curto quando chegar mensagem (com o sistema aberto)
-      </label>
+      <Interruptor
+        rotulo="Tocar um som curto quando chegar mensagem"
+        ajuda={
+          <span className="inline-flex items-center gap-1">
+            {som ? <Volume2 aria-hidden className="size-3.5" /> : <VolumeX aria-hidden className="size-3.5" />}
+            Com o sistema aberto.
+          </span>
+        }
+        ligado={som}
+        aoMudar={(v) => {
+          definirSom(v)
+          setSom(v)
+        }}
+      />
       {daEmpresa && (
       <div className="flex flex-col gap-2">
         <button

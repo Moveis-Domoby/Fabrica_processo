@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, BarChart3, BellRing, Plus, Trash2 } from 'lucide-react'
-import { Abas, Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Abas, Botao, CaixaDeMarcar, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '../componentes/AvatarChat'
 import type { EnvioDoEncaixe } from '../compositor/contrato'
@@ -149,15 +149,7 @@ export function ModalNovaEnquete({
             </Botao>
           )}
         </fieldset>
-        <label className="flex min-h-toque-md items-center gap-3 text-sm text-texto">
-          <input
-            type="checkbox"
-            checked={multipla}
-            onChange={(e) => setMultipla(e.target.checked)}
-            className="size-5 accent-[var(--dm-acao)]"
-          />
-          Aceitar mais de uma resposta
-        </label>
+        <CaixaDeMarcar marcada={multipla} aoMudar={setMultipla} rotulo="Aceitar mais de uma resposta" />
       </div>
     </Modal>
   )

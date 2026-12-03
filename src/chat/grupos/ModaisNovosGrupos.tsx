@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Camera, Hash, Megaphone, X } from 'lucide-react'
-import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Botao, Campo, EscolhaUnica, Interruptor, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { SeletorPessoas } from '../componentes/SeletorPessoas'
 import { chaveConversa } from '../consultas'
@@ -131,43 +131,14 @@ function Chips({ pessoas, aoTirar }: { pessoas: Pessoa[]; aoTirar: (p: Pessoa) =
   )
 }
 
-function Escolha<T extends string>({
-  rotulo,
-  valor,
-  opcoes,
-  aoMudar,
-}: {
+/** SESSAO-69: os cartões de escolha da casa (sem a bolinha nativa do navegador). */
+function Escolha<T extends string>(props: {
   rotulo: string
   valor: T
   opcoes: { valor: T; titulo: string; ajuda: string }[]
   aoMudar: (v: T) => void
 }) {
-  return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1 text-sm font-medium text-texto">{rotulo}</legend>
-      {opcoes.map((o) => (
-        <label
-          key={o.valor}
-          className={cn(
-            'flex min-h-toque-md cursor-pointer items-start gap-3 rounded-dm border px-3 py-2',
-            valor === o.valor ? 'border-acao-ativa bg-superficie-sutil' : 'border-borda',
-          )}
-        >
-          <input
-            type="radio"
-            name={rotulo}
-            checked={valor === o.valor}
-            onChange={() => aoMudar(o.valor)}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
-          />
-          <span className="flex flex-col">
-            <span className="text-sm font-medium text-texto">{o.titulo}</span>
-            <span className="text-xs text-texto-suave">{o.ajuda}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  )
+  return <EscolhaUnica {...props} />
 }
 
 /**
@@ -327,18 +298,12 @@ export function ModalNovoGrupo({
               { valor: 'aberto', titulo: 'Aberto', ajuda: 'Aparece em “Explorar grupos” e qualquer pessoa entra sozinha.' },
             ]}
           />
-          <label className="flex min-h-toque-md items-start gap-3">
-            <input
-              type="checkbox"
-              checked={soAdmins}
-              onChange={(e) => setSoAdmins(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
-            />
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-texto">Só administradores enviam mensagens</span>
-              <span className="text-xs text-texto-suave">Os outros leem e reagem.</span>
-            </span>
-          </label>
+          <Interruptor
+            rotulo="Só administradores enviam mensagens"
+            ajuda="Os outros leem e reagem."
+            ligado={soAdmins}
+            aoMudar={setSoAdmins}
+          />
         </div>
       )}
     </Modal>
