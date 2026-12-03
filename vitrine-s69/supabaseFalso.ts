@@ -61,6 +61,7 @@ export const recursosIniciais = url68.get('recursos') === 'ligados'
   ? { chamadas: true, gravacao: true, avisos: true }
   : { chamadas: false, gravacao: false, avisos: false }
 const contasOk = url68.get('contas') === 'ok'
+const linksFalham = url68.get('links') === 'falham'
 
 const estado = {
   aparelhos: [
@@ -675,7 +676,8 @@ export const supabase = {
       getPublicUrl: () => ({ data: { publicUrl: '' } }),
       upload: async () => ({ data: { path: 'ok' }, error: null }),
       remove: async (caminhos: string[]) => (console.info('[vitrine] armário: tirados', caminhos.length, 'arquivo(s)'), { data: caminhos.map((name) => ({ name })), error: null }),
-      createSignedUrls: async (caminhos: string[]) => ({
+      // SESSAO-69: ?links=falham — o armário recusa os links (o incidente de 03/12), para ver a bolha
+      createSignedUrls: async (caminhos: string[]) => linksFalham ? { data: null, error: { message: 'permission denied for function fn_chat_figurinha_pode_ler' } } : ({
         data: await Promise.all(caminhos.map(async (path) => ({ path, signedUrl: path.includes('/40/') || path.startsWith('40/') ? FOTO_FALSA(path) : await arquivoFalso(path), error: null }))),
         error: null,
       }),

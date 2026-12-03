@@ -47,7 +47,7 @@ export function BotoesChamada({
       <button
         type="button"
         onClick={() => chamadas.entrarNaViva(conversa)}
-        className="inline-flex h-toque-md shrink-0 items-center gap-1.5 rounded-full bg-perfeito-texto px-3 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-foco"
+        className="inline-flex h-toque-md shrink-0 items-center gap-1.5 rounded-full border border-perfeito-borda bg-perfeito-fundo px-3 text-sm font-semibold text-perfeito-texto hover:brightness-110 focus-visible:outline-2 focus-visible:outline-foco"
       >
         {viva.video ? <Video aria-hidden className="size-4" /> : <Phone aria-hidden className="size-4" />}
         Entrar na chamada

@@ -66,6 +66,7 @@ import { BotoesChamada } from '../chamadas/BotoesChamada'
 import { ChamadasDesligadasAdmin } from '../chamadas/ChamadasDesligadas'
 import { podeLigarNaConversa } from '../chamadas/regras'
 import { useRecursosChat } from '../recursos'
+import { useFolgaDoChat } from '@/lib/folgaDoChat'
 import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
 
 /** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
@@ -100,6 +101,7 @@ export function PainelConversa({
   const souAdmin = perfil?.papel === 'admin'
   // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
   const chamadasLigadas = useRecursosChat().chamadas
+  const folgaDoChat = useFolgaDoChat()
   const { pronto, definirConversaVisivel } = useChat()
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -758,6 +760,8 @@ export function PainelConversa({
         ref={rolagem}
         onScroll={aoRolar}
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-2 py-3 sm:px-3"
+        // SESSAO-69: na tela cheia do chat, a última mensagem rola para cima das bolinhas flutuantes
+        style={folgaDoChat ? { paddingBottom: folgaDoChat - 16 } : undefined}
         role="log"
         aria-label="Mensagens"
       >
