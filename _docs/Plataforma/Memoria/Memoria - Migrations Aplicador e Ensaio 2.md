@@ -149,3 +149,7 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-396
 
 - [2026-12-03] **E-396** (Claude Code, SESSAO-71) · **Compor SQL com `String.replace(marcador, texto)` come um `$` de cada `$$`:** no texto de substituição do `replace` do JavaScript, `$$` quer dizer "um `$`" — os corpos das funções recriadas saíram com `$;` no lugar de `$$;` e a migration nem rodou ("syntax error at or near $"). *Correção:* substituir com uma função (`.replace(marca, () => texto)`), que não interpreta nada; e rodar a migration no banco local logo depois de compor.
+
+### E-398
+
+- [2026-12-04] **E-398** (Claude Code, SESSAO-72) · **Parâmetro novo com valor padrão numa função que a bateria reaplica cria DUAS funções com o mesmo nome — e o banco recusa a chamada ("function … is not unique"):** a porta de iniciar a gravação ganharia `p_video default null`; mas os blocos das chamadas e da gravação reaplicam as migrations antigas (E-81), que recriam a assinatura de 4 parâmetros ao lado da de 5. Provado no PGlite: `f(1,2)` com as duas versões dá erro de ambiguidade. *Correção:* porta NOVA com nome próprio (`plt_fn_chat_gravacao_iniciar_v2`, recriada da viva), a antiga fica intacta (a função do servidor de antes continua funcionando até a nova subir); a limpeza da antiga vai para uma sessão futura. Regra: mudar a assinatura de uma porta que outro bloco reaplica = nome novo, nunca parâmetro a mais.

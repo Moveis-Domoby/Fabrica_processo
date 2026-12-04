@@ -204,7 +204,7 @@ function Conectada({
 // e na vitrine (nenhum <audio> com a faixa local). O retorno do teste de 04/12
 // era o mesmo PC: a outra aba tocava a voz do dono no mesmo fone.
 // --------------------------------------------------------------------------
-function AudiosRemotos({ sala: s }: { sala: SalaViva }) {
+export function AudiosRemotos({ sala: s }: { sala: SalaViva }) {
   const faixas: RemoteTrack[] = []
   for (const p of s.sala.remoteParticipants.values()) {
     for (const pub of p.audioTrackPublications.values()) if (pub.track) faixas.push(pub.track)
