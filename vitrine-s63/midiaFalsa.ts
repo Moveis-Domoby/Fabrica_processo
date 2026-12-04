@@ -44,7 +44,8 @@ function tom(freq: number): MediaStreamTrack {
   const osc = ctx.createOscillator()
   const ganho = ctx.createGain()
   osc.frequency.value = freq
-  ganho.gain.value = 0.03
+  // SESSAO-72: ?volume=alto = alguém falando de verdade (prova o aviso "Você está no mudo")
+  ganho.gain.value = params.get('volume') === 'alto' ? 0.3 : 0.03
   const destino = ctx.createMediaStreamDestination()
   osc.connect(ganho).connect(destino)
   osc.start()

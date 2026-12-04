@@ -1,0 +1,297 @@
+{
+  "name": "Gravação — converter WebM em MP4 (desligado até o servidor ter o ffmpeg)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\"arquivo_id\":\"id do arquivo no Drive\",\"nome\":\"nome do arquivo.webm\"}"
+      },
+      "id": "s72-gatilho-1",
+      "name": "Chamado pelo fluxo concluir",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Só converte WebM (a voz); o vídeo já sobe em MP4. Nome e id conferidos.\nconst p = $input.first().json || {};\nconst id = String(p.arquivo_id || '');\nconst nome = String(p.nome || '');\nif (!/^[A-Za-z0-9_-]{10,200}$/.test(id) || !/\\.webm$/i.test(nome)) return [];\nreturn [{ json: { arquivo_id: id, nome_mp4: nome.replace(/\\.webm$/i, '.mp4'), tmp: '/tmp/plt-gravacao-' + id } }];"
+      },
+      "id": "s72-code-2",
+      "name": "Só WebM (a voz)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + $json.arquivo_id + '?alt=media' }}",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "s72-http-3",
+      "name": "Baixar o WebM do Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Só WebM (a voz)').first().json.tmp + '.webm' }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "s72-arq-4",
+      "name": "Gravar no disco do servidor",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{ 'ffmpeg -y -loglevel error -i ' + $('Só WebM (a voz)').first().json.tmp + '.webm -c copy -movflags +faststart ' + $('Só WebM (a voz)').first().json.tmp + '.mp4' }}"
+      },
+      "id": "s72-cmd-5",
+      "name": "Converter para MP4 (ffmpeg, sem recomprimir)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Só WebM (a voz)').first().json.tmp + '.mp4' }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "s72-arq-6",
+      "name": "Ler o MP4",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "PATCH",
+        "url": "={{ 'https://www.googleapis.com/upload/drive/v3/files/' + $('Só WebM (a voz)').first().json.arquivo_id + '?uploadType=media' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "audio/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "s72-http-7",
+      "name": "Trocar o conteúdo pelo MP4 (o mesmo link)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "PATCH",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + $('Só WebM (a voz)').first().json.arquivo_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Só WebM (a voz)').first().json.nome_mp4, mimeType: 'audio/mp4' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "s72-http-8",
+      "name": "Renomear para .mp4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa (escolha na importação)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "={{ 'rm -f ' + $('Só WebM (a voz)').first().json.tmp + '.webm ' + $('Só WebM (a voz)').first().json.tmp + '.mp4' }}"
+      },
+      "id": "s72-cmd-9",
+      "name": "Apagar os temporários do servidor",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Converter a gravação de voz para MP4 (SESSAO-72)\nA plataforma grava a VOZ em WebM (metade do peso). Este fluxo troca o arquivo por MP4 SEM recomprimir (mesmo tamanho, com a duração no cabeçalho), no MESMO arquivo do Drive: o link do e-mail continua valendo.\n\nANTES de ligar: no servidor do n8n, um nó \"Execute Command\" com `ffmpeg -version` tem de responder. Sem o ffmpeg, deixe DESLIGADO (a gravação fica em WebM e toca no Drive, no Chrome, no Android e no VLC).\n\nPara ligar: importar este fluxo; escolher a credencial do Google Drive nos 3 nós; no fluxo \"Gravação — concluir\", ligar o nó \"Converter para MP4\" (desligado) e apontar para ESTE fluxo.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "s72-nota-10",
+      "name": "Nota · como ligar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Chamado pelo fluxo concluir": {
+      "main": [
+        [
+          {
+            "node": "Só WebM (a voz)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Só WebM (a voz)": {
+      "main": [
+        [
+          {
+            "node": "Baixar o WebM do Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar o WebM do Drive": {
+      "main": [
+        [
+          {
+            "node": "Gravar no disco do servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar no disco do servidor": {
+      "main": [
+        [
+          {
+            "node": "Converter para MP4 (ffmpeg, sem recomprimir)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter para MP4 (ffmpeg, sem recomprimir)": {
+      "main": [
+        [
+          {
+            "node": "Ler o MP4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler o MP4": {
+      "main": [
+        [
+          {
+            "node": "Trocar o conteúdo pelo MP4 (o mesmo link)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trocar o conteúdo pelo MP4 (o mesmo link)": {
+      "main": [
+        [
+          {
+            "node": "Renomear para .mp4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Renomear para .mp4": {
+      "main": [
+        [
+          {
+            "node": "Apagar os temporários do servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

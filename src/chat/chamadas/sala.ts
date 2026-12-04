@@ -35,8 +35,9 @@ export const ehAparelhoDeToque = () =>
   typeof window !== 'undefined' &&
   (window.matchMedia?.('(pointer: coarse)').matches === true || window.innerWidth < 768)
 
-// a biblioteca escreve muito no console por padrão: só avisos e erros
-setLogLevel('warn')
+// a biblioteca escreve muito no console por padrão: só erros (↩️ SESSAO-72: os avisos
+// internos dela — ex.: a quem foi tirado da chamada — não dizem nada a ninguém)
+setLogLevel('error')
 
 export function criarSala(): Room {
   const toque = ehAparelhoDeToque()

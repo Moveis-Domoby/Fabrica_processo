@@ -38,12 +38,21 @@ export const CANDIDATOS_VIDEO = [
   'video/webm;codecs=vp9,opus',
   'video/webm',
 ] as const
+/**
+ * ↩️ SESSAO-72 (o dono, 04/12: "coloca para baixar em webm e converte para MP4
+ * quando subir para o Drive"): na VOZ, WebM primeiro. O Chrome, no MP4, ignora
+ * o pedido de qualidade e grava o áudio a 96 kbit/s (medido: 43 MB por hora);
+ * no WebM ele respeita os 48 kbit/s mono (~22 MB por hora). O WebM do navegador
+ * sai sem a duração no cabeçalho — a troca para MP4 (sem recomprimir, mesmo
+ * tamanho, com a duração) é um passo do n8n, preparado e desligado até o
+ * servidor ter o programa de conversão (ver o handoff da SESSAO-72).
+ */
 export const CANDIDATOS_AUDIO = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
   'audio/mp4;codecs=mp4a.40.2',
   'audio/mp4;codecs=opus',
   'audio/mp4',
-  'audio/webm;codecs=opus',
-  'audio/webm',
 ] as const
 
 /** Só para a vitrine e os testes: obriga o caminho do WebM. */
@@ -125,8 +134,9 @@ export const VIDEO_QUADROS = 24
 export const VIDEO_BITS = 700_000
 /**
  * Áudio: ~48 kbit/s, MONO (↩️ SESSAO-72: o arquivo do teste do dono saiu com 2
- * canais iguais a 96 kbit/s — o misturador agora entrega um canal só);
- * ≈ 22 MB por hora.
+ * canais iguais a 96 kbit/s — o misturador agora entrega um canal só; a voz
+ * vai em WebM, que respeita os 48 kbit/s: ≈ 22 MB por hora). No vídeo (MP4) o
+ * Chrome fixa o som em 96 kbit/s, mono.
  */
 export const AUDIO_BITS = 48_000
 /** Se a rede some de vez, a memória segura até ~350 MB do que não subiu (≈ 40 min de vídeo). */

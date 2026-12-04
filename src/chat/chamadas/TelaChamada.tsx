@@ -489,9 +489,10 @@ function Area({
     const resto = [...(miniMinha ? [{ chave: 'minha-tela', no: miniMinha }] : [])]
     for (const q of pessoas) if (q !== destaque) resto.push({ chave: q.chave, no: quadroDaPessoa(q, true) })
     for (const q of telas) if (q !== destaque && !q.local) resto.push({ chave: q.chave, no: quadroDaPessoa(q, true) })
+    // celular deitado (pouca altura): a faixa dos outros vai para a lateral
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4">
-        <div className="relative min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4 [@media(max-height:500px)]:flex-row">
+        <div className="relative min-h-0 min-w-0 flex-1">
           {destaque.tela && destaque.faixa ? (
             <PalcoTela
               faixa={destaque.faixa}
@@ -523,9 +524,12 @@ function Area({
           )}
         </div>
         {resto.length > 0 && (
-          <ul aria-label="Outras pessoas na chamada" className="flex h-24 shrink-0 gap-2 overflow-x-auto sm:h-28">
+          <ul
+            aria-label="Outras pessoas na chamada"
+            className="flex h-24 shrink-0 gap-2 overflow-x-auto sm:h-28 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:w-32 [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:overflow-x-hidden [@media(max-height:500px)]:overflow-y-auto"
+          >
             {resto.map((r) => (
-              <li key={r.chave} className="aspect-video h-full shrink-0">
+              <li key={r.chave} className="aspect-video h-full shrink-0 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:w-full">
                 {r.no}
               </li>
             ))}
@@ -631,7 +635,10 @@ function Cheia({
   const botaoGravar = botaoGravarRegistrado()
   const seloGravacao = seloGravacaoRegistrado()
   const meuGravador = useMeuGravador()
-  const gravandoAqui = meuGravador.chamadaId === chamada.chamadaId && meuGravador.fase !== 'ocioso'
+  // gravando (ou terminando de enviar): o "Parar" sai do "Mais" e vai para a barra
+  // (enquanto abre, o botão fica onde a janela "Gravar" foi aberta — o erro aparece nela)
+  const gravandoAqui =
+    meuGravador.chamadaId === chamada.chamadaId && (meuGravador.fase === 'gravando' || meuGravador.fase === 'terminando')
   const lp = s.sala.localParticipant
   const microfoneLigado = lp.isMicrophoneEnabled
   const noMudo = useAvisoNoMudo(s.sala, microfoneLigado)
@@ -667,6 +674,12 @@ function Cheia({
             : 'Esperando os outros entrarem…'
           : (tempo ?? 'Na chamada')
 
+  // começou a gravar pelo "Mais": o menu fecha (o "Parar" está na barra)
+  const [estavaGravando, setEstavaGravando] = useState(gravandoAqui)
+  if (estavaGravando !== gravandoAqui) {
+    setEstavaGravando(gravandoAqui)
+    if (gravandoAqui) setMais(false)
+  }
   const alternarPainel = (p: Exclude<Painel, null>) => setPainel((atual) => (atual === p ? null : p))
   const moderar = useCallback(
     async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: Participant) => {
@@ -716,7 +729,7 @@ function Cheia({
       // chat (encaminhar, enquete…) — elas abrem por cima dela
       className={cn(FUNDO, painel === 'chat' || emojisAbertos ? 'z-[45]' : 'z-[58]', ch.emEspera && 'pt-16')}
     >
-      <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4">
+      <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4 [@media(max-height:500px)]:py-1">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{chamada.titulo}</p>
           <p className="flex items-center gap-1.5 text-sm text-grafite-300" aria-live="polite">
@@ -802,7 +815,7 @@ function Cheia({
         )}
       </div>
 
-      <nav aria-label="Controles da chamada" className="relative flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-5 sm:gap-4 sm:pb-6">
+      <nav aria-label="Controles da chamada" className="relative flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-5 sm:gap-4 sm:pb-6 [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-2">
         {/* SESSAO-67 (auditoria): interruptores com nome fixo + "pressionado" (ligado) */}
         <Controle
           rotulo="Microfone"
@@ -835,21 +848,10 @@ function Cheia({
             </Controle>
           </span>
         )}
-        <span className="relative hidden sm:contents">
-          <span className="relative">
-            <Controle rotulo="Reagir" legenda="Reagir" ativo={reagindo} expandido={reagindo} onClick={() => setReagindo((v) => !v)}>
-              <SmilePlus aria-hidden className="size-6" />
-            </Controle>
-            {reagindo && <BarraReacoes
-                eu={ch.eu}
-                aoReagir={recursos.reagir}
-                aoFechar={() => {
-                  setReagindo(false)
-                  setEmojisAbertos(false)
-                }}
-                aoAbrirTodos={setEmojisAbertos}
-              />}
-          </span>
+        <span className="hidden sm:contents">
+          <Controle rotulo="Reagir" legenda="Reagir" ativo={reagindo} expandido={reagindo} onClick={() => setReagindo((v) => !v)}>
+            <SmilePlus aria-hidden className="size-6" />
+          </Controle>
         </span>
         <Controle
           rotulo={recursos.minhaMao ? 'Abaixar a mão' : 'Levantar a mão'}
@@ -905,9 +907,9 @@ function Cheia({
           <PhoneOff aria-hidden className="size-6" />
         </Controle>
 
-        {/* no celular, a barra de reações abre a partir do "Mais" */}
+        {/* a barra de reações (uma só: no celular ela abre pelo "Mais") */}
         {reagindo && (
-          <span className="absolute bottom-full left-1/2 sm:hidden">
+          <span className="absolute bottom-full left-1/2">
             <BarraReacoes
                 eu={ch.eu}
                 aoReagir={recursos.reagir}
@@ -1004,10 +1006,12 @@ function MenuMais({ children, aoFechar }: { children: ReactNode; aoFechar: () =>
   useEffect(() => {
     const fora = (e: PointerEvent) => {
       const alvo = e.target as HTMLElement
+      // uma janela aberta a partir do menu (ex.: "Gravar esta chamada?") não fecha o menu
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return
       if (!caixa.current?.contains(alvo) && !alvo.closest?.('[aria-label="Mais opções"]')) aoFechar()
     }
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"][data-state="open"]')) {
         e.preventDefault()
         aoFechar()
       }

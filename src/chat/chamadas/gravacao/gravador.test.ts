@@ -325,3 +325,12 @@ describe('as regras', () => {
     )
   })
 })
+
+describe('SESSAO-72 · o formato da voz', () => {
+  it('voz: WebM primeiro (o Chrome respeita os 48 kbit/s só nele); vídeo: MP4 primeiro (abre em qualquer lugar)', () => {
+    expect(escolherFormato(false, () => true)).toEqual({ mime: 'audio/webm;codecs=opus', formato: 'webm' })
+    expect(escolherFormato(true, () => true)?.formato).toBe('mp4')
+    // navegador sem WebM (ex.: Safari): a voz cai no MP4
+    expect(escolherFormato(false, (m) => m.startsWith('audio/mp4'))?.formato).toBe('mp4')
+  })
+})

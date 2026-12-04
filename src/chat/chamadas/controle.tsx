@@ -97,7 +97,10 @@ export function Controle({
       {botao}
       <span
         aria-hidden
-        className={cn('text-center text-xs leading-tight text-grafite-200', !legendaSempre && !tablet && 'hidden sm:block')}
+        className={cn(
+          'text-center text-xs leading-tight text-grafite-200',
+          !legendaSempre && !tablet && 'hidden sm:block [@media(max-height:500px)]:hidden',
+        )}
       >
         {legenda}
       </span>

@@ -267,7 +267,7 @@ async function conferirContaLiveKit(lk: ConfigLiveKit, amb: AmbienteChamada): Pr
  * religa o microfone de ninguém); tirar = a pessoa sai da sala (a conversa
  * continua dela; o aviso do LiveKit marca a saída no banco).
  */
-async function moderarNoLiveKit(
+export async function moderarNoLiveKit(
   lk: ConfigLiveKit,
   amb: AmbienteChamada,
   acao: 'silenciar' | 'silenciar_todos' | 'remover',
