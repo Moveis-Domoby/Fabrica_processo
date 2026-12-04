@@ -20,10 +20,15 @@ export type PedidoChamada =
   | { acao: 'entrar'; chamada_id: number; aparelho: string }
   | { acao: 'recusar'; chamada_id: number }
   | { acao: 'encerrar'; chamada_id: number; motivo: 'sair' | 'cancelar' | 'sem_resposta' }
+  // SESSAO-72: quem administra o grupo silencia (um ou todos) ou tira alguém da chamada
+  | { acao: 'silenciar' | 'remover'; chamada_id: number; alvo: string }
+  | { acao: 'silenciar_todos'; chamada_id: number }
 
 export interface ServicoChamadas {
   pedir(pedido: Extract<PedidoChamada, { acao: 'iniciar' | 'entrar' }>): Promise<RespostaConexao>
-  pedir(pedido: Extract<PedidoChamada, { acao: 'recusar' | 'encerrar' }>): Promise<unknown>
+  pedir(
+    pedido: Extract<PedidoChamada, { acao: 'recusar' | 'encerrar' | 'silenciar' | 'remover' | 'silenciar_todos' }>,
+  ): Promise<unknown>
   /** Ouve o evento 'chamada' do canal da pessoa; devolve a função de parar. */
   ouvir(eu: string, aoSinal: (s: SinalChamada) => void): () => void
 }

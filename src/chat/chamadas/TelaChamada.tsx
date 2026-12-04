@@ -1,47 +1,93 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as EventoPonteiro, ReactNode } from 'react'
 import {
   Activity,
+  BellOff,
+  BellRing,
   ChevronLeft,
   ChevronRight,
+  Hand,
+  Focus,
+  Grid2x2,
+  Keyboard,
   Maximize2,
+  MessageSquare,
   Mic,
   MicOff,
   Minimize2,
   MonitorUp,
+  MoreHorizontal,
   Pause,
   PhoneOff,
   Play,
   Signal,
   SignalLow,
+  SmilePlus,
+  Square,
   SwitchCamera,
+  UserRound,
+  Users,
   Video,
   VideoOff,
   Volume2,
   WifiOff,
 } from 'lucide-react'
-import { ConnectionQuality, Track } from 'livekit-client'
+import { ConnectionQuality, RoomEvent, Track } from 'livekit-client'
 import type { LocalVideoTrack, Participant, RemoteTrack, VideoTrack } from 'livekit-client'
-
-/** O navegador deixa escolher onde sai o som (alto-falante, fone)? Chrome/Edge sim; Safari do iPhone não. */
-const escolheSaida = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
+import { useQueryClient } from '@tanstack/react-query'
+import { useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '../componentes/AvatarChat'
+import { acharConversa } from '../cache'
+import type { CacheConversas } from '../cache'
+import { chaveConversa, chaveConversas } from '../consultas'
+import { ponteChat } from '../contexto'
+import type { ConversaResumo } from '../tipos'
 import { useChamadas, useTela } from './contexto'
 import type { NaChamada } from './contexto'
+import { Controle } from './controle'
 import { botaoGravarRegistrado, seloGravacaoRegistrado } from './encaixeGravacao'
 import './gravacao/registrar'
+import { useMeuGravador } from './gravacao/estado'
 import { QUADROS_POR_PAGINA, cronometro } from './regras'
 import { ehAparelhoDeToque, useSala } from './sala'
 import type { SalaViva } from './sala'
 import { tocar } from './som'
 import { useFocoDeVolta } from '../foco'
+import { AjudaChamada } from './recursos/AjudaChamada'
+import { useAtalhos, useAvisoNoMudo } from './recursos/atalhos'
+import { PainelParticipantes, ID_PAINEL_PESSOAS } from './recursos/PainelParticipantes'
+import { CamadaRabiscos } from './recursos/CamadaRabiscos'
+import { PalcoTela } from './recursos/PalcoTela'
+import { mudarPreferencia, usePreferencias } from './recursos/preferencias'
+import { BarraReacoes, ReacoesSubindo } from './recursos/Reacoes'
+import { useRecursos } from './recursos/useRecursos'
+import type { RecursosVivos } from './recursos/useRecursos'
+import './recursos/recursos.css'
+
+/** O navegador deixa escolher onde sai o som (alto-falante, fone)? Chrome/Edge sim; Safari do iPhone não. */
+const escolheSaida = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
+
+// SESSAO-72: o chat da chamada é a conversa de sempre — pedaço próprio, só baixa no clique
+const ChatDaChamada = lazy(() => import('./recursos/ChatDaChamada'))
+const ID_CHAT_CHAMADA = 'chamada-painel-chat'
 
 /**
  * A chamada (SESSAO-63) — pedaço próprio, com a biblioteca do LiveKit. Tela
  * cheia escura (o vídeo aparece melhor) ou janelinha arrastável (a pessoa
  * navega pela plataforma e a chamada segue). Sair desmonta tudo: a sala
  * desconecta e as faixas de câmera e microfone param (nenhuma luz acesa).
+ *
+ * ↩️ SESSAO-72 (o dono, 04/12, depois do primeiro teste real):
+ *  · quem apresenta NÃO vê a própria tela grande: ela vira o quadradinho
+ *    "Você está apresentando" (com Parar e Ver grande) e a chamada segue na
+ *    grade; e o navegador não pula para a tela compartilhada;
+ *  · quem assiste vê a tela INTEIRA ajustada à área (sem rolar), com zoom e
+ *    tela cheia;
+ *  · dentro da chamada: chat (a conversa de sempre), reações, levantar a mão,
+ *    rabiscos na tela compartilhada, o painel de pessoas (com silenciar e
+ *    tirar para quem administra o grupo), fixar, Grade × Quem fala, atalhos,
+ *    sons discretos e o aviso "Você está no mudo".
  */
 export default function TelaChamada() {
   const ch = useChamadas()
@@ -56,11 +102,11 @@ export default function TelaChamada() {
   return <Conectada chamada={c} conexao={c.conexao} esperando={esperando} />
 }
 
-const FUNDO = 'fixed inset-0 z-[58] flex flex-col bg-grafite-950 text-texto-inverso'
+const FUNDO = 'fixed inset-0 flex flex-col bg-grafite-950 text-texto-inverso'
 
 function Iniciando({ chamada, aoCancelar }: { chamada: NaChamada; aoCancelar: () => void }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label="Chamada" className={FUNDO}>
+    <div role="dialog" aria-modal="true" aria-label="Chamada" className={cn(FUNDO, 'z-[58]')}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <AvatarGrande chamada={chamada} />
         <p className="text-xl font-semibold">{chamada.titulo}</p>
@@ -89,6 +135,18 @@ function AvatarGrande({ chamada }: { chamada: NaChamada }) {
   )
 }
 
+/** O que a conversa da chamada sabe na lista do chat (sem ler nada: o cache que já existe). */
+function useDaConversa(eu: string, conversaId: number): ConversaResumo | undefined {
+  const qc = useQueryClient()
+  const ler = useCallback(
+    () =>
+      acharConversa(qc.getQueryData<CacheConversas>(chaveConversas(eu)), conversaId) ??
+      qc.getQueryData<ConversaResumo>(chaveConversa(eu, conversaId)),
+    [qc, eu, conversaId],
+  )
+  return useSyncExternalStore(useCallback((o: () => void) => qc.getQueryCache().subscribe(o), [qc]), ler)
+}
+
 function Conectada({
   chamada,
   conexao,
@@ -99,6 +157,7 @@ function Conectada({
   esperando: boolean
 }) {
   const ch = useChamadas()!
+  const notificar = useNotificacao()
   const s = useSala(conexao, {
     comCamera: chamada.comCamera,
     aoFalhar: esperando ? ch.falhouEspera : ch.falhou,
@@ -106,6 +165,10 @@ function Conectada({
   })
   const remotos = [...s.sala.remoteParticipants.values()]
   const chamando = chamada.situacao === 'tocando' && remotos.length === 0
+  const avisar = useCallback((titulo: string) => notificar({ titulo, tom: 'informativo' }), [notificar])
+  // SESSAO-72: os recursos passageiros (reações, mão, rabiscos) vivem enquanto a sala vive
+  // (minimizar não perde a mão levantada nem os rabiscos liberados)
+  const recursos = useRecursos(s.sala, { eu: s.sala.localParticipant.identity || ch.eu, avisar })
 
   // o "tu… tu…" de quem liga, enquanto ninguém entrou
   useEffect(() => (chamando && chamada.souQuemLigou && s.estado === 'conectada' && !esperando ? tocar('chamando') : undefined), [
@@ -122,16 +185,24 @@ function Conectada({
     <>
       <AudiosRemotos sala={s} />
       {chamada.minimizada ? (
-        <Minimizada chamada={chamada} s={s} />
+        <Minimizada chamada={chamada} s={s} recursos={recursos} />
       ) : (
-        <Cheia chamada={chamada} s={s} chamando={chamando} />
+        <Cheia chamada={chamada} s={s} chamando={chamando} recursos={recursos} />
       )}
     </>
   )
 }
 
 // --------------------------------------------------------------------------
-// O som dos outros: cada faixa de áudio recebida num <audio> escondido
+// O som dos outros: cada faixa de áudio RECEBIDA num <audio> escondido.
+// SESSAO-72 (o dono: "minha voz está dando retorno no meu fone"): o MEU
+// microfone nunca entra aqui — só as faixas de quem está do outro lado
+// (`remoteParticipants`). Nenhum elemento que toca recebe a faixa local; o
+// microfone é pedido com cancelamento de eco, supressão de ruído e ganho
+// automático (sala.ts); e o "Ouvir em" troca a saída dos MESMOS elementos
+// (um por faixa), nunca cria uma segunda saída. Provado em TelaChamada.test.tsx
+// e na vitrine (nenhum <audio> com a faixa local). O retorno do teste de 04/12
+// era o mesmo PC: a outra aba tocava a voz do dono no mesmo fone.
 // --------------------------------------------------------------------------
 function AudiosRemotos({ sala: s }: { sala: SalaViva }) {
   const faixas: RemoteTrack[] = []
@@ -157,84 +228,192 @@ function AudioDaFaixa({ faixa }: { faixa: RemoteTrack }) {
       faixa.detach(el)
     }
   }, [faixa])
-  return <audio ref={ref} autoPlay />
+  return <audio ref={ref} autoPlay data-audio-remoto={faixa.sid} />
 }
 
 // --------------------------------------------------------------------------
-// Quem aparece: quadros de vídeo (câmera e tela) e quem está só no áudio
+// Quem aparece: um quadro por PESSOA (câmera ou foto/inicial) e as telas
+// compartilhadas
 // --------------------------------------------------------------------------
 interface Quadro {
   chave: string
   pessoa: Participant
-  faixa: VideoTrack
+  /** null = câmera desligada (aparece a foto ou a inicial). */
+  faixa: VideoTrack | null
   tela: boolean
   local: boolean
 }
 
 function montarQuadros(s: SalaViva) {
   const todos: Participant[] = [s.sala.localParticipant, ...s.sala.remoteParticipants.values()]
-  const quadros: Quadro[] = []
-  const soAudio: Participant[] = []
+  const pessoas: Quadro[] = []
+  const telas: Quadro[] = []
   for (const p of todos) {
     const local = p === s.sala.localParticipant
-    let temCamera = false
-    for (const pub of p.videoTrackPublications.values()) {
-      const faixa = pub.track as VideoTrack | undefined
-      if (!faixa || pub.isMuted) continue
-      const tela = pub.source === Track.Source.ScreenShare
-      if (local && tela) continue // a própria tela não se mostra (efeito espelho)
-      quadros.push({ chave: `${p.identity}:${pub.trackSid}`, pessoa: p, faixa, tela, local })
-      if (!tela) temCamera = true
-    }
-    if (!temCamera) soAudio.push(p)
+    const cam = p.getTrackPublication(Track.Source.Camera)
+    const faixaCam = cam && !cam.isMuted ? ((cam.track as VideoTrack | undefined) ?? null) : null
+    pessoas.push({ chave: `${p.identity}:cam`, pessoa: p, faixa: faixaCam, tela: false, local })
+    const tela = p.getTrackPublication(Track.Source.ScreenShare)
+    const faixaTela = tela && !tela.isMuted ? (tela.track as VideoTrack | undefined) : undefined
+    if (faixaTela) telas.push({ chave: `${p.identity}:tela`, pessoa: p, faixa: faixaTela, tela: true, local })
   }
-  // tela compartilhada primeiro; depois quem fala; o resto na ordem de chegada
-  quadros.sort((a, b) => Number(b.tela) - Number(a.tela) || Number(b.pessoa.isSpeaking) - Number(a.pessoa.isSpeaking))
-  return { quadros, soAudio }
+  // quem fala primeiro; depois quem tem câmera; o resto na ordem de chegada
+  pessoas.sort((a, b) => Number(b.pessoa.isSpeaking) - Number(a.pessoa.isSpeaking) || Number(!!b.faixa) - Number(!!a.faixa))
+  return { pessoas, telas }
 }
 
 function nomeDe(p: Participant, local: boolean) {
   return local ? 'Você' : p.name || 'Alguém'
 }
 
-function QuadroVideo({ q, grande = false }: { q: Quadro; grande?: boolean }) {
+function QuadroVideo({
+  q,
+  grande = false,
+  foto,
+  mao,
+  fixado,
+  aoFixar,
+}: {
+  q: Quadro
+  grande?: boolean
+  /** A foto de quem não está com a câmera (na particular, a da outra pessoa). */
+  foto?: string | null
+  /** A posição na fila das mãos (1º, 2º…). */
+  mao?: number
+  fixado?: boolean
+  aoFixar?: () => void
+}) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !q.faixa) return
     q.faixa.attach(el)
+    const f = q.faixa
     return () => {
-      q.faixa.detach(el)
+      f.detach(el)
     }
   }, [q.faixa])
-  const espelho = q.local && !q.tela && q.faixa.mediaStreamTrack?.getSettings?.().facingMode !== 'environment'
+  const espelho = q.local && !q.tela && q.faixa?.mediaStreamTrack?.getSettings?.().facingMode !== 'environment'
+  const nome = q.tela ? `Tela de ${nomeDe(q.pessoa, q.local)}` : nomeDe(q.pessoa, q.local)
   return (
     <figure
       className={cn(
-        'relative overflow-hidden rounded-dm bg-grafite-900',
-        q.pessoa.isSpeaking && 'ring-4 ring-acao',
-        grande ? 'h-full w-full' : 'aspect-video w-full',
+        'group relative h-full w-full overflow-hidden rounded-dm bg-grafite-900',
+        q.pessoa.isSpeaking && !q.tela && 'ring-4 ring-acao',
+        !grande && 'min-h-0',
       )}
+      data-quadro={q.chave}
     >
-      <video
-        ref={ref}
-        muted={q.local}
-        playsInline
-        className={cn('h-full w-full', q.tela ? 'object-contain' : 'object-cover', espelho && '-scale-x-100')}
-      />
+      {q.faixa ? (
+        <video
+          ref={ref}
+          muted
+          playsInline
+          className={cn('h-full w-full', q.tela ? 'object-contain' : 'object-cover', espelho && '-scale-x-100')}
+        />
+      ) : (
+        // câmera desligada: a foto (quando há) ou a inicial
+        <div className="flex h-full w-full items-center justify-center">
+          <span className={cn('block p-2', grande ? 'scale-[2.2]' : 'scale-150')}>
+            <AvatarChat nome={q.local ? 'Você' : q.pessoa.name || '?'} foto={foto ?? null} />
+          </span>
+        </div>
+      )}
       <figcaption className="absolute bottom-1 left-1 flex max-w-[90%] items-center gap-1 truncate rounded bg-grafite-950/70 px-1.5 py-0.5 text-xs">
-        {!q.pessoa.isMicrophoneEnabled && !q.tela && <MicOff aria-label="Microfone desligado" className="size-3.5" />}
-        <span className="truncate">{q.tela ? `Tela de ${nomeDe(q.pessoa, q.local)}` : nomeDe(q.pessoa, q.local)}</span>
+        {!q.pessoa.isMicrophoneEnabled && !q.tela && <MicOff aria-label="Microfone desligado" className="size-3.5 shrink-0" />}
+        <span className="truncate">{nome}</span>
         <IndicadorRede q={q.pessoa.connectionQuality} />
       </figcaption>
+      {mao && (
+        <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-acao px-1.5 py-0.5 text-xs font-semibold text-acao-texto">
+          <Hand aria-hidden className="size-3.5" />
+          {mao}º<span className="sr-only"> mão levantada</span>
+        </span>
+      )}
+      {aoFixar && (
+        <button
+          type="button"
+          onClick={aoFixar}
+          aria-pressed={fixado}
+          aria-label={fixado ? `Desafixar ${nome}` : `Fixar ${nome} em destaque (só para você)`}
+          className={cn(
+            'toque-seguro absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full text-white transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white',
+            fixado ? 'bg-acao text-acao-texto opacity-100' : 'bg-grafite-950/70 opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100',
+          )}
+        >
+          <Focus aria-hidden className="size-4" />
+        </button>
+      )}
     </figure>
   )
 }
 
 function IndicadorRede({ q }: { q: ConnectionQuality }) {
-  if (q === ConnectionQuality.Poor) return <SignalLow aria-label="rede fraca" className="size-3.5 text-atencao-borda" />
-  if (q === ConnectionQuality.Lost) return <WifiOff aria-label="sem rede" className="size-3.5 text-danificado-borda" />
+  if (q === ConnectionQuality.Poor) return <SignalLow aria-label="rede fraca" className="size-3.5 shrink-0 text-atencao-borda" />
+  if (q === ConnectionQuality.Lost) return <WifiOff aria-label="sem rede" className="size-3.5 shrink-0 text-danificado-borda" />
   return null
+}
+
+/** SESSAO-72: a própria tela compartilhada — um quadradinho, nunca a tela grande (o dono, 04/12). */
+function MinhaTelaMini({
+  q,
+  s,
+  recursos,
+  aoVer,
+}: {
+  q: Quadro
+  s: SalaViva
+  recursos: RecursosVivos
+  aoVer: () => void
+}) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [proporcao, setProporcao] = useState(16 / 9)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !q.faixa) return
+    q.faixa.attach(el)
+    const f = q.faixa
+    const medir = () => el.videoWidth > 0 && setProporcao(el.videoWidth / el.videoHeight)
+    el.addEventListener('resize', medir)
+    el.addEventListener('loadedmetadata', medir)
+    return () => {
+      el.removeEventListener('resize', medir)
+      el.removeEventListener('loadedmetadata', medir)
+      f.detach(el)
+    }
+  }, [q.faixa])
+  const liberado = recursos.liberados.has(q.pessoa.identity)
+  const botao =
+    'toque-seguro inline-flex h-8 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-white'
+  return (
+    <figure
+      className="relative h-full w-full overflow-hidden rounded-dm border-2 border-acao bg-grafite-900"
+      data-minha-tela
+      aria-label="Você está apresentando"
+    >
+      {/* a caixa com a proporção do vídeo: os rabiscos que os outros fazem caem no lugar */}
+      <div className="flex h-full w-full items-center justify-center">
+        <div className="relative max-h-full max-w-full" style={{ aspectRatio: proporcao, height: '100%' }}>
+          <video ref={ref} muted playsInline className="h-full w-full object-fill opacity-60" />
+          <CamadaRabiscos quadro={recursos.quadro} de={q.pessoa.identity} desenhando={false} cor={0} aoDesenhar={recursos.desenhar} />
+        </div>
+      </div>
+      <figcaption className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-1 text-center">
+        <span className="inline-flex items-center gap-1 rounded-full bg-grafite-950/80 px-2 py-0.5 text-xs font-semibold">
+          <MonitorUp aria-hidden className="size-3.5" /> Você está apresentando
+        </span>
+        <span className="flex flex-wrap items-center justify-center gap-1">
+          <button type="button" onClick={() => void s.alternarTela()} className={cn(botao, 'bg-danificado-forte text-white hover:brightness-110')}>
+            <Square aria-hidden className="size-3 fill-current" /> Parar
+          </button>
+          <button type="button" onClick={aoVer} className={cn(botao, 'bg-grafite-800 text-white hover:bg-grafite-700')}>
+            <Maximize2 aria-hidden className="size-3.5" /> Ver grande
+          </button>
+        </span>
+        {liberado && <span className="rounded-full bg-grafite-950/80 px-2 py-0.5 text-[11px]">Rabiscos liberados</span>}
+      </figcaption>
+    </figure>
+  )
 }
 
 function colunas(n: number) {
@@ -245,42 +424,149 @@ function colunas(n: number) {
   return 'grid-cols-3 md:grid-cols-4'
 }
 
-function Grade({ s }: { s: SalaViva }) {
-  const { quadros, soAudio } = montarQuadros(s)
+/**
+ * O que ocupa a área da chamada. ↩️ SESSAO-72:
+ *  · fixado (só para mim) > a tela de quem apresenta > (Quem fala) quem fala;
+ *  · sem destaque: a GRADE de todos (câmera ou foto/inicial), 16 por página;
+ *  · com destaque: o palco + a faixa dos outros embaixo;
+ *  · a MINHA tela compartilhada é sempre um quadradinho (Ver grande = palco).
+ */
+function Area({
+  chamada,
+  s,
+  recursos,
+  fixado,
+  aoFixar,
+  verMinhaTela,
+  aoVerMinhaTela,
+  ultimoQueFalou,
+}: {
+  chamada: NaChamada
+  s: SalaViva
+  recursos: RecursosVivos
+  fixado: string | null
+  aoFixar: (chave: string | null) => void
+  verMinhaTela: boolean
+  aoVerMinhaTela: (sim: boolean) => void
+  ultimoQueFalou: string | null
+}) {
+  const prefs = usePreferencias()
+  const { pessoas, telas } = montarQuadros(s)
   const [pagina, setPagina] = useState(0)
-  const paginas = Math.max(1, Math.ceil(quadros.length / QUADROS_POR_PAGINA))
-  const p = Math.min(pagina, paginas - 1)
-  const visiveis = quadros.slice(p * QUADROS_POR_PAGINA, (p + 1) * QUADROS_POR_PAGINA)
-  const remotosComVideo = quadros.filter((q) => !q.local)
-  const dupla = quadros.length === 2 && remotosComVideo.length === 1 && s.sala.remoteParticipants.size === 1
+  const ordemMao = new Map(recursos.maos.map((m, i) => [m.identidade, i + 1]))
+  const minhaTela = telas.find((t) => t.local) ?? null
+  const telaDeOutro = telas.find((t) => !t.local) ?? null
+  const fotoDe = (q: Quadro) => (chamada.tipoConversa === 'particular' && !q.local ? chamada.foto : null)
+  const fixar = (q: Quadro) => () => aoFixar(fixado === q.chave ? null : q.chave)
 
+  const todos = [...pessoas, ...telas]
+  let destaque: Quadro | null = todos.find((q) => q.chave === fixado) ?? null
+  if (destaque?.local && destaque.tela && !verMinhaTela) destaque = null
+  if (!destaque && minhaTela && verMinhaTela) destaque = minhaTela
+  if (!destaque && telaDeOutro) destaque = telaDeOutro
+  if (!destaque && prefs.layout === 'quem_fala' && pessoas.length > 1) {
+    const remotas = pessoas.filter((q) => !q.local)
+    destaque = remotas.find((q) => q.pessoa.isSpeaking) ?? remotas.find((q) => q.pessoa.identity === ultimoQueFalou) ?? remotas[0] ?? null
+  }
+
+  const quadroDaPessoa = (q: Quadro, pequeno = false) => (
+    <QuadroVideo
+      key={q.chave}
+      q={q}
+      grande={!pequeno}
+      foto={fotoDe(q)}
+      mao={ordemMao.get(q.pessoa.identity)}
+      fixado={fixado === q.chave}
+      aoFixar={fixar(q)}
+    />
+  )
+  const miniMinha = minhaTela && destaque !== minhaTela && (
+    <MinhaTelaMini key="minha-tela" q={minhaTela} s={s} recursos={recursos} aoVer={() => aoVerMinhaTela(true)} />
+  )
+
+  // ---- com destaque: o palco e a faixa embaixo
+  if (destaque) {
+    const resto = [...(miniMinha ? [{ chave: 'minha-tela', no: miniMinha }] : [])]
+    for (const q of pessoas) if (q !== destaque) resto.push({ chave: q.chave, no: quadroDaPessoa(q, true) })
+    for (const q of telas) if (q !== destaque && !q.local) resto.push({ chave: q.chave, no: quadroDaPessoa(q, true) })
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4">
+        <div className="relative min-h-0 flex-1">
+          {destaque.tela && destaque.faixa ? (
+            <PalcoTela
+              faixa={destaque.faixa}
+              de={destaque.pessoa.identity}
+              nome={nomeDe(destaque.pessoa, destaque.local)}
+              souEu={destaque.local}
+              recursos={recursos}
+              eu={s.sala.localParticipant.identity}
+              fixado={fixado === destaque.chave}
+              aoFixar={() => {
+                if (destaque!.local) aoVerMinhaTela(false)
+                aoFixar(fixado === destaque!.chave ? null : destaque!.chave)
+              }}
+            />
+          ) : (
+            quadroDaPessoa(destaque)
+          )}
+          {destaque.local && destaque.tela && (
+            <button
+              type="button"
+              onClick={() => {
+                aoVerMinhaTela(false)
+                if (fixado === destaque!.chave) aoFixar(null)
+              }}
+              className="toque-seguro absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-grafite-800 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-grafite-700"
+            >
+              Voltar para a chamada
+            </button>
+          )}
+        </div>
+        {resto.length > 0 && (
+          <ul aria-label="Outras pessoas na chamada" className="flex h-24 shrink-0 gap-2 overflow-x-auto sm:h-28">
+            {resto.map((r) => (
+              <li key={r.chave} className="aspect-video h-full shrink-0">
+                {r.no}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  // ---- 1:1 sem destaque: o outro na tela toda, eu no cantinho
+  if (pessoas.length === 2 && !miniMinha) {
+    const outro = pessoas.find((q) => !q.local)!
+    const eu = pessoas.find((q) => q.local)!
+    return (
+      <div className="relative min-h-0 flex-1 px-2 pb-2 sm:px-4">
+        {quadroDaPessoa(outro)}
+        <div className="absolute right-4 bottom-4 aspect-video w-28 sm:right-6 sm:w-44">{quadroDaPessoa(eu, true)}</div>
+      </div>
+    )
+  }
+
+  // ---- a grade (16 por página)
+  const itens: Array<{ chave: string; no: ReactNode }> = [
+    ...(miniMinha ? [{ chave: 'minha-tela', no: miniMinha }] : []),
+    ...pessoas.map((q) => ({ chave: q.chave, no: quadroDaPessoa(q, pessoas.length > 4) })),
+  ]
+  const paginas = Math.max(1, Math.ceil(itens.length / QUADROS_POR_PAGINA))
+  const p = Math.min(pagina, paginas - 1)
+  const visiveis = itens.slice(p * QUADROS_POR_PAGINA, (p + 1) * QUADROS_POR_PAGINA)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4">
-      {quadros.length === 0 ? (
-        <div className="flex flex-1 flex-wrap content-center items-center justify-center gap-6 p-4">
-          {soAudio.map((pessoa) => (
-            <PessoaSoAudio key={pessoa.identity} pessoa={pessoa} local={pessoa === s.sala.localParticipant} grande />
-          ))}
-        </div>
-      ) : dupla ? (
-        // 1:1 com vídeo: o outro na tela toda, eu no cantinho
-        <div className="relative min-h-0 flex-1">
-          <QuadroVideo q={remotosComVideo[0]} grande />
-          {quadros
-            .filter((q) => q.local)
-            .map((q) => (
-              <div key={q.chave} className="absolute right-2 bottom-2 w-28 sm:w-44">
-                <QuadroVideo q={q} />
-              </div>
-            ))}
-        </div>
-      ) : (
-        <div className={cn('grid min-h-0 flex-1 content-center gap-2 overflow-y-auto', colunas(visiveis.length))}>
-          {visiveis.map((q) => (
-            <QuadroVideo key={q.chave} q={q} />
-          ))}
-        </div>
-      )}
+      <ul
+        aria-label="Pessoas na chamada"
+        className={cn('grid min-h-0 flex-1 auto-rows-fr gap-2', colunas(visiveis.length))}
+      >
+        {visiveis.map((i) => (
+          <li key={i.chave} className="min-h-0">
+            {i.no}
+          </li>
+        ))}
+      </ul>
       {paginas > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
           <Controle pequeno rotulo="Quadros anteriores" onClick={() => setPagina(Math.max(0, p - 1))} disabled={p === 0}>
@@ -299,47 +585,7 @@ function Grade({ s }: { s: SalaViva }) {
           </Controle>
         </div>
       )}
-      {quadros.length > 0 && soAudio.length > 0 && (
-        <ul aria-label="Só no áudio" className="flex flex-wrap justify-center gap-2">
-          {soAudio.map((pessoa) => (
-            <li key={pessoa.identity}>
-              <PessoaSoAudio pessoa={pessoa} local={pessoa === s.sala.localParticipant} />
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
-  )
-}
-
-function PessoaSoAudio({ pessoa, local, grande = false }: { pessoa: Participant; local: boolean; grande?: boolean }) {
-  const nome = nomeDe(pessoa, local)
-  if (grande) {
-    return (
-      <div className="flex w-36 flex-col items-center gap-2 text-center">
-        <span className={cn('rounded-full p-1', pessoa.isSpeaking ? 'ring-4 ring-acao' : 'ring-4 ring-transparent')}>
-          <span className="block scale-150 p-3">
-            <AvatarChat nome={local ? 'Você' : pessoa.name || '?'} />
-          </span>
-        </span>
-        <span className="flex max-w-full items-center gap-1 truncate text-sm">
-          {!pessoa.isMicrophoneEnabled && <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />}
-          <span className="truncate">{nome}</span>
-        </span>
-      </div>
-    )
-  }
-  return (
-    <span
-      className={cn(
-        'inline-flex max-w-44 items-center gap-1.5 rounded-full bg-grafite-800 py-1 pr-3 pl-1 text-sm',
-        pessoa.isSpeaking && 'ring-2 ring-acao',
-      )}
-    >
-      <AvatarChat tamanho="sm" nome={local ? 'Você' : pessoa.name || '?'} />
-      <span className="truncate">{nome}</span>
-      {!pessoa.isMicrophoneEnabled && <MicOff aria-label="Microfone desligado" className="size-4 shrink-0" />}
-    </span>
   )
 }
 
@@ -356,12 +602,60 @@ function useCronometro(desde: number | null) {
   return desde === null ? null : cronometro(agora - desde)
 }
 
-function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; chamando: boolean }) {
+type Painel = 'chat' | 'pessoas' | null
+
+function Cheia({
+  chamada,
+  s,
+  chamando,
+  recursos,
+}: {
+  chamada: NaChamada
+  s: SalaViva
+  chamando: boolean
+  recursos: RecursosVivos
+}) {
   const ch = useChamadas()!
+  const notificar = useNotificacao()
   const tempo = useCronometro(chamada.atendidaEm)
+  const prefs = usePreferencias()
   const [painelDados, setPainelDados] = useState(false)
+  const [painel, setPainel] = useState<Painel>(null)
+  const [fixado, setFixado] = useState<string | null>(null)
+  const [verMinhaTelaPedida, setVerMinhaTela] = useState(false)
+  const [reagindo, setReagindo] = useState(false)
+  const [emojisAbertos, setEmojisAbertos] = useState(false)
+  const [mais, setMais] = useState(false)
+  const [ajuda, setAjuda] = useState(false)
+  const [ultimoQueFalou, setUltimoQueFalou] = useState<string | null>(null)
   const botaoGravar = botaoGravarRegistrado()
   const seloGravacao = seloGravacaoRegistrado()
+  const meuGravador = useMeuGravador()
+  const gravandoAqui = meuGravador.chamadaId === chamada.chamadaId && meuGravador.fase !== 'ocioso'
+  const lp = s.sala.localParticipant
+  const microfoneLigado = lp.isMicrophoneEnabled
+  const noMudo = useAvisoNoMudo(s.sala, microfoneLigado)
+  const resumo = useDaConversa(ch.eu, chamada.conversaId)
+  const administra = chamada.tipoConversa !== 'particular' && resumo?.administra === true
+  const temChat = Boolean(ponteChat.v) && !ch.souTablet
+  const naoLidas = painel === 'chat' ? 0 : (resumo?.nao_lidas ?? 0)
+  const compartilhando = lp.isScreenShareEnabled
+  const podeTela = !ehAparelhoDeToque() && typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+
+  // "Quem fala": guarda quem falou por último (o destaque não pisca no silêncio)
+  useEffect(() => {
+    const aoFalar = (falando: Participant[]) => {
+      const outro = falando.find((p) => p !== s.sala.localParticipant)
+      if (outro) setUltimoQueFalou(outro.identity)
+    }
+    s.sala.on(RoomEvent.ActiveSpeakersChanged, aoFalar)
+    return () => {
+      s.sala.off(RoomEvent.ActiveSpeakersChanged, aoFalar)
+    }
+  }, [s.sala])
+  // parou de compartilhar: a visão grande da própria tela fecha junto
+  const verMinhaTela = verMinhaTelaPedida && compartilhando
+
   const situacao =
     s.estado === 'reconectando'
       ? 'Rede instável: reconectando…'
@@ -373,13 +667,54 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
             : 'Esperando os outros entrarem…'
           : (tempo ?? 'Na chamada')
 
+  const alternarPainel = (p: Exclude<Painel, null>) => setPainel((atual) => (atual === p ? null : p))
+  const moderar = useCallback(
+    async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: Participant) => {
+      try {
+        await ch.moderar(acao, alvo?.identity)
+        const meuNome = lp.name || 'O administrador'
+        if (acao === 'silenciar' && alvo) {
+          recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, [alvo.identity])
+          notificar({ titulo: `${alvo.name || 'A pessoa'} foi silenciada.`, tom: 'informativo' })
+        } else if (acao === 'silenciar_todos') {
+          recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome })
+          notificar({ titulo: 'Todos foram silenciados.', tom: 'informativo' })
+        } else if (alvo) {
+          notificar({ titulo: `${alvo.name || 'A pessoa'} saiu da chamada (continua no grupo).`, tom: 'informativo' })
+        }
+      } catch (e) {
+        notificar({ titulo: e instanceof Error ? e.message : 'Não deu para fazer isso agora.', tom: 'danificado' })
+      }
+    },
+    [ch, lp, recursos, notificar],
+  )
+
+  // Espaço segurado: fala enquanto segura (o microfone volta ao mudo ao soltar)
+  const falandoPeloEspaco = useRef(false)
+  useAtalhos(true, {
+    microfone: () => void s.alternarMicrofone(),
+    camera: () => void s.alternarCamera(),
+    mao: () => recursos.levantarMao(!recursos.minhaMao),
+    chat: () => temChat && alternarPainel('chat'),
+    ajuda: () => setAjuda(true),
+    microfoneLigado: () => s.sala.localParticipant.isMicrophoneEnabled,
+    falarSegurando: (sim) => {
+      if (sim === falandoPeloEspaco.current) return
+      falandoPeloEspaco.current = sim
+      void s.alternarMicrofone()
+    },
+  })
+
+  const painelAberto = painel !== null
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Chamada: ${chamada.titulo}`}
-      // SESSAO-68: a faixa da chamada em espera fica por cima, no alto
-      className={cn(FUNDO, ch.emEspera && 'pt-16')}
+      // SESSAO-68: a faixa da chamada em espera fica por cima, no alto.
+      // SESSAO-72: com o chat aberto, a chamada desce para baixo das janelas do
+      // chat (encaminhar, enquete…) — elas abrem por cima dela
+      className={cn(FUNDO, painel === 'chat' || emojisAbertos ? 'z-[45]' : 'z-[58]', ch.emEspera && 'pt-16')}
     >
       <header className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:px-4">
         <div className="min-w-0 flex-1">
@@ -405,9 +740,6 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           {s.redeFraca ? <SignalLow aria-hidden className="size-4" /> : <Signal aria-hidden className="size-4" />}
           {s.redeFraca ? 'Rede fraca' : 'Rede boa'}
         </span>
-        <Controle pequeno rotulo="Dados da conexão" ativo={painelDados} interruptor onClick={() => setPainelDados((v) => !v)}>
-          <Activity aria-hidden className="size-5" />
-        </Controle>
         <Controle pequeno rotulo="Minimizar a chamada" onClick={() => ch.minimizar(true)}>
           <Minimize2 aria-hidden className="size-5" />
         </Controle>
@@ -415,70 +747,154 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
 
       <Avisos s={s} />
       <AvisoEsperaDosOutros s={s} />
+      {noMudo && (
+        <p role="status" className="mx-2 mb-1 flex items-center gap-2 rounded-dm bg-grafite-800 px-3 py-2 text-sm sm:mx-4">
+          <MicOff aria-hidden className="size-4 shrink-0 text-danificado-borda" />
+          Você está no mudo. Toque no microfone{!ehAparelhoDeToque() && ' (ou segure Espaço)'} para falar.
+        </p>
+      )}
       {painelDados && <PainelDados s={s} />}
 
-      {chamando ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <span className="relative">
-            <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-grafite-500/40" />
-            <AvatarGrande chamada={chamada} />
-          </span>
-          <p className="text-xl font-semibold">{chamada.titulo}</p>
-          <p className="text-sm text-grafite-300">{situacao}</p>
-          <PreviaPropria s={s} />
+      <div className="relative flex min-h-0 flex-1">
+        <div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', painelAberto && 'max-sm:hidden')}>
+          {chamando ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <span className="relative">
+                <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-grafite-500/40" />
+                <AvatarGrande chamada={chamada} />
+              </span>
+              <p className="text-xl font-semibold">{chamada.titulo}</p>
+              <p className="text-sm text-grafite-300">{situacao}</p>
+              <PreviaPropria s={s} />
+            </div>
+          ) : (
+            <Area
+              chamada={chamada}
+              s={s}
+              recursos={recursos}
+              fixado={fixado}
+              aoFixar={setFixado}
+              verMinhaTela={verMinhaTela}
+              aoVerMinhaTela={setVerMinhaTela}
+              ultimoQueFalou={ultimoQueFalou}
+            />
+          )}
+          <ReacoesSubindo reacoes={recursos.reacoes} />
         </div>
-      ) : (
-        <Grade s={s} />
-      )}
+        {painelAberto && (
+          <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-grafite-700 sm:w-80 sm:border-l lg:w-96">
+            {painel === 'pessoas' ? (
+              <PainelParticipantes
+                s={s}
+                recursos={recursos}
+                administra={administra}
+                fixado={fixado?.endsWith(':cam') ? fixado.slice(0, -4) : null}
+                aoFixar={(id) => setFixado(id ? `${id}:cam` : null)}
+                moderar={moderar}
+                aoFechar={() => setPainel(null)}
+              />
+            ) : (
+              <Suspense fallback={<p className="p-6 text-center text-sm text-grafite-300">Abrindo o chat…</p>}>
+                <ChatDaChamada conversaId={chamada.conversaId} aoFechar={() => setPainel(null)} />
+              </Suspense>
+            )}
+          </aside>
+        )}
+      </div>
 
-      <nav aria-label="Controles da chamada" className="flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-6 sm:gap-4">
+      <nav aria-label="Controles da chamada" className="relative flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-5 sm:gap-4 sm:pb-6">
         {/* SESSAO-67 (auditoria): interruptores com nome fixo + "pressionado" (ligado) */}
         <Controle
           rotulo="Microfone"
           legenda="Microfone"
-          desligado={!s.sala.localParticipant.isMicrophoneEnabled}
-          pressionado={s.sala.localParticipant.isMicrophoneEnabled}
+          desligado={!microfoneLigado}
+          pressionado={microfoneLigado}
           onClick={() => void s.alternarMicrofone()}
         >
-          {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
+          {microfoneLigado ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
         </Controle>
         <Controle
           rotulo="Câmera"
           legenda="Câmera"
-          desligado={!s.sala.localParticipant.isCameraEnabled}
-          pressionado={s.sala.localParticipant.isCameraEnabled}
+          desligado={!lp.isCameraEnabled}
+          pressionado={lp.isCameraEnabled}
           onClick={() => void s.alternarCamera()}
         >
-          {s.sala.localParticipant.isCameraEnabled ? <Video aria-hidden className="size-6" /> : <VideoOff aria-hidden className="size-6" />}
+          {lp.isCameraEnabled ? <Video aria-hidden className="size-6" /> : <VideoOff aria-hidden className="size-6" />}
         </Controle>
-        {s.sala.localParticipant.isCameraEnabled && s.cameras.length > 1 && (
-          <Controle rotulo="Trocar de câmera" legenda="Virar" onClick={() => void s.trocarCamera()}>
-            <SwitchCamera aria-hidden className="size-6" />
-          </Controle>
+        {podeTela && (
+          <span className="hidden sm:contents">
+            <Controle
+              rotulo={compartilhando ? 'Parar de mostrar a minha tela' : 'Mostrar a minha tela'}
+              legenda="Tela"
+              ativo={compartilhando}
+              interruptor
+              onClick={() => void s.alternarTela()}
+            >
+              <MonitorUp aria-hidden className="size-6" />
+            </Controle>
+          </span>
         )}
-        {!ehAparelhoDeToque() && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && (
-          <Controle
-            rotulo="Mostrar a minha tela"
-            legenda="Tela"
-            ativo={s.sala.localParticipant.isScreenShareEnabled}
-            interruptor
-            onClick={() => void s.alternarTela()}
-          >
-            <MonitorUp aria-hidden className="size-6" />
-          </Controle>
-        )}
-        {escolheSaida() && s.saidas.length > 1 && <EscolherSaida s={s} />}
+        <span className="relative hidden sm:contents">
+          <span className="relative">
+            <Controle rotulo="Reagir" legenda="Reagir" ativo={reagindo} expandido={reagindo} onClick={() => setReagindo((v) => !v)}>
+              <SmilePlus aria-hidden className="size-6" />
+            </Controle>
+            {reagindo && <BarraReacoes
+                eu={ch.eu}
+                aoReagir={recursos.reagir}
+                aoFechar={() => {
+                  setReagindo(false)
+                  setEmojisAbertos(false)
+                }}
+                aoAbrirTodos={setEmojisAbertos}
+              />}
+          </span>
+        </span>
         <Controle
-          rotulo="Economia de dados (só áudio)"
-          legenda="Economia"
-          ativo={s.economia}
+          rotulo={recursos.minhaMao ? 'Abaixar a mão' : 'Levantar a mão'}
+          legenda="Mão"
+          ativo={recursos.minhaMao}
           interruptor
-          onClick={() => s.definirEconomia(!s.economia)}
+          onClick={() => recursos.levantarMao(!recursos.minhaMao)}
         >
-          <WifiOff aria-hidden className="size-6" />
+          <Hand aria-hidden className="size-6" />
         </Controle>
-        {botaoGravar && chamada.chamadaId !== null &&
-          createElement(botaoGravar, { sala: s.sala, chamadaId: chamada.chamadaId, conversaId: chamada.conversaId })}
+        {botaoGravar && chamada.chamadaId !== null && gravandoAqui && (
+          // gravando: o "Parar gravação" fica sempre à mão
+          createElement(botaoGravar, { sala: s.sala, chamadaId: chamada.chamadaId, conversaId: chamada.conversaId })
+        )}
+        {temChat && (
+          <Controle
+            rotulo="Chat da chamada"
+            legenda="Chat"
+            ativo={painel === 'chat'}
+            expandido={painel === 'chat'}
+            controla={ID_CHAT_CHAMADA}
+            selo={naoLidas}
+            onClick={() => alternarPainel('chat')}
+          >
+            <MessageSquare aria-hidden className="size-6" />
+          </Controle>
+        )}
+        <span className="hidden sm:contents">
+          <Controle
+            rotulo="Pessoas na chamada"
+            legenda="Pessoas"
+            ativo={painel === 'pessoas'}
+            expandido={painel === 'pessoas'}
+            controla={ID_PAINEL_PESSOAS}
+            selo={recursos.maos.length || undefined}
+            onClick={() => alternarPainel('pessoas')}
+          >
+            <Users aria-hidden className="size-6" />
+          </Controle>
+        </span>
+        <span className="relative">
+          <Controle rotulo="Mais opções" legenda="Mais" ativo={mais} expandido={mais} onClick={() => setMais((v) => !v)}>
+            <MoreHorizontal aria-hidden className="size-6" />
+          </Controle>
+        </span>
         <Controle
           rotulo={chamando && chamada.souQuemLigou ? 'Cancelar a chamada' : 'Sair da chamada'}
           legenda={chamando && chamada.souQuemLigou ? 'Cancelar' : 'Sair'}
@@ -488,7 +904,129 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
         >
           <PhoneOff aria-hidden className="size-6" />
         </Controle>
+
+        {/* no celular, a barra de reações abre a partir do "Mais" */}
+        {reagindo && (
+          <span className="absolute bottom-full left-1/2 sm:hidden">
+            <BarraReacoes
+                eu={ch.eu}
+                aoReagir={recursos.reagir}
+                aoFechar={() => {
+                  setReagindo(false)
+                  setEmojisAbertos(false)
+                }}
+                aoAbrirTodos={setEmojisAbertos}
+              />
+          </span>
+        )}
+        {mais && (
+          <MenuMais aoFechar={() => setMais(false)}>
+            <span className="contents sm:hidden">
+              <Controle legendaSempre rotulo="Reagir" legenda="Reagir" onClick={() => { setMais(false); setReagindo(true) }}>
+                <SmilePlus aria-hidden className="size-6" />
+              </Controle>
+              <Controle
+                legendaSempre
+                rotulo="Pessoas na chamada"
+                legenda="Pessoas"
+                selo={recursos.maos.length || undefined}
+                onClick={() => { setMais(false); alternarPainel('pessoas') }}
+              >
+                <Users aria-hidden className="size-6" />
+              </Controle>
+            </span>
+            {lp.isCameraEnabled && s.cameras.length > 1 && (
+              <Controle legendaSempre rotulo="Trocar de câmera" legenda="Virar câmera" onClick={() => void s.trocarCamera()}>
+                <SwitchCamera aria-hidden className="size-6" />
+              </Controle>
+            )}
+            {botaoGravar && chamada.chamadaId !== null && !gravandoAqui && (
+              <span className="flex w-20 justify-center">
+                {createElement(botaoGravar, { sala: s.sala, chamadaId: chamada.chamadaId, conversaId: chamada.conversaId })}
+              </span>
+            )}
+            <Controle
+              legendaSempre
+              rotulo={prefs.layout === 'grade' ? 'Mudar para Quem fala' : 'Mudar para Grade'}
+              legenda={prefs.layout === 'grade' ? 'Quem fala' : 'Grade'}
+              onClick={() => mudarPreferencia('layout', prefs.layout === 'grade' ? 'quem_fala' : 'grade')}
+            >
+              {prefs.layout === 'grade' ? <UserRound aria-hidden className="size-6" /> : <Grid2x2 aria-hidden className="size-6" />}
+            </Controle>
+            <Controle
+              legendaSempre
+              rotulo="Economia de dados (só áudio)"
+              legenda="Economia"
+              ativo={s.economia}
+              interruptor
+              onClick={() => s.definirEconomia(!s.economia)}
+            >
+              <WifiOff aria-hidden className="size-6" />
+            </Controle>
+            {escolheSaida() && s.saidas.length > 1 && <EscolherSaida s={s} />}
+            <Controle
+              legendaSempre
+              rotulo="Sons da chamada (alguém entra, sai ou levanta a mão)"
+              legenda={prefs.sons ? 'Sons ligados' : 'Sons desligados'}
+              ativo={prefs.sons}
+              interruptor
+              onClick={() => mudarPreferencia('sons', !prefs.sons)}
+            >
+              {prefs.sons ? <BellRing aria-hidden className="size-6" /> : <BellOff aria-hidden className="size-6" />}
+            </Controle>
+            <Controle
+              legendaSempre
+              rotulo="Abaixar a mão sozinha quando eu falar"
+              legenda="Mão abaixa ao falar"
+              ativo={prefs.abaixarAoFalar}
+              interruptor
+              onClick={() => mudarPreferencia('abaixarAoFalar', !prefs.abaixarAoFalar)}
+            >
+              <Hand aria-hidden className="size-6" />
+            </Controle>
+            <Controle legendaSempre rotulo="Dados da conexão" legenda="Conexão" ativo={painelDados} interruptor onClick={() => setPainelDados((v) => !v)}>
+              <Activity aria-hidden className="size-6" />
+            </Controle>
+            <Controle legendaSempre rotulo="Atalhos e ajuda" legenda="Atalhos e ajuda" onClick={() => { setMais(false); setAjuda(true) }}>
+              <Keyboard aria-hidden className="size-6" />
+            </Controle>
+          </MenuMais>
+        )}
       </nav>
+      {ajuda && <AjudaChamada aoFechar={() => setAjuda(false)} />}
+    </div>
+  )
+}
+
+/** SESSAO-72: o menu "Mais" (uma grade de botões redondos; Esc ou toque fora fecha). */
+function MenuMais({ children, aoFechar }: { children: ReactNode; aoFechar: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const fora = (e: PointerEvent) => {
+      const alvo = e.target as HTMLElement
+      if (!caixa.current?.contains(alvo) && !alvo.closest?.('[aria-label="Mais opções"]')) aoFechar()
+    }
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        aoFechar()
+      }
+    }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [aoFechar])
+  return (
+    <div
+      ref={caixa}
+      role="group"
+      aria-label="Mais opções da chamada"
+      className="absolute right-2 bottom-full z-20 mb-2 grid max-h-[60dvh] w-[min(22rem,calc(100vw-1rem))] grid-cols-3 gap-x-1 gap-y-3 overflow-y-auto rounded-dm-lg bg-grafite-900 p-3 shadow-2xl sm:grid-cols-4 sm:right-4"
+    >
+      {children}
     </div>
   )
 }
@@ -498,7 +1036,7 @@ function PreviaPropria({ s }: { s: SalaViva }) {
   const faixa = pub?.track as VideoTrack | undefined
   if (!faixa || pub?.isMuted) return null
   return (
-    <div className="mt-2 w-40 sm:w-56">
+    <div className="mt-2 aspect-video w-40 sm:w-56">
       <QuadroVideo q={{ chave: 'previa', pessoa: s.sala.localParticipant, faixa, tela: false, local: true }} />
     </div>
   )
@@ -687,14 +1225,15 @@ function rotuloQualidade(q: ConnectionQuality) {
 // --------------------------------------------------------------------------
 // A janelinha minimizada (arrastável): a chamada segue enquanto navega
 // --------------------------------------------------------------------------
-function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
+function Minimizada({ chamada, s, recursos }: { chamada: NaChamada; s: SalaViva; recursos: RecursosVivos }) {
   const ch = useChamadas()!
   const tempo = useCronometro(chamada.atendidaEm)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const arrasto = useRef<{ dx: number; dy: number } | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
-  const { quadros } = useMemo(() => montarQuadros(s), [s])
-  const destaque = quadros.find((q) => !q.local) ?? null
+  const { pessoas, telas } = useMemo(() => montarQuadros(s), [s])
+  // a tela de outra pessoa primeiro; depois quem tem câmera (nunca a minha própria tela)
+  const destaque = telas.find((q) => !q.local) ?? pessoas.find((q) => !q.local && q.faixa) ?? null
   const seloGravacao = seloGravacaoRegistrado()
 
   const inicio = (e: EventoPonteiro<HTMLDivElement>) => {
@@ -747,6 +1286,12 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
           <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
           {s.esperandoPor.size > 0 && <p className="truncate text-xs text-grafite-200">{fraseEspera(s)}</p>}
+          {s.sala.localParticipant.isScreenShareEnabled && <p className="truncate text-xs text-acao">Você está apresentando</p>}
+          {recursos.maos.length > 0 && (
+            <p className="truncate text-xs text-grafite-200">
+              ✋ {recursos.maos.length === 1 ? `${recursos.maos[0].nome} levantou a mão` : `${recursos.maos.length} mãos levantadas`}
+            </p>
+          )}
           {seloGravacao && chamada.chamadaId !== null &&
             createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId, compacto: true })}
         </div>
@@ -766,81 +1311,8 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
           <PhoneOff aria-hidden className="size-5" />
         </Controle>
       </div>
+      <ReacoesSubindo reacoes={recursos.reacoes} />
     </div>
-  )
-}
-
-// --------------------------------------------------------------------------
-// O botão redondo da chamada (alvo ≥ 44 px; 56 px na barra de baixo)
-// --------------------------------------------------------------------------
-function Controle({
-  rotulo,
-  legenda,
-  onClick,
-  children,
-  perigo = false,
-  ativo = false,
-  desligado = false,
-  pequeno = false,
-  disabled = false,
-  interruptor = false,
-  pressionado,
-  focarAoAbrir = false,
-}: {
-  rotulo: string
-  legenda?: string
-  onClick: () => void
-  children: ReactNode
-  perigo?: boolean
-  ativo?: boolean
-  desligado?: boolean
-  pequeno?: boolean
-  disabled?: boolean
-  /** SESSAO-67 (auditoria): botão liga/desliga — anuncia "pressionado" (= ativo). */
-  interruptor?: boolean
-  /** SESSAO-67 (auditoria): o "pressionado" quando não é o mesmo que `ativo` (microfone, câmera). */
-  pressionado?: boolean
-  /** SESSAO-67 (auditoria): o foco vem para este botão quando a tela abre. */
-  focarAoAbrir?: boolean
-}) {
-  const ref = useRef<HTMLButtonElement>(null)
-  // SESSAO-68: no tablet do setor os botões da chamada têm 64 px (mão de galpão)
-  const tablet = useChamadas()?.souTablet === true
-  useEffect(() => {
-    if (focarAoAbrir) ref.current?.focus()
-  }, [focarAoAbrir])
-  const botao = (
-    <button
-      ref={ref}
-      type="button"
-      aria-label={rotulo}
-      title={rotulo}
-      aria-pressed={pressionado ?? (interruptor ? ativo : undefined)}
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40',
-        tablet ? 'size-16' : pequeno ? 'size-11' : 'size-14',
-        perigo
-          ? 'bg-danificado-forte text-white hover:brightness-110'
-          : desligado
-            ? 'bg-white text-grafite-950 hover:bg-grafite-200'
-            : ativo
-              ? 'bg-acao text-acao-texto hover:bg-acao-hover'
-              : 'bg-grafite-800 text-white hover:bg-grafite-700',
-      )}
-    >
-      {children}
-    </button>
-  )
-  if (!legenda) return botao
-  return (
-    <span className={cn('flex flex-col items-center gap-1', tablet ? 'w-20' : 'w-16')}>
-      {botao}
-      <span aria-hidden className="text-center text-xs text-grafite-200">
-        {legenda}
-      </span>
-    </span>
   )
 }
 

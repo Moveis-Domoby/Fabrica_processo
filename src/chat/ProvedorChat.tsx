@@ -32,7 +32,7 @@ import {
   mexerNasListas,
   useConversas,
 } from './consultas'
-import { ContextoChat } from './contexto'
+import { ContextoChat, ponteChat } from './contexto'
 import { aplicarExclusao } from './grupos/exclusao'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
@@ -310,6 +310,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     () => ({ pronto, totalNaoLidas: totalNaoLidas(lista), definirConversaVisivel }),
     [pronto, lista, definirConversaVisivel],
   )
+  // SESSAO-72: o chat dentro da chamada usa o mesmo estado
+  useEffect(() => void (ponteChat.v = valor), [valor])
 
   // SESSAO-66 (P18): "(3) Sistema Domoby" — o contador no título da aba
   const total = totalNaoLidas(lista)

@@ -94,6 +94,28 @@ export function lerRecadoEspera(payload: Uint8Array): RecadoEspera | null {
 
 const TEMPO_REDE_FRACA_MS = 6000
 
+/** SESSAO-72: o "controle da captura" (Chrome/Edge 109+); sem ele, null. */
+interface ControleDaCaptura {
+  setFocusBehavior?: (comportamento: 'focus-captured-surface' | 'no-focus-change') => void
+}
+export function novoControleDaCaptura(): ControleDaCaptura | null {
+  const Construtor = (globalThis as { CaptureController?: new () => ControleDaCaptura }).CaptureController
+  try {
+    return Construtor ? new Construtor() : null
+  } catch {
+    return null
+  }
+}
+/** Pede ao navegador para NÃO pular para a tela escolhida. Devolve se aceitou. */
+export function pedirParaFicar(c: ControleDaCaptura): boolean {
+  try {
+    c.setFocusBehavior?.('no-focus-change')
+    return typeof c.setFocusBehavior === 'function'
+  } catch {
+    return false
+  }
+}
+
 function mensagemDaFalha(e: unknown): string {
   const texto = e instanceof Error ? `${e.name} ${e.message}` : String(e)
   if (/limit|quota|exceed|429/i.test(texto)) return MSG_LIMITE
@@ -201,9 +223,12 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       aoFalhar.current(
         motivo === DisconnectReason.DUPLICATE_IDENTITY
           ? 'A chamada continuou em outro aparelho.'
-          : motivo === DisconnectReason.ROOM_DELETED || motivo === DisconnectReason.PARTICIPANT_REMOVED
-            ? 'A chamada terminou.'
-            : 'A conexão da chamada caiu. Ligue de novo.',
+          : motivo === DisconnectReason.PARTICIPANT_REMOVED
+            ? // SESSAO-72: quem administra o grupo tirou a pessoa da chamada (não da conversa)
+              'Um administrador do grupo tirou você da chamada. Você continua na conversa.'
+            : motivo === DisconnectReason.ROOM_DELETED
+              ? 'A chamada terminou.'
+              : 'A conexão da chamada caiu. Ligue de novo.',
       )
     }) as never)
     ouvir(RoomEvent.MediaDevicesError, ((e: Error) => {
@@ -368,8 +393,27 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
 
   const alternarTela = useCallback(async () => {
     const ligar = !sala.localParticipant.isScreenShareEnabled
+    // SESSAO-72 (o dono, 04/12: "quando compartilho uma tela, ele me redireciona
+    // para a tela que estou compartilhando"): o Chrome, por padrão, PULA para a
+    // aba/janela escolhida. O "controle da captura" pede para ficar na chamada.
+    // E a própria aba da chamada não aparece na lista (nada de espelho infinito).
+    const controle = ligar ? novoControleDaCaptura() : null
+    let focoPedido = controle ? pedirParaFicar(controle) : false
     try {
-      await sala.localParticipant.setScreenShareEnabled(ligar, { audio: true })
+      await sala.localParticipant.setScreenShareEnabled(
+        ligar,
+        ligar
+          ? {
+              audio: true,
+              selfBrowserSurface: 'exclude',
+              surfaceSwitching: 'include',
+              contentHint: 'detail',
+              ...(controle ? { controller: controle } : {}),
+            }
+          : undefined,
+      )
+      // navegador que só aceita o pedido DEPOIS de escolher (até 1 s depois)
+      if (controle && !focoPedido) focoPedido = pedirParaFicar(controle)
     } catch {
       /* a pessoa desistiu na janela do navegador: nada a fazer */
     }

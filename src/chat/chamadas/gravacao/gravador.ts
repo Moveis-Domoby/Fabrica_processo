@@ -9,12 +9,10 @@ import { criarMisturador, criarSilencioVivo } from './misturador'
 import type { Misturador } from './misturador'
 import {
   AUDIO_BITS,
-  MSG_CAMERA_NO_MEIO,
   MSG_ENVIO_FALHOU,
   MSG_GRAVADOR_FALHOU,
   PARTE_DIRETO,
   PARTE_MINIMA,
-  PARTE_MINIMA_VIDEO,
   PARTE_PELO_SERVIDOR,
   VIDEO_BITS,
   formatosAceitos,
@@ -153,6 +151,18 @@ async function testarFormato(video: boolean): Promise<FormatoEscolhido | null> {
 export function prepararFormato(video: boolean) {
   void fabricas.formato(video).catch(() => undefined)
 }
+
+// SESSAO-72: estas moram aqui (e não nas regras) para não pesar no pacote
+// inicial — as regras da gravação também servem à tela de Configurações.
+/**
+ * O MÍNIMO que sobe por vez durante a gravação (o envio andava só a cada 8 MB:
+ * numa chamada de voz isso é ~11 min — no teste do dono, "enviado 0 kB" com
+ * 1:08 gravado). Voz: 256 kB (~43 s); vídeo: 1 MB (~11 s).
+ */
+export const PARTE_MINIMA_VIDEO = 4 * PARTE_MINIMA
+/** A câmera ligou no meio de uma gravação só de áudio. */
+export const MSG_CAMERA_NO_MEIO =
+  'Uma câmera ligou: a gravação continua só com áudio. Para gravar o vídeo, pare e grave de novo.'
 
 const fabricasReais: Fabricas = {
   misturador: criarMisturador,

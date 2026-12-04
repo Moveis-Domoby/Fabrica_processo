@@ -416,6 +416,17 @@ export default function ProvedorLigado({
     [sairDaAtual, aviso],
   )
 
+  // SESSAO-72: moderar a chamada ativa (o banco confere quem administra)
+  const moderar = useCallback(
+    async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: string) => {
+      const id = chamadaRef.current?.chamadaId
+      if (!id) return
+      if (acao === 'silenciar_todos') await servico.pedir({ acao, chamada_id: id })
+      else if (alvo) await servico.pedir({ acao, chamada_id: id, alvo })
+    },
+    [servico],
+  )
+
   const valor = useMemo<EstadoChamadas>(
     () => ({
       eu,
@@ -436,8 +447,9 @@ export default function ProvedorLigado({
       alternar,
       encerrarEspera,
       falhouEspera,
+      moderar,
     }),
-    [eu, chamada, espera, souTablet, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou, alternar, encerrarEspera, falhouEspera],
+    [eu, chamada, espera, souTablet, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou, alternar, encerrarEspera, falhouEspera, moderar],
   )
 
   // o provedor de fora mostra o mesmo estado às telas do app (um quadro depois)

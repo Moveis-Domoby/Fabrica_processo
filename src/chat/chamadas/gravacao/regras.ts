@@ -112,12 +112,6 @@ export function porqueNaoGrava(video: boolean): string | null {
 export const PARTE_MINIMA = 256 * 1024
 /** Parte do envio direto: 8 MB (32 × 256 kB). */
 export const PARTE_DIRETO = 32 * PARTE_MINIMA
-/**
- * SESSAO-72: o MÍNIMO que sobe por vez durante a gravação (o envio andava só a
- * cada 8 MB: numa chamada de voz isso é ~11 min — no teste do dono, "enviado 0
- * kB" com 1:08 gravado). Voz: 256 kB (~43 s); vídeo: 1 MB (~11 s).
- */
-export const PARTE_MINIMA_VIDEO = 4 * PARTE_MINIMA
 /** Parte do plano B (passa pela função do servidor): 4 MB. */
 export const PARTE_PELO_SERVIDOR = 16 * PARTE_MINIMA
 /**
@@ -193,8 +187,5 @@ export function textoDaGravacao(d: DadosAvisoGravacao): string {
 /** Mensagem humana para o que a função devolveu (nada de código na tela). */
 export const MSG_GRAVADOR_FALHOU =
   'A gravação parou por um problema neste aparelho. A chamada continua normalmente.'
-/** SESSAO-72: a câmera ligou no meio de uma gravação só de áudio. */
-export const MSG_CAMERA_NO_MEIO =
-  'Uma câmera ligou: a gravação continua só com áudio. Para gravar o vídeo, pare e grave de novo.'
 export const MSG_ENVIO_FALHOU =
   'A internet caiu por muito tempo e a gravação não terminou de subir. O que já tinha subido foi salvo no Drive da empresa.'

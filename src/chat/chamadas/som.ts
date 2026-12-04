@@ -72,3 +72,47 @@ export function tocar(tipo: Tipo): () => void {
     void contexto?.close().catch(() => undefined)
   }
 }
+
+/**
+ * SESSAO-72 — os sons DISCRETOS de dentro da chamada (volume baixo, < 0,3 s):
+ *  · 'entrou': dois tons subindo · 'saiu': dois tons descendo · 'mao': um
+ *    "plim" agudo. Desligam nas preferências da chamada ("Sons da chamada").
+ * Um contexto de áudio só, reaproveitado (e fechado quando a chamada acaba).
+ */
+export type Aviso = 'entrou' | 'saiu' | 'mao'
+let ctxAvisos: AudioContext | null = null
+
+export function avisoSonoro(tipo: Aviso) {
+  try {
+    const Construtor =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Construtor) return
+    ctxAvisos ??= new Construtor()
+    const ctx = ctxAvisos
+    void ctx.resume?.().catch(() => undefined)
+    const notas = tipo === 'entrou' ? [523, 784] : tipo === 'saiu' ? [784, 523] : [1047]
+    const agora = ctx.currentTime
+    notas.forEach((f, i) => {
+      const ini = agora + i * 0.12
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, ini)
+      g.gain.linearRampToValueAtTime(0.05, ini + 0.015)
+      g.gain.linearRampToValueAtTime(0, ini + 0.11)
+      g.connect(ctx.destination)
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = f
+      o.connect(g)
+      o.start(ini)
+      o.stop(ini + 0.12)
+    })
+  } catch {
+    /* sem áudio neste aparelho: o aviso escrito continua */
+  }
+}
+
+/** Solta o contexto dos avisos (a chamada acabou). */
+export function soltarAvisosSonoros() {
+  void ctxAvisos?.close().catch(() => undefined)
+  ctxAvisos = null
+}

@@ -61,6 +61,12 @@ export interface EstadoChamadas {
   falhouEspera: (mensagem: string) => void
   /** A tela da chamada avisa: a conexão com a sala caiu de vez ou foi recusada. */
   falhou: (mensagem: string) => void
+  /**
+   * SESSAO-72: quem administra o grupo silencia alguém, silencia todos ou tira
+   * alguém da chamada ATIVA (a função do servidor confere de novo no banco).
+   * Erro = a frase humana da função.
+   */
+  moderar: (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: string) => Promise<void>
 }
 
 export const ContextoChamadas = createContext<EstadoChamadas | null>(null)

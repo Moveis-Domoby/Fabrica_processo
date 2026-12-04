@@ -14,6 +14,13 @@ export interface EstadoChat {
 
 export const ContextoChat = createContext<EstadoChat | null>(null)
 
+/**
+ * SESSAO-72: o mesmo estado para o CHAT DENTRO DA CHAMADA — a tela da chamada
+ * mora acima das telas do app (fora deste provedor) e lê daqui. Vazio = sem o
+ * chat nesta tela (o /tablet não monta o chat).
+ */
+export const ponteChat: { v?: EstadoChat } = {}
+
 export function useChat(): EstadoChat {
   const estado = useContext(ContextoChat)
   if (!estado) throw new Error('useChat() precisa estar dentro de <ProvedorChat>.')
