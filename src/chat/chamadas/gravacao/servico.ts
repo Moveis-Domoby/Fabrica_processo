@@ -77,7 +77,8 @@ export interface ServicoGravacao {
   pedirCodigo(p: { chamada_id: number; email: string }): Promise<RespostaCodigo>
   /** SESSAO-68: confere o código digitado (vale só para esta chamada). */
   conferirCodigo(p: { chamada_id: number; email: string; codigo: string }): Promise<RespostaCodigo>
-  iniciar(p: { chamada_id: number; destino: string; formato: Formato }): Promise<RespostaIniciar>
+  /** SESSAO-72: `video` = o que o navegador grava de verdade (câmera ligada = vídeo). */
+  iniciar(p: { chamada_id: number; destino: string; formato: Formato; video: boolean }): Promise<RespostaIniciar>
   parar(gravacaoId: number): Promise<void>
   concluir(p: {
     gravacao_id: number

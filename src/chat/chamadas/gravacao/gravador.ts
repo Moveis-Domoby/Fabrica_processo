@@ -3,15 +3,18 @@ import type { RemoteParticipant, Room } from 'livekit-client'
 import { criarCompositor } from './compositor'
 import type { Compositor } from './compositor'
 import { EnvioRetomavel } from './envioRetomavel'
-import { anunciarNaSala, atualizarGravador, definirAtiva, estadoDoGravador } from './estado'
+import { algumaCameraLigada, anunciarNaSala, atualizarGravador, definirAtiva, estadoDoGravador } from './estado'
 import type { MensagemSala } from './estado'
 import { criarMisturador, criarSilencioVivo } from './misturador'
 import type { Misturador } from './misturador'
 import {
   AUDIO_BITS,
+  MSG_CAMERA_NO_MEIO,
   MSG_ENVIO_FALHOU,
   MSG_GRAVADOR_FALHOU,
   PARTE_DIRETO,
+  PARTE_MINIMA,
+  PARTE_MINIMA_VIDEO,
   PARTE_PELO_SERVIDOR,
   VIDEO_BITS,
   formatosAceitos,
@@ -65,9 +68,17 @@ export interface Fabricas {
  * câmera nem microfone, acha o primeiro formato que grava mesmo. Fica guardado
  * para a página inteira (o teste roda uma vez).
  */
-const testados = new Map<boolean, FormatoEscolhido | null>()
-async function formatoTestado(video: boolean): Promise<FormatoEscolhido | null> {
-  if (testados.has(video)) return testados.get(video)!
+// SESSAO-72: guarda a PROMESSA (a janela pré-aquece e o "Começar" espera o mesmo teste)
+const testados = new Map<boolean, Promise<FormatoEscolhido | null>>()
+function formatoTestado(video: boolean): Promise<FormatoEscolhido | null> {
+  let p = testados.get(video)
+  if (!p) {
+    p = testarFormato(video)
+    testados.set(video, p)
+  }
+  return p
+}
+async function testarFormato(video: boolean): Promise<FormatoEscolhido | null> {
   const ctx = new AudioContext()
   const silencio = ctx.createMediaStreamDestination()
   const pararSilencio = criarSilencioVivo(ctx, silencio)
@@ -132,8 +143,15 @@ async function formatoTestado(video: boolean): Promise<FormatoEscolhido | null> 
     canvas.width = 0
     void ctx.close().catch(() => undefined)
   }
-  testados.set(video, achado)
   return achado
+}
+
+/**
+ * SESSAO-72: o teste do formato roda quando a janela "Gravar esta chamada?"
+ * abre — no "Começar", o gravador já sabe o formato e liga na hora.
+ */
+export function prepararFormato(video: boolean) {
+  void fabricas.formato(video).catch(() => undefined)
 }
 
 const fabricasReais: Fabricas = {
@@ -187,6 +205,7 @@ function encerrar(s: Sessao) {
 
 export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
   if (atual || estadoDoGravador().fase !== 'ocioso') throw new Error('Você já está gravando.')
+  const clique = Date.now()
   atualizarGravador({ fase: 'abrindo', chamadaId: o.chamadaId })
   const fmt = await fabricas.formato(o.video)
   if (!fmt) {
@@ -197,41 +216,19 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     )
   }
   const servico = servicoGravacao()
-  let r: Awaited<ReturnType<typeof servico.iniciar>>
-  try {
-    r = await servico.iniciar({
-      chamada_id: o.chamadaId,
-      destino: o.destino,
-      formato: fmt.formato,
-    })
-  } catch (e) {
-    atualizarGravador(null)
-    throw e
-  }
-  const gravacaoId = r.gravacao.gravacao_id
 
-  // a pessoa saiu da chamada enquanto o envio abria: não grava nada
-  if (o.sala.state === 'disconnected') {
-    await servico.falhar(gravacaoId, r.sessao).catch(() => undefined)
-    atualizarGravador(null)
-    return
-  }
-
+  // SESSAO-72 (o dono, 04/12: a gravação começava ~5 s depois do clique — o
+  // tempo do n8n abrir a sessão no Drive): o gravador COMEÇA AQUI, na hora; o
+  // que ele entrega fica guardado até a sessão abrir e sobe junto, na ordem.
+  // Todos na chamada são avisados JÁ (um número provisório; o de verdade troca
+  // por cima sem um segundo aviso).
   let mix: Misturador | null = null
   let comp: Compositor | null = null
   let rec: MediaRecorder
-  let envio: EnvioRetomavel
   try {
     mix = fabricas.misturador(o.sala)
     comp = o.video ? fabricas.compositor(o.sala, o.eu) : null
-    const fluxo = new MediaStream([...(comp ? [comp.faixa] : []), mix.faixa])
-    const transporte = await servico.transporte(r.modo, r.sessao, gravacaoId)
-    envio = new EnvioRetomavel(transporte, {
-      parte: r.parte_bytes ?? (r.modo === 'n8n' ? PARTE_PELO_SERVIDOR : PARTE_DIRETO),
-      esperar: fabricas.esperar,
-      aoProgresso: (enviado, gravado) => atualizarGravador({ enviado, gravado }),
-    })
-    rec = fabricas.gravador(fluxo, {
+    rec = fabricas.gravador(new MediaStream([...(comp ? [comp.faixa] : []), mix.faixa]), {
       mimeType: fmt.mime,
       audioBitsPerSecond: AUDIO_BITS,
       ...(o.video ? { videoBitsPerSecond: VIDEO_BITS } : {}),
@@ -239,10 +236,86 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
   } catch {
     mix?.soltar()
     comp?.soltar()
-    await servico.falhar(gravacaoId, r.sessao).catch(() => undefined)
     atualizarGravador(null)
     throw new Error(MSG_GRAVADOR_FALHOU)
   }
+  const guardados: Blob[] = []
+  let envio: EnvioRetomavel | null = null
+  let falhouCedo = false
+  rec.ondataavailable = (e: BlobEvent) => {
+    if (!e.data || e.data.size === 0) return
+    if (envio) envio.acrescentar(e.data)
+    else guardados.push(e.data)
+  }
+  rec.onerror = () => {
+    falhouCedo = true
+  }
+  rec.start(1000)
+  const comecouEm = Date.now()
+  const provisorio = -o.chamadaId
+  const meuNome = o.sala.localParticipant.name || 'Alguém'
+  anunciarNaSala(o.sala, { acao: 'comecou', gravacao_id: provisorio, por: o.eu, por_nome: meuNome, video: o.video })
+  definirAtiva(o.chamadaId, { gravacaoId: provisorio, por: o.eu, porNome: meuNome, video: o.video })
+
+  const desistir = (motivo: Error): never => {
+    try {
+      if (rec.state !== 'inactive') rec.stop()
+    } catch {
+      /* já parou */
+    }
+    mix?.soltar()
+    comp?.soltar()
+    guardados.length = 0
+    if (o.sala.state !== 'disconnected')
+      anunciarNaSala(o.sala, { acao: 'parou', gravacao_id: provisorio, por: o.eu, por_nome: meuNome, video: o.video })
+    definirAtiva(o.chamadaId, null)
+    atualizarGravador(null)
+    throw motivo
+  }
+
+  let r: Awaited<ReturnType<typeof servico.iniciar>>
+  try {
+    r = await servico.iniciar({
+      chamada_id: o.chamadaId,
+      destino: o.destino,
+      formato: fmt.formato,
+      video: o.video,
+    })
+  } catch (e) {
+    return desistir(e instanceof Error ? e : new Error(MSG_GRAVADOR_FALHOU))
+  }
+  const gravacaoId = r.gravacao.gravacao_id
+
+  // a pessoa saiu da chamada enquanto o envio abria: não grava nada
+  if (o.sala.state === 'disconnected') {
+    await servico.falhar(gravacaoId, r.sessao).catch(() => undefined)
+    try {
+      desistir(new Error('saiu'))
+    } catch {
+      /* já avisado pela saída da chamada */
+    }
+    return
+  }
+  try {
+    const transporte = await servico.transporte(r.modo, r.sessao, gravacaoId)
+    envio = new EnvioRetomavel(transporte, {
+      parte: r.parte_bytes ?? (r.modo === 'n8n' ? PARTE_PELO_SERVIDOR : PARTE_DIRETO),
+      // SESSAO-72: o envio anda DURANTE a gravação — sobe assim que houver o
+      // mínimo que o Google aceita (no vídeo, um pouco mais por vez)
+      parteMinima: r.parte_bytes ?? (o.video ? PARTE_MINIMA_VIDEO : PARTE_MINIMA),
+      esperar: fabricas.esperar,
+      aoProgresso: (enviado, gravado) => atualizarGravador({ enviado, gravado }),
+    })
+  } catch {
+    await servico.falhar(gravacaoId, r.sessao).catch(() => undefined)
+    return desistir(new Error(MSG_GRAVADOR_FALHOU))
+  }
+  if (falhouCedo) {
+    await servico.falhar(gravacaoId, r.sessao).catch(() => undefined)
+    return desistir(new Error(MSG_GRAVADOR_FALHOU))
+  }
+  // o que gravou enquanto a sessão abria sobe primeiro, na ordem
+  for (const b of guardados.splice(0)) envio.acrescentar(b)
 
   const mensagem = (acao: MensagemSala['acao']): MensagemSala => ({
     acao,
@@ -266,8 +339,22 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     const s = atual
     if (s && !s.encerrada) servico.falharAoSair(s.gravacaoId, s.sessao)
   }
+  // SESSAO-72: gravação só de áudio e alguém liga a câmera — um aviso discreto,
+  // uma vez (o arquivo não vira vídeo no meio sem pesar)
+  let avisouCamera = false
+  const cameraLigou = () => {
+    if (o.video || avisouCamera || !algumaCameraLigada(o.sala)) return
+    avisouCamera = true
+    o.avisar(MSG_CAMERA_NO_MEIO, 'informativo')
+  }
+  const eventosCamera = [
+    RoomEvent.TrackSubscribed,
+    RoomEvent.TrackUnmuted,
+    RoomEvent.LocalTrackPublished,
+  ] as const
   o.sala.on(RoomEvent.ParticipantConnected, entrou)
   o.sala.on(RoomEvent.Disconnected, caiu)
+  for (const ev of eventosCamera) o.sala.on(ev, cameraLigou)
   window.addEventListener('beforeunload', antesDeFechar)
   window.addEventListener('pagehide', aoFechar)
 
@@ -277,7 +364,7 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     sessao: r.sessao,
     destino: r.gravacao.destino,
     porNome: r.gravacao.eu_nome,
-    inicio: Date.now(),
+    inicio: comecouEm,
     mix,
     comp,
     rec,
@@ -287,22 +374,22 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     soltarOuvintes: () => {
       o.sala.off(RoomEvent.ParticipantConnected, entrou)
       o.sala.off(RoomEvent.Disconnected, caiu)
+      for (const ev of eventosCamera) o.sala.off(ev, cameraLigou)
       window.removeEventListener('beforeunload', antesDeFechar)
       window.removeEventListener('pagehide', aoFechar)
     },
   }
   atual = s
-
+  const envioDaSessao = envio
   rec.ondataavailable = (e: BlobEvent) => {
     if (!e.data || e.data.size === 0) return
-    s.envio.acrescentar(e.data)
-    atualizarGravador({ gravado: s.envio.total })
-    if (s.envio.erro && !s.parando) void interromper(s, MSG_ENVIO_FALHOU)
+    envioDaSessao.acrescentar(e.data)
+    atualizarGravador({ gravado: envioDaSessao.total })
+    if (envioDaSessao.erro && !s.parando) void interromper(s, MSG_ENVIO_FALHOU)
   }
   rec.onerror = () => {
     if (!s.parando) void interromper(s, MSG_GRAVADOR_FALHOU)
   }
-  rec.start(1000)
 
   anunciarNaSala(o.sala, mensagem('comecou'))
   definirAtiva(o.chamadaId, { gravacaoId, por: o.eu, porNome: r.gravacao.eu_nome, video: o.video })
@@ -312,7 +399,10 @@ export async function comecarGravacao(o: OpcoesGravacao): Promise<void> {
     destino: s.destino,
     inicio: s.inicio,
     enviado: 0,
-    gravado: 0,
+    gravado: envio.total,
+    // SESSAO-72: quanto o começo esperou (o clique → o gravador; o clique → a sessão do Drive)
+    atrasoInicioMs: comecouEm - clique,
+    atrasoSessaoMs: Date.now() - clique,
   })
   o.avisar('Gravação começou. Todos na chamada foram avisados.', 'informativo')
 }

@@ -168,3 +168,33 @@ describe('leitura das respostas', () => {
     expect(() => respostaDoN8n({ status: 400 }, null)).toThrow(ErroFatal)
   })
 })
+
+describe('SESSAO-72 · o envio anda DURANTE a gravação (parte mínima)', () => {
+  const K = 256 * 1024
+  it('com a parte máxima de 8 MB e a mínima de 256 kB: cada envio leva tudo o que já dá, em múltiplos de 256 kB', async () => {
+    const g = new GoogleSimulado()
+    const s = g.abrir('voz.webm', 'audio/webm')
+    const progresso: number[] = []
+    const e = new EnvioRetomavel(transporteDireto(s, g.buscar()), {
+      parte: 32 * K,
+      parteMinima: K,
+      esperar: async () => undefined,
+      aoProgresso: (c) => progresso.push(c),
+    })
+    // ~1 min de voz a 48 kbit/s = 360 kB, em pedaços de 1 s (6 kB)
+    for (let i = 0; i < 60; i++) {
+      e.acrescentar(new Blob([new Uint8Array(6 * 1024)]))
+      await new Promise((r) => setTimeout(r, 0))
+    }
+    expect(e.confirmado).toBe(K) // 256 kB já subiram antes de parar (antes: 0 até 8 MB)
+    const fim = await e.terminar()
+    expect(fim.total).toBe(360 * 1024)
+    expect(g.arquivo('sessaoTeste1').byteLength).toBe(360 * 1024)
+    expect(progresso[0]).toBe(K)
+  })
+  it('parte mínima que não é múltipla de 256 kB (ou maior que a parte) é recusada', () => {
+    const t = transporteDireto('https://x', async () => new Response(null, { status: 308 }))
+    expect(() => new EnvioRetomavel(t, { parte: 4 * K, parteMinima: 1000 })).toThrow(/256 kB/)
+    expect(() => new EnvioRetomavel(t, { parte: 4 * K, parteMinima: 8 * K })).toThrow(/256 kB/)
+  })
+})

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { RoomEvent } from 'livekit-client'
+import { RoomEvent, Track } from 'livekit-client'
 import type { Participant, RemoteParticipant, Room } from 'livekit-client'
 import { servicoGravacao } from './servico'
 import type { SinalGravacao } from './servico'
@@ -35,6 +35,10 @@ export interface EstadoGravador {
   inicio: number | null
   enviado: number
   gravado: number
+  /** SESSAO-72: do clique em "Começar" até o gravador ligar (ms). */
+  atrasoInicioMs?: number
+  /** SESSAO-72: do clique até a sessão do Drive abrir (o que antes cortava o começo). */
+  atrasoSessaoMs?: number
 }
 
 export const TOPICO_SALA = 'plt-gravacao'
@@ -145,6 +149,12 @@ export function useOuvirGravacoes(
       const atual = gravacaoDaChamada(chamadaId)
       // "parou" de uma gravação que não é a atual (atrasado) não apaga a nova
       if (acao === 'parou' && atual && atual.gravacaoId !== g.gravacaoId) return
+      // SESSAO-72: o número provisório (o gravador liga no clique, antes da
+      // sessão do Drive abrir) troca pelo de verdade SEM um segundo aviso
+      if (acao === 'comecou' && atual && atual.por === g.por && (atual.gravacaoId < 0 || g.gravacaoId < 0)) {
+        if (g.gravacaoId > 0) definirAtiva(chamadaId, g)
+        return
+      }
       const mudou = definirAtiva(chamadaId, acao === 'comecou' ? g : null)
       if (mudou) aoMudar(mudou, g)
     }
@@ -183,6 +193,15 @@ export function useOuvirGravacoes(
       sala.off(RoomEvent.ParticipantDisconnected, saiu)
     }
   }, [sala, chamadaId, eu, aoMudar])
+}
+
+/** SESSAO-72: alguma câmera ligada na sala agora (a minha ou a de alguém)? — decide se "Gravar" grava vídeo. */
+export function algumaCameraLigada(sala: Room): boolean {
+  const pessoas: Participant[] = [sala.localParticipant, ...sala.remoteParticipants.values()]
+  return pessoas.some((p) => {
+    const pub = p.getTrackPublication(Track.Source.Camera)
+    return Boolean(pub && !pub.isMuted && pub.track)
+  })
 }
 
 /** Para os testes. */

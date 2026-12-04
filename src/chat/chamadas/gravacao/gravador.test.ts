@@ -152,10 +152,11 @@ describe('o gravador', () => {
     expect(servico.chamadas).toEqual(['iniciar:webm'])
     expect(estadoDoGravador().fase).toBe('gravando')
     expect(gravacaoDaChamada(7)?.porNome).toBe('Ana')
-    expect(sala.localParticipant.publishData).toHaveBeenCalledTimes(1) // "comecou" para a sala
+    // SESSAO-72: "comecou" para a sala JÁ no clique (número provisório) e de novo com o número de verdade
+    expect(sala.localParticipant.publishData).toHaveBeenCalledTimes(2)
     expect(GravadorFalso.ultimo!.opcoes).toMatchObject({
       mimeType: 'video/webm;codecs=vp8,opus',
-      videoBitsPerSecond: 1_200_000,
+      videoBitsPerSecond: 700_000, // ↩️ SESSAO-72 (era 1,2 Mbit/s)
       audioBitsPerSecond: 48_000,
     })
     for (let i = 0; i < 6; i++) GravadorFalso.ultimo!.entregar(100 * 1024)
@@ -210,9 +211,15 @@ describe('o gravador', () => {
         503,
       )
     })
-    await expect(comecarGravacao(opcoes(salaFalsa()))).rejects.toThrow(/continua normalmente/)
+    const sala = salaFalsa()
+    await expect(comecarGravacao(opcoes(sala))).rejects.toThrow(/continua normalmente/)
     expect(estadoDoGravador().fase).toBe('ocioso')
-    expect(GravadorFalso.ultimo === null || soltos.mix === 0).toBe(true)
+    // SESSAO-72: o gravador tinha ligado no clique — para, solta tudo e avisa a sala que parou
+    expect(GravadorFalso.ultimo!.state).toBe('inactive')
+    expect(soltos).toEqual({ mix: 1, comp: 1 })
+    expect(gravacaoDaChamada(7)).toBeNull()
+    const recados = sala.localParticipant.publishData.mock.calls.map((c) => JSON.parse(new TextDecoder().decode((c as unknown as [Uint8Array])[0])).acao)
+    expect(recados).toEqual(['comecou', 'parou'])
   })
 
   it('nenhum formato grava de verdade neste aparelho: explica e nem chama a função', async () => {
@@ -231,6 +238,54 @@ describe('o gravador', () => {
     await pararGravacao()
     expect(servico.concluir).toHaveBeenCalledTimes(3)
     expect(avisos.at(-1)).toMatch(/Gravação enviada/)
+  })
+})
+
+describe('SESSAO-72 · o começo sem corte, o tipo certo e o aviso da câmera', () => {
+  it('o gravador liga NO CLIQUE: o que grava enquanto a sessão do Drive abre sobe primeiro, na ordem', async () => {
+    const sala = salaFalsa()
+    let abrir!: () => void
+    const original = servico.iniciar
+    servico.iniciar = vi.fn(async (p) => {
+      // enquanto o n8n "abre a sessão", o gravador já está entregando pedaços
+      GravadorFalso.ultimo!.entregar(200 * 1024)
+      GravadorFalso.ultimo!.entregar(100 * 1024)
+      await new Promise<void>((r) => (abrir = r))
+      return original(p)
+    })
+    const indo = comecarGravacao({ ...opcoes(sala), video: false })
+    await assentar()
+    expect(GravadorFalso.ultimo!.state).toBe('recording') // gravando ANTES da sessão abrir
+    expect(gravacaoDaChamada(7)?.gravacaoId).toBeLessThan(0) // todos já veem "Gravando" (provisório)
+    expect(servico.iniciar).toHaveBeenCalledWith(expect.objectContaining({ video: false }))
+    abrir()
+    await indo
+    await assentar()
+    expect(gravacaoDaChamada(7)?.gravacaoId).toBe(42)
+    // 300 kB guardados → 256 kB já subiram (o mínimo de voz), sem esperar mais nada
+    expect(google.sessoes.get('sessaoTeste1')!.guardado).toBe(256 * 1024)
+    expect(estadoDoGravador().atrasoInicioMs).toBeLessThan(estadoDoGravador().atrasoSessaoMs!)
+    await pararGravacao()
+    // o arquivo começa pelos pedaços de antes da sessão: nada do começo se perdeu
+    expect(google.arquivo('sessaoTeste1').byteLength).toBe(300 * 1024 + 1000)
+  })
+
+  it('gravação só de áudio e alguém liga a câmera: UM aviso discreto (o arquivo segue só com áudio)', async () => {
+    const sala = salaFalsa() as ReturnType<typeof salaFalsa> & { remoteParticipants: Map<string, unknown> }
+    let ligada = false
+    const pessoa = { getTrackPublication: () => (ligada ? { isMuted: false, track: {} } : undefined) }
+    Object.assign(sala.localParticipant, { getTrackPublication: () => undefined })
+    sala.remoteParticipants = new Map([['bia', pessoa]])
+    await comecarGravacao({ ...opcoes(sala), video: false })
+    sala.emitir(RoomEvent.TrackSubscribed)
+    expect(avisos.filter((a) => /câmera ligou/.test(a))).toHaveLength(0)
+    ligada = true
+    sala.emitir(RoomEvent.TrackSubscribed)
+    sala.emitir(RoomEvent.TrackUnmuted)
+    expect(avisos.filter((a) => /câmera ligou/.test(a))).toEqual([
+      'Uma câmera ligou: a gravação continua só com áudio. Para gravar o vídeo, pare e grave de novo.',
+    ])
+    await pararGravacao()
   })
 })
 

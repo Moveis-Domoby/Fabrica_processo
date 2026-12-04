@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 import { useRecursosChat } from '../../recursos'
 import { useChamadas } from '../contexto'
 import type { PropsBotaoGravar } from '../encaixeGravacao'
-import { useGravacaoDaChamada, useMeuGravador } from './estado'
+import { algumaCameraLigada, useGravacaoDaChamada, useMeuGravador } from './estado'
 import { cronometroGravacao, porqueNaoGrava } from './regras'
 import { useRelogioDaTela } from './useRelogioDaTela'
 
@@ -24,7 +24,10 @@ export function BotaoGravar({ sala, chamadaId }: PropsBotaoGravar) {
   const meu = useMeuGravador()
   const outra = useGravacaoDaChamada(chamadaId)
   const [janela, setJanela] = useState(false)
-  const video = ch?.chamada?.video ?? false
+  // SESSAO-72 (o dono, 04/12): grava VÍDEO se alguma câmera estiver ligada na
+  // hora de gravar — mesmo numa chamada que começou de voz (a tela da chamada
+  // redesenha este botão a cada câmera que liga ou desliga)
+  const video = algumaCameraLigada(sala)
   const souEu = meu.chamadaId === chamadaId && meu.fase !== 'ocioso'
   const agora = useRelogioDaTela(souEu && meu.fase === 'gravando')
   // SESSAO-68 (o dono, 02/12): a chave "Gravação" de Configurações → Chat
