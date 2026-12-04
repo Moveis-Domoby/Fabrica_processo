@@ -12,6 +12,10 @@
 //   POST { acao: 'encerrar', chamada_id, motivo }       → { chamada }
 //        motivo: 'sair' | 'cancelar' | 'sem_resposta'
 //   POST ?aviso=livekit  (o webhook do LiveKit, assinado) → { ok }
+//   POST { acao: 'silenciar' | 'remover', chamada_id, alvo }  (SESSAO-72 — quem
+//        administra o grupo silencia alguém ou o tira da chamada; isso não
+//        tira da conversa) e { acao: 'silenciar_todos', chamada_id }
+//        → { ok, alvos }
 //   POST { acao: 'conferir' }  (SESSAO-68 — o administrador liga a chave
 //        "Chamadas" em Configurações → Chat): confere que a conta do LiveKit
 //        existe e responde e, só então, liga a chave no banco → { recursos }
@@ -22,7 +26,7 @@
 // plt_fn_chat_chamada_*, só da chave de serviço). Segredos só por nome:
 // LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
 // ============================================================================
-import { assinarCredencial, assinarTokenConferir, conferirAviso, enderecoDaApi } from './livekit.ts'
+import { assinarCredencial, assinarTokenConferir, assinarTokenModerar, conferirAviso, enderecoDaApi } from './livekit.ts'
 
 export interface ConfigLiveKit {
   url: string
@@ -69,6 +73,9 @@ export const MSG_SEM_CONTA = 'A conta das chamadas ainda não foi criada. Crie a
 export const MSG_CONTA_RECUSOU = 'A conta das chamadas recusou as chaves. Confira as chaves postas na Supabase.'
 export const MSG_SEM_RESPOSTA = 'O serviço de chamadas não respondeu. Tente de novo em instantes.'
 export const TEMPO_CONFERIR_MS = 5000
+// SESSAO-72: moderar a chamada (silenciar, tirar)
+export const MSG_MODERAR_FALHOU = 'O serviço de chamadas não respondeu. Tente de novo em instantes.'
+export const TEMPO_MODERAR_MS = 5000
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idValido = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
@@ -188,6 +195,26 @@ export async function tratarPedido(
     return { status: 200, corpo: { recursos: res.data } }
   }
 
+  // SESSAO-72: quem administra o grupo silencia (um ou todos) ou tira alguém da chamada
+  if (acao === 'silenciar' || acao === 'silenciar_todos' || acao === 'remover') {
+    if (!amb.livekit) return erro(503, MSG_SEM_LIVEKIT)
+    if (!idValido(corpo.chamada_id)) return erro(400, 'Pedido incompleto.')
+    let alvo: string | null = null
+    if (acao !== 'silenciar_todos') {
+      if (typeof corpo.alvo !== 'string' || !UUID.test(corpo.alvo)) return erro(400, 'Pedido incompleto.')
+      alvo = corpo.alvo
+    }
+    const res = await amb.rpc('plt_fn_chat_chamada_moderar', {
+      p_auth: sub,
+      p_chamada_id: corpo.chamada_id,
+      p_acao: acao,
+      p_alvo: alvo,
+    })
+    if (res.error) return erroDoBanco(res.error, amb)
+    const { sala, alvos } = res.data as { sala: string; alvos: string[] | null }
+    return moderarNoLiveKit(amb.livekit, amb, acao, sala, alvos ?? [])
+  }
+
   if (acao === 'recusar' || acao === 'encerrar') {
     if (!idValido(corpo.chamada_id)) return erro(400, 'Pedido incompleto.')
     const res =
@@ -231,4 +258,74 @@ async function conferirContaLiveKit(lk: ConfigLiveKit, amb: AmbienteChamada): Pr
     return erro(503, MSG_SEM_RESPOSTA)
   }
   return null
+}
+
+/**
+ * SESSAO-72: fala com a API de administração do LiveKit (Twirp), com o token
+ * mínimo da sala (60 s) e tempo limite. Silenciar = o microfone publicado de
+ * cada alvo fica mudo (a pessoa liga de novo quando quiser — o servidor não
+ * religa o microfone de ninguém); tirar = a pessoa sai da sala (a conversa
+ * continua dela; o aviso do LiveKit marca a saída no banco).
+ */
+async function moderarNoLiveKit(
+  lk: ConfigLiveKit,
+  amb: AmbienteChamada,
+  acao: 'silenciar' | 'silenciar_todos' | 'remover',
+  sala: string,
+  alvos: string[],
+): Promise<Resposta> {
+  if (alvos.length === 0) return { status: 200, corpo: { ok: true, alvos: [] } }
+  const buscar = amb.buscar ?? ((url: string, init: RequestInit) => fetch(url, init))
+  const token = await assinarTokenModerar(lk.chave, lk.segredo, sala, amb.agoraMs?.() ?? Date.now())
+  const api = (metodo: string, corpo: Record<string, unknown>) =>
+    buscar(`${enderecoDaApi(lk.url)}/twirp/livekit.RoomService/${metodo}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+      signal: AbortSignal.timeout(TEMPO_MODERAR_MS),
+    })
+  try {
+    if (acao === 'remover') {
+      const r = await api('RemoveParticipant', { room: sala, identity: alvos[0] })
+      // 404: a pessoa já tinha saído — dá no mesmo
+      if (!r.ok && r.status !== 404) throw new Error(`http_${r.status}`)
+      return { status: 200, corpo: { ok: true, alvos } }
+    }
+    const lista = await api('ListParticipants', { room: sala })
+    if (!lista.ok) throw new Error(`http_${lista.status}`)
+    const { participants } = (await lista.json()) as { participants?: ParticipanteLk[] }
+    const querem = new Set(alvos)
+    const mudos: Array<Promise<Response>> = []
+    for (const p of participants ?? []) {
+      if (!querem.has(p.identity)) continue
+      for (const t of p.tracks ?? []) {
+        if (!ehMicrofone(t) || t.muted) continue
+        mudos.push(api('MutePublishedTrack', { room: sala, identity: p.identity, track_sid: t.sid, muted: true }))
+      }
+    }
+    const respostas = await Promise.all(mudos)
+    if (respostas.some((r) => !r.ok && r.status !== 404)) throw new Error('mute')
+    return { status: 200, corpo: { ok: true, alvos, silenciados: respostas.length } }
+  } catch (e) {
+    amb.registro?.(`chat-chamada: moderar no LiveKit falhou (${(e as Error)?.message ?? 'rede'})`)
+    return erro(503, MSG_MODERAR_FALHOU)
+  }
+}
+
+interface FaixaLk {
+  sid: string
+  type?: string | number
+  source?: string | number
+  muted?: boolean
+}
+interface ParticipanteLk {
+  identity: string
+  tracks?: FaixaLk[]
+}
+
+/** O microfone na resposta do LiveKit (o JSON traz o nome do tipo; servidor antigo, o número). */
+export function ehMicrofone(t: FaixaLk): boolean {
+  const audio = t.type === 'AUDIO' || t.type === 0
+  const fonte = t.source === undefined || t.source === 'MICROPHONE' || t.source === 2
+  return audio && fonte
 }
