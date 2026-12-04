@@ -142,9 +142,9 @@ A 15ª atualização do chat novo (a 14ª é a `20261203100000` da SESSAO-69, s�
 - Recriadas da vigente: `plt_fn_chat_enviar_v2` (+ contato e evento), `plt_fn_chat_encaminhar` (+ contato; evento não), `plt_fn_chat_apagar_v2` (+ os dois), `plt_fn_chat_votos` (+ evento), `plt_fn_chat_mensagens_v2` (+ cartão e respostas), `fn_chat_transmitir_mensagem` (a mensagem nova ao vivo leva o cartão e a contagem).
 - Bateria: `supabase/testes/blocos/sessao-70-contato-evento.mjs` (reaplica por cima, E-81). ×100: a maior porta de tela 10,9 ms (página com 10 eventos); responder 2,0 ms; editar 6,4 ms. Peso: 138 B por resposta → ~400 kB/ano.
 
-## SESSAO-71 · excluir grupo e a pasta "Grupos excluídos" (20261203120000)
+## SESSAO-71 · excluir grupo e a pasta "Grupos excluídos" (20261203120000 — ✅ ligada pela fila em 04/12/2026 ~05:50)
 
-⏳ Só no ramo — vem **depois** da `20261203110000` (contato e evento, SESSAO-70) e não recria nenhuma função dela. Só estrutura e funções: nenhuma linha existente muda.
+✅ No ar — vem **depois** da `20261203110000` (contato e evento, SESSAO-70) e não recria nenhuma função dela. Só estrutura e funções: nenhuma linha existente muda.
 
 - **`plt_chat_conversas.arquivada_em`** (sem uso desde a SESSAO-68) passa a ser **"excluída em"**; + **`excluida_por uuid → plt_usuarios`** (em `set null`, índice parcial `plt_chat_conversas_excluida_por_idx`). [[D-519 - Excluir grupo so quem criou a marca e a lista de cada um|D-519]]
 - **`plt_chat_participantes.excluida_na_lista boolean not null default false`** — a pessoa estava no grupo quando ele foi excluído e ainda o tem na lista; fora da API. Índice parcial `plt_chat_participantes_excluida_na_lista_idx (usuario_id, conversa_id) where excluida_na_lista` (o "vazio" usa a chave conversa+pessoa).

@@ -51,13 +51,13 @@ Provisórias (o dono confirma ou troca): **[[D-518 - Grupo excluido quem estava 
      - o esquema anotado (`supabase-fabrica-schema.sql`) → a 70 fica como **29** e esta vira **30**; **sem marcador de conflito sobrando** — a bateria carrega esse arquivo;
      - os três índices gerados (decisões, lições, esquema do banco) → pegar qualquer lado e rodar `node scripts/cofre/verificar.mjs --gerar` (eles se refazem).
    - Na junção de teste (resolvida assim): **JS inicial 239,4 KB** (teto 240) e `npm run test:banco` **3.046 ✔ / 0 ✘, TUDO VERDE** — com a porta da 70 presente, o bloco desta sessão provou "ex-membro: responder a um evento — recusado".
-2. **Banco — só a `20261203120000_plt_chat_excluir_grupo.sql`**, depois da `20261203110000` (70).
+2. ✅ ligado pela fila em 04/12/2026 05:50 (antes: 0 arquivadas, porta ausente; depois: portas e 2 colunas presentes, 0 arquivadas, a porta das mensagens da 70 intacta). **Banco — só a `20261203120000_plt_chat_excluir_grupo.sql`**, depois da `20261203110000` (70).
    - Antes (leitura): `select count(*) from public.plt_chat_conversas where arquivada_em is not null` → esperado **0** (a coluna estava sem uso; se der mais que 0, **pare e avise**). `select to_regprocedure('public.plt_fn_chat_excluir_grupo(bigint)')` → nulo.
    - **Dados:** nenhum. Só estrutura e funções: duas colunas novas (nulas/falsas, sem reescrever tabela), índices, um gatilho, regras e portas. Nenhuma linha existente é gravada, mudada ou apagada — autorização de dado não é necessária.
    - Depois (leitura): `select to_regprocedure('public.plt_fn_chat_excluir_grupo(bigint)') is not null, to_regprocedure('public.plt_fn_chat_vazia_mensagens(bigint,bigint,integer)') is not null` → `true, true`; `select column_name from information_schema.columns where table_name in ('plt_chat_conversas','plt_chat_participantes') and column_name in ('excluida_por','excluida_na_lista')` → 2 linhas; a mesma contagem do "antes" continua **0**; `select prosrc ~ 'fn_chat_extras_do_tipo' from pg_proc where proname = 'plt_fn_chat_mensagens_v2'` → `true` (a porta das mensagens da 70 continua lá — esta não a recria).
-3. **Conferência pós-banco OBRIGATÓRIA** (só leitura): (a) a varredura das funções de regra → **0 linhas** (a consulta está no handoff da 69, §6, e em `supabase/testes/blocos/sessao-69-permissoes.mjs`); (b) a leitura de `storage.objects` como `authenticated` responde sem erro (o roteiro da 69). Erro em qualquer uma → **não suba o site** e avise.
+3. ✅ conferido pela fila em 04/12/2026 05:51 (varredura 0 linhas; nenhuma regra do armário cita função sem permissão). **Conferência pós-banco OBRIGATÓRIA** (só leitura): (a) a varredura das funções de regra → **0 linhas** (a consulta está no handoff da 69, §6, e em `supabase/testes/blocos/sessao-69-permissoes.mjs`); (b) a leitura de `storage.objects` como `authenticated` responde sem erro (o roteiro da 69). Erro em qualquer uma → **não suba o site** e avise.
 4. **Funções do servidor:** nenhuma mudou.
-5. **Site:** logo depois. A tela de entrada abre sem erro no console.
+5. ✅ site enviado pela fila em 04/12/2026 ~05:55. **Site:** logo depois. A tela de entrada abre sem erro no console.
 
 ## 7. Desempenho
 
