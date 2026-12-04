@@ -21,7 +21,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 ## As notas do banco, por domínio
 
 - [[Banco - Cards e Eventos do Kanban]] (10.7 KB)
-- [[Banco - Chat 2.0]] (27.2 KB)
+- [[Banco - Chat 2.0]] (30.1 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
 - [[Banco - Comercial]] (11.8 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
@@ -84,7 +84,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_push_assinaturas` → [[Banco - Chat 2.0]]
 - `plt_chat_push_config` → [[Banco - Chat 2.0]]
 - `plt_chat_reacoes` → [[Banco - Chat 2.0]]
-- `plt_chat_versoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_chat_versoes` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_chat_votos` → [[Banco - Chat 2.0]]
 - `plt_chaves_api` → [[Banco - Filas e Integracoes Tiny e n8n 1]]
 - `plt_comercial_clientes` → [[Banco - Comercial]]

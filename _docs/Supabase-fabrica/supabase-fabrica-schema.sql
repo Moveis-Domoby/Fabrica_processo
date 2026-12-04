@@ -1238,7 +1238,10 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_privado.fn_chat_figurinha_pode_ler(text) para authenticated — sem ele NENHUMA leitura de arquivo privado
 --       funcionava (o incidente de 03/12, 02:21–03:01). JÁ APLICADO à mão pelo orquestrador às ~03:01 de 03/12,
 --       com o OK do dono; o arquivo só registra. Nunca reaplicar a 26 sozinha depois desta.)
--- 29. 20261203120000_plt_chat_excluir_grupo.sql  (SESSAO-71: excluir grupo — só quem criou; plt_chat_conversas
+-- 29. 20261203110000_plt_chat_contato_e_evento.sql  (SESSAO-70: tipos contato e evento em plt_chat_mensagens,
+--       validadores e ajudantes em plt_privado, respostas do evento em plt_chat_votos, plt_fn_chat_responder_evento /
+--       plt_fn_chat_editar_evento / plt_fn_chat_cancelar_evento; nenhum dado mexido. Ligada pela fila em 03/12 ~05:44.)
+-- 30. 20261203120000_plt_chat_excluir_grupo.sql  (SESSAO-71: excluir grupo — só quem criou; plt_chat_conversas
 --       + excluida_por (arquivada_em passa a ser "excluída em"); plt_chat_participantes + excluida_na_lista; o
 --       gatilho que recusa mensagem nova em conversa excluída; a pasta "Grupos excluídos" (os vazios) só do super
 --       admin, só leitura. Só estrutura e funções — nenhuma linha existente muda. Vem DEPOIS da 20261203110000
