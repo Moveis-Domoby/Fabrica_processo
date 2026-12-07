@@ -8,21 +8,38 @@ tags: [execucao, sessao-72, chat, portao, area/chat]
 
 # 🚦 SESSAO-72 — o portão de qualidade
 
-> Vale o portão da [[SESSAO-68 - Portao de qualidade|SESSAO-68]] (itens 1–9) + os itens fixos 10 e 11 da [[SESSAO-69 - Portao de qualidade|SESSAO-69]] + as chamadas de verdade pedidas pela demanda. Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-s72\portao-r2\` (rodada 2: o portão inteiro refeito depois dos ajustes; fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72-chat-chamadas-recursos\`.
+> Vale o portão da [[SESSAO-68 - Portao de qualidade|SESSAO-68]] (itens 1–9) + os itens fixos 10 e 11 da [[SESSAO-69 - Portao de qualidade|SESSAO-69]] + as chamadas de verdade pedidas pela demanda. Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-s72\portao-r3\` (rodada 3: o portão inteiro refeito depois do último ajuste; a junção com a main é da rodada 2, e a main não mudou desde então; fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72-chat-chamadas-recursos\`.
 
 | # | Item | Como | Resultado | Prova |
 |---|---|---|---|---|
 | 1 | Código | `npm run lint` + `tsc -b` | ✅ 0 erro, 0 aviso | `1-lint.log`, `2-build.log` |
-| 2 | Montagem e peso | `npm run build` + soma exata dos arquivos iniciais (base × ramo, o mesmo `.env.local`) | ✅ **JS inicial 239,3 KB** (base 239,3) — **+12 bytes** comprimidos (A-302); junção de teste com a main (a 70 e a 71 dentro): **239,4 KB**. Pedaços: tela da chamada 155,2 → **169,7 KB** (os recursos todos); motor 3,33 → 3,48; gravador 4,48 → 4,90; janela Gravar 2,92 → 2,95; **novo** chat da chamada 1,65; balão 0,24 → 1,19 (a porta do painel de emojis); emojis e conversa iguais. Nada de vitrine, chave de teste ou servidor local no `dist/`; nenhuma biblioteca nova | `2-build.log`, `juncao2-build.log` |
-| 3 | Testes | `npm test` 2× | ✅ **174 arquivos · 1.325** verdes, duas vezes | `3-testes-1/2.log` |
+| 2 | Montagem e peso | `npm run build` + soma exata dos arquivos iniciais (base × ramo, o mesmo `.env.local`) | ✅ **JS inicial 239,3 KB** (base 239,3) — **+29 bytes** comprimidos (A-302); junção de teste com a main (a 70 e a 71 dentro): **239,4 KB**. Pedaços: tela da chamada 155,2 → **169,7 KB** (os recursos todos); motor 3,33 → 3,48; gravador 4,48 → 4,90; janela Gravar 2,92 → 2,95; **novo** chat da chamada 1,65; balão 0,24 → 1,19 (a porta do painel de emojis); emojis e conversa iguais. Nada de vitrine, chave de teste ou servidor local no `dist/`; nenhuma biblioteca nova | `2-build.log`, `juncao2-build.log` |
+| 3 | Testes | `npm test` 2× | ✅ **174 arquivos · 1.332** verdes, duas vezes | `3-testes-1/2.log` |
 | 4 | Banco | `npm run test:banco` 2× | ✅ **2.979 ✔ / 0 ✘ — TUDO VERDE** nas duas; a migration roda 2× no bloco; EXPLAIN ×100: as consultas de moderar 0,11 e 0,12 ms (índice), a porta inteira 1,0 a 1,5 ms. Junção de teste com a main: **3.075 ✔ / 0 ✘** | `4-banco-1/2.log`, `juncao2-banco.log` |
-| 5 | Caminhos no navegador | vitrine `vitrine-s72` (montagem de produção) + **LiveKit 1.13.11 local** + duas abas com câmera e microfone falsos + o Drive falso | ✅ ver abaixo (rodadas 2 e 1); **0 erro** de console | prints r2-01 a r2-10 e 01–33 |
+| 5 | Caminhos no navegador | vitrine `vitrine-s72` (montagem de produção) + **LiveKit 1.13.11 local** + duas abas com câmera e microfone falsos + o Drive falso | ✅ ver abaixo (rodadas 3, 2 e 1); **0 erro** de console | prints r3-01 a r3-03, r2-01 a r2-10 e 01–33 |
 | 6 | Acessibilidade | teclado nos caminhos; rótulos | ✅ todos os botões com nome; interruptores com `aria-pressed`; painéis com `aria-expanded`/`aria-controls`; os atalhos de teclado; foco visível (o mesmo botão de antes) | testes + navegador |
 | 7 | Segurança | bloco do banco (papel e alvos), busca de segredo no diff, `npm audit --omit=dev` | ✅ moderar: membro, de fora, fora da chamada e particular recusados; criador não sai; token do LiveKit só da sala, 60 s; recados da sala conferidos na chegada; nenhum segredo; 1 alta **antiga** (`react-router`, nenhuma dependência mudou) | bloco `sessao-72-recursos.mjs`, `funcaoServidor.test.ts`, `recursos.test.ts` |
 | 8 | Peso no banco | — | ✅ nada novo guardado; uma linha de trilha por ação de moderação | — |
 | 9 | Cofre | `verificar.mjs --gerar` + `verificar.mjs` | ✅ zero erro (13 avisos antigos) | — |
 | 10 | Varredura de permissão | o bloco da 69 + o desta sessão | ✅ **0 linhas** | `4-banco-*.log` |
 | 11 | `storage.objects` como `authenticated` | o bloco da 69 | ✅ sem erro | `4-banco-*.log` |
+
+## Rodada 3 · o Espaço com o microfone ligado (revisão r2, 06/12)
+
+Montagem de produção, LiveKit local, duas abas. "Segurar" = o aperto, 14 repetições da tecla e soltar, como um teclado de verdade.
+
+| Caminho | Resultado | Print |
+|---|---|---|
+| Entrar (microfone ligado, foco no "Sair"), segurar Espaço e soltar; depois um toque curto | ✅ continua na chamada; microfone ligado | r3-01 |
+| Minimizar, voltar, ligar o microfone com Ctrl+D (foco no "Sair"), segurar Espaço | ✅ continua na chamada; microfone ligado | — |
+| Clicar em **Tela** com o mouse, segurar Espaço | ✅ a apresentação continua | r3-02 |
+| Ligar para alguém e segurar Espaço desde antes de conectar | ✅ a ligação continua | — |
+| No mudo, clicar no microfone e segurar Espaço | ✅ mudo → fala → mudo | — |
+| Pelo **Tab**: Espaço na Mão e no Sair; **Enter** no Sair, sem Tab | ✅ apertam | — |
+| Espaço digitado na busca de emojis | ✅ entra no texto; o microfone não muda | — |
+| Celular deitado (812×375) com a caneta ligada | ✅ barra em uma linha (40 px); tela compartilhada 368×206 | r3-03 |
+
+Console: 0 erro, 0 aviso. Ao sair: 0 faixa viva.
 
 ## Rodada 2 · os caminhos que a revisão r1 achou quebrados (06/12)
 

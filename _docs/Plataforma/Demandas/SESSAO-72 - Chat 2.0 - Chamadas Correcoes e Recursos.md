@@ -27,7 +27,7 @@ tags: [plataforma, demanda, chat, area/chat]
 - [x] Quem assiste vê a tela inteira ajustada (sem rolar) em 1920, 1366, celular em pé e deitado; zoom (Ajustar, −, 100%, +) e tela cheia (botão e dois cliques).
 - [x] Gravação: partes durante a gravação (256 kB na voz, 1 MB no vídeo) — 3 min com 94% enviado antes de parar; mono; vídeo ~700 kbit/s; grava vídeo se há câmera ligada, com aviso se ligar no meio; liga no clique (o começo não se perde).
 - [x] Chat da chamada (a própria conversa), reações, mão (ordem, abaixar todas, abaixa ao falar), rabiscos (somem em 6 s, mesmo ponto em telas diferentes), pessoas (rede, microfone, câmera, mãos; silenciar, silenciar todos e tirar para quem administra), fixar, Grade × Quem fala, foto ou inicial, atalhos e "?", sons com preferência; e "Você está no mudo".
-- [x] Pacote inicial sem crescer (+12 bytes comprimidos; o número do portão segue 239,3 KB); nenhuma biblioteca nova.
+- [x] Pacote inicial sem crescer (+29 bytes comprimidos; o número do portão segue 239,3 KB); nenhuma biblioteca nova.
 - [x] O portão de qualidade inteiro: [[SESSAO-72 - Portao de qualidade]].
 
 ## Leitura da sessão

@@ -52,6 +52,12 @@ Três pessoas na chamada de voz. O "enviado": `00:46 256 kB · 01:26 512 kB · 0
 - **"Silenciar todos"** (nota da revisão): o aviso vai só a quem estava com o microfone ligado.
 - **Testes:** `TelaChamada.test.tsx` (a tela inteira, só o LiveKit simulado): no código da rodada 1, 10 dos 11 falham; no novo, passam. `sala.test.ts` ganhou a fila (espera e chamada encerrada).
 
+## Rodada 3 (revisão r2, 06/12)
+- **O Espaço com o microfone ligado** apertava o botão com o foco ([[Memoria - Front Telas e React 2#E-403|E-403]], completada): `atalhos.ts` barra o aperto e as repetições (`espacoPreso`, até soltar, mesmo se o foco mudar); só passa quem chegou pelo Tab ou está numa janela, na chamada entrando, no seletor ou no chat. O Enter aperta sempre.
+- **Além do pedido, o mesmo defeito ao lado:** enquanto a chamada conecta, o foco está no "Cancelar"/"Sair" e o Espaço cancelava (`useAtalhosEsperando`).
+- **Opcional da revisão:** no celular deitado com a caneta ligada, a barra do palco cabe numa linha (a tela compartilhada foi de 296×167 para 368×206).
+- **Testes:** 7 novos em `TelaChamada.test.tsx`; 5 falham no código da rodada 2 (os outros 2 guardam o que já estava certo: Tab, Enter e janela).
+
 ## Comandos
 - `livekit-server.exe --dev --bind 127.0.0.1` (v1.13.11, fora do repositório) · `node vitrine-s64/servidorGoogleFalso.ts 8764 <pasta>` · `npx vite build/preview --config vite.vitrine72.config.ts --port 5172`
 - `ffmpeg` pelo `imageio-ffmpeg` numa pasta de rascunho (nada instalado no sistema).

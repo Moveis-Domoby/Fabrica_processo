@@ -50,7 +50,7 @@ Todos marcados na demanda, com a prova no [[SESSAO-72 - Portao de qualidade|port
 6. **Não toque** nas três chaves de Configurações → Chat (ligadas), em segredos nem no n8n de produção. O fluxo de conversão para MP4 é **do dono**, quando o servidor do n8n tiver o ffmpeg: conferir `ffmpeg -version` num nó "Execute Command"; importar `_docs/Fabrica n8n/domoby-gravacao-converter-mp4.json`; escolher a credencial do Drive nos 3 nós; no fluxo "Gravação — concluir", reimportar (ganhou o nó **desligado** "Converter para MP4") e ligá-lo apontando para o fluxo de conversão. Sem isso, a voz fica em WebM (toca no Drive, Chrome, Android, VLC).
 
 ## 7. Desempenho
-Pacote inicial **+12 bytes** comprimidos (o número do portão segue **239,3 KB**); o pedaço da tela da chamada cresce (ver o portão); o chat da chamada e o painel de emojis usam os pedaços que já existiam. Nada de relógio buscando dado: os relógios novos são de tela (reação, rabisco, aviso de mudo). Moderar: 1 ida ao banco + 1–3 à API do LiveKit, só no clique; ×100 ≤ 0,2 ms nas consultas, 1,0 a 1,5 ms a porta inteira.
+Pacote inicial **+29 bytes** comprimidos (o número do portão segue **239,3 KB**); o pedaço da tela da chamada cresce (ver o portão); o chat da chamada e o painel de emojis usam os pedaços que já existiam. Nada de relógio buscando dado: os relógios novos são de tela (reação, rabisco, aviso de mudo). Moderar: 1 ida ao banco + 1–3 à API do LiveKit, só no clique; ×100 ≤ 0,2 ms nas consultas, 1,0 a 1,5 ms a porta inteira.
 
 ## 8. O cofre
 Demanda, diário, portão, este handoff, 6 decisões, 8 lições (E-398 a E-403, A-302, A-303), bloco do banco, mapa e ordem; índices regerados. O verificador: ver o portão (item 9).
