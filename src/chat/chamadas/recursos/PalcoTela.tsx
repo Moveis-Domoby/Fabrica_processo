@@ -150,7 +150,7 @@ export function PalcoTela({
               title="Rabiscar por cima da tela (some sozinho em 6 segundos)"
             >
               <PenLine aria-hidden className="size-4" />
-              <span className="hidden sm:inline">Rabiscar</span>
+              <span className="hidden sm:inline [@media(max-height:500px)]:hidden">Rabiscar</span>
             </button>
             {caneta && (
               <span role="radiogroup" aria-label="Cor do rabisco" className="flex items-center gap-0.5">
@@ -179,19 +179,19 @@ export function PalcoTela({
             title="Permitir que todos rabisquem por cima da sua tela (só dentro da chamada: não aparece na sua área de trabalho)"
           >
             <Spline aria-hidden className="size-4" />
-            <span className="hidden sm:inline">{liberado ? 'Rabiscos liberados' : 'Permitir rabiscos'}</span>
+            <span className="hidden sm:inline [@media(max-height:500px)]:hidden">{liberado ? 'Rabiscos liberados' : 'Permitir rabiscos'}</span>
           </button>
         )}
         {souEu && liberado && (
           <button type="button" className={botao} onClick={recursos.limparRabiscos} title="Apagar todos os rabiscos">
             <Eraser aria-hidden className="size-4" />
-            <span className="hidden sm:inline">Limpar</span>
+            <span className="hidden sm:inline [@media(max-height:500px)]:hidden">Limpar</span>
           </button>
         )}
         <span className="flex items-center rounded-dm bg-black/40" role="group" aria-label="Zoom da tela">
           <button type="button" className={cn(botao, ajustado && 'bg-white/20')} aria-pressed={ajustado} onClick={() => setZoom('ajustar')} title="Ajustar: a tela inteira, sem rolar">
             <ScanSearch aria-hidden className="size-4" />
-            <span className="hidden sm:inline">Ajustar</span>
+            <span className="hidden sm:inline [@media(max-height:500px)]:hidden">Ajustar</span>
           </button>
           <button type="button" className={botao} onClick={() => mudarZoom(-1)} aria-label="Diminuir o zoom">
             <Minus aria-hidden className="size-4" />

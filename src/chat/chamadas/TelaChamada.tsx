@@ -55,7 +55,7 @@ import type { SalaViva } from './sala'
 import { tocar } from './som'
 import { useFocoDeVolta } from '../foco'
 import { AjudaChamada } from './recursos/AjudaChamada'
-import { useAtalhos, useAvisoNoMudo } from './recursos/atalhos'
+import { useAtalhos, useAtalhosEsperando, useAvisoNoMudo } from './recursos/atalhos'
 import { PainelParticipantes, ID_PAINEL_PESSOAS } from './recursos/PainelParticipantes'
 import { CamadaRabiscos } from './recursos/CamadaRabiscos'
 import { PalcoTela } from './recursos/PalcoTela'
@@ -105,6 +105,7 @@ export default function TelaChamada() {
 const FUNDO = 'fixed inset-0 flex flex-col bg-grafite-950 text-texto-inverso'
 
 function Iniciando({ chamada, aoCancelar }: { chamada: NaChamada; aoCancelar: () => void }) {
+  useAtalhosEsperando()
   return (
     <div role="dialog" aria-modal="true" aria-label="Chamada" className={cn(FUNDO, 'z-[58]')}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">

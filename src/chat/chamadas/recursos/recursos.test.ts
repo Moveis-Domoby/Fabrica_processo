@@ -93,10 +93,10 @@ describe('os atalhos de teclado', () => {
     expect(acaoDaTecla(tecla({ ctrlKey: true, altKey: true, code: 'KeyH', key: '˙' }), false)).toBe('mao')
     expect(acaoDaTecla(tecla({ metaKey: true, altKey: true, code: 'KeyC' }), true)).toBe('chat')
   })
-  it('Espaço e "?" só fora do campo de texto; Espaço repetido não conta', () => {
+  it('Espaço e "?" só fora do campo de texto; a repetição do Espaço também é da chamada (para ser barrada)', () => {
     expect(acaoDaTecla(tecla({ code: 'Space', key: ' ' }), false)).toBe('espaco')
     expect(acaoDaTecla(tecla({ code: 'Space', key: ' ' }), true)).toBeNull()
-    expect(acaoDaTecla(tecla({ code: 'Space', key: ' ', repeat: true }), false)).toBeNull()
+    expect(acaoDaTecla(tecla({ code: 'Space', key: ' ', repeat: true }), false)).toBe('espaco')
     expect(acaoDaTecla(tecla({ key: '?', shiftKey: true, code: 'Slash' }), false)).toBe('ajuda')
     expect(acaoDaTecla(tecla({ key: '?', shiftKey: true }), true)).toBeNull()
     expect(acaoDaTecla(tecla({ ctrlKey: true, shiftKey: true, code: 'KeyD' }), false)).toBeNull()

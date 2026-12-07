@@ -137,12 +137,13 @@ const CHAMADA: NaChamada = {
   comCamera: false,
 }
 const cliente = new QueryClient()
+const encerrar = vi.fn()
 const arvore = (mudar: Partial<NaChamada> = {}) => (
   <QueryClientProvider client={cliente}>
     <MemoryRouter>
       <ProvedorNotificacao>
         <ContextoChamadas.Provider
-          value={{ eu: 'eu', chamada: { ...CHAMADA, ...mudar }, emEspera: null, souTablet: false, minimizar: vi.fn(), encerrar: vi.fn() } as unknown as EstadoChamadas}
+          value={{ eu: 'eu', chamada: { ...CHAMADA, ...mudar }, emEspera: null, souTablet: false, minimizar: vi.fn(), encerrar } as unknown as EstadoChamadas}
         >
           <TelaChamada />
         </ContextoChamadas.Provider>
@@ -169,6 +170,7 @@ beforeAll(() => {
 })
 beforeEach(() => {
   lk.atual.demora = 0
+  encerrar.mockClear()
 })
 afterEach(cleanup)
 
@@ -266,6 +268,82 @@ describe('o Espaço segurado nunca deixa o microfone aberto', () => {
     }
     await passar(300)
     expect(eu.isMicrophoneEnabled).toBe(false)
+  })
+})
+
+describe('revisão r2 · o Espaço não aperta o botão em que a pessoa não chegou pelo Tab', () => {
+  /** Segura o Espaço como um teclado de verdade: o 1º aperto, as repetições e soltar. O navegador só "clica" se nada foi barrado. */
+  function segurarNoFoco() {
+    const alvo = document.activeElement as HTMLElement
+    const passou = [fireEvent.keyDown(alvo, espaco)]
+    for (let i = 0; i < 5; i++) passou.push(fireEvent.keyDown(document.activeElement!, { ...espaco, repeat: true }))
+    passou.push(fireEvent.keyUp(document.activeElement!, espaco))
+    if (passou.some(Boolean)) alvo.click()
+    return passou
+  }
+  const BARROU_TUDO = Array(7).fill(false)
+
+  it('ao entrar (microfone ligado, foco no "Sair"): nem o aperto nem as repetições encerram; o microfone segue ligado', async () => {
+    const { eu } = await montar()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sair da chamada' }))
+    expect(segurarNoFoco()).toEqual(BARROU_TUDO)
+    await passar(20)
+    expect(encerrar).not.toHaveBeenCalled()
+    expect(eu.isMicrophoneEnabled).toBe(true)
+  })
+  it('minimizou, voltou e ligou o microfone com Ctrl+D: o Espaço não encerra', async () => {
+    const { eu, rerender } = await montar()
+    fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD', ctrlKey: true })
+    await waitFor(() => expect(eu.isMicrophoneEnabled).toBe(false))
+    rerender(arvore({ minimizada: true }))
+    rerender(arvore())
+    fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD', ctrlKey: true })
+    await waitFor(() => expect(eu.isMicrophoneEnabled).toBe(true))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sair da chamada' }))
+    expect(segurarNoFoco()).toEqual(BARROU_TUDO)
+    expect(encerrar).not.toHaveBeenCalled()
+  })
+  it('clicou em Tela com o mouse (o foco fica nele): a apresentação continua', async () => {
+    const { eu } = await montar()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mostrar a minha tela' }))
+    await waitFor(() => expect(eu.isScreenShareEnabled).toBe(true))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Parar de mostrar a minha tela' }))
+    expect(segurarNoFoco()).toEqual(BARROU_TUDO)
+    await passar(20)
+    expect(eu.isScreenShareEnabled).toBe(true)
+  })
+  it('segurando desde antes de a chamada abrir (só chegam repetições): barra, e não mexe no microfone', async () => {
+    const { eu } = await montar()
+    expect(fireEvent.keyDown(document.activeElement!, { ...espaco, repeat: true })).toBe(false)
+    expect(fireEvent.keyUp(document.activeElement!, espaco)).toBe(false)
+    expect(encerrar).not.toHaveBeenCalled()
+    expect(eu.isMicrophoneEnabled).toBe(true)
+  })
+  it('ainda conectando (foco no "Cancelar"): o Espaço não cancela', () => {
+    render(arvore({ conexao: null }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(segurarNoFoco()).toEqual(BARROU_TUDO)
+    expect(encerrar).not.toHaveBeenCalled()
+  })
+  it('pelo Tab, com o microfone ligado: o Espaço aperta o botão; o Enter aperta sempre', async () => {
+    await montar()
+    const u = userEvent.setup()
+    const sair = screen.getByRole('button', { name: 'Sair da chamada' })
+    await u.keyboard('{Enter}') // sem Tab
+    expect(encerrar).toHaveBeenCalledTimes(1)
+    await u.tab({ shift: true })
+    await u.tab()
+    expect(document.activeElement).toBe(sair)
+    await u.keyboard('[Space]')
+    expect(encerrar).toHaveBeenCalledTimes(2)
+  })
+  it('numa janela (a ajuda) o Espaço aperta o botão dela', async () => {
+    await montar()
+    fireEvent.keyDown(document.body, { key: '?', code: 'Slash', shiftKey: true })
+    const janela = await screen.findByRole('dialog', { name: 'Atalhos e recursos da chamada' })
+    const fechar = within(janela).getAllByRole('button')[0]
+    fechar.focus()
+    expect(fireEvent.keyDown(fechar, espaco)).toBe(true)
   })
 })
 

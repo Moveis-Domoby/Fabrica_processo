@@ -13,6 +13,11 @@ import type { Room } from 'livekit-client'
  * o Espaço e o "?" só fora de um campo de texto (no chat da chamada o Espaço é
  * espaço). As letras vão pela TECLA (e.code), não pelo caractere: com o Alt,
  * alguns teclados trocam a letra.
+ *
+ * O Espaço NUNCA aperta um botão em que a pessoa não chegou pelo Tab (revisão
+ * r2): ao entrar o foco está no "Sair", e depois de um clique ele fica no botão
+ * clicado — com o microfone ligado, segurar Espaço encerrava a chamada ou a
+ * apresentação. Com o microfone ligado ele não faz nada. O Enter aperta sempre.
  */
 export const ATALHOS: ReadonlyArray<{ teclas: string; faz: string }> = [
   { teclas: 'Ctrl + D', faz: 'Liga e desliga o microfone' },
@@ -34,8 +39,9 @@ export interface AcoesDoTeclado {
   microfoneLigado: () => boolean
 }
 
-/** Nas janelas, no seletor de emojis e no chat o Espaço aperta o botão, como em todo lugar. */
-const ESPACO_E_DO_BOTAO = '[role="dialog"][data-state="open"], [data-painel-emoji], #chamada-painel-chat'
+/** Nas janelas (e na da chamada entrando), no seletor de emojis e no chat o Espaço aperta o botão, como em todo lugar. */
+const ESPACO_E_DO_BOTAO =
+  '[role="dialog"][data-state="open"], [role="alertdialog"], [data-painel-emoji], #chamada-painel-chat'
 
 function ehCampoDeTexto(alvo: EventTarget | null): boolean {
   const el = alvo as HTMLElement | null
@@ -55,7 +61,7 @@ export function acaoDaTecla(
   if (ctrl && e.altKey && e.code === 'KeyC') return 'chat'
   if (emCampo || ctrl || e.altKey) return null
   if (e.key === '?') return 'ajuda'
-  if (e.code === 'Space' && !e.repeat) return 'espaco'
+  if (e.code === 'Space') return 'espaco'
   return null
 }
 
@@ -67,6 +73,8 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
   useEffect(() => {
     if (!ativo) return
     let falandoPeloEspaco = false
+    /** Este aperto do Espaço é da chamada: até soltar, nenhuma repetição aperta botão (nem se o foco mudar). */
+    let espacoPreso = false
     // Espaço num botão: quem chegou nele pelo Tab quer apertar o botão; quem
     // acabou de CLICAR no microfone (o foco ficou nele) e segura Espaço quer falar
     let peloTeclado = false
@@ -77,18 +85,20 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
       if (e.key === 'Tab') peloTeclado = true
       if (e.defaultPrevented) return
       const emCampo = ehCampoDeTexto(e.target)
-      if (e.code === 'Space' && e.repeat && falandoPeloEspaco) {
+      if (e.code === 'Space' && e.repeat && espacoPreso) {
         e.preventDefault()
         return
       }
       const a = acaoDaTecla(e, emCampo)
       if (!a) return
-      // o Espaço num botão focado é "apertar o botão": deixa o navegador agir
       if (a === 'espaco') {
         const botao = (e.target as HTMLElement | null)?.closest?.('button, a, [role="button"]')
         if (botao && (peloTeclado || botao.closest(ESPACO_E_DO_BOTAO))) return
-        if (ref.current.microfoneLigado()) return
+        // a partir daqui o Espaço é da chamada: o navegador não aperta o botão focado
         e.preventDefault()
+        espacoPreso = true
+        // repetição de um aperto que começou antes desta tela: só barra, não abre o microfone
+        if (e.repeat || ref.current.microfoneLigado()) return
         falandoPeloEspaco = true
         ref.current.falarSegurando(true)
         return
@@ -97,13 +107,13 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
       ref.current[a]()
     }
     const cima = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || !falandoPeloEspaco) return
+      if (e.code !== 'Space' || !espacoPreso) return
       e.preventDefault()
-      falandoPeloEspaco = false
-      ref.current.falarSegurando(false)
+      sumiu()
     }
     // a aba perdeu o foco com o Espaço apertado: volta ao mudo
     const sumiu = () => {
+      espacoPreso = false
       if (!falandoPeloEspaco) return
       falandoPeloEspaco = false
       ref.current.falarSegurando(false)
@@ -121,6 +131,21 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
       window.removeEventListener('blur', sumiu)
     }
   }, [ativo])
+}
+
+const NADA = () => undefined
+const SO_BARRAR: AcoesDoTeclado = {
+  microfone: NADA,
+  camera: NADA,
+  mao: NADA,
+  chat: NADA,
+  ajuda: NADA,
+  falarSegurando: NADA,
+  microfoneLigado: () => true,
+}
+/** Enquanto a chamada ainda conecta (o foco está no "Cancelar"/"Sair"): os atalhos não fazem nada, mas o Espaço também não aperta. */
+export function useAtalhosEsperando() {
+  useAtalhos(true, SO_BARRAR)
 }
 
 /**
