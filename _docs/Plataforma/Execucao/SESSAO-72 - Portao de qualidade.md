@@ -2,25 +2,25 @@
 titulo: "SESSAO-72 — o portão de qualidade (chamadas: correções e recursos)"
 tipo: execucao
 data: 2026-12-04
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 tags: [execucao, sessao-72, chat, portao, area/chat]
 ---
 
 # 🚦 SESSAO-72 — o portão de qualidade
 
-> Vale o portão da [[SESSAO-68 - Portao de qualidade|SESSAO-68]] (itens 1–9) + os itens fixos 10 e 11 da [[SESSAO-69 - Portao de qualidade|SESSAO-69]] + as chamadas de verdade pedidas pela demanda. Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-s72\portao3\` (fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72-chat-chamadas-recursos\`.
+> Vale o portão da [[SESSAO-68 - Portao de qualidade|SESSAO-68]] (itens 1–9) + os itens fixos 10 e 11 da [[SESSAO-69 - Portao de qualidade|SESSAO-69]] + as chamadas de verdade pedidas pela demanda. Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-s72\portao-r2\` (rodada 2: o portão inteiro refeito depois dos ajustes; fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72-chat-chamadas-recursos\`.
 
 | # | Item | Como | Resultado | Prova |
 |---|---|---|---|---|
 | 1 | Código | `npm run lint` + `tsc -b` | ✅ 0 erro, 0 aviso | `1-lint.log`, `2-build.log` |
-| 2 | Montagem e peso | `npm run build` + soma exata dos arquivos iniciais (base × ramo, o mesmo `.env.local`) | ✅ **JS inicial 239,3 KB** (base 239,3) — **+11 bytes** comprimidos (A-302); junção de teste com a main (a 70 dentro): **239,4 KB** (igual à da 71). Pedaços: tela da chamada 155,2 → **169,3 KB** (os recursos todos); motor 3,33 → 3,48; gravador 4,48 → 4,89; janela Gravar 2,92 → 2,95; **novo** chat da chamada 1,65; balão 0,24 → 1,22 (a porta do painel de emojis); emojis e conversa iguais. Nada de vitrine, chave de teste ou servidor local no `dist/`; nenhuma biblioteca nova | `2-build.log`, `juncao-build.log` |
-| 3 | Testes | `npm test` 2× | ✅ **173 arquivos · 1.312** verdes, duas vezes | `3-testes-1/2.log` |
-| 4 | Banco | `npm run test:banco` 2× | ✅ **2.979 ✔ / 0 ✘ — TUDO VERDE** nas duas; a migration roda 2× no bloco; EXPLAIN ×100: as consultas de moderar 0,11 e 0,12 ms (índice), a porta inteira ~2 ms | `4-banco-1/2.log` |
-| 5 | Caminhos no navegador | vitrine `vitrine-s72` (montagem de produção) + **LiveKit 1.13.11 local** + duas abas com câmera e microfone falsos + o Drive falso | ✅ ver abaixo; **0 erro, 0 aviso** de console nas duas abas | prints 01–33 |
+| 2 | Montagem e peso | `npm run build` + soma exata dos arquivos iniciais (base × ramo, o mesmo `.env.local`) | ✅ **JS inicial 239,3 KB** (base 239,3) — **+12 bytes** comprimidos (A-302); junção de teste com a main (a 70 e a 71 dentro): **239,4 KB**. Pedaços: tela da chamada 155,2 → **169,7 KB** (os recursos todos); motor 3,33 → 3,48; gravador 4,48 → 4,90; janela Gravar 2,92 → 2,95; **novo** chat da chamada 1,65; balão 0,24 → 1,19 (a porta do painel de emojis); emojis e conversa iguais. Nada de vitrine, chave de teste ou servidor local no `dist/`; nenhuma biblioteca nova | `2-build.log`, `juncao2-build.log` |
+| 3 | Testes | `npm test` 2× | ✅ **174 arquivos · 1.325** verdes, duas vezes | `3-testes-1/2.log` |
+| 4 | Banco | `npm run test:banco` 2× | ✅ **2.979 ✔ / 0 ✘ — TUDO VERDE** nas duas; a migration roda 2× no bloco; EXPLAIN ×100: as consultas de moderar 0,11 e 0,12 ms (índice), a porta inteira 1,0 a 1,5 ms. Junção de teste com a main: **3.075 ✔ / 0 ✘** | `4-banco-1/2.log`, `juncao2-banco.log` |
+| 5 | Caminhos no navegador | vitrine `vitrine-s72` (montagem de produção) + **LiveKit 1.13.11 local** + duas abas com câmera e microfone falsos + o Drive falso | ✅ ver abaixo (rodadas 2 e 1); **0 erro** de console | prints r2-01 a r2-10 e 01–33 |
 | 6 | Acessibilidade | teclado nos caminhos; rótulos | ✅ todos os botões com nome; interruptores com `aria-pressed`; painéis com `aria-expanded`/`aria-controls`; os atalhos de teclado; foco visível (o mesmo botão de antes) | testes + navegador |
 | 7 | Segurança | bloco do banco (papel e alvos), busca de segredo no diff, `npm audit --omit=dev` | ✅ moderar: membro, de fora, fora da chamada e particular recusados; criador não sai; token do LiveKit só da sala, 60 s; recados da sala conferidos na chegada; nenhum segredo; 1 alta **antiga** (`react-router`, nenhuma dependência mudou) | bloco `sessao-72-recursos.mjs`, `funcaoServidor.test.ts`, `recursos.test.ts` |
 | 8 | Peso no banco | — | ✅ nada novo guardado; uma linha de trilha por ação de moderação | — |
-| 9 | Cofre | `verificar.mjs --gerar` + `verificar.mjs` | ✅ ver o handoff (resumo do verificador) | — |
+| 9 | Cofre | `verificar.mjs --gerar` + `verificar.mjs` | ✅ zero erro (13 avisos antigos) | — |
 | 10 | Varredura de permissão | o bloco da 69 + o desta sessão | ✅ **0 linhas** | `4-banco-*.log` |
 | 11 | `storage.objects` como `authenticated` | o bloco da 69 | ✅ sem erro | `4-banco-*.log` |
 
@@ -60,4 +60,5 @@ Console: **0 erro** em todas as abas. Avisos: só os do próprio navegador quand
 
 ## Não foi possível ver aqui
 - O LiveKit da nuvem e o Google Drive de verdade (o roteiro de duas pessoas está no handoff).
-- Os 4 arquivos de teste do chat que carregam a fonte das bandeiras falharam **só na junção de teste** (a pasta temporária usa as dependências por atalho e o servidor de teste recusa o arquivo de fora) — os mesmos passam na mesa, 2×.
+- O Chrome de verdade deixando de pular para a tela escolhida (aqui a captura é falsa: só se prova que o pedido foi feito).
+- Os testes de tela não foram refeitos na junção (na rodada 1, 4 arquivos que carregam a fonte das bandeiras falharam só lá, porque a pasta temporária usa as dependências por atalho); na mesa passam, 2×.
