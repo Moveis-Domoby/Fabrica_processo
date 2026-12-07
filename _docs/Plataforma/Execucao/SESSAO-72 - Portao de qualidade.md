@@ -24,7 +24,27 @@ tags: [execucao, sessao-72, chat, portao, area/chat]
 | 10 | Varredura de permissão | o bloco da 69 + o desta sessão | ✅ **0 linhas** | `4-banco-*.log` |
 | 11 | `storage.objects` como `authenticated` | o bloco da 69 | ✅ sem erro | `4-banco-*.log` |
 
-## 5 · As chamadas de verdade (duas abas, servidor local)
+## Rodada 2 · os caminhos que a revisão r1 achou quebrados (06/12)
+
+> ⚠️ O portão da rodada 1 dizia verde com o "+" das reações derrubando a chamada: o botão não estava nos caminhos. Estes itens agora fazem parte dos caminhos da chamada, no navegador (montagem de produção, LiveKit 1.13.11 local, **três** pessoas) e em `TelaChamada.test.tsx` (no código da rodada 1, 10 dos 11 testes falham).
+
+| Caminho | Resultado | Prints |
+|---|---|---|
+| **"+" das reações** (aba com chat, aba sem chat e celular pelo "Mais"): abrir, buscar "foguete" digitando por 4 s, escolher | ✅ a busca não perdeu o foco; o emoji chegou na outra ponta com o nome; a chamada seguiu nas três abas | r2-01, r2-08 |
+| **Barra de reações:** Tab até o 😮 e esperar 2,5 s; clicar em Reagir com ela aberta; Esc | ✅ foco no 😮; fechou (e não reabriu); o foco voltou ao Reagir | — |
+| **Espaço**, logo depois de clicar no microfone | ✅ mudo → fala → mudo | — |
+| **Espaço, caso A:** segurando, o administrador silencia pelo servidor, solta | ✅ ligado → mudo → **mudo** | — |
+| **Espaço, caso B:** segurando, minimiza, solta | ✅ ligado → **mudo** → mudo; 5 toques muito rápidos → mudo | — |
+| **Fixar pelo quadro** com o mouse e com toque de verdade (390×844) | ✅ dentro do quadro, visível, recebe o clique; fixa e desafixa | r2-02 a r2-04 |
+| **Duas apresentações**, parando pela barra, pelo quadradinho e pelo navegador | ✅ nas três: a segunda começa no quadradinho, sem rabiscos liberados nem para quem assiste (a chamada em espera usa o mesmo aviso de "a tela saiu") | r2-05, r2-06 |
+| **A barra do palco** em 1280×720, 1920×1080, 1366×768, 768×1024, 375×812 e 812×375 | ✅ nunca sobre a imagem; a tela inteira visível, sem rolar; rabisco a 2% do alto caiu no mesmo ponto nas duas telas (19,8%/1,6% a 80,1%/32,2%) e sumiu | r2-07, r2-09 |
+| **"Silenciar todos"** com alguém já no mudo | ✅ o aviso foi só a quem estava com o microfone ligado | — |
+| **Gravação de 3 min em WebM** (o que vai ao ar) | ✅ **94,2% enviado antes de parar**; mono; 3:02,04 para 182 s de relógio; sem erro ao decodificar | r2-10 |
+| De novo: chat (o espaço digitado não mexe no microfone), mão, Ctrl+D, Ctrl+E, "?", zoom 100%, tela cheia, tirar da chamada, 0 faixa viva ao sair | ✅ | — |
+
+Console: **0 erro** em todas as abas. Avisos: só os do próprio navegador quando o telefone toca numa aba em que ninguém tocou ainda (ele segura o som e a vibração; a janela aparece — é assim desde a primeira versão das chamadas).
+
+## 5 · As chamadas de verdade (rodada 1: duas abas, servidor local)
 - **Retorno da voz:** em cada aba, os únicos elementos de som têm a faixa "remote audio" (1 por pessoa do outro lado); o microfone local nunca toca. Teste automático: `retornoDaVoz.test.tsx`. Pedido do microfone com cancelamento de eco/ruído/ganho: `sala.test.ts`.
 - **Compartilhar tela:** o navegador recebeu `CaptureController` com "não mudar o foco", `selfBrowserSurface: exclude`; quem apresenta fica na grade com o quadradinho "Você está apresentando" (print 02); quem assiste vê a tela ajustada (palco 1334×473, caixa 840×473, **sem rolagem**) — também em 375×812, 812×375, 768×1024, 1366×768, 1920×1080 (prints 03, 15–19).
 - **Reações:** 👏 subiu na outra aba com o nome; 9 cliques seguidos → só 5 chegaram e "Devagar" apareceu (prints 04).
@@ -34,7 +54,7 @@ tags: [execucao, sessao-72, chat, portao, area/chat]
 - **Chat da chamada:** a mensagem enviada no painel apareceu na conversa do grupo na tela do chat, com a chamada minimizada (prints 09, 10).
 - **Rabiscos:** a Bia (1366×768) desenhou de (25%, 25%) a (75%, 60%); na tela de quem apresenta (1920×1080, canvas 1395×784) o traço caiu em (24,9%, 24,7%)–(75,1%, 60,2%); no dela (840×473) (24,8%, 24,9%)–(75,0%, 60,0%); 6,5 s depois o canvas estava vazio (prints 13, 14).
 - **"Você está no mudo":** com o microfone desligado e falando (`?volume=alto`), o aviso apareceu e sumiu ao ligar (print 23).
-- **Gravação de 3 min:** "enviado" crescendo a cada 256 kB; **92% enviado antes de parar** (2,0 de 2,2 MB); 9 partes (8 durante); decodificado: 3:05,96, **mono**, sem erro; o relógio deu 186 s (começo sem corte) — detalhe no diário (print 21). Câmera ligada no meio de uma gravação de voz → o aviso (print 22); com a câmera da Bia ligada, "Gravar" gravou **vídeo** 1280×720 numa chamada de voz.
+- **Gravação:** a prova de 3 min está na rodada 2 (WebM). Câmera ligada no meio de uma gravação de voz → o aviso (print 22); com a câmera da Bia ligada, "Gravar" gravou **vídeo** 1280×720 numa chamada de voz.
 - **Tamanhos e temas:** 375, 768, 1280, 1920 em claro e grafite — grade, menu Mais, pessoas e chat; nenhuma rolagem lateral (prints 30–33). ⚠️ o tema grafite da vitrine não pinta o painel do chat (a vitrine não aplica o tema do perfil; o app aplica).
 - **Ao sair:** 0 faixas de mídia vivas na aba de quem saiu.
 

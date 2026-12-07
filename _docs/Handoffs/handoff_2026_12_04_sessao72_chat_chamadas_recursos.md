@@ -2,7 +2,7 @@
 titulo: Handoff — 2026-12-04 — SESSAO-72 · Chat 2.0, chamadas — correções e recursos dentro da chamada
 tipo: handoff
 data: 2026-12-04
-atualizado: 2026-12-04
+atualizado: 2026-12-06
 tags: [handoff, sessao, sessao-72, chat, area/chat]
 ---
 
@@ -24,8 +24,8 @@ O retorno da voz no fone; quem apresenta ser levado para a própria tela; quem a
 Use **dois aparelhos diferentes** (ex.: o computador e o celular, ou dois computadores em lugares diferentes), cada um com a sua conta. No mesmo PC a outra aba toca a sua voz no mesmo fone — o "retorno" do teste de 04/12.
 1. No computador, abra um grupo e toque na câmera; atenda no celular.
 2. No computador, toque em **Tela** e escolha uma janela: você continua na chamada; aparece o quadradinho "Você está apresentando". No celular, a tela aparece inteira, sem rolar; teste **+**, **100%**, **Ajustar** e a tela cheia.
-3. No computador, **Ver grande** → **Permitir rabiscos**. No celular, **Rabiscar** e desenhe: o traço aparece no mesmo lugar nos dois e some em ~6 s.
-4. **Reagir** 👏 no celular: sobe na tela do computador com o nome. **Mão** no celular: aparece "levantou a mão" e o número na lista de **Pessoas**.
+3. No computador, **Ver grande** → **Permitir rabiscos** (pare e apresente de novo: volta ao quadradinho, com os rabiscos fechados). No celular, **Rabiscar** e desenhe: o traço aparece no mesmo lugar nos dois e some em ~6 s.
+4. **Reagir** 👏 no celular: sobe na tela do computador com o nome. Teste também o **+** (qualquer emoji, com busca). Passe o mouse num quadro e toque no botão do canto para **fixar** a pessoa. **Mão** no celular: aparece "levantou a mão" e o número na lista de **Pessoas**.
 5. No computador (quem administra o grupo): **Pessoas** → silenciar o celular (ele vê o aviso e o microfone desliga); **Abaixar todas as mãos**; **Tirar da chamada** (o celular vê que foi tirado e continua no grupo).
 6. **Chat** dentro da chamada: mande uma mensagem; ela aparece no grupo para quem não está na chamada.
 7. **Mais → Gravar** numa chamada de voz, fale 3 minutos: o selo mostra "enviado" crescendo. Pare: o arquivo chega ao Drive (WebM) e o e-mail sai.
@@ -39,7 +39,7 @@ Todos marcados na demanda, com a prova no [[SESSAO-72 - Portao de qualidade|port
 
 ## 6. A ordem de ligar (para o publicador)
 1. **Condições do pedido:** a 71 publicada (`estado=publicado` no `.status` dela); antes das 06:00 de Brasília (ou o "pode publicar" do dono); review `APROVADO`; portão verde; `atualizar` + lint, build com o orçamento (teto 240 KB — **pare** se passar), `npm test`, `npm run test:banco` 2×.
-   - Ao juntar com a main (a 70 dentro): o código e a bateria juntam **sozinhos** (junção de teste numa pasta temporária — ver o portão). As notas do cofre que a 71 e esta tocam no mesmo lugar (mapa do chat, ordem das sessões, nota do banco do chat, índices gerados): manter as linhas das duas e rodar `node scripts/cofre/verificar.mjs --gerar`.
+   - Ao juntar com a main (a 70 e a 71 já estão lá, conferido em 06/12): o código, as atualizações do banco e a bateria juntam **sozinhos** (junção de teste — ver o portão). Conflitam só **5 notas do cofre**: o mapa do chat (teto de 15 KB: manter as linhas das sessões dos dois lados, com a versão enxuta da lista antiga) e a ordem das sessões (manter todas as linhas); e os três índices gerados (decisões, lições, esquema do banco) — pegar qualquer lado e rodar `node scripts/cofre/verificar.mjs --gerar`.
 2. **Banco — só a `20261204100000_plt_chat_chamada_recursos.sql`**, depois da `20261203120000` (71).
    - Antes (leitura): `select to_regprocedure('public.plt_fn_chat_chamada_moderar(uuid,bigint,text,uuid)'), to_regprocedure('public.plt_fn_chat_gravacao_iniciar_v2(uuid,bigint,text,boolean)')` → nulo, nulo.
    - **Dados:** nenhum. Só duas funções novas (e as permissões delas). Nenhuma linha existente é gravada, mudada ou apagada — autorização de dado não é necessária.
@@ -53,7 +53,7 @@ Todos marcados na demanda, com a prova no [[SESSAO-72 - Portao de qualidade|port
 Pacote inicial **+15 bytes** comprimidos (o número do portão segue **239,3 KB**); o pedaço da tela da chamada cresce (ver o portão); o chat da chamada e o painel de emojis usam os pedaços que já existiam. Nada de relógio buscando dado: os relógios novos são de tela (reação, rabisco, aviso de mudo). Moderar: 1 ida ao banco + 1–3 à API do LiveKit, só no clique; ×100 ≤ 0,2 ms nas consultas, ~1,5 ms a porta inteira.
 
 ## 8. O cofre
-Demanda, diário, portão, este handoff, 6 decisões, 4 lições, bloco do banco, mapa e ordem; índices regerados. O verificador: ver o portão (item 9).
+Demanda, diário, portão, este handoff, 6 decisões, 8 lições (E-398 a E-403, A-302, A-303), bloco do banco, mapa e ordem; índices regerados. O verificador: ver o portão (item 9).
 
 ## 9. Ficou pendente
 - Ligar a conversão para MP4 (depende do ffmpeg no servidor do n8n) — o dono.

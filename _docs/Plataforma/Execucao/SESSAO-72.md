@@ -39,8 +39,18 @@ Demanda: [[SESSAO-72 - Chat 2.0 - Chamadas Correcoes e Recursos]] · Portão: [[
 - O envio "não andava" na vitrine: a vitrine da 64 forçava partes de 1 MB → tirado (produção não manda `parte_bytes`).
 - Pacote inicial +321 bytes sem código novo → A-302 (+15 bytes no fim).
 
-## Prova da gravação de 3 min (vitrine, servidor local, Drive falso)
-Voz MP4 (antes da escolha do dono) — o envio durante a gravação: `00:40 enviado 256 kB · 01:00 512 kB · 01:23 768 kB · 01:43 1,0 MB · 02:03 1,3 MB · 02:23 1,5 MB · 02:43 1,8 MB · 03:05 2,0 de 2,2 MB` (92% antes de parar); 9 partes (8 de 256 kB durante, o resto de 175 kB no fim). Decodificado: `Duration 00:03:05.96`, Opus 48 kHz **mono**, nenhum erro; o relógio da gravação deu 186 s (arquivo ≥ relógio: o começo não se perdeu). WebM (o caminho escolhido): 25 s, Opus mono a 46 kbit/s, `Duration: N/A` (esperado); `ffmpeg -c copy -movflags +faststart` → MP4 de 25,08 s, mesmo tamanho. Vídeo numa chamada de voz com a câmera da outra pessoa ligada: 1280×720 H.264 + Opus mono, 20,2 s.
+## Prova da gravação de 3 min (vitrine, servidor local, Drive falso) — refeita na rodada 2 em WebM, o formato que vai ao ar
+Três pessoas na chamada de voz. O "enviado": `00:46 256 kB · 01:26 512 kB · 02:26 768 kB · 02:52 1,0 MB · 03:01 1,0 de 1,1 MB` — **94,2% antes de parar** (1.048.576 de 1.113.385 bytes); 5 partes (4 de 256 kB durante, 65 kB no fim). Na voz a parte fecha a cada ~43 s: logo antes de uma parte fechar, o que falta subir é no máximo ~256 kB (às 02:49 era 76%). Decodificado: Opus 48 kHz **mono**, 3:02,04 para 182 s de relógio (o começo não se perdeu), nenhum erro; `Duration: N/A` no cabeçalho (esperado no WebM). `ffmpeg -c copy -movflags +faststart` → MP4 de 3:02,04 a 49 kbit/s. Vídeo numa chamada de voz com a câmera da outra pessoa ligada (rodada 1): MP4 1280×720 H.264 + Opus mono, 20,2 s.
+
+## Rodada 2 (revisão r1, 06/12)
+- **O "+" das reações** ([[Memoria - Front Telas e React 2#E-401|E-401]]): `ConteudoDoBalao` exporta `carregarPainelEmoji` (o carregador); o único `lazy` é o de `Reacoes.tsx`.
+- **O Espaço** ([[Memoria - Front Telas e React 2#E-403|E-403]]): `sala.definirMicrofone(valor)` em fila + `microfoneVaiFicar()`; a limpeza de `useAtalhos` solta o Espaço; a espera guarda o estado que o microfone VAI ter. Achado junto: depois de CLICAR no botão do microfone, o foco ficava nele e o Espaço "apertava" o botão (ligava e ficava ligado) — agora, se a pessoa chegou ali pelo ponteiro, o Espaço fala; pelo Tab, aperta o botão.
+- **Fixar no quadro** ([[Memoria - Front Telas e React 2#E-402|E-402]]): posição no elemento de fora. O "Voltar para a chamada" foi para a barra do palco; a própria tela não tem mais "fixar" (ele fechava a visão grande).
+- **Segunda apresentação:** `LocalTrackUnpublished`/`TrackUnpublished` da tela fecham os rabiscos dos dois lados (e avisam a sala); a visão grande zera quando o compartilhamento acaba.
+- **Barra de reações:** foco só ao abrir; o Reagir não é "fora"; o Esc devolve o foco a ele.
+- **Barra do palco:** linha própria acima da imagem (`order-first`), não por cima.
+- **"Silenciar todos"** (nota da revisão): o aviso vai só a quem estava com o microfone ligado.
+- **Testes:** `TelaChamada.test.tsx` (a tela inteira, só o LiveKit simulado): no código da rodada 1, 10 dos 11 falham; no novo, passam. `sala.test.ts` ganhou a fila (espera e chamada encerrada).
 
 ## Comandos
 - `livekit-server.exe --dev --bind 127.0.0.1` (v1.13.11, fora do repositório) · `node vitrine-s64/servidorGoogleFalso.ts 8764 <pasta>` · `npx vite build/preview --config vite.vitrine72.config.ts --port 5172`

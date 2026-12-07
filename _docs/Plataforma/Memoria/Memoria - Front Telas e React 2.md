@@ -103,3 +103,15 @@ tags: [memoria, aprendizado, tema/front-react]
 ### A-303
 
 - [2026-12-04] **A-303** (Claude Code, SESSAO-72) · **O gravador do Chrome não respeita a qualidade pedida no MP4 — medir o arquivo, não confiar na opção:** com `audioBitsPerSecond: 48000`, o MP4 (Opus) sai a 96 kbit/s fixos (o próprio gravador devolve `audioBitsPerSecond = 96000`); o WebM respeita (48 → 49 kbit/s, 32 → 33). O AAC no MP4 nem grava (0 bytes). O WebM do navegador sai SEM a duração no cabeçalho (o ffprobe mostra "Duration: N/A"); `ffmpeg -c copy -movflags +faststart` troca para MP4 com a duração e o mesmo tamanho. E o canal: `MediaStreamAudioDestinationNode` nasce com 2 canais iguais — `channelCount = 1` + `channelCountMode = 'explicit'` dá mono de verdade (conferido no arquivo). Modelo: toda decisão de formato de mídia sai de uma gravação real decodificada (ffmpeg pelo `imageio-ffmpeg`, sem instalar nada no sistema).
+
+### E-401
+
+- [2026-12-06] **E-401** (Claude Code, SESSAO-72, revisão r1) · **Um `lazy()` dentro de outro derruba a tela inteira — e o portão dizia verde porque ninguém clicou no "+":** para o pacote não crescer ([[Memoria - Desempenho e Tempo Real#A-302|A-302]]), o seletor de emojis passou a vir pela porta do balão, que exportava um componente já preguiçoso; a chamada o embrulhou em outro `lazy` → "Lazy element type must resolve to a class or function", página branca no meio da chamada. A mudança foi feita DEPOIS da última passada no navegador naquele botão. *Correção:* a porta exporta só o CARREGADOR (`() => import(...)`) e quem usa faz o único `lazy`; teste que abre o "+" de verdade, busca, escolhe e confere o envio. Regra: todo ajuste de peso (trocar de onde um pedaço vem) pede abrir aquele pedaço na montagem de produção.
+
+### E-402
+
+- [2026-12-06] **E-402** (Claude Code, SESSAO-72, revisão r1) · **`toque-seguro` + `absolute` no MESMO elemento: o botão some do lugar:** a classe da área de toque é `position: relative` e sai depois no CSS final, então vence o `absolute` — o "fixar" do quadro ficava fora da caixa (cortado) e o "Voltar para a chamada" caía sobre a faixa. *Correção:* a posição absoluta mora num elemento de fora. Conferir botão que só aparece ao passar o mouse com `elementFromPoint` no centro dele, não só com "existe na tela".
+
+### E-403
+
+- [2026-12-06] **E-403** (Claude Code, SESSAO-72, revisão r1) · **Segurar-para-falar feito com "inverter" deixa o microfone aberto:** segurar/soltar chamavam o mesmo alternar; o administrador silenciava no meio e o soltar LIGAVA; minimizar com a tecla apertada tirava o ouvinte e ninguém desligava. E estado de "enquanto dura" (a visão grande, os rabiscos liberados) que só era escondido, não zerado, voltava na apresentação seguinte. *Correção:* valor explícito (segurar = ligar, soltar = desligar), pedidos em fila (o último vence, mesmo num toque rápido), desligar também ao desmontar, nunca religar numa sala em espera ou encerrada; e zerar o estado no FATO do fim (a faixa saiu da sala), não no botão. Regra: gesto que abre microfone ou câmera se testa pelo pior fim (silenciado, minimizado, solto antes da hora).
