@@ -30,6 +30,7 @@ export function PalcoTela({
   eu,
   fixado,
   aoFixar,
+  aoVoltar,
 }: {
   faixa: VideoTrack
   /** A identidade de quem apresenta. */
@@ -40,6 +41,8 @@ export function PalcoTela({
   eu: string
   fixado: boolean
   aoFixar: () => void
+  /** Só para quem apresenta: voltar ao quadradinho. */
+  aoVoltar?: () => void
 }) {
   const area = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -122,11 +125,21 @@ export function PalcoTela({
         </div>
       </div>
 
-      {/* a barra do palco: quem apresenta, o zoom, a tela cheia, fixar e a caneta */}
-      <div className="absolute inset-x-0 top-0 flex flex-wrap items-center gap-1 bg-gradient-to-b from-black/75 to-transparent p-1.5 text-white">
+      {/* a barra do palco: quem apresenta, o zoom, a tela cheia, fixar e a caneta.
+          Revisão r1: tem o espaço DELA, acima da imagem — por cima, cobria os menus e
+          as abas de quem apresenta (e não dava para rabiscar ali) */}
+      <div
+        data-barra-palco
+        className="order-first flex shrink-0 flex-wrap items-center gap-1 bg-grafite-900 p-1.5 text-white [@media(max-height:500px)]:p-0.5"
+      >
         <span className="mr-auto truncate px-1 text-xs font-semibold">
           {souEu ? 'A sua tela' : `Tela de ${nome}`}
         </span>
+        {aoVoltar && (
+          <button type="button" className={cn(botao, 'bg-white/20')} onClick={aoVoltar}>
+            Voltar para a chamada
+          </button>
+        )}
         {podeRabiscar && (
           <>
             <button
@@ -190,9 +203,11 @@ export function PalcoTela({
             <Plus aria-hidden className="size-4" />
           </button>
         </span>
-        <button type="button" className={cn(botao, fixado && 'bg-white/20')} onClick={aoFixar} aria-pressed={fixado} aria-label={fixado ? 'Desafixar a tela' : 'Fixar a tela em destaque'}>
-          <Focus aria-hidden className="size-4" />
-        </button>
+        {!souEu && (
+          <button type="button" className={cn(botao, fixado && 'bg-white/20')} onClick={aoFixar} aria-pressed={fixado} aria-label={fixado ? 'Desafixar a tela' : 'Fixar a tela em destaque'}>
+            <Focus aria-hidden className="size-4" />
+          </button>
+        )}
         <button type="button" className={botao} onClick={alternarCheia} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} title="Tela cheia (ou dois cliques na tela)">
           {cheia ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
         </button>

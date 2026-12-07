@@ -6,7 +6,7 @@ import type { Reacao } from './useRecursos'
 
 // o seletor completo é o MESMO das reações do chat (todos os emojis, busca em
 // português), pela mesma porta do chat — só baixa no "+"
-const PainelEmoji = lazy(() => import('../../componentes/ConteudoDoBalao').then((m) => ({ default: m.PainelEmojiDoChat })))
+const PainelEmoji = lazy(() => import('../../componentes/ConteudoDoBalao').then((m) => m.carregarPainelEmoji()))
 
 /**
  * SESSAO-72 — as reações que SOBEM por cima do vídeo (de quem foi, de leve) e
@@ -45,17 +45,25 @@ export function BarraReacoes({
   const [todos, setTodos] = useState(false)
   const [devagar, setDevagar] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
+  // revisão r1: o cronômetro redesenha a chamada a cada segundo — o foco e os
+  // ouvintes valem da abertura ao fechamento, não a cada desenho
+  const fechar = useRef(aoFechar)
+  useEffect(() => {
+    fechar.current = aoFechar
+  }, [aoFechar])
   useEffect(() => {
     caixa.current?.querySelector('button')?.focus()
     const fora = (e: PointerEvent) => {
       const alvo = e.target as Element | null
-      if (caixa.current?.contains(alvo) || alvo?.closest?.('[data-painel-emoji]')) return
-      aoFechar()
+      // o botão Reagir não é "fora": ele mesmo fecha (senão fechava ao apertar e reabria ao soltar)
+      if (caixa.current?.contains(alvo) || alvo?.closest?.('[data-painel-emoji], [data-abre-reacoes]')) return
+      fechar.current()
     }
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        aoFechar()
+        fechar.current()
+        document.querySelector<HTMLElement>('[data-abre-reacoes] button')?.focus()
       }
     }
     // o toque que abriu não fecha
@@ -66,7 +74,7 @@ export function BarraReacoes({
       document.removeEventListener('pointerdown', fora)
       document.removeEventListener('keydown', tecla)
     }
-  }, [aoFechar])
+  }, [])
   const reagir = (e: string) => {
     const foi = aoReagir(e)
     setDevagar(!foi)

@@ -29,10 +29,13 @@ export interface AcoesDoTeclado {
   mao: () => void
   chat: () => void
   ajuda: () => void
-  /** Espaço segurado: liga o microfone enquanto segura (só se estava no mudo). */
+  /** Espaço segurado: true = LIGA, false = DESLIGA (valor explícito, nunca inverte o que está). */
   falarSegurando: (sim: boolean) => void
   microfoneLigado: () => boolean
 }
+
+/** Nas janelas, no seletor de emojis e no chat o Espaço aperta o botão, como em todo lugar. */
+const ESPACO_E_DO_BOTAO = '[role="dialog"][data-state="open"], [data-painel-emoji], #chamada-painel-chat'
 
 function ehCampoDeTexto(alvo: EventTarget | null): boolean {
   const el = alvo as HTMLElement | null
@@ -64,7 +67,14 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
   useEffect(() => {
     if (!ativo) return
     let falandoPeloEspaco = false
+    // Espaço num botão: quem chegou nele pelo Tab quer apertar o botão; quem
+    // acabou de CLICAR no microfone (o foco ficou nele) e segura Espaço quer falar
+    let peloTeclado = false
+    const ponteiro = () => {
+      peloTeclado = false
+    }
     const baixo = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') peloTeclado = true
       if (e.defaultPrevented) return
       const emCampo = ehCampoDeTexto(e.target)
       if (e.code === 'Space' && e.repeat && falandoPeloEspaco) {
@@ -75,7 +85,8 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
       if (!a) return
       // o Espaço num botão focado é "apertar o botão": deixa o navegador agir
       if (a === 'espaco') {
-        if ((e.target as HTMLElement | null)?.closest?.('button, a, [role="button"]')) return
+        const botao = (e.target as HTMLElement | null)?.closest?.('button, a, [role="button"]')
+        if (botao && (peloTeclado || botao.closest(ESPACO_E_DO_BOTAO))) return
         if (ref.current.microfoneLigado()) return
         e.preventDefault()
         falandoPeloEspaco = true
@@ -97,10 +108,14 @@ export function useAtalhos(ativo: boolean, acoes: AcoesDoTeclado) {
       falandoPeloEspaco = false
       ref.current.falarSegurando(false)
     }
+    document.addEventListener('pointerdown', ponteiro, true)
     window.addEventListener('keydown', baixo)
     window.addEventListener('keyup', cima)
     window.addEventListener('blur', sumiu)
     return () => {
+      // minimizou, pôs em espera ou saiu com o Espaço apertado: volta ao mudo
+      sumiu()
+      document.removeEventListener('pointerdown', ponteiro, true)
       window.removeEventListener('keydown', baixo)
       window.removeEventListener('keyup', cima)
       window.removeEventListener('blur', sumiu)

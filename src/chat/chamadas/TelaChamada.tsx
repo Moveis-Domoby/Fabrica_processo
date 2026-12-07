@@ -331,18 +331,21 @@ function QuadroVideo({
         </span>
       )}
       {aoFixar && (
-        <button
-          type="button"
-          onClick={aoFixar}
-          aria-pressed={fixado}
-          aria-label={fixado ? `Desafixar ${nome}` : `Fixar ${nome} em destaque (só para você)`}
-          className={cn(
-            'toque-seguro absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full text-white transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white',
-            fixado ? 'bg-acao text-acao-texto opacity-100' : 'bg-grafite-950/70 opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100',
-          )}
-        >
-          <Focus aria-hidden className="size-4" />
-        </button>
+        // a posição mora no elemento de fora: `toque-seguro` é `relative` e vencia o `absolute`
+        <span className="absolute top-1 right-1">
+          <button
+            type="button"
+            onClick={aoFixar}
+            aria-pressed={fixado}
+            aria-label={fixado ? `Desafixar ${nome}` : `Fixar ${nome} em destaque (só para você)`}
+            className={cn(
+              'toque-seguro inline-flex size-8 items-center justify-center rounded-full text-white transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white',
+              fixado ? 'bg-acao text-acao-texto opacity-100' : 'bg-grafite-950/70 opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100',
+            )}
+          >
+            <Focus aria-hidden className="size-4" />
+          </button>
+        </span>
       )}
     </figure>
   )
@@ -460,9 +463,8 @@ function Area({
   const fixar = (q: Quadro) => () => aoFixar(fixado === q.chave ? null : q.chave)
 
   const todos = [...pessoas, ...telas]
-  let destaque: Quadro | null = todos.find((q) => q.chave === fixado) ?? null
-  if (destaque?.local && destaque.tela && !verMinhaTela) destaque = null
-  if (!destaque && minhaTela && verMinhaTela) destaque = minhaTela
+  // "Ver grande" (pedido na hora) vence o fixado; a minha tela nunca se fixa
+  let destaque: Quadro | null = (verMinhaTela ? minhaTela : null) ?? todos.find((q) => q.chave === fixado) ?? null
   if (!destaque && telaDeOutro) destaque = telaDeOutro
   if (!destaque && prefs.layout === 'quem_fala' && pessoas.length > 1) {
     const remotas = pessoas.filter((q) => !q.local)
@@ -502,25 +504,11 @@ function Area({
               recursos={recursos}
               eu={s.sala.localParticipant.identity}
               fixado={fixado === destaque.chave}
-              aoFixar={() => {
-                if (destaque!.local) aoVerMinhaTela(false)
-                aoFixar(fixado === destaque!.chave ? null : destaque!.chave)
-              }}
+              aoFixar={fixar(destaque)}
+              aoVoltar={destaque.local ? () => aoVerMinhaTela(false) : undefined}
             />
           ) : (
             quadroDaPessoa(destaque)
-          )}
-          {destaque.local && destaque.tela && (
-            <button
-              type="button"
-              onClick={() => {
-                aoVerMinhaTela(false)
-                if (fixado === destaque!.chave) aoFixar(null)
-              }}
-              className="toque-seguro absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-grafite-800 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-grafite-700"
-            >
-              Voltar para a chamada
-            </button>
           )}
         </div>
         {resto.length > 0 && (
@@ -626,7 +614,7 @@ function Cheia({
   const [painelDados, setPainelDados] = useState(false)
   const [painel, setPainel] = useState<Painel>(null)
   const [fixado, setFixado] = useState<string | null>(null)
-  const [verMinhaTelaPedida, setVerMinhaTela] = useState(false)
+  const [verMinhaTela, setVerMinhaTela] = useState(false)
   const [reagindo, setReagindo] = useState(false)
   const [emojisAbertos, setEmojisAbertos] = useState(false)
   const [mais, setMais] = useState(false)
@@ -660,8 +648,13 @@ function Cheia({
       s.sala.off(RoomEvent.ActiveSpeakersChanged, aoFalar)
     }
   }, [s.sala])
-  // parou de compartilhar: a visão grande da própria tela fecha junto
-  const verMinhaTela = verMinhaTelaPedida && compartilhando
+  // parou de compartilhar (por qualquer caminho): a visão grande da própria tela
+  // fecha DE VEZ — a próxima apresentação começa no quadradinho
+  if (verMinhaTela && !compartilhando) setVerMinhaTela(false)
+  const fecharReacoes = () => {
+    setReagindo(false)
+    setEmojisAbertos(false)
+  }
 
   const situacao =
     s.estado === 'reconectando'
@@ -683,6 +676,8 @@ function Cheia({
   const alternarPainel = (p: Exclude<Painel, null>) => setPainel((atual) => (atual === p ? null : p))
   const moderar = useCallback(
     async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: Participant) => {
+      // "silenciar todos": o aviso vai só a quem estava com o microfone ligado
+      const ligados = [...s.sala.remoteParticipants.values()].filter((p) => p.isMicrophoneEnabled).map((p) => p.identity)
       try {
         await ch.moderar(acao, alvo?.identity)
         const meuNome = lp.name || 'O administrador'
@@ -690,7 +685,7 @@ function Cheia({
           recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, [alvo.identity])
           notificar({ titulo: `${alvo.name || 'A pessoa'} foi silenciada.`, tom: 'informativo' })
         } else if (acao === 'silenciar_todos') {
-          recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome })
+          if (ligados.length > 0) recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, ligados)
           notificar({ titulo: 'Todos foram silenciados.', tom: 'informativo' })
         } else if (alvo) {
           notificar({ titulo: `${alvo.name || 'A pessoa'} saiu da chamada (continua no grupo).`, tom: 'informativo' })
@@ -699,23 +694,18 @@ function Cheia({
         notificar({ titulo: e instanceof Error ? e.message : 'Não deu para fazer isso agora.', tom: 'danificado' })
       }
     },
-    [ch, lp, recursos, notificar],
+    [ch, lp, s.sala, recursos, notificar],
   )
 
   // Espaço segurado: fala enquanto segura (o microfone volta ao mudo ao soltar)
-  const falandoPeloEspaco = useRef(false)
   useAtalhos(true, {
     microfone: () => void s.alternarMicrofone(),
     camera: () => void s.alternarCamera(),
     mao: () => recursos.levantarMao(!recursos.minhaMao),
     chat: () => temChat && alternarPainel('chat'),
     ajuda: () => setAjuda(true),
-    microfoneLigado: () => s.sala.localParticipant.isMicrophoneEnabled,
-    falarSegurando: (sim) => {
-      if (sim === falandoPeloEspaco.current) return
-      falandoPeloEspaco.current = sim
-      void s.alternarMicrofone()
-    },
+    microfoneLigado: s.microfoneVaiFicar,
+    falarSegurando: (sim) => void s.definirMicrofone(sim),
   })
 
   const painelAberto = painel !== null
@@ -848,8 +838,14 @@ function Cheia({
             </Controle>
           </span>
         )}
-        <span className="hidden sm:contents">
-          <Controle rotulo="Reagir" legenda="Reagir" ativo={reagindo} expandido={reagindo} onClick={() => setReagindo((v) => !v)}>
+        <span className="hidden sm:contents" data-abre-reacoes>
+          <Controle
+            rotulo="Reagir"
+            legenda="Reagir"
+            ativo={reagindo}
+            expandido={reagindo}
+            onClick={() => (reagindo ? fecharReacoes() : setReagindo(true))}
+          >
             <SmilePlus aria-hidden className="size-6" />
           </Controle>
         </span>
@@ -910,15 +906,7 @@ function Cheia({
         {/* a barra de reações (uma só: no celular ela abre pelo "Mais") */}
         {reagindo && (
           <span className="absolute bottom-full left-1/2">
-            <BarraReacoes
-                eu={ch.eu}
-                aoReagir={recursos.reagir}
-                aoFechar={() => {
-                  setReagindo(false)
-                  setEmojisAbertos(false)
-                }}
-                aoAbrirTodos={setEmojisAbertos}
-              />
+            <BarraReacoes eu={ch.eu} aoReagir={recursos.reagir} aoFechar={fecharReacoes} aoAbrirTodos={setEmojisAbertos} />
           </span>
         )}
         {mais && (

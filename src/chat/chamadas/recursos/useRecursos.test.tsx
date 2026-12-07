@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { Room } from 'livekit-client'
 
-vi.mock('livekit-client', () => ({ RoomEvent: new Proxy({}, { get: (_a, n) => String(n) }) }))
+vi.mock('livekit-client', () => ({
+  RoomEvent: new Proxy({}, { get: (_a, n) => String(n) }),
+  Track: { Source: { ScreenShare: 'screen_share' } },
+}))
 vi.mock('../som', () => ({ avisoSonoro: vi.fn(), soltarAvisosSonoros: vi.fn() }))
 
 import { avisoSonoro } from '../som'

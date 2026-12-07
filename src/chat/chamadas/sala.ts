@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   AudioPresets,
   ConnectionQuality,
+  ConnectionState,
   DisconnectReason,
   MediaDeviceFailure,
   ParticipantEvent,
@@ -300,16 +301,38 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     }
   }, [sala, conexao.servidor, conexao.credencial, aplicarEconomia])
 
-  const alternarMicrofone = useCallback(async () => {
-    const ligar = !sala.localParticipant.isMicrophoneEnabled
-    try {
-      await sala.localParticipant.setMicrophoneEnabled(ligar)
-      setMicrofone(ligar ? 'ok' : 'desligado')
-    } catch (e) {
-      setMicrofone(permissaoDaFalha(e))
-    }
-    atualizar()
-  }, [sala])
+  // SESSAO-72 (revisão r1): os pedidos do microfone andam em FILA, um por vez,
+  // com o valor explícito — num toque rápido do Espaço (liga e desliga antes de o
+  // aparelho responder) o último pedido sempre vence, e o último é "desligar".
+  const filaMicrofone = useRef<Promise<void>>(Promise.resolve())
+  const microfonePedido = useRef<boolean | null>(null)
+  /** Como o microfone vai ficar quando a fila acabar. */
+  const microfoneVaiFicar = useCallback(
+    () => microfonePedido.current ?? sala.localParticipant.isMicrophoneEnabled,
+    [sala],
+  )
+  const definirMicrofone = useCallback(
+    (ligar: boolean) => {
+      microfonePedido.current = ligar
+      const vez = filaMicrofone.current.then(async () => {
+        // saiu da chamada ou ela foi para a espera: nunca religa
+        if (!(ligar && (esperaRef.current || sala.state === ConnectionState.Disconnected))) {
+          try {
+            await sala.localParticipant.setMicrophoneEnabled(ligar)
+            setMicrofone(ligar ? 'ok' : 'desligado')
+          } catch (e) {
+            setMicrofone(permissaoDaFalha(e))
+          }
+        }
+        if (filaMicrofone.current === vez) microfonePedido.current = null
+        atualizar()
+      })
+      filaMicrofone.current = vez
+      return vez
+    },
+    [sala],
+  )
+  const alternarMicrofone = useCallback(() => definirMicrofone(!microfoneVaiFicar()), [definirMicrofone, microfoneVaiFicar])
 
   const alternarCamera = useCallback(async () => {
     const ligar = !sala.localParticipant.isCameraEnabled
@@ -350,7 +373,7 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     }
     if (emEspera) {
       if (antesDaEspera.current) return
-      antesDaEspera.current = { microfone: eu.isMicrophoneEnabled, camera: eu.isCameraEnabled }
+      antesDaEspera.current = { microfone: microfoneVaiFicar(), camera: eu.isCameraEnabled }
       void eu.setMicrophoneEnabled(false).catch(() => undefined)
       void eu.setCameraEnabled(false).catch(() => undefined)
       void eu.setScreenShareEnabled(false).catch(() => undefined)
@@ -365,7 +388,7 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       avisar(false)
     }
     atualizar()
-  }, [emEspera, estado, sala])
+  }, [emEspera, estado, sala, microfoneVaiFicar])
 
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
   const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([])
@@ -451,6 +474,8 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     cameras,
     saidas,
     alternarMicrofone,
+    definirMicrofone,
+    microfoneVaiFicar,
     alternarCamera,
     trocarCamera,
     escolherSaida,

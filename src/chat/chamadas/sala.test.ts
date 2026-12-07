@@ -73,6 +73,7 @@ const lk = vi.hoisted(() => {
 vi.mock('livekit-client', () => ({
   AudioPresets: { speech: { maxBitrate: 24_000 } },
   ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost', Unknown: 'unknown' },
+  ConnectionState: { Disconnected: 'disconnected' },
   DisconnectReason: { CLIENT_INITIATED: 1, DUPLICATE_IDENTITY: 2, ROOM_DELETED: 5, PARTICIPANT_REMOVED: 4 },
   MediaDeviceFailure: {
     NotFound: 'NotFound',
@@ -354,5 +355,35 @@ describe('SESSAO-72 · o retorno da voz e o compartilhar tela', () => {
     const { sala, aoFalhar } = await montar(false)
     act(() => sala.emit('Disconnected', 4))
     expect(aoFalhar).toHaveBeenCalledWith('Um administrador do grupo tirou você da chamada. Você continua na conversa.')
+  })
+})
+
+describe('SESSAO-72 (revisão r1) · a fila do microfone', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    lk.salas.length = 0
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('segurava o Espaço quando a chamada foi para a espera: ao voltar, continua no mudo', async () => {
+    const { r, sala } = await montar(false)
+    await act(() => r.result.current.definirMicrofone(false))
+    await act(() => r.result.current.definirMicrofone(true)) // segurou
+    act(() => {
+      void r.result.current.definirMicrofone(false) // a tela saiu: solta (ainda na fila)
+      r.rerender({ emEspera: true })
+    })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    r.rerender({ emEspera: false })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
+  })
+
+  it('um "ligar" que estava na fila não religa o microfone numa chamada que já acabou', async () => {
+    const { r, sala } = await montar(false)
+    await act(() => r.result.current.definirMicrofone(false))
+    ;(sala as unknown as { state: string }).state = 'disconnected'
+    await act(() => r.result.current.definirMicrofone(true))
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
   })
 })

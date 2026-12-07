@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { RoomEvent } from 'livekit-client'
+import { RoomEvent, Track } from 'livekit-client'
 import type { Participant, RemoteParticipant, Room } from 'livekit-client'
 import { avisoSonoro, soltarAvisosSonoros } from '../som'
 import {
@@ -256,17 +256,39 @@ export function useRecursos(sala: Room, o: OpcoesRecursos) {
       quadro.limpar(p.identity)
       limitesDeQuem.current.delete(p.identity)
     }
+    // revisão r1: parou de apresentar por QUALQUER caminho (a barra, o quadradinho,
+    // o "Parar" do navegador, a chamada em espera) → os rabiscos fecham; a próxima
+    // apresentação começa com eles desligados
+    const pareiDeApresentar = (pub: { source?: Track.Source }) => {
+      if (pub.source !== Track.Source.ScreenShare) return
+      const eu = sala.localParticipant.identity || o.eu
+      quadro.limpar(eu)
+      definirLiberado(eu, false)
+      if (!estadoMeu.current.rabiscos) return
+      estadoMeu.current.rabiscos = false
+      mandar({ t: 'rabiscos', on: false })
+    }
+    // e do lado de quem assiste, mesmo que o recado se perca
+    const parouDeApresentar = (pub: { source?: Track.Source }, p: RemoteParticipant) => {
+      if (pub.source !== Track.Source.ScreenShare) return
+      quadro.limpar(p.identity)
+      definirLiberado(p.identity, false)
+    }
+    sala.on(RoomEvent.LocalTrackUnpublished, pareiDeApresentar)
+    sala.on(RoomEvent.TrackUnpublished, parouDeApresentar)
     sala.on(RoomEvent.DataReceived, aoDado)
     sala.on(RoomEvent.ParticipantConnected, entrou)
     sala.on(RoomEvent.ParticipantDisconnected, saiu)
     return () => {
+      sala.off(RoomEvent.LocalTrackUnpublished, pareiDeApresentar)
+      sala.off(RoomEvent.TrackUnpublished, parouDeApresentar)
       sala.off(RoomEvent.DataReceived, aoDado)
       sala.off(RoomEvent.ParticipantConnected, entrou)
       sala.off(RoomEvent.ParticipantDisconnected, saiu)
       for (const r of relogios) clearTimeout(r)
       soltarAvisosSonoros()
     }
-  }, [sala, mandar, mostrarReacao, definirMao, definirLiberado, quadro])
+  }, [sala, mandar, mostrarReacao, definirMao, definirLiberado, quadro, o.eu])
 
   // ---- as minhas ações
   const reagir = useCallback(
