@@ -15,6 +15,9 @@ tags: [plataforma, demanda, comercial, area/comercial]
 
 - "Manda para a fila realizar tudo, só não dispara nenhuma mensagem pra ninguém."
 - "Deixa isso sendo possível configurar dentro do sistema domoby, no sistema domoby vamos melhorar a tela de disparo, podendo adicionar etiquetas, selecionar o atendente responsável e tudo mais desse tipo."
+- **Atualização, 23:28:** "Cadastrei uma mensagem de utility com o nome principal de status_atualizado para utilizar de testes disparando para o meu numero 74999334788"
+
+O modelo de teste é `status_atualizado` (Utilidade, português, aprovado), com três variáveis numeradas: "Olá, {{1}}. Passando para informar que o seu pedido {{2}} foi atualizado para o status: {{3}}. Caso tenha alguma dúvida, é só responder esta mensagem." O envio continua sendo do dono, depois da publicação, só para esse número e só com esse modelo.
 
 ## Critérios de aceite
 
@@ -25,6 +28,7 @@ tags: [plataforma, demanda, comercial, area/comercial]
 - [x] A resposta marca "respondeu" e passa a conversa; a falha de entrega encerra com o motivo; evento repetido não muda nada.
 - [x] Cartão e janela "Mensagem e atendimento", "Iniciar disparo" com modelo e tarifa, conversa no histórico, Configurações › Interleads.
 - [x] Testes das regras, do servidor e das telas; bateria do banco; vitrine em 375, 768 e 1280, claro e escuro.
+- [x] O modelo de teste do dono, `status_atualizado`, é suportado: na vitrine e nos testes, com o texto exato.
 - [ ] O teste de envio de verdade: é do dono, depois de publicado (o handoff diz como).
 
 ## Leitura da sessão

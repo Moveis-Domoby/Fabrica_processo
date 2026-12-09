@@ -14,6 +14,8 @@ Demanda: [[SESSAO-77 - Disparos Direto pela Interleads]] · diário: [[SESSAO-77
 
 08/12 23:15: *"Manda para a fila realizar tudo, só não dispara nenhuma mensagem pra ninguém."* e *"Deixa isso sendo possível configurar dentro do sistema domoby […] podendo adicionar etiquetas, selecionar o atendente responsável e tudo mais desse tipo."*
 
+08/12 23:28: *"Cadastrei uma mensagem de utility com o nome principal de status_atualizado para utilizar de testes disparando para o meu numero 74999334788"*. O teste de envio é dele, depois da publicação: só para esse número e só com esse modelo.
+
 ## 2. O que foi feito
 
 - **Na lista de disparo**, o cartão "Mensagem e atendimento" no lugar da anotação antiga: modelo aprovado, prévia com um cliente da lista, etiquetas e quem atende. A anotação antiga continua guardada, só não aparece.
@@ -27,13 +29,17 @@ Demanda: [[SESSAO-77 - Disparos Direto pela Interleads]] · diário: [[SESSAO-77
 
 1. **Cadastrar a chave.** No Supabase (Edge Functions › Secrets), crie o segredo `INTERLEADS_API_TOKEN` com o token do perfil de integração da Interleads (Perfil › Token de acesso). O Claude pode abrir esse pedido; quem digita é você.
 2. **Ligar as respostas.** Configurações › Interleads tem de mostrar "Cadastrada e funcionando". Clique em **Ligar respostas** e confirme: aparece "Ligadas desde …".
-3. **Montar a lista de teste.** No Comercial, uma lista só com o número interno **(74) 99933-4788**. Em "Mensagem e atendimento", um modelo de texto simples, "Primeiro nome do cliente" na variável, uma etiqueta e "Uma pessoa": você.
+3. **Montar a lista de teste**, só com o número **(74) 99933-4788** e só com o modelo de teste **"Status atualizado"** (`status_atualizado`):
+   - Em Comercial › Painel de recompra, mude "Data da Compra" para **Todo o período** (o painel abre só no mês atual) e digite `74999334788` em "Pesquisar". Tem de sobrar **um** cliente, com esse telefone (em 09/12 era assim).
+   - Na tabela Clientes, clique em **Listas**, marque esse cliente e clique em **Nova lista (1)**. Dê o nome "TESTE" e clique em **Salvar Lista**. A lista abre: confira que ela tem **1 membro** e que o telefone é o seu.
+   - Se a busca não achar ninguém, pare e fale com o Claude: a lista só aceita quem já comprou, e não há campo para digitar um telefone. Não use outro cliente no lugar.
+   - Em "Mensagem e atendimento", clique em **Escolher modelo** e escolha **Status atualizado**. Variável 1: "Primeiro nome do cliente". Variável 2: "Texto fixo", `TESTE-01`. Variável 3: "Texto fixo", `em produção`. Marque uma etiqueta no envio e, em "Quem atende", "Uma pessoa": você. Clique em **Salvar** e leia a prévia no cartão.
 4. **Enviar.** Clique em **Enviar** nesse cliente e confira: o WhatsApp chega; a conversa aparece na caixa "Domoby Oficial" com a etiqueta; o cliente fica "Aguardando resposta".
 5. **Responder** do celular. Em segundos ele vira "Em Negociação" sem recarregar, e a conversa vai para a pessoa escolhida.
 6. **Se o passo 4 falhar com erro das variáveis:** o formato fica num lugar só — a função `montarProcessedParams`, em `supabase/functions/_shared/interleads-puro.ts`. Fale com o Claude.
 7. **Só depois disso, listas de clientes.** O fluxo antigo de resposta na Interleads (F10) pode ser despublicado.
 
-Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-77-disparos-pela-interleads\` (01–17 vitrine com dados de mentira; 20–23 com o login de teste).
+Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-77-disparos-pela-interleads\` (01–17 vitrine com dados de mentira; 20–23 com o login de teste; `r2-01` a `r2-03` o modelo "Status atualizado" na vitrine; `r2-04` o número no Painel de recompra).
 
 ## 4. Critérios de aceite
 
@@ -80,7 +86,7 @@ Do dono: [[D-532 - O disparo sai direto pela Interleads com modelo aprovado|D-53
 - Banco ×100 (16.000 membros, 600 listas): a busca do webhook pela conversa 0,3 ms, pelo telefone 0,3 ms, a falha de entrega 0,1 ms, todas pelo índice.
 - JS inicial 239,4 → 239,5 KB (teto 250); a tela da lista 16,2 → 19,9 KB.
 - Vitrine em 375, 768 e 1280, claro e grafite: zero erro no console, nada passando da largura.
-- Lint e build verdes; testes 1.393 verdes; bateria do banco 2× com 3.062 ✔ / 0 ✘.
+- Lint e build verdes; testes 1.395 verdes; bateria do banco 2× com 3.062 ✔ / 0 ✘.
 
 ## 9. O cofre
 

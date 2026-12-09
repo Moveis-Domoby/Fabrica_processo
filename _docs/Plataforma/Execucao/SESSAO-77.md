@@ -45,3 +45,10 @@ Demanda: [[SESSAO-77 - Disparos Direto pela Interleads]] · handoff: [[handoff_2
 - `npm test`: 176 arquivos, 1.393 verdes. (Uma rodada antes, com a bateria do banco junto, 3 arquivos do chat falharam por carga; sozinhos e na rodada final, verdes.)
 - `npm run test:banco`: duas rodadas seguidas, 3.062 ✔ / 0 ✘ (00:39 e 00:47). As duas anteriores pegaram a meia-noite e a carga: 2 falhas cada, nenhuma desta sessão.
 - As quatro funções: tipos conferidos sem Deno (não há Deno nesta máquina); nenhuma rodou no ambiente da Supabase.
+
+## Rodada 2 (revisão r1, 09/12)
+
+- **A atualização do dono das 23:28** (o modelo de teste `status_atualizado`, para o número dele) entrou no pedido depois da primeira leitura e ficou de fora da rodada 1. Agora está na vitrine e nos testes com o texto exato. Nenhuma regra precisou mudar: só corpo de texto, três variáveis numeradas, suportado. O envio sai `{ body: { "1", "2", "3" } }`; o idioma vem do catálogo, não do código.
+- **A lista com um número só:** o caminho existe sem tela nova. Painel de recompra → "Todo o período" → busca pelo telefone → Listas → marcar → Nova lista. Conferido com o login de teste, só lendo: a busca por `74999334788` dá um cliente, com esse telefone. Nenhuma lista foi criada.
+- **Sugestões da revisão, feitas:** se a conversa nova voltar sem a mensagem na resposta, o número dela é lido uma vez (erro nessa leitura não devolve o cliente à fila), para o aviso de "não entregue" achar o cliente; e Configurações diz "Em Negociação" e "Aguardando resposta", os nomes que a lista mostra.
+- O Painel de recompra não abriu no servidor de desenvolvimento (504, dependências remontadas: dois servidores da mesma mesa dividem a pasta de cache). Na versão montada, abriu normal.
