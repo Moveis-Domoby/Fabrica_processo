@@ -8,7 +8,7 @@ tags: [handoff, sessao, sessao-78, comercial, area/comercial]
 
 # 📋 Handoff — 09/12/2026 — SESSAO-78 · Variáveis do pedido e nomes nas listas de disparo
 
-Demanda: [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · diário: [[SESSAO-78]]. Branch `sessao-78-variaveis-do-pedido-e-nomes` (da main, `452e792`). **Nenhuma mensagem enviada, nada mudado na Interleads, nada aplicado no banco de produção, nada publicado.**
+Demanda: [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · diário: [[SESSAO-78]]. Branch `sessao-78-variaveis-do-pedido-e-nomes` (da main, `452e792`; na revisão r1 a main foi trazida para a branch em `01a4d47`, com a capa dos cards — junta sem conflito). **Nenhuma mensagem enviada, nada mudado na Interleads, nada aplicado no banco de produção, nada publicado.**
 
 ## 1. O que o dono pediu
 
@@ -63,7 +63,7 @@ Provisórias: [[D-559 - O ultimo pedido do cliente no disparo e o mais recente e
    - Prova só de leitura, como máquina: `select membro_id, numero, situacao, data_pedido, data_prevista, total_pedido from plt_fn_disparo_pedidos((select lista_id from listas_disparo_membros where regexp_replace(telefone, '\D', '', 'g') in ('74999334788', '7499334788', '5574999334788') limit 1)) where numero is not null limit 5` — com a lista de teste do dono, espera-se o **12835**, Entregue, 22/07/2026, 600,00, previsão 25/07/2026. Medir: `explain analyze` dessa chamada para a maior lista (`select lista_id from listas_disparo_membros group by 1 order by count(*) desc limit 1`) ≤ 50 ms.
 3. **Funções, depois do banco:** `enviar-proximo-disparo` e `disparar-membro-individual` (conferência de token **ligada**, como hoje), mandando junto as três peças de `_shared` (`interleads-puro.ts`, `interleads.ts`, `enviar-modelo.ts`) nos mesmos caminhos. `interleads` e `webhook-interleads` **não precisam** subir (nada do que fazem mudou).
    - Depois: as duas ativas; `OPTIONS` em `disparar-membro-individual` → 200; nos registros, a próxima chamada do relógio da `enviar-proximo-disparo` → 200, sem erro de partida e sem envio (nenhuma lista disparando).
-   - Para voltar: as versões de hoje estão na main (`452e792`).
+   - Para voltar: as versões de hoje estão na main (`01a4d47`; as funções são as mesmas desde a 77).
 4. **Site** (main), depois das funções. Abrir uma lista do Comercial (só olhar): sem erro no console; numa lista com modelo que usa o pedido, a prévia mostra o número do pedido.
 5. **Não é do publicador:** o teste de envio (§3), a Interleads, o custo, os envios automáticos.
 
@@ -72,8 +72,8 @@ Provisórias: [[D-559 - O ultimo pedido do cliente no disparo e o mais recente e
 - A lista abre com as mesmas 4 leituras juntas (dívida 40, já registrada) **+ 1** só quando o modelo salvo usa o pedido (a leitura da prévia, que também alimenta o aviso); a janela reaproveita essa mesma leitura. Corrigir o nome = 1 gravação. Nenhum relógio buscando dado, nenhum `postgres_changes`.
 - A conta do nome roda no navegador sobre os membros já carregados.
 - Porta nova ×100: 24,5 ms e 45,2 ms no plano nas duas rodadas (35 e 41 ms a chamada inteira; a 2ª com o computador carregado pelo `npm test` logo antes — perto do teto de 50: o publicador mede no banco real, §6), pelo índice `plt_comercial_vendas_disparo_idx`, sem varredura das vendas. Corrigir o nome: pela chave do membro.
-- JS inicial 239,5 KB (teto 250, igual); a tela da lista 19,9 → ~21,8 KB comprimida.
-- Lint limpo; build verde; `npm test` 177 arquivos / 1.451 verdes; bateria do banco 2× seguidas (02:52 e 03:13), **3.086 ✔ / 0 ✘** cada.
+- JS inicial 239,6 KB (teto 250); a tela da lista 19,9 → 22,0 KB comprimida (junto com a main de `01a4d47`).
+- Depois da junção com a main (a capa dos cards e a atualização `20261208100000` juntas): lint limpo; build verde; `npm test` 179 arquivos / 1.479 verdes; bateria do banco 2× seguidas (03:53 e 03:59), **3.130 ✔ / 0 ✘** cada; o ensaio ×100 em 18,8 e 32,4 ms no plano (29 e 30 ms a chamada). Antes da junção: 1.451 testes e 3.086 ✔, 24,5 e 45,2 ms.
 
 ## 8. Para a sessão de permissões (74): o que entra no catálogo, na área Comercial
 

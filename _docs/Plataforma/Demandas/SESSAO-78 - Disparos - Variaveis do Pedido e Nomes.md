@@ -9,7 +9,7 @@ tags: [plataforma, demanda, comercial, area/comercial]
 
 # 🎯 SESSAO-78 — Disparos: variáveis com os dados do pedido do cliente e aviso de cliente sem nome
 
-> Gravada pela fila do Escritório em 09/12/2026. Nasce da main (`452e792`, com a [[SESSAO-77 - Disparos Direto pela Interleads|SESSAO-77]] no ar). Branch: `sessao-78-variaveis-do-pedido-e-nomes`. Atualização do banco: `20261210100000` (depois da última das permissões, `20261209190000`). Estende a 77; não a refaz.
+> Gravada pela fila do Escritório em 09/12/2026. Nasce da main (`452e792`, com a [[SESSAO-77 - Disparos Direto pela Interleads|SESSAO-77]] no ar). Branch: `sessao-78-variaveis-do-pedido-e-nomes`. Atualização do banco: `20261210100000` (depois da última das permissões, `20261209190000`). Estende a 77; não a refaz. ↪️ Revisão r1: a main (`01a4d47`, com a capa dos cards) foi trazida para a branch; no esquema esta atualização é o item 33.
 
 ## Leitura da sessão
 

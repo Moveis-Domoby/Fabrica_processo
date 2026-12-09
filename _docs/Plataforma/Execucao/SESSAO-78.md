@@ -44,3 +44,9 @@ Demanda: [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · handoff: [[ha
 - Build: JS inicial 239,5 KB (teto 250, igual à 77); a tela da lista ~21,8 KB comprimida (era 19,9).
 - 2ª rodada da bateria (03:13): tudo verde; o ×100 em 45,2 ms no plano (41 ms a chamada), com o computador carregado logo depois do `npm test`.
 - As duas rodadas: 3.086 ✔ / 0 ✘. Lint limpo. `npm test`: 177 arquivos, 1.451 verdes.
+
+## Rodada 2 (revisão r1, 09/12)
+
+- **A main andou** (a capa dos cards, `01a4d47`) e a branch não juntava mais: conflito no item 32 da lista de atualizações do esquema (as duas criaram um 32) e nos dois índices gerados do cofre. Trazida a main para a branch (junção, nada na main): a capa ficou no 32, esta sessão no **33**; os índices regerados (`--gerar`, zero erro). `git merge-tree` com a main: sem conflito.
+- A main trouxe uma dependência nova (leitor de PDF da capa): o build quebrou até o `npm ci`, e o primeiro `npm ci` falhou no meio por um servidor da vitrine deixado aberto na mesa ([[Memoria - Git Shell e Windows 2#E-414|E-414]]). Tudo de novo, do zero.
+- Números com a main junto: lint limpo; build verde, JS inicial 239,6 KB, a tela da lista 22,0 KB; `npm test` 179 arquivos / 1.479 verdes; bateria 2× (03:53 e 03:59) 3.130 ✔ / 0 ✘ cada; ×100 em 18,8 e 32,4 ms no plano.
