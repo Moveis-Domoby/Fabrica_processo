@@ -277,9 +277,15 @@ export function ConversaDoCard({
   }
 
   // rola para o fim quando chega mensagem nova
+  // ↪️ SESSAO-73: ao abrir, só a lista da conversa rola — no celular o
+  // scrollIntoView levava a janela inteira para baixo e escondia o topo (a capa)
   const ultimaId = itens.at(-1)?.id
+  const abriu = useRef(false)
   useEffect(() => {
-    fimRef.current?.scrollIntoView({ block: 'nearest' })
+    const fim = fimRef.current
+    if (abriu.current) fim?.scrollIntoView({ block: 'nearest' })
+    else if (fim?.parentElement) fim.parentElement.scrollTop = fim.parentElement.scrollHeight
+    if (ultimaId !== undefined) abriu.current = true
   }, [ultimaId])
 
   return (

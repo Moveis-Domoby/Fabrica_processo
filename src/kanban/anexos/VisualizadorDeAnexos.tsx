@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import { useNotificacao } from '@/componentes/ui'
 import { baixarArquivo } from '@/chat/midia/armario'
-import { useFocoDeVolta } from '@/chat/foco'
 import { useZoom } from '@/chat/midia/zoom'
 import { cn } from '@/lib/cn'
 import type { CapaDoCard } from '../tipos'
@@ -64,7 +63,8 @@ export default function VisualizadorDeAnexos({
   aoFechar,
 }: VisualizadorProps) {
   const notificar = useNotificacao()
-  useFocoDeVolta()
+  // quem tinha o foco ao abrir (a capa, a miniatura): volta para lá ao fechar
+  const [antes] = useState(() => document.activeElement)
   const faltam = !daJanela || (total ?? 0) > daJanela.length
   const lista = useQuery({
     queryKey: ['card-anexos', cardId, false],
@@ -126,6 +126,10 @@ export default function VisualizadorDeAnexos({
             e.preventDefault()
             fechar.current?.focus()
           }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault()
+            if (antes instanceof HTMLElement && antes.isConnected) antes.focus()
+          }}
           // clicar num aviso do canto não fecha o arquivo
           onInteractOutside={(e) => e.preventDefault()}
           className="fixed inset-0 z-[70] flex h-dvh flex-col bg-grafite-950 text-white outline-none"
@@ -164,24 +168,28 @@ export default function VisualizadorDeAnexos({
               </>
             )}
             {indice > 0 && (
-              <button
-                type="button"
-                className={cn(BOTAO_ESCURO, 'absolute top-1/2 left-2 -translate-y-1/2 bg-black/60')}
-                aria-label="Anexo anterior"
-                onClick={() => ir(-1)}
-              >
-                <ChevronLeft aria-hidden className="size-6" />
-              </button>
+              <span className="absolute top-1/2 left-2 -translate-y-1/2">
+                <button
+                  type="button"
+                  className={cn(BOTAO_ESCURO, 'bg-black/60')}
+                  aria-label="Anexo anterior"
+                  onClick={() => ir(-1)}
+                >
+                  <ChevronLeft aria-hidden className="size-6" />
+                </button>
+              </span>
             )}
             {indice < n - 1 && (
-              <button
-                type="button"
-                className={cn(BOTAO_ESCURO, 'absolute top-1/2 right-2 -translate-y-1/2 bg-black/60')}
-                aria-label="Próximo anexo"
-                onClick={() => ir(1)}
-              >
-                <ChevronRight aria-hidden className="size-6" />
-              </button>
+              <span className="absolute top-1/2 right-2 -translate-y-1/2">
+                <button
+                  type="button"
+                  className={cn(BOTAO_ESCURO, 'bg-black/60')}
+                  aria-label="Próximo anexo"
+                  onClick={() => ir(1)}
+                >
+                  <ChevronRight aria-hidden className="size-6" />
+                </button>
+              </span>
             )}
           </div>
 

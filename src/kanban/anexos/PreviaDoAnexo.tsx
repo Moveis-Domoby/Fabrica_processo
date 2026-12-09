@@ -34,6 +34,7 @@ export function PreviaDoAnexo({
   const [guardado, setGuardado] = useState<{ caminho: string; url: string } | null>(null)
   if (caminho && url && (guardado?.caminho !== caminho || guardado.url !== url)) setGuardado({ caminho, url })
   const fonte = guardado?.caminho === caminho ? guardado?.url : null
+  const [carregada, setCarregada] = useState<string | null>(null)
   const [erros, setErros] = useState(0)
   const borrada = borradaDe(thumbhash)
 
@@ -57,7 +58,8 @@ export function PreviaDoAnexo({
       className={cn('relative block overflow-hidden bg-superficie-sutil', className)}
       style={borrada ? { backgroundColor: borrada.cor } : undefined}
     >
-      {borrada && !fonte && (
+      {/* a borrada sai quando a imagem chega (a proporção dela é arredondada: sobraria uma franja) */}
+      {borrada && (!fonte || carregada !== fonte) && (
         <img src={borrada.url} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-contain" />
       )}
       {fonte && (
@@ -67,6 +69,7 @@ export function PreviaDoAnexo({
           loading="lazy"
           decoding="async"
           draggable={false}
+          onLoad={() => setCarregada(fonte)}
           onError={() => {
             setErros((n) => n + 1)
             if (erros === 0) tentarAnexoDeNovo(caminho)
@@ -74,7 +77,6 @@ export function PreviaDoAnexo({
           // sem eventos: o arrasto e o toque são de quem está em volta (nada de
           // arrastar a imagem do navegador nem do menu de segurar o dedo)
           className="pointer-events-none absolute inset-0 size-full object-contain"
-          style={borrada ? { backgroundImage: `url(${borrada.url})`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : undefined}
         />
       )}
     </span>
