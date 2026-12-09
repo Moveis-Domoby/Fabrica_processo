@@ -103,3 +103,7 @@ tags: [memoria, aprendizado, tema/tiny-n8n]
 ### A-305
 
 - [2026-12-09] **A-305** (Claude Code, SESSAO-77) · **Envio para fora que cai no meio é "não sei", não é "falhou".** Tempo esgotado ou erro 5xx no pedido que manda a mensagem não diz se ela saiu; devolver para a fila e mandar de novo a cada minuto enche o cliente de mensagens repetidas. *Padrão:* só o pedido que MANDA marca a tentativa como incerta; a próxima procura o que já saiu antes de mandar. E o que vem depois do envio (etiqueta, registro) nunca o desfaz.
+
+### A-312
+
+- [2026-12-09] **A-312** (Claude Code, SESSAO-78, fila) · **Prévia da tela e envio do servidor com a MESMA regra: a busca numa porta do banco, o formato no arquivo de regras puro.** A porta (`plt_fn_disparo_pedidos`) devolve o dado bruto do último pedido — a tela pede a lista inteira numa requisição, o envio pede o membro dele na hora; o formato (data, valor, "e mais N"), as faltas e a limpeza das regras da Meta moram em `interleads-puro.ts`, que a tela e as funções importam. Nada da regra se repete em dois lugares; o teste do arquivo puro vale para os dois lados. Bom também para o aviso: a conta de "quem não vai receber" é a mesma função que o envio usa para recusar ([[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]]).

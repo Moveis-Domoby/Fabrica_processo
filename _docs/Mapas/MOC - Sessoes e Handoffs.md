@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] · [[SESSAO-78|diário]] — 📦 no ramo, espera publicar (as variáveis com o último pedido do cliente e o aviso de cliente sem nome nas listas de disparo)
 - **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] · [[SESSAO-70|diário]] — 📦 no ramo, espera publicar depois da 69 (contato e evento no clipe do chat)
 - **cofre em dia (25/11)** · só documentação: o cofre passa a dizer o que está no ar depois da subida de 25/11 · [[handoff_2026_11_25_cofre_em_dia|handoff]] · [[COFRE-2026-11-25|diário]]
 - **subida de 25/11** · ✅ **ligada em 25/11 ~05:00** (banco e site: a 49 e as 52–55 no ar) · a subida de 24/11 posta em dia com a main de 25/11 (a 57 e os ajustes); **substitui a de 24/11** · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]

@@ -73,3 +73,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-334
 
 - [2026-12-01] **E-334** (Claude Code, SESSAO-59, fila) · **O `cd` escapou de novo** num `tsc -b` rodado com `cd "$W"; npx …` — a ferramenta avisou que o shell voltou para a pasta. **Correção:** `npx --prefix "<mesa>" tsc -p "<mesa>/tsconfig.app.json" --noEmit` (e `npm --prefix … run build`, que já roda o `tsc -b` certo). Regra 20 do CLAUDE.md: caminho absoluto sempre.
+
+### E-413
+
+- [2026-12-09] **E-413** (Claude Code, SESSAO-78, fila) · **O `\u00a0` escrito num teste virou o caractere de verdade** (o espaço invisível) e o lint recusou o arquivo ("irregular whitespace"); duas tentativas de consertar por roteiro no shell desfizeram o escape de novo — reincidência do [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 1#E-15|E-15]]. *Correção:* no código, não escrever o escape: `String.fromCharCode(160)`. Caractere invisível em teste se constrói pelo número, nunca pelo escape.
