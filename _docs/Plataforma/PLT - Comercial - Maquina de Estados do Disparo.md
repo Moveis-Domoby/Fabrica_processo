@@ -13,6 +13,9 @@ tags: [comercial, plataforma, modelo-mental, disparo, estados, campanha]
 > [!abstract] O modelo em uma frase
 > Uma **lista** é uma campanha; um **membro** é um contato dentro dela. A lista tem um ciclo curto (rascunho → disparando → encerrada); o membro tem um ciclo longo, movido por **três relógios independentes** e fechado por **crons**, não pela UI.
 
+> [!success] ↪️ 09/12/2026 (SESSAO-77, ainda no ramo) — os dois caminhos do envio
+> Os estados e os relógios são os mesmos. O que muda é **quem move**: lista **com modelo** sai pela API da Interleads e a resposta (ou a falha de entrega) volta por `webhook-interleads`; lista **sem modelo** segue o caminho DataCrazy descrito abaixo, só no servidor. Novidade: `disparando` → `em_andamento` também acontece **sozinho** quando a ligação ou o modelo tem problema ([[D-536 - O que cada falha do disparo faz e nunca mandar duas vezes|D-536]]).
+
 ## 🔒 A trava de disparo em 3 camadas (SESSAO-20 — estado atual)
 
 Os secrets do DataCrazy/Tiny já estão configurados na fábrica desde 15/09, então as functions de disparo **funcionam de verdade** — sem cron elas não partem sozinhas, mas um clique dispararia. Por isso a SESSAO-20 entregou o módulo atrás de uma trava explícita:

@@ -95,3 +95,7 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-397
 
 - [2026-12-03] **E-397** (Claude Code, SESSAO-71) · **O aviso de canto ficava preso porque o relógio era o da biblioteca, que pausa o CONJUNTO:** o "Você saiu do grupo" não sumia na tela do dono. A biblioteca dos avisos pausa todos os avisos quando o mouse passa pela área deles, quando ela ganha foco ou quando a janela perde o foco, e só retoma com o evento contrário — se o evento não vem (mouse parado ali, foco preso), o aviso fica. Não deu para reproduzir o caso exato do dono. *Correção:* o relógio passou a ser **nosso, por aviso** (5 s; pausa só com o mouse em cima DELE ou o foco dentro dele; retoma de onde parou; a biblioteca recebe duração infinita e só desenha e anuncia), com teste de relógio falso e medição no navegador (sumiu em 5,0 s; 8 s com o mouse em cima e ainda lá; ao sair, sumiu no tempo que faltava) — [[D-521 - Todo aviso de canto some em 5 segundos|D-521]].
+
+### E-408
+
+- [2026-12-09] **E-408** (Claude Code, SESSAO-77) · **A tela só ouvia o aviso ao vivo em duas situações da lista** ("disparando" e "em andamento"), mas o "Enviar" de um cliente não tira a lista do rascunho: a resposta dele não apareceria sozinha. *Correção:* ouvir sempre que ainda pode mudar (tudo, menos encerrada). Ao ligar um dado novo ao aviso que já existe, conferir em que estados a tela o ouve.

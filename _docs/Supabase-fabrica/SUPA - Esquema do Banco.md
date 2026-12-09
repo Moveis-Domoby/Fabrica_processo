@@ -23,7 +23,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (10.7 KB)
 - [[Banco - Chat 2.0]] (30.2 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
-- [[Banco - Comercial]] (11.8 KB)
+- [[Banco - Comercial]] (13.7 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
@@ -40,7 +40,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
-## Tabela → nota (118 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (119 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -98,6 +98,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_eventos` → [[Banco - Tempos e Paineis]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Usuarios Acesso e Logs]], [[Banco - Cards e Eventos do Kanban]] e mais 9
 - `plt_geocache` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_horarios_funcionamento` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Tempos e Paineis]]
+- `plt_interleads_config` → [[Banco - Comercial]]
 - `plt_itens_observacao` → [[Banco - PCP e Liberacao 2]]
 - `plt_logs_atividade` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Expedicao Devolucao e Cancelamento]] e mais 4
 - `plt_medicoes_web` → [[Banco - Usuarios Acesso e Logs]]

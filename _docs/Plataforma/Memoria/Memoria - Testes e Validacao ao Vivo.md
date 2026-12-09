@@ -173,3 +173,7 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-298
 
 - [2026-12-03] **A-298** (Claude Code, SESSAO-69) · **O áudio provado decodificando o arquivo enviado:** `scripts/teste-audio/gravacao-audio.mjs` sobe a vitrine, abre um Chrome com microfone falso alimentado por um WAV de bipes que começa no instante zero (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), injeta um "microfone que acorda devagar" (900 ms de silêncio digital num `GainNode`), percorre 4 caminhos (enviar direto, segurar e soltar, pausar→ouvir→enviar, pausar→retomar) e decodifica (`decodeAudioData`) o que a vitrine "subiu": energia nos primeiros 300 ms, duração × tempo na tela ±150 ms, começo do trecho retomado. **O tempo "na tela" se mede DENTRO da página** (observador do atributo `data-gravacao` + o clique/soltura em captura): o clique do robô leva centenas de ms para sair do Node e falseava a diferença. Não editar a vitrine durante a rodada (a recarga automática derruba o teste).
+
+### E-407
+
+- [2026-12-09] **E-407** (Claude Code, SESSAO-77) · **A bateria do banco falha entre 00:00 e 00:30 em testes que recuam o relógio e contam "hoje":** "o código vencido sem uso conta" (chat, recua 20 min) e "o tempo não conta à parte" (tempos por pessoa, recua 30 min) caem no dia anterior. *Correção:* não é defeito do produto; rodar de novo depois das 00:30. Teste que recua o relógio precisa de um horário fixo no meio do dia.

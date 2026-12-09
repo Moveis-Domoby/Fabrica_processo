@@ -7,6 +7,9 @@ tags: [comercial, supabase, edge-function, integracao]
 
 # ⚡ SUPA — Comercial — Edge Functions
 
+> [!success] ↪️ 09/12/2026 (SESSAO-77, ainda no ramo) — a Interleads
+> `enviar-proximo-disparo` e `disparar-membro-individual` agora moram **no repositório** e escolhem o caminho pela lista (com modelo → Interleads; sem → DataCrazy). Novas: **`interleads`** (a porta da tela: catálogo, estado, ligar e desligar as respostas) e **`webhook-interleads`** (as respostas; conferência de token desligada, segredo no endereço). As peças comuns: `supabase/functions/_shared/`. Segredo novo (só o nome): `INTERLEADS_API_TOKEN`. O resto desta nota continua valendo.
+
 > [!success] ✅ Pós-cutover (22/09/2026, SESSAO-21) — o que vale hoje
 > As 6 functions da fábrica **estão vivas**: os 4 crons as chamam com a anon key (`verify_jwt` segue **ligado** nas 4 — decidido manter; o cron manda o header). **`tiny-auth-refresh` da fábrica é o ÚNICO renovador do token** (1ª renovação: 22/09 21:20 UTC, HTTP 200). `enviar-proximo`/`processar-timers`/`verificar-vendas` provadas com HTTP 200 (nada a processar). `webhook-datacrazy-resposta`: `verify_jwt` desligado, sonda sem chave → 401; falta o dono repontar a URL no DataCrazy. As 9 do projeto antigo seguem deployadas lá, mas **nenhum cron as chama** (projeto em quarentena). Código: `tiny-auth-refresh` idêntico nos dois projetos (o `deno.json` da fábrica tem um import a mais, sem uso).
 > O texto abaixo descreve o estado até o cutover.
