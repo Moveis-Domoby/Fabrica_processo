@@ -1256,7 +1256,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_fn_disparo_pedidos(p_lista_id uuid, p_membro_id uuid default null) — DEFINER com a regra do Comercial:
 --       o último pedido de cada membro pelo telefone (com e sem o 9º dígito), lendo plt_comercial_vendas + pedidos;
 --       plt_fn_disparo_corrigir_nome(p_membro_id uuid, p_nome text) — INVOKER: grava listas_disparo_membros.nome_cliente
---       + o evento. Só estrutura. NÃO aplicada — espera o publicador.)
+--       + o evento. Só estrutura. ✅ NO AR — ligada pela fila em 09/12/2026.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em
