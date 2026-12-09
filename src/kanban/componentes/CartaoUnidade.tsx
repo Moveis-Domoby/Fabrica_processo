@@ -41,7 +41,7 @@ import type { CampoMostrado } from '@/utilitarios/consultas'
 import { prioridadeDe } from '../prioridade'
 import { ChipPrazo, PontoPrioridade } from './MarcasDoCard'
 import { ObservacaoDoItem } from './ObservacaoDoItem'
-import { PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
+import { GATILHO_DA_PREVIA, PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
 
 /** Os rostos dos responsáveis (até 3 + "+N") — o nome vai no texto acessível. */
 function Responsaveis({
@@ -278,7 +278,7 @@ export function CartaoUnidade({
             type="button"
             aria-label={`Abrir ${capa.nome}`}
             // -outline-offset: o card corta o que sai dele — o foco aparece por dentro
-            className={cn(classeCapa, 'relative cursor-pointer -outline-offset-4')}
+            className={cn(classeCapa, 'relative -outline-offset-4', GATILHO_DA_PREVIA)}
             // Enter/Espaço são da capa — não abrem o card nem viram arrasto. O mouse
             // e o dedo seguem para o card: segurar a capa arrasta.
             onKeyDown={(e) => e.stopPropagation()}
@@ -287,7 +287,8 @@ export function CartaoUnidade({
               aoAbrirCapa(card)
             }}
           >
-            <PreviaDoAnexo {...capa} className="size-full" />
+            {/* SESSAO-73b: o destaque do mouse; a cópia que voa no arrasto não tem */}
+            <PreviaDoAnexo {...capa} className="size-full" destaque={arrastando ? undefined : 'abrir'} />
           </button>
         ) : (
           <span className={classeCapa}>

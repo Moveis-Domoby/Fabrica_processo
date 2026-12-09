@@ -3,7 +3,7 @@ import { Check, Image as IconeCapa, ImageOff } from 'lucide-react'
 import { Botao, Modal } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useGestosDoAnexo } from '../anexos/capa'
-import { PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
+import { GATILHO_DA_PREVIA, PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
 import { caminhoDaPrevia, previaDoMime } from '../anexos/previa'
 import type { CapaDoCard } from '../tipos'
 import type { AnexoDoCard } from './api'
@@ -37,10 +37,10 @@ export function FaixaDaCapa({
       <button
         type="button"
         aria-label={`Abrir ${capa.nome}`}
-        className="block h-40 w-full cursor-pointer -outline-offset-4 sm:h-44"
+        className={cn('block h-40 w-full -outline-offset-4 sm:h-44', GATILHO_DA_PREVIA)}
         onClick={() => aoAbrir(capa.anexo_id)}
       >
-        <PreviaDoAnexo {...capa} className="size-full" />
+        <PreviaDoAnexo {...capa} className="size-full" destaque="abrir" />
       </button>
       {podeMudar && (
         <span className="absolute right-3 bottom-3">
@@ -85,6 +85,7 @@ export function FaixaDaCapa({
                     onClick={() => (atual ? setEscolhendo(false) : escolher(a.id))}
                     className={cn(
                       'flex w-full flex-col overflow-hidden rounded-dm border text-left',
+                      GATILHO_DA_PREVIA,
                       atual ? 'border-2 border-acao-ativa' : 'border-borda hover:border-borda-forte',
                     )}
                   >
@@ -95,6 +96,7 @@ export function FaixaDaCapa({
                       thumbhash={a.thumbhash}
                       comNome={false}
                       className="h-24 w-full"
+                      destaque="escolher"
                     />
                     <span className="flex min-h-9 w-full items-center gap-1 px-2 text-xs text-texto">
                       {atual && <Check aria-hidden className="size-4 shrink-0" />}

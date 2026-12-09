@@ -121,6 +121,30 @@ describe('a capa no card do quadro', () => {
     expect(aoAbrir).not.toHaveBeenCalled()
     expect(teclaFora).not.toHaveBeenCalled()
   })
+  it('SESSAO-73b: o destaque do mouse e do teclado na capa; a cópia que voa no arrasto não tem', () => {
+    render(
+      <>
+        <CartaoUnidade card={card(1)} agora={0} aoAbrirCapa={() => undefined} />
+        <CartaoUnidade card={card(2)} agora={0} aoAbrirCapa={() => undefined} arrastando />
+      </>,
+      { wrapper: Envolto },
+    )
+    const botao = screen.getByRole('button', { name: 'Abrir foto 1.jpg' })
+    // o padrão: o botão é o gatilho; o hover só com mouse, o foco do teclado, e
+    // com movimento reduzido nada cresce
+    expect(botao.className).toMatch(/group\/previa/)
+    expect(botao.className).toMatch(/cursor-pointer/)
+    const previa = botao.querySelector('[data-destaque="abrir"]') as HTMLElement
+    expect(previa.querySelector('[data-veu-da-previa]')?.className).toMatch(
+      /group-hover\/previa:bg-grafite-950\/25.*group-focus-visible\/previa:bg-grafite-950\/25/,
+    )
+    expect(previa.querySelector('[data-veu-da-previa] svg')).not.toBeNull()
+    for (const img of previa.querySelectorAll('img'))
+      expect(img.className).toMatch(/motion-safe:group-hover\/previa:scale-\[1\.03\]/)
+    const voando = screen.getByRole('button', { name: 'Abrir foto 2.jpg' })
+    expect(voando.querySelector('[data-destaque]')).toBeNull()
+    expect(voando.querySelector('[data-veu-da-previa]')).toBeNull()
+  })
   it('sem prévia: o quadro com o tipo e o nome, sem ida ao armário', () => {
     render(<CartaoUnidade card={card(1, { capa: capa(1, { previa: 'arquivo', caminho: null, nome: 'Lista.docx', thumbhash: null }) })} agora={0} />, { wrapper: Envolto })
     expect(screen.getByText('DOCX')).toBeInTheDocument()

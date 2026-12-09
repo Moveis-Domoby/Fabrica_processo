@@ -174,18 +174,22 @@ export function JanelaDoCard({
         </p>
       )}
       {dados && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
-          {comCapa && dados.card.capa && (
-            <FaixaDaCapa
-              cardId={cardId}
-              capa={dados.card.capa}
-              anexos={dados.anexos ?? []}
-              podeMudar={podeMudarCapa}
-              aoAbrir={setAnexoAberto}
-            />
-          )}
+        // a chave do card: trocar de card sem fechar a janela volta a rolagem ao topo
+        <div key={cardId} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           <div className="grid shrink-0 grow grid-cols-1 lg:min-h-0 lg:shrink lg:basis-0 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
-            <div className="min-w-0 lg:overflow-y-auto">
+            {/* SESSAO-73b: a capa é o 1º item da coluna que rola — vai embora
+                rolando junto (como no Trello) e nada fica escondido embaixo
+                dela; a Atividade sobe até o topo, com a altura toda. */}
+            <div data-rolagem-do-card className="min-w-0 lg:overflow-y-auto">
+              {comCapa && dados.card.capa && (
+                <FaixaDaCapa
+                  cardId={cardId}
+                  capa={dados.card.capa}
+                  anexos={dados.anexos ?? []}
+                  podeMudar={podeMudarCapa}
+                  aoAbrir={setAnexoAberto}
+                />
+              )}
               <LadoDoCard
                 dados={dados}
                 modo={modo}

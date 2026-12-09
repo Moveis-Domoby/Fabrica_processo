@@ -6,7 +6,7 @@ import { Botao, useNotificacao } from '@/componentes/ui'
 import { baixarArquivo } from '@/chat/midia/armario'
 import { cn } from '@/lib/cn'
 import { ARMARIO_ANEXOS, useLinkDoAnexo } from '../anexos/links'
-import { PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
+import { GATILHO_DA_PREVIA, PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
 import { caminhoDaPrevia, previaDoMime } from '../anexos/previa'
 import { tamanhoLegivel } from './api'
 import type { AnexoDoCard } from './api'
@@ -45,6 +45,7 @@ export function ItemAnexo({
           thumbhash={a.thumbhash}
           comNome={false}
           className="h-28 w-full rounded-t-dm"
+          destaque="abrir"
         />
       )}
       <span className="flex w-full min-w-0 flex-col py-1.5 pr-11 pl-2 text-left">
@@ -81,7 +82,7 @@ export function ItemAnexo({
         <button
           type="button"
           aria-label={`Abrir ${a.nome_arquivo}`}
-          className="flex w-full min-w-0 cursor-pointer flex-col rounded-dm hover:bg-superficie-sutil"
+          className={cn('flex w-full min-w-0 flex-col rounded-dm hover:bg-superficie-sutil', GATILHO_DA_PREVIA)}
           onClick={aoAbrir}
         >
           {conteudo}
@@ -112,7 +113,7 @@ function AbrirTirado({ anexo: a, children }: { anexo: AnexoDoCard; children: Rea
       href={url ?? undefined}
       target="_blank"
       rel="noreferrer"
-      className="flex w-full min-w-0 flex-col"
+      className={cn('flex w-full min-w-0 flex-col', GATILHO_DA_PREVIA)}
       aria-label={`Abrir ${a.nome_arquivo} em uma nova guia`}
     >
       {children}
