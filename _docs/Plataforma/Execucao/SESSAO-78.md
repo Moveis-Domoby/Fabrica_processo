@@ -42,4 +42,5 @@ Demanda: [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · handoff: [[ha
 - Bateria do banco, 1ª rodada (02:52–~03:05): tudo verde; o bloco da 78 com 25 conferências. O ×100 montou 600.000 vendas em 63 s.
 - EXPLAIN ×100: o último pedido de 500 membros em 24,5 ms (35 ms a chamada inteira), pelo `plt_comercial_vendas_disparo_idx`, sem varredura das vendas.
 - Build: JS inicial 239,5 KB (teto 250, igual à 77); a tela da lista ~21,8 KB comprimida (era 19,9).
-- Lint limpo. Testes e a 2ª rodada da bateria: ver o handoff.
+- 2ª rodada da bateria (03:13): tudo verde; o ×100 em 45,2 ms no plano (41 ms a chamada), com o computador carregado logo depois do `npm test`.
+- As duas rodadas: 3.086 ✔ / 0 ✘. Lint limpo. `npm test`: 177 arquivos, 1.451 verdes.

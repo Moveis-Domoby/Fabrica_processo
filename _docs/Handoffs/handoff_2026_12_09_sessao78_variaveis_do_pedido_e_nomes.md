@@ -71,9 +71,9 @@ Provisórias: [[D-559 - O ultimo pedido do cliente no disparo e o mais recente e
 
 - A lista abre com as mesmas 4 leituras juntas (dívida 40, já registrada) **+ 1** só quando o modelo salvo usa o pedido (a leitura da prévia, que também alimenta o aviso); a janela reaproveita essa mesma leitura. Corrigir o nome = 1 gravação. Nenhum relógio buscando dado, nenhum `postgres_changes`.
 - A conta do nome roda no navegador sobre os membros já carregados.
-- Porta nova ×100: 24,5 ms no plano (35 ms a chamada inteira), pelo índice `plt_comercial_vendas_disparo_idx`, sem varredura das vendas. Corrigir o nome: pela chave do membro.
+- Porta nova ×100: 24,5 ms e 45,2 ms no plano nas duas rodadas (35 e 41 ms a chamada inteira; a 2ª com o computador carregado pelo `npm test` logo antes — perto do teto de 50: o publicador mede no banco real, §6), pelo índice `plt_comercial_vendas_disparo_idx`, sem varredura das vendas. Corrigir o nome: pela chave do membro.
 - JS inicial 239,5 KB (teto 250, igual); a tela da lista 19,9 → ~21,8 KB comprimida.
-- Lint limpo; build verde; `npm test` 177 arquivos / 1.451 verdes; bateria do banco: ver o reporte da fila (2 rodadas).
+- Lint limpo; build verde; `npm test` 177 arquivos / 1.451 verdes; bateria do banco 2× seguidas (02:52 e 03:13), **3.086 ✔ / 0 ✘** cada.
 
 ## 8. Para a sessão de permissões (74): o que entra no catálogo, na área Comercial
 
