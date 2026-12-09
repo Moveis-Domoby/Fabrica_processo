@@ -75,7 +75,12 @@ export interface ListaDisparo {
   janela_resultado_dias: number;
   intervalo_disparo_segundos: number | null;
   ultimo_envio_em: string | null;
+  /** A anotação antiga (para colar no CRM de antes): guardada, não aparece mais. */
   mensagem_utilizada: string | null;
+  /** SESSAO-77: lidos por lerModelo / lerAtendimento (supabase/functions/_shared/interleads-puro.ts). */
+  modelo?: unknown;
+  atendimento?: unknown;
+  categoria_mensagem?: 'marketing' | 'utilidade' | null;
   custo_disparo: number;
   criada_em: string;
 }
@@ -97,6 +102,7 @@ export interface ListaDisparoMembro {
   data_resultado: string | null;
   valor_ganho: number | null;
   id_negocio_crm: string | null;
+  interleads_conversa_id?: number | null;
   snapshot_total_gasto: number;
   snapshot_qtd_compras: number;
   snapshot_ultima_compra: string;
@@ -108,6 +114,7 @@ export interface ListaDisparoEvento {
   membro_id: string | null;
   tipo_evento: string;
   descricao: string;
+  payload?: { etapa?: string } | null;
   criado_em: string;
 }
 

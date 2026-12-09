@@ -1,7 +1,8 @@
-import { X, Send, MessageSquare, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Clock } from 'lucide-react';
+import { X, Send, MessageSquare, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Clock, ExternalLink } from 'lucide-react';
 import { format, formatDistanceStrict } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { ListaDisparoMembro, ListaDisparoEvento } from '../../types';
+import { linkDaConversa } from '../../lib/disparo/interleads';
 
 interface MembroAuditoriaModalProps {
   isOpen: boolean;
@@ -11,7 +12,11 @@ interface MembroAuditoriaModalProps {
 }
 
 // Mapeia tipo_evento para ícone, cor e label legível
-function eventConfig(tipo: string): { icon: React.ReactNode; color: string; label: string } {
+function eventConfig(tipo: string, etapa?: string): { icon: React.ReactNode; color: string; label: string } {
+  // SESSAO-77: a mensagem chegou e o cliente respondeu; o que falhou foi passar a conversa
+  if (etapa === 'atendimento') {
+    return { icon: <AlertTriangle size={14} />, color: 'bg-orange-500 text-orange-500', label: 'Atendimento' };
+  }
   switch (tipo) {
     case 'envio_registrado':
       return { icon: <Send size={14} />, color: 'bg-blue-500 text-blue-500', label: 'Mensagem Disparada' };
@@ -78,6 +83,16 @@ export function MembroAuditoriaModal({ isOpen, onClose, membro, eventos }: Membr
             <span className={`inline-block mt-2 text-xs font-medium px-2 py-0.5 rounded-full ${statusInfo.className}`}>
               {statusInfo.label}
             </span>
+            {membro.interleads_conversa_id != null && (
+              <a
+                href={linkDaConversa(membro.interleads_conversa_id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-4"
+              >
+                <ExternalLink size={14} /> Abrir conversa na Interleads
+              </a>
+            )}
           </div>
           <button
             onClick={onClose}
@@ -138,7 +153,7 @@ export function MembroAuditoriaModal({ isOpen, onClose, membro, eventos }: Membr
 
                 <div className="space-y-5">
                   {eventosDoMembro.map((ev, idx) => {
-                    const cfg = eventConfig(ev.tipo_evento);
+                    const cfg = eventConfig(ev.tipo_evento, ev.payload?.etapa);
                     const isLast = idx === eventosDoMembro.length - 1;
                     return (
                       <div key={ev.id} className="flex gap-4 relative">

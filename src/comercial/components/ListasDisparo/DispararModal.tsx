@@ -1,12 +1,18 @@
-import { useState } from 'react';
-import { Send, Clock, Users, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Send, Clock, MessageSquareText, Users, X, Zap } from 'lucide-react';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
+import { buscarTarifaVigente } from '../../lib/disparo/interleads';
+import { lerModelo, nomeLegivel, textoFinal, valoresDasVariaveis } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type { ListaDisparo } from '../../types';
+import { Previa } from './CartaoMensagem';
 
 interface DispararModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (intervaloSegundos: number, tarifaAplicada: number) => Promise<void>;
   totalAguardandoEnvio: number;
+  lista: ListaDisparo;
+  nomeExemplo: string | null;
 }
 
 function formatarTempoTotal(totalSegundos: number): string {
@@ -21,14 +27,33 @@ function formatarTempoTotal(totalSegundos: number): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
-export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio }: DispararModalProps) {
+export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio, lista, nomeExemplo }: DispararModalProps) {
   const [usarMinutos, setUsarMinutos] = useState(false);
   const [valorInput, setValorInput] = useState('60');
   const [isConfirming, setIsConfirming] = useState(false);
   const [erro, setErro] = useState('');
   const [custoMensagem, setCustoMensagem] = useState('0.35');
 
+  // SESSAO-77: o custo vem da tarifa vigente da categoria do modelo (uma leitura,
+  // ao abrir) e continua editável; o que a pessoa digitou não é trocado. Sem
+  // tarifa, ou sem resposta, fica o valor de sempre.
+  const categoria = lista.categoria_mensagem;
+  useEffect(() => {
+    if (!isOpen || !categoria) return;
+    let vale = true;
+    const antes = custoMensagem;
+    buscarTarifaVigente(categoria)
+      .then((tarifa) => {
+        if (vale && tarifa !== null) setCustoMensagem((atual) => (atual === antes ? String(tarifa) : atual));
+      })
+      .catch(() => {});
+    return () => {
+      vale = false;
+    };
+  }, [isOpen, categoria]);
+
   if (!isOpen) return null;
+  const modelo = lerModelo(lista.modelo);
 
   const valorNumerico = Math.max(1, parseInt(valorInput) || 1);
   const intervaloSegundos = usarMinutos ? valorNumerico * 60 : valorNumerico;
@@ -59,7 +84,7 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto">
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between bg-primary/5">
           <div className="flex items-center gap-3">
@@ -149,6 +174,19 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
           {/* Resumo */}
           <div className="bg-muted/40 border border-border rounded-xl p-4 space-y-3">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Resumo do disparo</p>
+
+            {modelo && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm text-foreground">
+                    <MessageSquareText size={14} className="text-primary" />
+                    <span>Modelo</span>
+                  </div>
+                  <span className="font-medium text-foreground text-right">{nomeLegivel(modelo.nome)}</span>
+                </div>
+                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo))} />
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-foreground">

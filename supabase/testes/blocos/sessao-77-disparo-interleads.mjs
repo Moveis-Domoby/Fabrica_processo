@@ -51,13 +51,17 @@ export default async function blocoDisparoInterleads({ bd, conferir, titulo, MIG
   await bd.exec('begin')
   try {
     await bd.exec(`
-      insert into auth.users (id) values ('${ADMIN}'), ('${COMERCIAL}'), ('${FABRICA}') on conflict do nothing;
-      insert into public.plt_usuarios (auth_user_id, nome, usuario, papel, ativo, modulos) values
-        ('${ADMIN}', 'Disparo Admin', 'disparo.admin', 'admin', true, '{fabrica,comercial}'),
-        ('${COMERCIAL}', 'Disparo Comercial', 'disparo.comercial', 'colaborador', true, '{comercial}'),
-        ('${FABRICA}', 'Disparo Fabrica', 'disparo.fabrica', 'colaborador', true, '{fabrica}');
+      insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id, modulos) values
+        ('Disparo Admin', 'disparo.admin@teste.com', '977.413.579-11', 'disparo.admin', 'admin', '${ADMIN}', '{fabrica,comercial}'),
+        ('Disparo Comercial', 'disparo.comercial@teste.com', '977.852.741-22', 'disparo.comercial', 'operador', '${COMERCIAL}', '{comercial}'),
+        ('Disparo Fabrica', 'disparo.fabrica@teste.com', '977.246.813-33', 'disparo.fabrica', 'operador', '${FABRICA}', '{fabrica}');
       insert into public.listas_disparo (id, nome) values ('${LISTA}', 'TESTE 77');
       insert into public.listas_disparo_membros (lista_id, telefone, nome_cliente) values ('${LISTA}', '84999990077', 'Ana');`)
+
+    // a Supabase dá às tabelas novas o acesso de quem está logado; o banco de teste
+    // não: sem isto, as recusas abaixo passariam pelo motivo errado
+    await bd.exec(`grant select, update on public.listas_disparo to authenticated;
+      grant all on public.plt_interleads_config to authenticated`)
 
     const foto = `select md5(coalesce((select string_agg(l::text, '|' order by l.id) from public.listas_disparo l), '')
       || coalesce((select string_agg(m::text, '|' order by m.id) from public.listas_disparo_membros m), '')) as f`
@@ -79,7 +83,8 @@ export default async function blocoDisparoInterleads({ bd, conferir, titulo, MIG
     }
 
     const gravar = `update public.listas_disparo set modelo = '{"nome":"m"}', atendimento = '{"etiquetas_envio":[]}' where id = '${LISTA}' returning id`
-    conferir((await comoLogado(FABRICA, gravar)).linhas.length === 0, 'quem não tem o Comercial não grava o modelo')
+    const semModulo = await comoLogado(FABRICA, gravar)
+    conferir(semModulo.erro === null && semModulo.linhas.length === 0, 'quem não tem o Comercial não grava o modelo')
     const gravou = await comoLogado(COMERCIAL, gravar)
     conferir(gravou.linhas.length === 1, `quem tem o Comercial grava o modelo e o atendimento ${gravou.erro ?? ''}`)
 

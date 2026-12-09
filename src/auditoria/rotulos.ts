@@ -213,6 +213,9 @@ export const ROTULO_ACAO: Record<string, string> = {
   tempo_recalculo_pedido: 'Pediu o recálculo dos tempos',
   tempo_decisao: 'Decidiu o tempo de uma passagem',
   montar_juntos: 'Montou cards juntos (em lote)',
+  // SESSAO-77: o retorno das respostas dos disparos (Configurações → Interleads)
+  interleads_respostas_ligadas: 'Ligou as respostas da Interleads',
+  interleads_respostas_desligadas: 'Desligou as respostas da Interleads',
   // SESSAO-43: o histórico do Trello, a conferência dele e a permissão Modo TV
   tempo_trello_carregado: 'Carregou o histórico de montagens do Trello',
   tempo_trello_nome_ligado: 'Ligou um nome do Trello a um modelo de móvel',
@@ -498,6 +501,7 @@ const TELAS: Record<string, string> = {
   '/configuracoes/api': 'Configurações · API e integrações',
   '/configuracoes/caminhoes': 'Configurações · Caminhões',
   '/configuracoes/chamadas': 'Configurações · Chamadas',
+  '/configuracoes/interleads': 'Configurações · Interleads',
   '/configuracoes/utilitarios': 'Configurações · Utilitários',
   '/configuracoes/espaco': 'Configurações · Espaço dos arquivos',
   '/super-admin/automacoes': 'Super admin · Automações',

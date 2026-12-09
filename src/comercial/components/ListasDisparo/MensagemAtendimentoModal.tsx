@@ -1,0 +1,407 @@
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Check, Search } from 'lucide-react';
+import { Botao, Campo, EscolhaUnica, Modal, Selecao, useNotificacao } from '@/componentes/ui';
+import { cn } from '@/lib/cn';
+import {
+  lerAtendimento,
+  lerModelo,
+  textoFinal,
+  valoresDasVariaveis,
+} from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type {
+  FonteVariavel,
+  ModeloDoCatalogo,
+  QuemAtende,
+  Variavel,
+} from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { buscarCatalogo, rotuloCategoria, salvarModeloEAtendimento } from '../../lib/disparo/interleads';
+import type { CatalogoInterleads } from '../../lib/disparo/interleads';
+import type { ListaDisparo } from '../../types';
+import { Previa } from './CartaoMensagem';
+
+interface Props {
+  lista: ListaDisparo;
+  /** O primeiro membro da lista: a prévia é com um cliente de verdade. */
+  nomeExemplo: string | null;
+  aoFechar: () => void;
+  aoSalvar: () => void;
+}
+
+const NINGUEM = 'ninguem';
+const FONTES: { valor: FonteVariavel; rotulo: string }[] = [
+  { valor: 'primeiro_nome', rotulo: 'Primeiro nome do cliente' },
+  { valor: 'nome_completo', rotulo: 'Nome completo' },
+  { valor: 'texto', rotulo: 'Texto fixo' },
+];
+const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const chaveDoModelo = (m: { nome: string; idioma: string }) => `${m.nome}|${m.idioma}`;
+
+/**
+ * SESSAO-77: escolher o modelo aprovado, as variáveis, as etiquetas e quem
+ * atende. UMA requisição ao abrir (o catálogo da Interleads), nada antes.
+ */
+export function MensagemAtendimentoModal(props: Props) {
+  const catalogo = useQuery({
+    queryKey: ['interleads-catalogo'],
+    queryFn: buscarCatalogo,
+    // cada abertura pede uma vez; voltar à aba não pede de novo
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  if (catalogo.data) return <Formulario {...props} catalogo={catalogo.data} />;
+  return (
+    <Modal aberto aoFechar={(a) => !a && props.aoFechar()} titulo="Mensagem e atendimento" tamanho="galpao">
+      {catalogo.isError ? (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p className="text-sm text-danificado-texto">{catalogo.error.message}</p>
+          <Botao variante="secundaria" carregando={catalogo.isFetching} onClick={() => void catalogo.refetch()}>
+            Tentar de novo
+          </Botao>
+        </div>
+      ) : (
+        <p role="status" className="text-sm text-texto-suave">
+          Buscando os modelos na Interleads…
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props & { catalogo: CatalogoInterleads }) {
+  const notificar = useNotificacao();
+  const modeloSalvo = lerModelo(lista.modelo);
+  const salvo = lerAtendimento(lista.atendimento);
+  // só volta marcado o que ainda existe (e ainda dá para usar)
+  const inicial = catalogo.modelos.find((m) => m.suportado && modeloSalvo && chaveDoModelo(m) === chaveDoModelo(modeloSalvo));
+  const timeExiste = (id?: number) => catalogo.times.some((t) => t.id === id);
+
+  const [modelo, setModelo] = useState<ModeloDoCatalogo | null>(inicial ?? null);
+  const [variaveis, setVariaveis] = useState<Record<string, Variavel>>(modeloSalvo?.variaveis ?? {});
+  const [etiquetasEnvio, setEtiquetasEnvio] = useState(salvo.etiquetas_envio);
+  const [quem, setQuem] = useState<QuemAtende>(salvo.resposta.quem);
+  const [pessoaId, setPessoaId] = useState(
+    catalogo.atendentes.some((a) => a.id === salvo.resposta.pessoa_id) ? salvo.resposta.pessoa_id : undefined,
+  );
+  const [timeId, setTimeId] = useState(timeExiste(salvo.resposta.time_id) ? salvo.resposta.time_id : undefined);
+  const [reservaId, setReservaId] = useState(
+    timeExiste(salvo.resposta.reserva_time_id) ? salvo.resposta.reserva_time_id : undefined,
+  );
+  const [etiquetasResposta, setEtiquetasResposta] = useState(salvo.resposta.etiquetas);
+  const [tentou, setTentou] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  // a variável de um modelo não vale para outro; a que falta começa sem escolha
+  const escolhidas = Object.fromEntries((modelo?.variaveis ?? []).map((v) => [v, variaveis[v]]));
+  const variavelVazia = (v?: Variavel) => !v || (v.fonte === 'texto' && !v.valor?.trim());
+  const faltaVariavel = Object.values(escolhidas).some(variavelVazia);
+  const faltaQuem = (quem === 'pessoa' && !pessoaId) || (quem === 'time' && !timeId);
+  const problema = !modelo
+    ? 'Escolha um modelo.'
+    : faltaVariavel
+      ? 'Preencha todas as variáveis do modelo.'
+      : faltaQuem
+        ? 'Escolha quem atende quando o cliente responder.'
+        : null;
+
+  const escolherModelo = (m: ModeloDoCatalogo) => {
+    setModelo(m);
+    setVariaveis(modeloSalvo && chaveDoModelo(m) === chaveDoModelo(modeloSalvo) ? modeloSalvo.variaveis : {});
+    setTentou(false);
+  };
+
+  const salvar = async () => {
+    setTentou(true);
+    if (problema || !modelo) return;
+    setSalvando(true);
+    const nomeDe = (opcoes: { id: number; nome: string }[], id?: number) => opcoes.find((o) => o.id === id)?.nome;
+    try {
+      await salvarModeloEAtendimento(
+        lista.id,
+        { nome: modelo.nome, idioma: modelo.idioma, categoria: modelo.categoria, texto: modelo.texto, variaveis: escolhidas },
+        {
+          etiquetas_envio: etiquetasEnvio,
+          resposta: {
+            quem,
+            ...(quem === 'pessoa' && { pessoa_id: pessoaId, pessoa_nome: nomeDe(catalogo.atendentes, pessoaId) }),
+            ...(quem === 'time' && { time_id: timeId, time_nome: nomeDe(catalogo.times, timeId) }),
+            ...(quem === 'vendedor' &&
+              reservaId && { reserva_time_id: reservaId, reserva_time_nome: nomeDe(catalogo.times, reservaId) }),
+            etiquetas: etiquetasResposta,
+          },
+        },
+      );
+      notificar({ titulo: 'Mensagem e atendimento salvos', tom: 'perfeito' });
+      aoSalvar();
+    } catch (e: any) {
+      notificar({ titulo: 'Não deu para salvar', descricao: e?.message, tom: 'danificado' });
+      setSalvando(false);
+    }
+  };
+
+  const opcoes = (itens: { id: number; nome: string }[]) => itens.map((i) => ({ valor: String(i.id), rotulo: i.nome }));
+
+  return (
+    <Modal
+      aberto
+      aoFechar={(a) => !a && !salvando && aoFechar()}
+      titulo="Mensagem e atendimento"
+      descricao="O que sai no disparo desta lista e quem atende quando o cliente responder."
+      tamanho="galpao"
+      rodape={
+        <>
+          {tentou && problema && (
+            <p role="alert" className="text-sm text-danificado-texto sm:mr-auto sm:self-center">
+              {problema}
+            </p>
+          )}
+          <Botao variante="secundaria" tamanho="lg" disabled={salvando} onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao tamanho="lg" carregando={salvando} onClick={() => void salvar()}>
+            Salvar
+          </Botao>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <Secao titulo="1. Modelo">
+          {modeloSalvo && !inicial && (
+            <p className="text-sm text-atencao-texto">
+              O modelo que estava escolhido não está mais disponível. Escolha outro.
+            </p>
+          )}
+          <ListaDeModelos modelos={catalogo.modelos} escolhido={modelo} aoEscolher={escolherModelo} />
+        </Secao>
+
+        {modelo && (
+          <Secao titulo={modelo.variaveis.length ? '2. Variáveis' : '2. Prévia'}>
+            {modelo.variaveis.map((v) => (
+              <div key={v} className="grid gap-3 sm:grid-cols-2">
+                <Selecao
+                  rotulo={/^\d+$/.test(v) ? `Variável ${v}` : `Variável "${v.replace(/_/g, ' ')}"`}
+                  opcoes={FONTES}
+                  valor={escolhidas[v]?.fonte ?? ''}
+                  placeholder="Escolha o que entra aqui"
+                  erro={tentou && !escolhidas[v] ? 'Escolha o que entra aqui.' : undefined}
+                  aoMudar={(fonte) =>
+                    setVariaveis({ ...escolhidas, [v]: { fonte: fonte as FonteVariavel, ...(fonte === 'texto' && { valor: '' }) } })
+                  }
+                />
+                {escolhidas[v]?.fonte === 'texto' && (
+                  <Campo
+                    rotulo="Texto"
+                    value={escolhidas[v].valor ?? ''}
+                    maxLength={300}
+                    erro={tentou && variavelVazia(escolhidas[v]) ? 'Escreva o texto.' : undefined}
+                    onChange={(e) => setVariaveis({ ...escolhidas, [v]: { fonte: 'texto', valor: e.target.value } })}
+                  />
+                )}
+              </div>
+            ))}
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-texto-suave">
+                {nomeExemplo ? `Como chega para ${nomeExemplo}` : 'Como chega para o cliente'}
+              </span>
+              <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo))} />
+            </div>
+          </Secao>
+        )}
+
+        <Secao titulo="3. Etiquetas no envio">
+          <EscolhaDeEtiquetas
+            rotulo="Etiquetas no envio"
+            etiquetas={catalogo.etiquetas}
+            marcadas={etiquetasEnvio}
+            aoMudar={setEtiquetasEnvio}
+          />
+        </Secao>
+
+        <Secao titulo="4. Quando o cliente responder">
+          <EscolhaUnica<QuemAtende>
+            rotulo="Quem atende"
+            valor={quem}
+            aoMudar={setQuem}
+            opcoes={[
+              {
+                valor: 'vendedor',
+                titulo: 'Vendedor dono do cliente',
+                ajuda: catalogo.vendedores.length
+                  ? catalogo.vendedores
+                      .map((v) => `${v.valor} → ${catalogo.atendentes.find((a) => a.id === v.atendente_id)?.nome ?? 'sem atendente com esse nome'}`)
+                      .join(' · ')
+                  : 'A Interleads não tem vendedores cadastrados nos contatos.',
+              },
+              { valor: 'pessoa', titulo: 'Uma pessoa' },
+              { valor: 'time', titulo: 'Um time' },
+              { valor: 'ninguem', titulo: 'Ninguém, fica na caixa da Interleads' },
+            ]}
+          />
+          {quem === 'vendedor' && (
+            <Selecao
+              rotulo="Se o cliente não tiver vendedor"
+              opcoes={[
+                { valor: NINGUEM, rotulo: 'Ninguém, fica na caixa' },
+                ...opcoes(catalogo.times).map((t) => ({ ...t, rotulo: `Time ${t.rotulo}` })),
+              ]}
+              valor={reservaId ? String(reservaId) : NINGUEM}
+              aoMudar={(v) => setReservaId(v === NINGUEM ? undefined : Number(v))}
+            />
+          )}
+          {quem === 'pessoa' && (
+            <Selecao
+              rotulo="Pessoa"
+              opcoes={opcoes(catalogo.atendentes)}
+              valor={pessoaId ? String(pessoaId) : ''}
+              erro={tentou && !pessoaId ? 'Escolha a pessoa.' : undefined}
+              aoMudar={(v) => setPessoaId(Number(v))}
+            />
+          )}
+          {quem === 'time' && (
+            <Selecao
+              rotulo="Time"
+              opcoes={opcoes(catalogo.times)}
+              valor={timeId ? String(timeId) : ''}
+              erro={tentou && !timeId ? 'Escolha o time.' : undefined}
+              aoMudar={(v) => setTimeId(Number(v))}
+            />
+          )}
+          <EscolhaDeEtiquetas
+            rotulo="Etiquetas na resposta"
+            rotuloVisivel
+            etiquetas={catalogo.etiquetas}
+            marcadas={etiquetasResposta}
+            aoMudar={setEtiquetasResposta}
+          />
+        </Secao>
+      </div>
+    </Modal>
+  );
+}
+
+function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-semibold text-texto">{titulo}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ListaDeModelos({
+  modelos,
+  escolhido,
+  aoEscolher,
+}: {
+  modelos: ModeloDoCatalogo[];
+  escolhido: ModeloDoCatalogo | null;
+  aoEscolher: (m: ModeloDoCatalogo) => void;
+}) {
+  const [busca, setBusca] = useState('');
+  const alvo = semAcento(busca.trim());
+  const achados = modelos.filter((m) => semAcento(`${m.nome_legivel} ${m.texto}`).includes(alvo));
+  if (!modelos.length) {
+    return <p className="text-sm text-texto-suave">A Interleads não tem nenhum modelo aprovado pela Meta.</p>;
+  }
+  return (
+    <>
+      <Campo
+        rotulo="Buscar modelo"
+        rotuloOculto
+        type="search"
+        placeholder="Buscar pelo nome ou pelo texto"
+        prefixo={<Search />}
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+      />
+      <ul aria-label="Modelos aprovados" className="flex max-h-80 flex-col gap-2 overflow-y-auto p-0.5">
+        {achados.map((m) => {
+          const marcado = escolhido !== null && chaveDoModelo(m) === chaveDoModelo(escolhido);
+          return (
+            <li key={chaveDoModelo(m)}>
+              <button
+                type="button"
+                aria-pressed={marcado}
+                disabled={!m.suportado}
+                onClick={() => aoEscolher(m)}
+                className={cn(
+                  'flex min-h-toque-md w-full flex-col gap-1 rounded-dm border px-3 py-2 text-left transition-colors',
+                  marcado ? 'border-acao-ativa bg-superficie-sutil' : 'border-borda',
+                  m.suportado ? 'hover:bg-superficie-sutil/60' : 'cursor-not-allowed border-dashed',
+                )}
+              >
+                <span className="flex w-full items-center gap-2">
+                  <span className={cn('text-sm font-medium', m.suportado ? 'text-texto' : 'text-texto-suave')}>
+                    {m.nome_legivel}
+                  </span>
+                  <span className="rounded-full border border-borda px-2 text-xs text-texto-suave">
+                    {rotuloCategoria(m.categoria)}
+                  </span>
+                  {marcado && <Check aria-hidden className="ml-auto size-5 shrink-0 text-texto" />}
+                </span>
+                {m.motivo && <span className="text-xs text-texto-suave">{m.motivo}</span>}
+                {m.suportado && <span className="line-clamp-2 text-xs text-texto-suave">{m.texto}</span>}
+              </button>
+            </li>
+          );
+        })}
+        {!achados.length && <li className="text-sm text-texto-suave">Nenhum modelo com essa busca.</li>}
+      </ul>
+    </>
+  );
+}
+
+function EscolhaDeEtiquetas({
+  rotulo,
+  rotuloVisivel = false,
+  etiquetas,
+  marcadas,
+  aoMudar,
+}: {
+  rotulo: string;
+  rotuloVisivel?: boolean;
+  etiquetas: { titulo: string; cor: string }[];
+  marcadas: string[];
+  aoMudar: (novas: string[]) => void;
+}) {
+  const id = useId();
+  // a etiqueta gravada que sumiu da Interleads continua à vista, para poder tirar
+  const todas = [...etiquetas, ...marcadas.filter((m) => !etiquetas.some((e) => e.titulo === m)).map((titulo) => ({ titulo, cor: '' }))];
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-2">
+      <span id={id} className={cn('text-sm font-medium text-texto', !rotuloVisivel && 'sr-only')}>
+        {rotulo}
+      </span>
+      {!todas.length && <p className="text-sm text-texto-suave">A Interleads não tem etiquetas cadastradas.</p>}
+      <div className="flex flex-wrap gap-2">
+        {todas.map((e) => {
+          const marcada = marcadas.includes(e.titulo);
+          return (
+            <button
+              key={e.titulo}
+              type="button"
+              aria-pressed={marcada}
+              onClick={() => aoMudar(marcada ? marcadas.filter((m) => m !== e.titulo) : [...marcadas, e.titulo])}
+              className={cn(
+                'inline-flex min-h-toque-md items-center gap-2 rounded-full border px-3 text-sm text-texto transition-colors',
+                marcada ? 'border-acao-ativa bg-superficie-sutil font-medium' : 'border-borda hover:bg-superficie-sutil/60',
+              )}
+            >
+              {marcada ? (
+                <Check aria-hidden className="size-4" />
+              ) : (
+                // a cor é dado da Interleads (a da etiqueta de lá), não da nossa paleta
+                <span aria-hidden className="size-3 rounded-full border border-borda" style={{ backgroundColor: e.cor || undefined }} />
+              )}
+              {e.titulo}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
