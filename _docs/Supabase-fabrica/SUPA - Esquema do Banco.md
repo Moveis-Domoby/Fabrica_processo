@@ -23,7 +23,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (12.5 KB)
 - [[Banco - Chat 2.0]] (30.2 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
-- [[Banco - Comercial]] (13.8 KB)
+- [[Banco - Comercial]] (16.6 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
@@ -53,7 +53,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `listas_disparo_membros` → [[Banco - Comercial]]
 - `notas_fiscais` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - PCP e Liberacao 1]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `pedido_itens` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Estoque e Reposicao]], [[Banco - PCP e Liberacao 1]]
-- `pedidos` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - PCP e Liberacao 1]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Cards e Eventos do Kanban]] e mais 8
+- `pedidos` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - PCP e Liberacao 1]], [[Banco - Comercial]], [[Banco - Chat Tarefas Automacoes e Configuracoes]] e mais 8
 - `plt_anexos` → [[Banco - Cards e Eventos do Kanban]] · também em [[Banco - Logistica ROTAS e Entregas 1]]
 - `plt_automacao_execucoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_automacoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]

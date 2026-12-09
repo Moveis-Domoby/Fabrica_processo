@@ -1252,6 +1252,11 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 32. 20261208100000_plt_capa_dos_cards.sql  (SESSAO-73: a capa do card — plt_cards + capa_anexo_id, capa_tirada_em;
 --       plt_anexos + miniatura, thumbhash, largura, altura; fatos capa_escolhida/capa_tirada; plt_fn_card_capa e
 --       plt_fn_anexo_miniatura. Só estrutura — nenhuma linha existente muda. APLICADA pela fila em 09/12/2026 ~02:56 de Brasília.)
+-- 33. 20261210100000_plt_disparo_pedido_e_nomes.sql  (SESSAO-78: tipo_evento_disparo + 'nome_corrigido';
+--       plt_fn_disparo_pedidos(p_lista_id uuid, p_membro_id uuid default null) — DEFINER com a regra do Comercial:
+--       o último pedido de cada membro pelo telefone (com e sem o 9º dígito), lendo plt_comercial_vendas + pedidos;
+--       plt_fn_disparo_corrigir_nome(p_membro_id uuid, p_nome text) — INVOKER: grava listas_disparo_membros.nome_cliente
+--       + o evento. Só estrutura. ✅ NO AR — ligada pela fila em 09/12/2026.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

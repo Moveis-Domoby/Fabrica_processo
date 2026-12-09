@@ -43,6 +43,10 @@ export type CategoriaErro =
   | 'fora_do_ar'
   /** O modelo escolhido sumiu, mudou ou perdeu a aprovação (não vem da rede). */
   | 'modelo'
+  /** SESSAO-78: falta um dado DESTE cliente (nome, pedido): não sai, e o cliente é encerrado. */
+  | 'dado'
+  /** SESSAO-78: não deu para ler os pedidos no nosso banco agora (tenta de novo). */
+  | 'banco'
 
 export class ErroInterleads extends Error {
   categoria: CategoriaErro
@@ -77,7 +81,10 @@ export function mensagemDoErro(e: unknown): string {
     case 'fora_do_ar':
       return 'A Interleads não respondeu agora. Tente de novo em instantes.'
     case 'modelo':
+    case 'dado':
       return e.detalhe
+    case 'banco':
+      return 'Não deu para ler os pedidos do cliente agora. Tenta de novo no próximo minuto.'
     case 'recusado':
       return e.detalhe ? `A Interleads recusou: ${e.detalhe}` : 'A Interleads recusou o pedido.'
   }

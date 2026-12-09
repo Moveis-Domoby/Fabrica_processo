@@ -8,6 +8,7 @@ import {
   textoFinal,
   valoresDasVariaveis,
 } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type { PedidoDoMembro } from '../../../../supabase/functions/_shared/interleads-puro.ts';
 import { resumoDeQuemAtende, rotuloCategoria } from '../../lib/disparo/interleads';
 import type { ListaDisparo } from '../../types';
 
@@ -50,10 +51,13 @@ function Linha({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 export function CartaoMensagem({
   lista,
   nomeExemplo,
+  pedidoExemplo = null,
   aoEditar,
 }: {
   lista: ListaDisparo;
+  /** SESSAO-78: o primeiro membro que tem todos os dados do modelo. */
   nomeExemplo: string | null;
+  pedidoExemplo?: PedidoDoMembro | null;
   aoEditar: () => void;
 }) {
   const modelo = lerModelo(lista.modelo);
@@ -71,7 +75,7 @@ export function CartaoMensagem({
             <span className="font-medium">{nomeLegivel(modelo.nome)}</span> · {rotuloCategoria(modelo.categoria)}
           </Linha>
           <Linha rotulo={nomeExemplo ? `Prévia para ${nomeExemplo}` : 'Prévia'}>
-            <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo))} />
+            <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo))} />
           </Linha>
           <Linha rotulo="Etiquetas no envio">
             <Etiquetas lista={atendimento.etiquetas_envio} />

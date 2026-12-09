@@ -25,6 +25,7 @@ const ROTULO: Record<string, string> = {
   membros_adicionados: 'Membros adicionados',
   membro_removido: 'Membro removido',
   membros_removidos: 'Membros removidos',
+  nome_corrigido: 'Nome corrigido',
 };
 const rotulo = (ev: ListaDisparoEvento) =>
   ev.payload?.etapa === 'atendimento'

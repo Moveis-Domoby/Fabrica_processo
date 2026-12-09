@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Send, Clock, MessageSquareText, Users, X, Zap } from 'lucide-react';
+import { Send, Clock, MessageSquareText, Users, X, Zap, TriangleAlert } from 'lucide-react';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
 import { buscarTarifaVigente } from '../../lib/disparo/interleads';
 import { lerModelo, nomeLegivel, textoFinal, valoresDasVariaveis } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type { PedidoDoMembro } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { linhaNaoRecebem } from '../../lib/disparo/pedidosDaLista';
 import type { ListaDisparo } from '../../types';
 import { Previa } from './CartaoMensagem';
 
@@ -13,6 +15,10 @@ interface DispararModalProps {
   totalAguardandoEnvio: number;
   lista: ListaDisparo;
   nomeExemplo: string | null;
+  /** SESSAO-78: o pedido do membro da prévia e quantos não vão receber (o aviso da lista). */
+  pedidoExemplo?: PedidoDoMembro | null;
+  naoRecebem?: number;
+  aoVerClientes?: () => void;
 }
 
 function formatarTempoTotal(totalSegundos: number): string {
@@ -27,7 +33,17 @@ function formatarTempoTotal(totalSegundos: number): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
-export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio, lista, nomeExemplo }: DispararModalProps) {
+export function DispararModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  totalAguardandoEnvio,
+  lista,
+  nomeExemplo,
+  pedidoExemplo = null,
+  naoRecebem = 0,
+  aoVerClientes,
+}: DispararModalProps) {
   const [usarMinutos, setUsarMinutos] = useState(false);
   const [valorInput, setValorInput] = useState('60');
   const [isConfirming, setIsConfirming] = useState(false);
@@ -184,7 +200,7 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
                   </div>
                   <span className="font-medium text-foreground text-right">{nomeLegivel(modelo.nome)}</span>
                 </div>
-                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo))} />
+                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo))} />
               </div>
             )}
 
@@ -195,6 +211,26 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
               </div>
               <span className="font-bold text-foreground">{totalAguardandoEnvio}</span>
             </div>
+
+            {/* SESSAO-78: quem está no aviso da lista fica como erro no envio, sem
+                custo — o disparo continua permitido: quem dispara decide */}
+            {linhaNaoRecebem(naoRecebem) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
+                <span className="flex items-start gap-2">
+                  <TriangleAlert aria-hidden size={14} className="mt-0.5 shrink-0" />
+                  {linhaNaoRecebem(naoRecebem)}
+                </span>
+                {aoVerClientes && (
+                  <button
+                    type="button"
+                    onClick={aoVerClientes}
+                    className="min-h-9 rounded-md px-2 font-medium underline underline-offset-2 hover:no-underline"
+                  >
+                    Ver clientes
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-foreground">

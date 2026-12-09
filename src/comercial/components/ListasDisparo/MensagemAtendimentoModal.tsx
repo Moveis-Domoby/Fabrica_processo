@@ -5,6 +5,8 @@ import { Check, Search } from 'lucide-react';
 import { Botao, Campo, EscolhaUnica, Modal, Selecao, useNotificacao } from '@/componentes/ui';
 import { cn } from '@/lib/cn';
 import {
+  FONTES,
+  ehDoPedido,
   lerAtendimento,
   lerModelo,
   textoFinal,
@@ -18,23 +20,20 @@ import type {
 } from '../../../../supabase/functions/_shared/interleads-puro.ts';
 import { buscarCatalogo, rotuloCategoria, salvarModeloEAtendimento } from '../../lib/disparo/interleads';
 import type { CatalogoInterleads } from '../../lib/disparo/interleads';
+import { membroDaPrevia, usePedidosDaLista } from '../../lib/disparo/pedidosDaLista';
+import type { MembroDoAviso } from '../../lib/disparo/pedidosDaLista';
 import type { ListaDisparo } from '../../types';
 import { Previa } from './CartaoMensagem';
 
 interface Props {
   lista: ListaDisparo;
-  /** O primeiro membro da lista: a prévia é com um cliente de verdade. */
-  nomeExemplo: string | null;
+  /** SESSAO-78: os membros já carregados — a prévia é com o primeiro que tem todos os dados. */
+  membros: MembroDoAviso[];
   aoFechar: () => void;
   aoSalvar: () => void;
 }
 
 const NINGUEM = 'ninguem';
-const FONTES: { valor: FonteVariavel; rotulo: string }[] = [
-  { valor: 'primeiro_nome', rotulo: 'Primeiro nome do cliente' },
-  { valor: 'nome_completo', rotulo: 'Nome completo' },
-  { valor: 'texto', rotulo: 'Texto fixo' },
-];
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const chaveDoModelo = (m: { nome: string; idioma: string }) => `${m.nome}|${m.idioma}`;
 
@@ -72,7 +71,7 @@ export function MensagemAtendimentoModal(props: Props) {
   );
 }
 
-function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props & { catalogo: CatalogoInterleads }) {
+function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { catalogo: CatalogoInterleads }) {
   const notificar = useNotificacao();
   const modeloSalvo = lerModelo(lista.modelo);
   const salvo = lerAtendimento(lista.atendimento);
@@ -99,6 +98,21 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
   const escolhidas = Object.fromEntries((modelo?.variaveis ?? []).map((v) => [v, variaveis[v]]));
   const variavelVazia = (v?: Variavel) => !v || (v.fonte === 'texto' && !v.valor?.trim());
   const faltaVariavel = Object.values(escolhidas).some(variavelVazia);
+  // SESSAO-78: os pedidos só são lidos quando uma variável usa o pedido (uma
+  // requisição, dividida com o cartão da lista)
+  const precisaPedido = Object.values(escolhidas).some((v) => ehDoPedido(v?.fonte));
+  const pedidos = usePedidosDaLista(lista.id, precisaPedido, membros.length);
+  const daPrevia = modelo
+    ? membroDaPrevia(
+        membros.filter((m) => m.status === 'aguardando_envio').length
+          ? membros.filter((m) => m.status === 'aguardando_envio')
+          : membros,
+        { texto: modelo.texto, variaveis: escolhidas },
+        precisaPedido ? pedidos.data : undefined,
+      )
+    : null;
+  const nomeExemplo = daPrevia?.nome_cliente?.trim() || null;
+  const pedidoExemplo = daPrevia && pedidos.data ? (pedidos.data[daPrevia.id] ?? null) : null;
   const faltaQuem = (quem === 'pessoa' && !pessoaId) || (quem === 'time' && !timeId);
   const problema = !modelo
     ? 'Escolha um modelo.'
@@ -207,7 +221,28 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
               <span className="text-xs font-medium text-texto-suave">
                 {nomeExemplo ? `Como chega para ${nomeExemplo}` : 'Como chega para o cliente'}
               </span>
-              <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo))} />
+              <Previa
+                texto={textoFinal(
+                  modelo.texto,
+                  valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo, pedidoExemplo),
+                )}
+              />
+              {precisaPedido && pedidos.isFetching && (
+                <span role="status" className="text-xs text-texto-suave">
+                  Buscando os pedidos dos clientes…
+                </span>
+              )}
+              {precisaPedido && pedidos.isError && (
+                <span role="alert" className="text-xs text-danificado-texto">
+                  {pedidos.error.message}
+                </span>
+              )}
+              {precisaPedido && pedidos.data && (
+                <span className="text-xs text-texto-suave">
+                  Os dados do pedido saem do último pedido de cada cliente, lidos na hora do envio. Quem não tiver o dado
+                  não recebe.
+                </span>
+              )}
             </div>
           </Secao>
         )}

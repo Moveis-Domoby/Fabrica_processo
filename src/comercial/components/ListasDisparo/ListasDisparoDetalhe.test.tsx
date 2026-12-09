@@ -16,14 +16,19 @@ const banco = vi.hoisted(() => ({
   modelo: null as unknown,
   gravou: [] as { tabela: string; linha: any }[],
   invocar: (async () => ({})) as (...a: any[]) => Promise<unknown>,
+  // SESSAO-78: os membros (o nome pode mudar) e as portas do banco chamadas
+  membros: null as null | any[],
+  pedidos: [] as any[],
+  rpcs: [] as { nome: string; p: any }[],
 }));
 
 vi.mock('@/lib/supabase', () => {
   const LISTA = () => ({ id: 'lista-1', nome: 'Lista de teste', status: banco.status, mensagem_utilizada: 'Olá!', modelo: banco.modelo, atendimento: null });
-  const MEMBROS = [
+  const PADRAO = () => [
     { id: 'm1', lista_id: 'lista-1', nome_cliente: 'Ana', telefone: '84999990001', status: 'aguardando_envio', snapshot_total_gasto: 10 },
     { id: 'm2', lista_id: 'lista-1', nome_cliente: 'Bia', telefone: '84999990002', status: 'aguardando_envio', snapshot_total_gasto: 20 },
   ];
+  const membros = () => (banco.membros ??= PADRAO());
   const consulta = (tabela: string) => {
     let apagar = false;
     let gravando = false;
@@ -35,7 +40,7 @@ vi.mock('@/lib/supabase', () => {
       if (gravando) return { data: [{ id: 'lista-1' }], error: null };
       if (tabela === 'listas_disparo') return { data: LISTA(), error: null };
       if (tabela === 'vw_scorecards_lista') return { data: null, error: null };
-      if (tabela === 'listas_disparo_membros') return { data: MEMBROS, error: null };
+      if (tabela === 'listas_disparo_membros') return { data: structuredClone(membros()), error: null };
       return { data: [], error: null };
     };
     const q: any = {
@@ -62,7 +67,17 @@ vi.mock('@/lib/supabase', () => {
     };
     return q;
   };
-  return { supabase: { from: consulta, functions: { invoke: (...a: unknown[]) => banco.invocar(...a) } } };
+  const rpc = async (nome: string, p: any) => {
+    banco.rpcs.push({ nome, p });
+    if (nome === 'plt_fn_disparo_pedidos') return { data: banco.pedidos, error: null };
+    if (nome === 'plt_fn_disparo_corrigir_nome') {
+      const m = membros().find((x) => x.id === p.p_membro_id)!;
+      m.nome_cliente = p.p_nome.trim();
+      return { data: m.nome_cliente, error: null };
+    }
+    return { data: null, error: { message: 'porta não prevista' } };
+  };
+  return { supabase: { from: consulta, rpc, functions: { invoke: (...a: unknown[]) => banco.invocar(...a) } } };
 });
 
 vi.mock('../../lib/disparo/api', () => ({
@@ -116,6 +131,9 @@ describe('ListasDisparoDetalhe — janelas e avisos da plataforma no lugar dos a
     banco.modelo = null;
     banco.gravou = [];
     banco.invocar = vi.fn(async () => ({ data: { ok: true }, error: null }));
+    banco.membros = null;
+    banco.pedidos = [];
+    banco.rpcs = [];
     vi.clearAllMocks();
     perguntaNativa = vi.spyOn(window, 'confirm').mockReturnValue(true);
     alertaNativo = vi.spyOn(window, 'alert').mockImplementation(() => {});
@@ -301,5 +319,87 @@ describe('ListasDisparoDetalhe — mensagem e atendimento', () => {
     await abrir('disparando');
     expect(screen.getByText('Oi, Ana! Ainda procura?')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Alterar' })).not.toBeInTheDocument();
+  });
+});
+
+// SESSAO-78: o aviso dos clientes sem nome de pessoa ou sem os dados do pedido
+describe('ListasDisparoDetalhe — o aviso de clientes sem nome ou sem os dados do pedido', () => {
+  const STATUS = {
+    nome: 'status_atualizado',
+    idioma: 'pt_BR',
+    categoria: 'UTILITY',
+    texto: 'Olá, {{1}}. O seu pedido {{2}} está: {{3}}.',
+    variaveis: { 1: { fonte: 'primeiro_nome' }, 2: { fonte: 'pedido_numero' }, 3: { fonte: 'pedido_situacao' } },
+  };
+  const membro = (id: string, nome: string) => ({ id, lista_id: 'lista-1', nome_cliente: nome, telefone: `8499999000${id.slice(1)}`, status: 'aguardando_envio', snapshot_total_gasto: 1 });
+  const pedido = (membro_id: string, numero: number | null) => ({
+    membro_id, numero, situacao: numero ? 'Entregue' : null, data_pedido: null, data_prevista: null, total_pedido: null, itens: null,
+  });
+
+  beforeEach(() => {
+    banco.modelo = null;
+    banco.gravou = [];
+    banco.rpcs = [];
+    banco.pedidos = [];
+    banco.membros = [membro('m1', 'Ana'), membro('m2', '123'), membro('m3', 'Bia')];
+  });
+
+  it('nome que não parece de pessoa: o aviso, "Ver clientes" filtra e "Mostrar todos" volta', async () => {
+    const usuario = await abrir('rascunho');
+    expect(screen.getByText('1 cliente desta lista está sem nome ou com um nome que não parece de pessoa')).toBeInTheDocument();
+    // modelo sem pedido: nenhuma leitura de pedidos
+    expect(banco.rpcs).toEqual([]);
+    await usuario.click(screen.getByRole('button', { name: /Ver clientes/ }));
+    expect(screen.getByText(/Mostrando só os clientes com problema/)).toBeInTheDocument();
+    expect(screen.queryByText('Ana')).not.toBeInTheDocument();
+    expect(screen.getByText('123')).toBeInTheDocument();
+    expect(screen.getByText('O nome não tem letras')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Mostrar todos' }));
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('corrigir o nome na linha grava no membro e o aviso some', async () => {
+    const usuario = await abrir('rascunho');
+    await usuario.click(screen.getByRole('button', { name: 'Corrigir o nome de 123' }));
+    const campo = screen.getByRole('textbox', { name: /Nome do cliente/ });
+    await usuario.clear(campo);
+    await usuario.type(campo, 'Carla Dias');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByText(/não parece de pessoa/)).not.toBeInTheDocument());
+    expect(banco.rpcs).toContainEqual({ nome: 'plt_fn_disparo_corrigir_nome', p: { p_membro_id: 'm2', p_nome: 'Carla Dias' } });
+    expect(screen.getByText('Carla Dias')).toBeInTheDocument();
+  });
+
+  it('remover na linha usa o remover de sempre, com a confirmação da casa', async () => {
+    const usuario = await abrir('rascunho');
+    await usuario.click(screen.getByRole('button', { name: 'Remover 123 da lista' }));
+    const janela = await screen.findByRole('dialog');
+    expect(within(janela).getByRole('heading', { name: 'Remover 1 membro da lista?' })).toBeInTheDocument();
+    await usuario.click(within(janela).getByRole('button', { name: 'Remover da lista' }));
+    await waitFor(() => expect(api.removerMembrosDaListaBulk).toHaveBeenCalledWith(['m2'], 'lista-1'));
+  });
+
+  it('disparando: o aviso fica, mas editar e remover travam', async () => {
+    await abrir('disparando');
+    expect(screen.getByText(/não parece de pessoa/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Corrigir o nome/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remover 123/ })).not.toBeInTheDocument();
+  });
+
+  it('modelo com o pedido: UMA leitura dos pedidos, a prévia com quem tem tudo e o resumo do "Iniciar disparo"', async () => {
+    banco.modelo = STATUS;
+    banco.pedidos = [pedido('m1', null), pedido('m2', 12835), pedido('m3', 12900)];
+    const usuario = await abrir('rascunho');
+    expect(await screen.findByText('1 cliente sem os dados do pedido que o modelo usa')).toBeInTheDocument();
+    // a prévia: Ana não tem pedido, "123" não tem nome de pessoa → Bia
+    expect(screen.getByText('Olá, Bia. O seu pedido 12900 está: Entregue.')).toBeInTheDocument();
+    expect(banco.rpcs.filter((r) => r.nome === 'plt_fn_disparo_pedidos')).toEqual([{ nome: 'plt_fn_disparo_pedidos', p: { p_lista_id: 'lista-1' } }]);
+
+    await usuario.click(screen.getByRole('button', { name: /^Disparar$/ }));
+    expect(await screen.findByText('2 clientes não vão receber: estão sem nome ou sem os dados do pedido')).toBeInTheDocument();
+    await usuario.click(screen.getAllByRole('button', { name: 'Ver clientes' }).at(-1)!);
+    expect(screen.queryByText('Iniciar Disparo')).not.toBeInTheDocument();
+    expect(screen.getByText(/Mostrando só os clientes com problema \(2\)/)).toBeInTheDocument();
+    expect(api.iniciarFila).not.toHaveBeenCalled();
   });
 });

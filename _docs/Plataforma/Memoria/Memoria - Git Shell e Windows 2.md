@@ -73,3 +73,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-334
 
 - [2026-12-01] **E-334** (Claude Code, SESSAO-59, fila) · **O `cd` escapou de novo** num `tsc -b` rodado com `cd "$W"; npx …` — a ferramenta avisou que o shell voltou para a pasta. **Correção:** `npx --prefix "<mesa>" tsc -p "<mesa>/tsconfig.app.json" --noEmit` (e `npm --prefix … run build`, que já roda o `tsc -b` certo). Regra 20 do CLAUDE.md: caminho absoluto sempre.
+
+### E-413
+
+- [2026-12-09] **E-413** (Claude Code, SESSAO-78, fila) · **O `\u00a0` escrito num teste virou o caractere de verdade** (o espaço invisível) e o lint recusou o arquivo ("irregular whitespace"); duas tentativas de consertar por roteiro no shell desfizeram o escape de novo — reincidência do [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 1#E-15|E-15]]. *Correção:* no código, não escrever o escape: `String.fromCharCode(160)`. Caractere invisível em teste se constrói pelo número, nunca pelo escape.
+
+### E-414
+
+- [2026-12-09] **E-414** (Claude Code, SESSAO-78 rodada 2, fila) · **Depois de trazer a main, o build quebrou** ("não acha o módulo pdfjs-dist"): a main tinha ganhado uma dependência nova (a capa dos cards) e a mesa ainda tinha as antigas. O `npm ci` da correção então falhou no meio ("operation not permitted") porque um servidor da vitrine, deixado aberto na mesa, segurava um arquivo — e apagou metade das dependências **com a bateria do banco rodando**, que perdeu a validade. *Correção:* derrubar todo processo da mesa, `npm ci`, e rodar lint, build, testes e as duas baterias de novo, do zero. *Regra:* junção com a main que mexe em `package-lock.json` → `npm ci` antes de qualquer conferência, com nada da mesa aberto.
