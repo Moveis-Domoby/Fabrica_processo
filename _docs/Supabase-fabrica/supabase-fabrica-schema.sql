@@ -1248,7 +1248,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       (contato e evento, SESSAO-70) e não recria nenhuma função dela. Ligada pela fila em 04/12 ~05:50.)
 -- 31. 20261209100000_plt_disparo_interleads.sql  (SESSAO-77: listas_disparo + modelo, atendimento;
 --       listas_disparo_membros + interleads_contato_id / _conversa_id / _mensagem_id e 2 índices parciais;
---       plt_interleads_config (uma linha, só o servidor, nasce vazia). Só estrutura. NÃO aplicada ainda.)
+--       plt_interleads_config (uma linha, só o servidor, nasce vazia). Só estrutura. APLICADA pela fila em 09/12/2026 ~02:08 de Brasília.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

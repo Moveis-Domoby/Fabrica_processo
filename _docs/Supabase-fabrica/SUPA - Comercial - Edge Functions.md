@@ -7,7 +7,7 @@ tags: [comercial, supabase, edge-function, integracao]
 
 # ⚡ SUPA — Comercial — Edge Functions
 
-> [!success] ↪️ 09/12/2026 (SESSAO-77, ainda no ramo) — a Interleads
+> [!success] ↪️ 09/12/2026 (SESSAO-77, ✅ no ar desde 09/12/2026 ~02:10 de Brasília, publicadas pela fila) — a Interleads
 > `enviar-proximo-disparo` e `disparar-membro-individual` agora moram **no repositório** e escolhem o caminho pela lista (com modelo → Interleads; sem → DataCrazy). Novas: **`interleads`** (a porta da tela: catálogo, estado, ligar e desligar as respostas) e **`webhook-interleads`** (as respostas; conferência de token desligada, segredo no endereço). As peças comuns: `supabase/functions/_shared/`. Segredo novo (só o nome): `INTERLEADS_API_TOKEN`. O resto desta nota continua valendo.
 
 > [!success] ✅ Pós-cutover (22/09/2026, SESSAO-21) — o que vale hoje

@@ -8,7 +8,7 @@ tags: [handoff, sessao, sessao-77, comercial, area/comercial]
 
 # 📋 Handoff — 09/12/2026 — SESSAO-77 · Disparos direto pela Interleads
 
-Demanda: [[SESSAO-77 - Disparos Direto pela Interleads]] · diário: [[SESSAO-77]]. Branch `sessao-77-disparos-pela-interleads` (da main, `c30abce`). **Nada aplicado, nada publicado, nenhuma mensagem enviada, nada mudado na Interleads.**
+Demanda: [[SESSAO-77 - Disparos Direto pela Interleads]] · diário: [[SESSAO-77]]. Branch `sessao-77-disparos-pela-interleads` (da main, `c30abce`). **Nenhuma mensagem enviada, nada mudado na Interleads.** ✅ Banco, as quatro funções e o site ligados pela fila em 09/12/2026, entre ~02:08 e ~02:15 de Brasília (§6).
 
 ## 1. O que o dono pediu
 
@@ -54,18 +54,21 @@ Do dono: [[D-532 - O disparo sai direto pela Interleads com modelo aprovado|D-53
 **Nunca:** clicar em "Enviar", "Disparar" ou "Ligar respostas"; chamar com corpo a `disparar-membro-individual` ou a `interleads`; pôr lista em "disparando"; criar o segredo.
 
 1. **Condições do pedido:** review `APROVADO`; main trazida; lint, build, `npm test` e `npm run test:banco` 2× verdes (fora da faixa 00:00–00:30, [[Memoria - Testes e Validacao ao Vivo#E-407|E-407]]); antes das 06:00 de Brasília; `select count(*) from listas_disparo where status = 'disparando'` → **0** (senão, pare).
+   - ✅ conferido pela fila em 09/12/2026 ~01:25–02:07 (Brasília): review APROVADO; main já em dia; lint limpo; build verde; `npm test` 1.389 verdes + 2 arquivos que estouraram o tempo com o computador a 100% (chat e PCP, nenhum tocado por esta sessão) e passaram sozinhos com mais folga; `test:banco` 2× verde (3.062 ✔ / 0 ✘); nenhuma lista em `disparando`.
    - Se a 72 ou a 73 entrarem antes: esta atualização continua depois das delas (`20261204100000`, `20261208100000`). Conflitos esperados só nas notas do cofre (as duas linhas ficam) e nas chamadas do fim de `testar-migrations.mjs` (ficam as duas).
 2. **Banco — só a `20261209100000_plt_disparo_interleads.sql`.**
    - **Dados: nenhum.** Só colunas nulas, índices, duas conferências e uma tabela vazia. Nenhuma linha existente é gravada, mudada ou apagada: não precisa de autorização de dado.
    - Antes: `select status, count(*) from listas_disparo group by 1` e `select status, count(*) from listas_disparo_membros group by 1` (anote); `select to_regclass('public.plt_interleads_config')` → nulo.
+   - ✅ ligado pela fila em 09/12/2026 ~02:08 (Brasília). Antes: listas rascunho 2 / em_andamento 4; membros aguardando_envio 25 / ganho 2 / perdido 126; a tabela nova não existia. Depois: as mesmas contagens; 0 listas com modelo ou atendimento; tabela nova com 0 linhas; logado lê a tabela nova = false; logado grava `modelo` e `atendimento` = true; varredura das funções de regra = 0 linhas; integração do Tiny intacta.
    - Depois: as duas contagens **iguais**; `select count(*) from listas_disparo where modelo is not null or atendimento is not null` → 0; `select count(*) from plt_interleads_config` → 0; `select has_table_privilege('authenticated','public.plt_interleads_config','select')` → **false**; `select has_column_privilege('authenticated','public.listas_disparo','modelo','update')` → **true** (se der false, a tela não salva: pare e avise); a varredura das funções de regra (§6 do [[handoff_2026_12_03_sessao69_chat_correcoes_do_teste|handoff da 69]]) → 0 linhas.
 3. **Funções, depois do banco.** As quatro importam `../_shared/*.ts`: mande os três arquivos de `_shared` **junto**, mantendo as pastas (pela linha de comando da Supabase isso é automático; pelo conector, os caminhos precisam continuar `_shared/…` ao lado da pasta da função).
    - `interleads` (nova, conferência de token **ligada**): `index.ts`, `nucleo.ts`.
    - `webhook-interleads` (nova, conferência **desligada**): `index.ts`, `nucleo.ts`.
    - `enviar-proximo-disparo` e `disparar-membro-individual` (reescritas, conferência **ligada**): `index.ts`.
    - Depois: as quatro ativas. Prova de que subiram, sem enviar nada: `OPTIONS` em `interleads` e em `disparar-membro-individual` → 200; `POST` em `webhook-interleads` **sem** `?k=` → 401; a `enviar-proximo-disparo` é chamada pelo relógio a cada minuto: nos registros, 200 e nenhum erro de partida.
+   - ✅ ligado pela fila em 09/12/2026 ~02:10 (Brasília): as quatro publicadas (com as três peças de `_shared`). `OPTIONS` em `interleads` e `disparar-membro-individual` → 200; `POST` em `webhook-interleads` sem `?k=` → 401; o relógio chamou a `enviar-proximo-disparo` nova às 02:09 → 200, sem erro e sem envio (nenhuma lista disparando).
    - Para voltar: as versões v15 estão no primeiro commit da branch.
-4. **Site.** A tela de entrada abre sem erro no console. Configurações › Interleads (só abrir) mostra "Falta cadastrar a chave no Supabase" enquanto o dono não a cadastrar: é o esperado.
+4. **Site.** ✅ ligado pela fila em 09/12/2026 (~02:15 de Brasília), junto na main com este registro. A tela de entrada abre sem erro no console. Configurações › Interleads (só abrir) mostra "Falta cadastrar a chave no Supabase" enquanto o dono não a cadastrar: é o esperado.
 5. **Não é do publicador:** o segredo, ligar as respostas, o F10, a IA e qualquer envio.
 
 ## 7. Para a sessão de permissões (74): o que entra no catálogo, na área Comercial
