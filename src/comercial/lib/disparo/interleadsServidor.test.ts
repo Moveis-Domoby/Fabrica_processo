@@ -59,7 +59,14 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
     };
     return q;
   };
-  return { from };
+  // SESSAO-78: a porta do último pedido — `tabelas.pedidos_dos_membros` (membro_id → linha)
+  const rpc = (funcao: string, p: Record<string, unknown>) => {
+    if (funcao !== 'plt_fn_disparo_pedidos') throw new Error(`porta não prevista no teste: ${funcao}`);
+    if (tabelas.__erro_rpc) return Promise.resolve({ data: null, error: { message: 'caiu' } });
+    const linhas = (tabelas.pedidos_dos_membros ?? []).filter((l) => !p.p_membro_id || l.membro_id === p.p_membro_id);
+    return Promise.resolve({ data: linhas, error: null });
+  };
+  return { from, rpc };
 }
 
 // ---------------------------------------------------------- a Interleads falsa
@@ -272,6 +279,91 @@ describe('o envio de um membro', () => {
     const il = interleadsFalsa(base);
     expect(await disparar(il.api)).toMatchObject({ ok: false, destino: 'perder_membro' });
     expect(il.pedidos).toHaveLength(0);
+    expect(eventos()[0].descricao).toBe('A mensagem não saiu para 84999998888. Cliente sem nome na lista.');
+  });
+
+  it('SESSAO-78: o nome que não parece de pessoa também não sai, quando o modelo usa o nome', async () => {
+    membro().nome_cliente = 'Consumidor Final';
+    const il = interleadsFalsa(base);
+    expect(await disparar(il.api)).toMatchObject({ ok: false, destino: 'perder_membro' });
+    expect(il.pedidos).toHaveLength(0);
+    expect(membro()).toMatchObject({ status: 'perdido', motivo_perda: 'erro_envio_mensagem' });
+  });
+
+  describe('SESSAO-78: o modelo do dono com o último pedido', () => {
+    const TEXTO_STATUS =
+      'Olá, {{1}}. Passando para informar que o seu pedido {{2}} foi atualizado para o status: {{3}}. Caso tenha alguma dúvida, é só responder esta mensagem.';
+    const STATUS = {
+      nome: 'status_atualizado',
+      idioma: 'pt_BR',
+      categoria: 'UTILITY',
+      texto: TEXTO_STATUS,
+      variaveis: { 1: { fonte: 'primeiro_nome' }, 2: { fonte: 'pedido_numero' }, 3: { fonte: 'pedido_previsao' } },
+    };
+    const caixa = {
+      corpo: {
+        message_templates: [
+          { name: 'status_atualizado', status: 'APPROVED', category: 'UTILITY', language: 'pt_BR', components: [{ type: 'BODY', text: TEXTO_STATUS }] },
+        ],
+      },
+    };
+    const pedido = (mais: Record<string, unknown> = {}) => ({
+      membro_id: 'M',
+      numero: 12835,
+      situacao: 'Entregue',
+      data_pedido: '2026-07-22',
+      data_prevista: '2026-07-25',
+      total_pedido: '600.00',
+      itens: ['Mesa'],
+      ...mais,
+    });
+    beforeEach(() => {
+      lista().modelo = STATUS;
+    });
+
+    it('lê o pedido NA HORA do envio e manda os valores formatados', async () => {
+      tabelas.pedidos_dos_membros = [pedido({ data_prevista: '2026-08-01' })]; // mudou depois de salvar a lista
+      const il = interleadsFalsa({ ...base, 'GET /inboxes/187': caixa, 'POST /conversations': { corpo: { id: 77, messages: [{ id: 901, message_type: 1 }] } } });
+      expect((await disparar(il.api)).ok).toBe(true);
+      const msg = il.pedidos.find((p) => p.rota === 'POST /conversations')?.corpo.message;
+      expect(msg.template_params.processed_params).toEqual({ body: { 1: 'Ana', 2: '12835', 3: '01/08/2026' } });
+      expect(msg.content).toContain('o seu pedido 12835 foi atualizado para o status: 01/08/2026.');
+    });
+
+    it('pedido sem previsão: não sai, o cliente é encerrado e o histórico diz o que faltou', async () => {
+      tabelas.pedidos_dos_membros = [pedido({ data_prevista: null })];
+      const il = interleadsFalsa({ ...base, 'GET /inboxes/187': caixa });
+      expect(await disparar(il.api)).toMatchObject({ ok: false, destino: 'perder_membro' });
+      expect(il.pedidos).toHaveLength(0);
+      expect(membro()).toMatchObject({ status: 'perdido', motivo_perda: 'erro_envio_mensagem' });
+      expect(eventos()[0]).toMatchObject({
+        tipo_evento: 'erro_envio_mensagem',
+        descricao: 'A mensagem não saiu para ANA SOUZA. Sem previsão de entrega no último pedido.',
+      });
+      expect(lista().status).toBe('disparando');
+    });
+
+    it('telefone sem pedido nenhum: não sai', async () => {
+      tabelas.pedidos_dos_membros = [pedido({ numero: null, situacao: null, data_pedido: null, data_prevista: null, total_pedido: null, itens: null })];
+      const il = interleadsFalsa({ ...base, 'GET /inboxes/187': caixa });
+      expect(await disparar(il.api)).toMatchObject({ ok: false, destino: 'perder_membro' });
+      expect(eventos()[0].descricao).toBe('A mensagem não saiu para ANA SOUZA. Nenhum pedido encontrado para este telefone.');
+    });
+
+    it('não deu para ler os pedidos: volta para a fila e tenta no minuto seguinte', async () => {
+      tabelas.__erro_rpc = [];
+      const il = interleadsFalsa({ ...base, 'GET /inboxes/187': caixa });
+      expect(await disparar(il.api)).toMatchObject({ ok: false, destino: 'tentar_depois' });
+      expect(membro()).toMatchObject({ status: 'aguardando_envio', data_envio: null });
+      expect(il.pedidos).toHaveLength(0);
+      expect(lista().status).toBe('disparando');
+    });
+
+    it('modelo sem variável do pedido não lê o pedido', async () => {
+      lista().modelo = MODELO;
+      tabelas.__erro_rpc = []; // se lesse, cairia
+      expect((await disparar(interleadsFalsa(base).api)).ok).toBe(true);
+    });
   });
 
   it('recusa numa leitura não perde o cliente', async () => {

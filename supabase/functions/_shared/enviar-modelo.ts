@@ -12,6 +12,7 @@ import { ErroInterleads, mensagemDoErro } from './interleads.ts'
 import type { ContatoInterleads, Interleads, MensagemInterleads } from './interleads.ts'
 import {
   corpoDoModelo,
+  faltasParaEnviar,
   formasDoTelefone,
   lerAtendimento,
   lerModelo,
@@ -23,14 +24,30 @@ import {
   telefoneE164,
   telefoneValido,
   textoFinal,
+  usaPedido,
   valoresDasVariaveis,
-  variaveisDoTexto,
 } from './interleads-puro.ts'
-import type { ModeloDaLista } from './interleads-puro.ts'
+import type { ModeloDaLista, PedidoDoMembro } from './interleads-puro.ts'
 
 /** O cliente do banco (supabase-js com a chave de serviço; nos testes, um falso). */
-// deno-lint-ignore no-explicit-any
-export type Banco = { from: (tabela: string) => any }
+export type Banco = {
+  // deno-lint-ignore no-explicit-any
+  from: (tabela: string) => any
+  // deno-lint-ignore no-explicit-any
+  rpc: (funcao: string, parametros: Record<string, unknown>) => PromiseLike<{ data: any; error: { message: string } | null }>
+}
+
+/**
+ * SESSAO-78: o último pedido do membro, lido NA HORA do envio pela mesma porta
+ * que a prévia da tela usa (a regra da busca mora no banco: `plt_fn_disparo_pedidos`).
+ * null = nenhum pedido para o telefone. Erro de leitura = tenta no minuto seguinte.
+ */
+export async function lerPedidoDoMembro(banco: Banco, listaId: string, membroId: string): Promise<PedidoDoMembro | null> {
+  const { data, error } = await banco.rpc('plt_fn_disparo_pedidos', { p_lista_id: listaId, p_membro_id: membroId })
+  if (error) throw new ErroInterleads('banco', error.message)
+  const linha = Array.isArray(data) ? data[0] : null
+  return linha && linha.numero !== null && linha.numero !== undefined ? (linha as PedidoDoMembro) : null
+}
 
 export interface Envio {
   contato_id: number
@@ -92,14 +109,15 @@ export async function enviarModelo(
   modelo: ModeloDaLista,
   membro: MembroDoDisparo,
   agoraMs = Date.now(),
+  pedido: PedidoDoMembro | null = null,
 ): Promise<Envio> {
   const telefone = membro.telefone ?? ''
-  const valores = valoresDasVariaveis(modelo, membro.nome_cliente)
+  const valores = valoresDasVariaveis(modelo, membro.nome_cliente, pedido)
   // problemas DESTE cliente: nem chega a chamar a Interleads
   if (!telefoneValido(telefone)) throw new ErroInterleads('recusado', 'o telefone está incompleto.', true)
-  if (variaveisDoTexto(modelo.texto).some((v) => !valores[v])) {
-    throw new ErroInterleads('recusado', 'o modelo usa o nome, e este cliente está sem nome na lista.', true)
-  }
+  // SESSAO-78: a mesma conta do aviso da tela — falta o nome de pessoa ou o dado do pedido
+  const faltas = faltasParaEnviar(modelo, membro.nome_cliente, pedido)
+  if (faltas.length) throw new ErroInterleads('dado', `${faltas.join('. ')}.`)
   await conferirModelo(api, modelo)
 
   const conteudo = textoFinal(modelo.texto, valores)
@@ -165,6 +183,9 @@ export function destinoDaFalha(e: unknown): Destino {
   if (e.categoria === 'limite' || e.categoria === 'fora_do_ar') return 'tentar_depois'
   // recusa numa LEITURA não é culpa do número: não perde cliente por isso
   if (e.categoria === 'recusado' && e.escrita) return 'perder_membro'
+  // SESSAO-78: falta o nome ou o dado do pedido deste cliente: não sai, e a fila segue
+  if (e.categoria === 'dado') return 'perder_membro'
+  if (e.categoria === 'banco') return 'tentar_depois'
   return 'parar_fila'
 }
 
@@ -196,7 +217,9 @@ export async function dispararPelaInterleads(
   try {
     modelo = lerModelo(lista.modelo)
     if (!modelo) throw new ErroInterleads('modelo', 'O modelo desta lista está incompleto. Escolha o modelo de novo.')
-    envio = await enviarModelo(api, modelo, membro)
+    // o valor do pedido é o de AGORA: se o pedido mudou depois de salvar a lista, sai o atual
+    const pedido = usaPedido(modelo) ? await lerPedidoDoMembro(banco, lista.id, membro.id) : null
+    envio = await enviarModelo(api, modelo, membro, Date.now(), pedido)
   } catch (e) {
     const destino = destinoDaFalha(e)
     const mensagem = mensagemDoErro(e)
@@ -213,7 +236,7 @@ export async function dispararPelaInterleads(
       await evento({
         membro_id: membro.id,
         tipo_evento: 'erro_envio_mensagem',
-        descricao: `A mensagem não saiu para ${membro.nome_cliente || membro.telefone}. ${mensagem}`,
+        descricao: `A mensagem não saiu para ${membro.nome_cliente?.trim() || membro.telefone}. ${mensagem}`,
       })
       return { ok: false, destino, mensagem }
     }

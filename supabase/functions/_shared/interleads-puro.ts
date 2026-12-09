@@ -5,10 +5,55 @@
 // `npm test` usam este MESMO arquivo. A Interleads roda sobre o Chatwoot.
 // ============================================================================
 
-export type FonteVariavel = 'primeiro_nome' | 'nome_completo' | 'texto'
+/** SESSAO-78: as do pedido vêm do ÚLTIMO pedido do cliente, lido na hora do envio. */
+export type FontePedido =
+  | 'pedido_numero'
+  | 'pedido_situacao'
+  | 'pedido_data'
+  | 'pedido_previsao'
+  | 'pedido_valor'
+  | 'pedido_produtos'
+export type FonteVariavel = 'primeiro_nome' | 'nome_completo' | 'texto' | FontePedido
 export interface Variavel {
   fonte: FonteVariavel
   valor?: string
+}
+
+/** As opções da variável, na ordem da tela. */
+export const FONTES: { valor: FonteVariavel; rotulo: string }[] = [
+  { valor: 'primeiro_nome', rotulo: 'Primeiro nome do cliente' },
+  { valor: 'nome_completo', rotulo: 'Nome completo' },
+  { valor: 'pedido_numero', rotulo: 'Número do último pedido' },
+  { valor: 'pedido_situacao', rotulo: 'Situação do último pedido' },
+  { valor: 'pedido_data', rotulo: 'Data do último pedido' },
+  { valor: 'pedido_previsao', rotulo: 'Previsão de entrega do último pedido' },
+  { valor: 'pedido_valor', rotulo: 'Valor do último pedido' },
+  { valor: 'pedido_produtos', rotulo: 'Produtos do último pedido' },
+  { valor: 'texto', rotulo: 'Texto fixo' },
+]
+const FONTES_DO_PEDIDO = new Set<string>([
+  'pedido_numero',
+  'pedido_situacao',
+  'pedido_data',
+  'pedido_previsao',
+  'pedido_valor',
+  'pedido_produtos',
+])
+export const ehDoPedido = (fonte: unknown): fonte is FontePedido => typeof fonte === 'string' && FONTES_DO_PEDIDO.has(fonte)
+
+/**
+ * SESSAO-78: o último pedido do cliente (o mais recente pela data da compra, em
+ * QUALQUER situação; desempate pelo número), como a porta do banco
+ * `plt_fn_disparo_pedidos` devolve. `null` = nenhum pedido para o telefone.
+ */
+export interface PedidoDoMembro {
+  numero: number | null
+  situacao: string | null
+  /** 'AAAA-MM-DD' (o dia da compra, de São Paulo). */
+  data_pedido: string | null
+  data_prevista: string | null
+  total_pedido: number | string | null
+  itens: string[] | null
 }
 
 /** `listas_disparo.modelo` (null = lista sem modelo: sai pelo caminho antigo). */
@@ -94,8 +139,11 @@ export function formasDoTelefone(valor: string | null | undefined): string[] {
 // ----------------------------------------------------------------------------
 // Nome
 // ----------------------------------------------------------------------------
-/** A Meta recusa quebra de linha, tabulação e espaços seguidos numa variável. */
-const umaLinha = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim()
+/**
+ * A Meta recusa, no texto de uma variável, quebra de linha, tabulação e mais de
+ * 4 espaços seguidos: tudo vira um espaço só (vale para TODAS as fontes).
+ */
+export const umaLinha = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim()
 
 export function primeiroNome(nome: string | null | undefined): string {
   const p = umaLinha(nome).split(' ')[0]
@@ -103,6 +151,52 @@ export function primeiroNome(nome: string | null | undefined): string {
 }
 
 const semAcento = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/**
+ * SESSAO-78 · a regra do "nome de pessoa" (o LUGAR ÚNICO: a tela, o aviso e o
+ * envio usam esta). null = parece nome de gente; texto = por que não parece.
+ *   vazio · sem letra nenhuma ("123", "(84) 99999-0000") · com "@" · com 4 ou
+ *   mais números seguidos (telefone no nome) · uma ou duas letras ("J", "AB") ·
+ *   palavra de cadastro: "cliente", "consumidor (final)", "teste", "null",
+ *   "sem nome", "não informado", "desconhecido"… — sozinha ou começando o nome
+ *   ("Cliente 123", "Teste Agente").
+ */
+const PALAVRAS_DE_CADASTRO = [
+  'cliente',
+  'consumidor',
+  'consumidor final',
+  'teste',
+  'test',
+  'null',
+  'undefined',
+  'none',
+  'nan',
+  'sem nome',
+  'nao informado',
+  'nao possui',
+  'nao tem',
+  'desconhecido',
+  'anonimo',
+  'n a',
+  'na',
+  'xxx',
+]
+const PRIMEIRAS_DE_CADASTRO = ['cliente', 'consumidor', 'teste', 'test', 'null', 'undefined', 'desconhecido', 'anonimo']
+
+export function motivoDoNome(nome: string | null | undefined): string | null {
+  const limpo = umaLinha(nome)
+  if (!limpo) return 'Sem nome'
+  const letras = limpo.match(/\p{L}/gu)?.length ?? 0
+  if (letras === 0) return 'O nome não tem letras'
+  if (limpo.includes('@')) return 'O nome parece um e-mail'
+  if (/\d{4,}/.test(limpo.replace(/[\s().-]/g, ''))) return 'O nome tem um número de telefone'
+  if (letras <= 2) return 'O nome tem só uma ou duas letras'
+  const palavras = semAcento(limpo).replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  if (PALAVRAS_DE_CADASTRO.includes(palavras) || PRIMEIRAS_DE_CADASTRO.includes(palavras.split(' ')[0]))
+    return 'O nome não parece de pessoa'
+  return null
+}
+export const pareceNomeDePessoa = (nome: string | null | undefined) => motivoDoNome(nome) === null
 
 /** O `vendedor` do contato ("gessica") → o atendente ("Géssica Lima"), pelo
  *  primeiro nome. Dois com o mesmo primeiro nome: ninguém (não adivinha). */
@@ -179,22 +273,123 @@ export function catalogoDeModelos(modelos: ModeloDaMeta[]): ModeloDoCatalogo[] {
     .sort((a, b) => Number(b.suportado) - Number(a.suportado) || a.nome_legivel.localeCompare(b.nome_legivel, 'pt-BR'))
 }
 
-/** O valor de cada variável para este cliente. */
+// ----------------------------------------------------------------------------
+// SESSAO-78 · os dados do pedido — o formato que sai na mensagem
+// ----------------------------------------------------------------------------
+/** '2026-07-22' → '22/07/2026' (só o texto: nenhum fuso entra na conta). */
+export function formatarData(v: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v ?? '')
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+/** 600 → 'R$ 600,00' · 1234.5 → 'R$ 1.234,50' (espaço comum, sem o invisível). */
+export function formatarValor(v: number | string | null | undefined): string {
+  const n = typeof v === 'string' ? Number(v) : v
+  if (n === null || n === undefined || !Number.isFinite(n)) return ''
+  const [inteiro, centavos] = Math.abs(n).toFixed(2).split('.')
+  return `${n < 0 ? '-' : ''}R$ ${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${centavos}`
+}
+
+/** Até 2 nomes, separados por ", ", e "e mais N" (o mesmo produto não repete). */
+export function formatarProdutos(itens: string[] | null | undefined): string {
+  const nomes = [...new Set((itens ?? []).map(umaLinha).filter(Boolean))]
+  if (nomes.length <= 2) return nomes.join(', ')
+  return `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`
+}
+
+/** O que falta, em língua de gente, quando o pedido não tem o dado. */
+const FALTA_NO_PEDIDO: Record<FontePedido, string> = {
+  pedido_numero: 'Sem número no último pedido',
+  pedido_situacao: 'Sem situação no último pedido',
+  pedido_data: 'Sem data no último pedido',
+  pedido_previsao: 'Sem previsão de entrega no último pedido',
+  pedido_valor: 'Sem valor no último pedido',
+  pedido_produtos: 'Sem produtos no último pedido',
+}
+export const SEM_PEDIDO = 'Nenhum pedido encontrado para este telefone'
+
+export function valorDoPedido(fonte: FontePedido, pedido: PedidoDoMembro | null | undefined): string {
+  if (!pedido) return ''
+  switch (fonte) {
+    case 'pedido_numero':
+      return pedido.numero === null || pedido.numero === undefined ? '' : umaLinha(String(pedido.numero))
+    case 'pedido_situacao':
+      return umaLinha(pedido.situacao)
+    case 'pedido_data':
+      return formatarData(pedido.data_pedido)
+    case 'pedido_previsao':
+      return formatarData(pedido.data_prevista)
+    case 'pedido_valor':
+      return formatarValor(pedido.total_pedido)
+    case 'pedido_produtos':
+      return formatarProdutos(pedido.itens)
+  }
+}
+
+const escolhaDe = (modelo: Pick<ModeloDaLista, 'variaveis'>, v: string) =>
+  Object.hasOwn(modelo.variaveis, v) ? modelo.variaveis[v] : undefined
+
+/** As fontes que o texto do modelo usa de fato. */
+const fontesUsadas = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) =>
+  variaveisDoTexto(modelo.texto).map((v) => escolhaDe(modelo, v)?.fonte)
+
+export const usaNome = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) =>
+  fontesUsadas(modelo).some((f) => f === 'primeiro_nome' || f === 'nome_completo')
+export const usaPedido = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) => fontesUsadas(modelo).some(ehDoPedido)
+
+/** O valor de cada variável para este cliente ('' = falta o dado). */
 export function valoresDasVariaveis(
   modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
   nomeCliente: string | null | undefined,
+  pedido?: PedidoDoMembro | null,
 ): Record<string, string> {
   const valores: Record<string, string> = {}
   for (const v of variaveisDoTexto(modelo.texto)) {
-    const escolha = Object.hasOwn(modelo.variaveis, v) ? modelo.variaveis[v] : undefined
+    const escolha = escolhaDe(modelo, v)
     valores[v] =
       escolha?.fonte === 'primeiro_nome'
         ? primeiroNome(nomeCliente)
         : escolha?.fonte === 'nome_completo'
           ? umaLinha(nomeCliente)
-          : umaLinha(escolha?.valor)
+          : ehDoPedido(escolha?.fonte)
+            ? valorDoPedido(escolha.fonte, pedido)
+            : umaLinha(escolha?.valor)
   }
   return valores
+}
+
+/** O que falta do pedido para as variáveis do modelo ([] = nada, ou o modelo não usa o pedido). */
+export function faltasDoPedido(
+  modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
+  pedido: PedidoDoMembro | null | undefined,
+): string[] {
+  if (!usaPedido(modelo)) return []
+  if (!pedido) return [SEM_PEDIDO]
+  return [...new Set(fontesUsadas(modelo).filter(ehDoPedido))]
+    .filter((f) => !valorDoPedido(f, pedido))
+    .map((f) => FALTA_NO_PEDIDO[f])
+}
+
+/**
+ * SESSAO-78 · por que a mensagem NÃO sai para este cliente ([] = sai). A tela
+ * (o aviso, o "Iniciar disparo") e o servidor (o envio) usam esta mesma conta.
+ *   · o modelo usa o nome e ele está vazio ou não parece de pessoa;
+ *   · o modelo usa o pedido e não há pedido, ou o pedido não tem o dado.
+ */
+export function faltasParaEnviar(
+  modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
+  nomeCliente: string | null | undefined,
+  pedido: PedidoDoMembro | null | undefined,
+): string[] {
+  const faltas: string[] = []
+  if (usaNome(modelo)) {
+    const motivo = motivoDoNome(nomeCliente)
+    if (motivo) faltas.push(motivo === 'Sem nome' ? 'Cliente sem nome na lista' : motivo)
+  }
+  faltas.push(...faltasDoPedido(modelo, pedido))
+  const valores = valoresDasVariaveis(modelo, nomeCliente, pedido)
+  if (!faltas.length && variaveisDoTexto(modelo.texto).some((v) => !valores[v])) faltas.push('Falta um dado do modelo')
+  return faltas
 }
 
 /** O texto com os valores no lugar; variável sem valor continua `{{…}}`. */
@@ -223,7 +418,7 @@ export function lerModelo(bruto: unknown): ModeloDaLista | null {
     if (!objeto(e)) return null
     if (e.fonte === 'texto') {
       if (typeof e.valor !== 'string' || !e.valor.trim()) return null
-    } else if (e.fonte !== 'primeiro_nome' && e.fonte !== 'nome_completo') return null
+    } else if (e.fonte !== 'primeiro_nome' && e.fonte !== 'nome_completo' && !ehDoPedido(e.fonte)) return null
   }
   return { nome, idioma, categoria, texto, variaveis: variaveis as Record<string, Variavel> }
 }
