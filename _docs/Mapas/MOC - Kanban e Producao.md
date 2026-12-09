@@ -18,6 +18,7 @@ tags: [mapa, moc, area/kanban-producao]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] — o destaque no mouse e a faixa da capa que rola junto
 - **73** · [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · [[handoff_2026_12_08_sessao73_capa_dos_cards|handoff]] — a capa do card e o visualizador dos anexos
 - **51** · [[SESSAO-51 - Entrega Parcial Mantem a Producao e Mover Card para o PCP]] · [[handoff_2026_11_17_sessao51_entrega_parcial_mover_pcp|handoff]]
 - **50** · [[SESSAO-50 - Observacao do Item Cancelar e Ocultar no PCP e Editar Endereco da Parada]] · [[handoff_2026_11_12_sessao50_observacao_cancelar_ocultar_endereco|handoff]]
