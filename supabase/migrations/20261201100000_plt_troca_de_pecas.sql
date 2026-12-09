@@ -63,7 +63,7 @@ alter table public.plt_eventos add constraint plt_eventos_tipo_check check (tipo
   -- SESSAO-59: a peça trocou de pedido com outra peça igual (um fato em cada uma)
   'peca_trocada'
 ]::text[])) not valid;
-alter table public.plt_eventos validate constraint plt_eventos_tipo_check;
+-- ↪️ SESSAO-73: o validate mudou para a 20261208100000 (E-19 — só a última que recria valida)
 
 -- ----------------------------------------------------------------------------
 -- 2 · O fato só nasce pela porta (a maquinaria liga a marca — o padrão da casa)

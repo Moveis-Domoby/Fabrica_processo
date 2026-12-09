@@ -133,3 +133,9 @@ Medições ×100 (a mesma bancada da 67) e o pacote: [[SESSAO-68 - Portao de qua
 - ✅ Figurinhas: links assinados em lote, guardados até perto de vencer (abrir a aba = 1 ida de links; abrir conversa com figurinhas = 1).
 - Realtime com o "online/ausente" novo: ≈ 0,36 milhão/mês da presença (só a troca de estado é anunciada; uma aba por navegador no canal) + ≈ 1,44 milhão do resto = **≈ 1,8 de 2 milhões** — cabe com ~10% de folga. **Atenção:** é a parte que mais cresce com gente nova; com mais de ~35 pessoas, rever (o caminho: anunciar só a entrada/saída e calcular o "ausente" no aparelho de quem vê).
 - Dívida: ligar a chave "Chamadas" deixa a lista guardada dos OUTROS aparelhos com o "posso ligar" antigo até a pessoa reabrir o app (no aparelho do admin a lista é relida). **Caminho:** um sinal "recursos" no canal pessoal (1 mensagem por pessoa, só no gesto do admin).
+
+## SESSAO-73 (08/12/2026) — o padrão da mídia privada
+
+- **Mídia privada = 1 ida ao armário por desenho**, em lote e em cache, junto da leitura da tela (`criarLinks`, do chat; agora um assinador por armário). Quadro com capas e janela do card: 1 leitura + 1 ida, contado em teste e na vitrine. Nada é pedido de hora em hora: a imagem na tela guarda o link.
+- Biblioteca pesada (pdf.js) só no uso: o JS inicial foi de 239,4 para 239,5 KB.
+- Medido ×100 no banco local (20.000 cards vivos): o quadro do setor tem mediana de 56 ms **sem** as capas e 61 com elas — acima dos 50 ms já antes desta sessão, num volume que a fábrica não tem hoje.

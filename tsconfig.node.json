@@ -17,5 +17,5 @@
     "noUncheckedSideEffectImports": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vite.vitrine.config.ts", "vite.vitrine62.config.ts", "vite-dados-emojis.ts"]
+  "include": ["vite.config.ts", "vite.vitrine.config.ts", "vite.vitrine62.config.ts", "vite-dados-emojis.ts", "vite-pdfjs.ts"]
 }

@@ -20,7 +20,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 <!-- gerado:inicio -->
 ## As notas do banco, por domínio
 
-- [[Banco - Cards e Eventos do Kanban]] (10.7 KB)
+- [[Banco - Cards e Eventos do Kanban]] (12.5 KB)
 - [[Banco - Chat 2.0]] (30.2 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
 - [[Banco - Comercial]] (15.7 KB)
@@ -62,7 +62,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_campos` → [[Banco - Cards e Eventos do Kanban]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_card_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
-- `plt_cards` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Setores Etapas e Execucao]], [[Banco - Cards e Eventos do Kanban]] e mais 11
+- `plt_cards` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Cards e Eventos do Kanban]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Setores Etapas e Execucao]] e mais 11
 - `plt_chat_arquivos` → [[Banco - Chat 2.0]]
 - `plt_chat_chamada_participantes` → [[Banco - Chat 2.0]]
 - `plt_chat_chamadas` → [[Banco - Chat 2.0]]

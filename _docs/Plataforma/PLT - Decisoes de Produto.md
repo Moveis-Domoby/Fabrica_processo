@@ -17,9 +17,9 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**486 decisões** · 180 vigentes · 248 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-562.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**490 decisões** · 180 vigentes · 252 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-562.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (35) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (39) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -56,6 +56,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-318 - O preenchimento das observacoes antigas|D-318]] · O preenchimento das observações antigas ⏳
 - [[D-326 - Os detalhes da peca que sai e volta pela entrega parcial|D-326]] · Os detalhes da peça que sai e volta pela entrega parcial ⏳
 - [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
+- [[D-528 - A capa do card a regra quem muda e nunca no PCP|D-528]] · A capa do card: a regra, quem muda e nunca no PCP ⏳
+- [[D-529 - A janela do card mostra os anexos direto|D-529]] · A janela do card mostra os anexos direto, sem 'Ver os anexos' ⏳
+- [[D-530 - A miniatura nasce no aparelho e o PDF antigo ganha ao abrir|D-530]] · A miniatura nasce no aparelho; o PDF antigo ganha a dele na primeira vez que alguém abre ⏳
+- [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello ⏳
 
 ### PCP (33) — [[MOC - PCP]]
 
@@ -555,7 +559,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-531 · D-537…D-558 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

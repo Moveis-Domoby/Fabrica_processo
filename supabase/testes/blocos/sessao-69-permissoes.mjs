@@ -42,7 +42,7 @@ export const VARREDURA = `
 const ARMARIOS_PRIVADOS = ['plt-chat', 'plt-anexos', 'plt-sugestoes', 'plt-figurinhas']
 
 /** O mínimo do esquema `storage` da Supabase (como o harness já faz com o `realtime`). */
-const ESQUEMA_STORAGE = `
+export const ESQUEMA_STORAGE = `
   create schema if not exists storage;
   create table if not exists storage.buckets (
     id text primary key, name text not null, owner uuid, public boolean default false,
@@ -82,7 +82,7 @@ const ESQUEMA_STORAGE = `
 `
 
 /** O ambiente da Supabase do harness principal (papéis, auth.uid, realtime). */
-const AMBIENTE = `
+export const AMBIENTE = `
   do $$
   begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -281,6 +281,9 @@ export default async function blocoPermissoes({ bd, conferir, titulo, MIGRATIONS
     } finally {
       await irmao.exec('rollback')
     }
+
+    // SESSAO-73: a miniatura dos anexos no armário de verdade (o mesmo banco irmão)
+    await (await import('./sessao-73-capa.mjs')).blocoArmarioDaCapa({ bd: irmao, conferir, titulo })
   } finally {
     await irmao.close()
   }

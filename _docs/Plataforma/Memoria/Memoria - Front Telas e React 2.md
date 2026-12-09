@@ -96,6 +96,21 @@ tags: [memoria, aprendizado, tema/front-react]
 
 - [2026-12-03] **E-397** (Claude Code, SESSAO-71) · **O aviso de canto ficava preso porque o relógio era o da biblioteca, que pausa o CONJUNTO:** o "Você saiu do grupo" não sumia na tela do dono. A biblioteca dos avisos pausa todos os avisos quando o mouse passa pela área deles, quando ela ganha foco ou quando a janela perde o foco, e só retoma com o evento contrário — se o evento não vem (mouse parado ali, foco preso), o aviso fica. Não deu para reproduzir o caso exato do dono. *Correção:* o relógio passou a ser **nosso, por aviso** (5 s; pausa só com o mouse em cima DELE ou o foco dentro dele; retoma de onde parou; a biblioteca recebe duração infinita e só desenha e anuncia), com teste de relógio falso e medição no navegador (sumiu em 5,0 s; 8 s com o mouse em cima e ainda lá; ao sair, sumiu no tempo que faltava) — [[D-521 - Todo aviso de canto some em 5 segundos|D-521]].
 
+### E-404
+
+- [2026-12-08] **E-404** (Claude Code, SESSAO-73) · **`toque-seguro` no mesmo elemento que `absolute` perde a posição:** a classe do alvo de toque põe `position: relative`, e as setas do visualizador foram parar no canto, empurrando o conteúdo. Nenhum teste pega; só a foto. *Correção:* o `absolute` fica num elemento em volta (como o visualizador do chat já fazia).
+
+### E-405
+
+- [2026-12-08] **E-405** (Claude Code, SESSAO-73) · **Janela do Radix aberta sem `Dialog.Trigger` não devolve o foco:** ao fechar, o foco ia para o corpo da página. Devolver no desmonte (`useFocoDeVolta`) também falha: a trava de foco ainda está ligada e puxa de volta. *Correção:* guardar quem tinha o foco ao montar e devolver no `onCloseAutoFocus`.
+
+### E-406
+
+- [2026-12-08] **E-406** (Claude Code, SESSAO-73) · **`scrollIntoView` rola todos os pais:** a conversa do card ia para a última mensagem ao abrir e, no celular (uma rolagem só), levava a janela inteira — o topo do card nunca aparecia. Já era assim; a capa no topo mostrou. *Correção:* ao abrir, rolar só a lista da conversa (`scrollTop` dela).
+
+### E-409
+
+- [2026-12-08] **E-409** (Claude Code, SESSAO-73 revisão r1) · **Reaproveitar o gesto trouxe os defeitos dele:** o zoom do chat deixava a foto fora do lugar ao voltar a 100% pelo botão e lia o fim da pinça como "deslizar" (comparava o último dedo com o começo do outro). Testei zoom e deslizar em separado, nunca a volta. *Correção:* tamanho e lugar num estado só, com um caminho único; gesto de dois dedos marcado até todos saírem. Testar gesto = **ida e volta**, soltando um dedo de cada vez — e rodar o teste novo contra o código antigo: o primeiro teste da pinça passava com o defeito lá. ↪️ **Revisão r2:** a ida e volta tem de ser pelo MESMO caminho: a roda (× 1,15 e ÷ 1,15) volta a 1,0000000000000002 e o "≤ 1" não pegava. Comparar tamanho com a conta que a tela mostra, nunca com o número exato.
 ### E-408
 
 - [2026-12-09] **E-408** (Claude Code, SESSAO-77) · **A tela só ouvia o aviso ao vivo em duas situações da lista** ("disparando" e "em andamento"), mas o "Enviar" de um cliente não tira a lista do rascunho: a resposta dele não apareceria sozinha. *Correção:* ouvir sempre que ainda pode mudar (tudo, menos encerrada). Ao ligar um dado novo ao aviso que já existe, conferir em que estados a tela o ouve.
