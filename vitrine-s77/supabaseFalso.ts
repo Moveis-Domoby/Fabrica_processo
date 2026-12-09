@@ -7,6 +7,8 @@ const corpo = (text: string) => ({ type: 'BODY', text })
 const meta = (name: string, category: string, ...components: any[]) => ({ name, category, status: 'APPROVED', language: 'pt_BR', components })
 const CATALOGO = {
   modelos: catalogoDeModelos([
+    // o modelo de teste do dono (08/12, 23:28), com o texto como está na Meta
+    meta('status_atualizado', 'UTILITY', corpo('Olá, {{1}}. Passando para informar que o seu pedido {{2}} foi atualizado para o status: {{3}}. Caso tenha alguma dúvida, é só responder esta mensagem.')),
     meta('domoby_ainda_procurando', 'MARKETING', corpo('Oi, {{nome}}! Ainda está procurando o seu móvel?\n\nÉ só me responder que eu continuo com você.')),
     meta('domoby_ultima_passadinha', 'MARKETING', corpo('Oi, {{1}}! Passando para lembrar: {{2}}.')),
     meta('domoby_atendimento_aberto', 'UTILITY', corpo('Olá! O seu atendimento continua aberto.')),

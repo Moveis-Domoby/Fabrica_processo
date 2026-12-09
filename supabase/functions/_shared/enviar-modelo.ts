@@ -135,11 +135,14 @@ export async function enviarModelo(
       return { contato_id: contato.id, conversa_id: aberta.id, mensagem_id: m?.id ?? null }
     }
     const nova = await api.abrirConversa(contato.id, contato.sourceId, mensagem)
-    return {
-      contato_id: contato.id,
-      conversa_id: nova?.id ?? null,
-      mensagem_id: nova?.messages?.find(nossa)?.id ?? null,
+    let mensagemId = nova?.messages?.find(nossa)?.id ?? null
+    if (nova?.id && mensagemId === null) {
+      // sem o número da mensagem, o aviso de "não entregue" não acharia o cliente.
+      // A mensagem JÁ SAIU: um erro nesta leitura não pode devolver o membro à fila
+      const mensagens = await api.mensagensDaConversa(nova.id).catch(() => [])
+      mensagemId = mensagens.find(nossa)?.id ?? null
     }
+    return { contato_id: contato.id, conversa_id: nova?.id ?? null, mensagem_id: mensagemId }
   } catch (e) {
     if (e instanceof ErroInterleads && e.categoria === 'fora_do_ar') e.contatoId = contato.id
     throw e

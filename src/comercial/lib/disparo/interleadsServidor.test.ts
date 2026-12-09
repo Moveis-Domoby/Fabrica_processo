@@ -171,6 +171,20 @@ describe('o envio de um membro', () => {
     expect(eventos()[0]).toMatchObject({ tipo_evento: 'envio_registrado', descricao: "Modelo 'Ainda procurando' enviado pela Interleads." });
   });
 
+  it('a conversa nova volta sem a mensagem: lê uma vez para achar o número; se a leitura cair, o envio vale assim mesmo', async () => {
+    const sem = { ...base, 'POST /conversations': { corpo: { id: 77, messages: [] } } };
+    const acha = interleadsFalsa({
+      ...sem,
+      'GET /conversations/77/messages': { corpo: { payload: [{ id: 901, message_type: 1, content: 'Oi, Ana! Ainda procura?' }] } },
+    });
+    expect((await disparar(acha.api)).ok).toBe(true);
+    expect(membro().interleads_mensagem_id).toBe(901);
+
+    const cai = interleadsFalsa({ ...sem, 'GET /conversations/77/messages': 'cai' });
+    expect((await disparar(cai.api)).ok).toBe(true);
+    expect(membro()).toMatchObject({ status: 'aguardando_resposta', interleads_conversa_id: 77, interleads_mensagem_id: null });
+  });
+
   it('com conversa aberta na caixa, manda nela (não duplica conversa)', async () => {
     const il = interleadsFalsa({
       ...base,

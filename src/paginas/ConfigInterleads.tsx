@@ -107,8 +107,8 @@ export function ConfigInterleads() {
               texto={ligadas ? `Ligadas desde ${desde(data.ligado_em)}` : 'Desligadas'}
             />
             <p className="text-sm text-texto-suave">
-              Ligadas: quando o cliente responde a um disparo, a lista marca “respondeu” na hora e a conversa vai para
-              quem foi escolhido. Desligadas: os disparos saem, mas ninguém é marcado como “respondeu”.
+              Ligadas: quando o cliente responde a um disparo, ele passa para “Em Negociação” na lista e a conversa vai para
+              quem foi escolhido. Desligadas: os disparos saem, mas quem responde continua como “Aguardando resposta”.
             </p>
             <div className="flex flex-wrap gap-2">
               {ligadas ? (

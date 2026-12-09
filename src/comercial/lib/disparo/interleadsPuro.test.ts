@@ -71,6 +71,31 @@ describe('modelo', () => {
     expect(textoFinal(modelo.texto, valores)).toBe('Oi, Ana (ANA souza)! Até dia 20');
     expect(montarProcessedParams(valores)).toEqual({ body: valores });
   });
+  it('o modelo de teste do dono, status_atualizado: suportado, três variáveis numeradas e o envio certo', () => {
+    const texto =
+      'Olá, {{1}}. Passando para informar que o seu pedido {{2}} foi atualizado para o status: {{3}}. Caso tenha alguma dúvida, é só responder esta mensagem.';
+    const [m] = catalogoDeModelos([
+      { name: 'status_atualizado', status: 'APPROVED', category: 'UTILITY', language: 'pt_BR', components: [{ type: 'BODY', text: texto }] },
+    ]);
+    expect(m).toEqual({
+      nome: 'status_atualizado',
+      nome_legivel: 'Status atualizado',
+      idioma: 'pt_BR',
+      categoria: 'UTILITY',
+      texto,
+      variaveis: ['1', '2', '3'],
+      suportado: true,
+    });
+    const modelo = lerModelo({
+      ...m,
+      variaveis: { '1': { fonte: 'primeiro_nome' }, '2': { fonte: 'texto', valor: 'TESTE-01' }, '3': { fonte: 'texto', valor: 'em produção' } },
+    })!;
+    const valores = valoresDasVariaveis(modelo, 'ANA SOUZA');
+    expect(textoFinal(texto, valores)).toBe(
+      'Olá, Ana. Passando para informar que o seu pedido TESTE-01 foi atualizado para o status: em produção. Caso tenha alguma dúvida, é só responder esta mensagem.',
+    );
+    expect(montarProcessedParams(valores)).toEqual({ body: { '1': 'Ana', '2': 'TESTE-01', '3': 'em produção' } });
+  });
   it('um nome com "$&" não estraga o texto, e a variável sem valor continua à vista', () => {
     expect(textoFinal('Oi, {{nome}}! {{x}}', { nome: '$& $1', x: '' })).toBe('Oi, $& $1! {{x}}');
   });
