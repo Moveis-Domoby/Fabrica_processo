@@ -64,7 +64,7 @@ Provisórias: [[D-559 - O ultimo pedido do cliente no disparo e o mais recente e
 3. ✅ ligadas pela fila em 09/12/2026 ~04:44 (Brasília): as duas publicadas; `OPTIONS` → 200; o relógio da `enviar-proximo-disparo` seguiu 200 sem envio. **Funções, depois do banco:** `enviar-proximo-disparo` e `disparar-membro-individual` (conferência de token **ligada**, como hoje), mandando junto as três peças de `_shared` (`interleads-puro.ts`, `interleads.ts`, `enviar-modelo.ts`) nos mesmos caminhos. `interleads` e `webhook-interleads` **não precisam** subir (nada do que fazem mudou).
    - Depois: as duas ativas; `OPTIONS` em `disparar-membro-individual` → 200; nos registros, a próxima chamada do relógio da `enviar-proximo-disparo` → 200, sem erro de partida e sem envio (nenhuma lista disparando).
    - Para voltar: as versões de hoje estão na main (`01a4d47`; as funções são as mesmas desde a 77).
-4. ✅ enviado pela fila em 09/12/2026 (Brasília), logo depois das funções. **Site** (main), depois das funções. Abrir uma lista do Comercial (só olhar): sem erro no console; numa lista com modelo que usa o pedido, a prévia mostra o número do pedido.
+4. ✅ enviado pela fila em 09/12/2026 (Brasília), logo depois das funções. A 1ª montagem (~04:46) foi recusada pela Vercel (repositório privado de organização no plano gratuito); o dono deixou o repositório público de novo e a fila reenviou. **Site** (main), depois das funções. Abrir uma lista do Comercial (só olhar): sem erro no console; numa lista com modelo que usa o pedido, a prévia mostra o número do pedido.
 5. **Não é do publicador:** o teste de envio (§3), a Interleads, o custo, os envios automáticos.
 
 ## 7. Desempenho
