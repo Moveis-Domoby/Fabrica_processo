@@ -458,6 +458,8 @@ export function Layout({ children }: { children: ReactNode }) {
                           // SESSAO-65: quem cria grupos no chat
                           { para: '/configuracoes/chat', rotulo: 'Chat' },
                           { para: '/configuracoes/chamadas', rotulo: 'Chamadas' },
+                          // SESSAO-77: a ligação do disparo com o WhatsApp oficial
+                          { para: '/configuracoes/interleads', rotulo: 'Interleads' },
                           { para: '/configuracoes/utilitarios', rotulo: 'Utilitários' },
                           // SESSAO-61 (P19): o espaço dos arquivos, com alerta em 80%
                           { para: '/configuracoes/espaco', rotulo: 'Espaço dos arquivos' },

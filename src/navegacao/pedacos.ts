@@ -44,6 +44,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/configuracoes/api', () => import('@/paginas/AdminApi')],
   ['/configuracoes/caminhoes', () => import('@/paginas/Caminhoes')],
   ['/configuracoes/chamadas', () => import('@/paginas/ConfigChamadas')],
+  ['/configuracoes/interleads', () => import('@/paginas/ConfigInterleads')],
   ['/configuracoes/utilitarios', () => import('@/paginas/Utilitarios')],
   ['/configuracoes/espaco', () => import('@/paginas/EspacoArquivos')],
   ['/super-admin/automacoes', () => import('@/paginas/Automacoes')],

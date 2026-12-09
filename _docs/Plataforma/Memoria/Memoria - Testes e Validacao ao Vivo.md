@@ -177,3 +177,6 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-304
 
 - [2026-12-08] **A-304** (Claude Code, SESSAO-73) · **A vitrine com o banco LOCAL no lugar do banco de mentira:** `vitrine-s73/bancoLocal.mjs` põe o PGlite com todas as migrations atrás do servidor da vitrine (portas como `authenticated`, armário em memória com a regra de leitura de verdade, avisos ao vivo por SSE). As telas de verdade falam com o SQL de verdade: duas abas com pessoas diferentes provaram o ao vivo, e a contagem de idas sai do servidor. Cuidado: tela em branco também dá "zero capas" — conferir o texto da tela antes de aceitar uma contagem zero.
+### E-407
+
+- [2026-12-09] **E-407** (Claude Code, SESSAO-77) · **A bateria do banco falha entre 00:00 e 00:30 em testes que recuam o relógio e contam "hoje":** "o código vencido sem uso conta" (chat, recua 20 min) e "o tempo não conta à parte" (tempos por pessoa, recua 30 min) caem no dia anterior. *Correção:* não é defeito do produto; rodar de novo depois das 00:30. Teste que recua o relógio precisa de um horário fixo no meio do dia.

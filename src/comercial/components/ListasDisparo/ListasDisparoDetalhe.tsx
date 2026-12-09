@@ -2,12 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { ListaDisparo, ListaDisparoMembro, ListaDisparoEvento, ScorecardsLista } from '../../types';
 import { differenceInSeconds } from 'date-fns';
-import { Save, Copy, Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X } from 'lucide-react';
-import { salvarMensagem, removerMembrosDaListaBulk, iniciarFila, finalizarDisparo, encerrarLista } from '../../lib/disparo/api';
+import { Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X } from 'lucide-react';
+import { removerMembrosDaListaBulk, iniciarFila, finalizarDisparo, encerrarLista } from '../../lib/disparo/api';
 import Papa from 'papaparse';
 import { AuditoriaModal } from './AuditoriaModal';
 import { DispararModal } from './DispararModal';
 import { MembroAuditoriaModal } from './MembroAuditoriaModal';
+import { CartaoMensagem } from './CartaoMensagem';
+import { MensagemAtendimentoModal } from './MensagemAtendimentoModal';
+import { mensagemDaFuncao } from '../../lib/disparo/interleads';
+import { lerModelo } from '../../../../supabase/functions/_shared/interleads-puro.ts';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
 import { ouvirCanal } from '@/chat/canais';
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela';
@@ -30,8 +34,10 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const [eventos, setEventos] = useState<ListaDisparoEvento[]>([]);
   const [scorecards, setScorecards] = useState<ScorecardsLista | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mensagem, setMensagem] = useState('');
-  const [isSavingMsg, setIsSavingMsg] = useState(false);
+  // SESSAO-77: a janela "Mensagem e atendimento" e o "Escolha o modelo antes de disparar"
+  const [isMensagemOpen, setIsMensagemOpen] = useState(false);
+  const [faltaModelo, setFaltaModelo] = useState(false);
+  const [enviandoId, setEnviandoId] = useState<string | null>(null);
   const [isAuditoriaOpen, setIsAuditoriaOpen] = useState(false);
   const [isDispararOpen, setIsDispararOpen] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -47,35 +53,28 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const avisarErro = (titulo: string, e: any) =>
     notificar({ titulo, descricao: e?.message ?? String(e), tom: 'danificado' });
 
-  // Fetch completo com loading spinner — usado apenas na carga inicial
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const { data: listaData } = await supabase.from('listas_disparo').select('*').eq('id', listaId).single();
-    if (listaData) {
-      setLista(listaData as ListaDisparo);
-      setMensagem(listaData.mensagem_utilizada || '');
-    }
-    const { data: scoreData } = await supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single();
+  // Fetch silencioso — sem spinner, usado pelo aviso ao vivo para evitar piscar a
+  // tela. SESSAO-77: as quatro leituras juntas (eram em fila) e os eventos também:
+  // o motivo da falha e a resposta que chegam ao vivo aparecem no Histórico.
+  const fetchDataSilent = useCallback(async () => {
+    const [{ data: listaData }, { data: scoreData }, { data: membrosData }, { data: eventosData }] = await Promise.all([
+      supabase.from('listas_disparo').select('*').eq('id', listaId).single(),
+      supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single(),
+      supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente'),
+      supabase.from('listas_disparo_eventos').select('*').eq('lista_id', listaId).order('criado_em', { ascending: false }),
+    ]);
+    if (listaData) setLista(listaData as ListaDisparo);
     if (scoreData) setScorecards(scoreData as ScorecardsLista);
-    const { data: membrosData } = await supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente');
     if (membrosData) setMembros(membrosData as ListaDisparoMembro[]);
-    const { data: eventosData } = await supabase.from('listas_disparo_eventos').select('*').eq('lista_id', listaId).order('criado_em', { ascending: false });
     if (eventosData) setEventos(eventosData as ListaDisparoEvento[]);
-    setLoading(false);
   }, [listaId]);
 
-  // Fetch silencioso — sem spinner, usado pelo polling para evitar piscar a tela
-  const fetchDataSilent = useCallback(async () => {
-    const { data: listaData } = await supabase.from('listas_disparo').select('*').eq('id', listaId).single();
-    if (listaData) {
-      setLista(listaData as ListaDisparo);
-      setMensagem(prev => prev || listaData.mensagem_utilizada || '');
-    }
-    const { data: scoreData } = await supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single();
-    if (scoreData) setScorecards(scoreData as ScorecardsLista);
-    const { data: membrosData } = await supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente');
-    if (membrosData) setMembros(membrosData as ListaDisparoMembro[]);
-  }, [listaId]);
+  // Fetch completo com loading spinner — a carga inicial e depois de um gesto
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    await fetchDataSilent();
+    setLoading(false);
+  }, [fetchDataSilent]);
 
   useEffect(() => {
     fetchData();
@@ -84,8 +83,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   // SESSAO-32 (Lei §4): enquanto a lista dispara, o andamento chega pelo aviso
   // DELA (o banco avisa quando o disparo atualiza um membro) — o relógio de 8 s
   // saiu. Rajadas viram uma releitura só.
+  // SESSAO-77: em rascunho também — o "Enviar" de um membro não muda a lista de
+  // situação, e a resposta dele tem de aparecer sozinha.
+  const ouvirAoVivo = !!lista && lista.status !== 'encerrada';
   useEffect(() => {
-    if (lista?.status !== 'disparando' && lista?.status !== 'em_andamento') return;
+    if (!ouvirAoVivo) return;
     let espera: ReturnType<typeof setTimeout> | null = null;
     const parar = ouvirCanal(`plt-aviso:lista_${listaId.replace(/-/g, '')}`, (evento) => {
       if (evento !== 'mudou') return;
@@ -99,7 +101,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
       if (espera) clearTimeout(espera);
       parar();
     };
-  }, [lista?.status, listaId, fetchDataSilent]);
+  }, [ouvirAoVivo, listaId, fetchDataSilent]);
 
   const handleIniciarEdicaoNome = () => {
     setNomeEditado(lista?.nome ?? '');
@@ -139,18 +141,6 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
     }
   };
 
-  const handleSalvarMensagem = async () => {
-    try {
-      setIsSavingMsg(true);
-      await salvarMensagem(listaId, mensagem);
-      notificar({ titulo: 'Mensagem salva com sucesso!', tom: 'perfeito' });
-    } catch (e: any) {
-      avisarErro('Erro ao salvar', e);
-    } finally {
-      setIsSavingMsg(false);
-    }
-  };
-
   // Os quatro gestos que pedem confirmação: o botão só ABRE a janela; o gesto
   // roda quando a pessoa confirma nela (o mesmo efeito de antes em cada um).
   const handleFinalizarDisparo = async () => {
@@ -181,10 +171,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
     }
   };
 
-  const handleCopiarMensagem = () => {
-    navigator.clipboard.writeText(mensagem);
-    notificar({ titulo: 'Mensagem copiada!', tom: 'perfeito' });
-  };
+  const temModelo = lerModelo(lista?.modelo) !== null;
 
   const handleRegistrarEnvio = async (membro: ListaDisparoMembro) => {
     if (!lista) return;
@@ -194,18 +181,30 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
       notificar({ titulo: MOTIVO_DISPARO_TRAVADO, tom: 'atencao' });
       return;
     }
+    if (!temModelo) {
+      setFaltaModelo(true);
+      return;
+    }
+    setEnviandoId(membro.id);
     try {
-      const { error } = await supabase.functions.invoke('disparar-membro-individual', {
+      const { data, error } = await supabase.functions.invoke('disparar-membro-individual', {
         body: { membro_id: membro.id },
       });
-      if (error) throw error;
-      fetchData();
-    } catch (e: any) {
-      avisarErro('Erro ao disparar membro', e);
+      if (error) {
+        notificar({ titulo: 'A mensagem não saiu', descricao: await mensagemDaFuncao(error), tom: 'danificado' });
+      } else {
+        notificar({
+          titulo: `Mensagem enviada para ${membro.nome_cliente || membro.telefone}`,
+          descricao: data?.aviso,
+          tom: data?.aviso ? 'atencao' : 'perfeito',
+        });
+      }
+      // na recusa também: o membro pode ter sido encerrado com o motivo
+      await fetchDataSilent();
+    } finally {
+      setEnviandoId(null);
     }
   };
-
-
 
   const handleRemoverMembroBulk = async () => {
     if (selectedIds.size === 0) return;
@@ -437,7 +436,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                     ) : lista.status !== 'encerrada' && (
                       <button
                         id="btn-disparar-lista"
-                        onClick={() => setIsDispararOpen(true)}
+                        onClick={() => (temModelo ? setIsDispararOpen(true) : setFaltaModelo(true))}
                         disabled={!DISPARO_LIBERADO}
                         title={DISPARO_LIBERADO ? undefined : MOTIVO_DISPARO_TRAVADO}
                         className="flex items-center gap-2 text-sm bg-primary text-primary-foreground px-3 py-1.5 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary"
@@ -505,11 +504,12 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                         {m.status === 'aguardando_envio' && (
                           <button
                             onClick={() => handleRegistrarEnvio(m)}
-                            disabled={!DISPARO_LIBERADO}
+                            disabled={!DISPARO_LIBERADO || enviandoId !== null}
                             title={DISPARO_LIBERADO ? 'Enviar agora' : MOTIVO_DISPARO_TRAVADO}
                             className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Send size={12} /> Enviar
+                            {enviandoId === m.id ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}{' '}
+                            {enviandoId === m.id ? 'Enviando...' : 'Enviar'}
                           </button>
                         )}
                         {m.status === 'aguardando_resposta' && (
@@ -565,44 +565,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
 
         {/* Sidebar Direita */}
         <div className="w-full lg:w-80 space-y-4">
-          <div className="bg-card border border-border rounded-xl shadow-sm p-4 sticky top-4">
-            {/* [DT-D10, corrigido] Este campo só salva texto em
-                listas_disparo.mensagem_utilizada — o envio real ao DataCrazy
-                (enviar-proximo-disparo / disparar-membro-individual) manda só
-                {nome, telefone, membro_id, lista_id} no payload do webhook; o
-                CONTEÚDO da mensagem é definido dentro da automação do
-                DataCrazy, não aqui. O título "Mensagem Utilizada" + botão
-                "Salvar" ao lado de "Copiar" sugeria que salvar aqui já
-                enviava/aplicava a mensagem. Renomeado para deixar claro que é
-                só uma referência para colar manualmente no DataCrazy. */}
-            <h3 className="font-semibold mb-1">Mensagem de Referência</h3>
-            <p className="text-xs text-muted-foreground mb-2">
-              Anotação para você — não é enviada automaticamente. Copie e cole no gatilho da automação no DataCrazy.
-            </p>
-            <textarea
-              className={`w-full h-64 bg-background border border-input rounded-lg p-3 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none resize-none ${
-                lista.status === 'encerrada' ? 'opacity-60 cursor-not-allowed' : ''
-              }`}
-              value={mensagem}
-              onChange={e => lista.status !== 'encerrada' && setMensagem(e.target.value)}
-              readOnly={lista.status === 'encerrada'}
-              placeholder="Digite a mensagem de referência..."
-            />
-            {lista.status !== 'encerrada' && (
-              <div className="flex gap-2 mt-3">
-                <button onClick={handleCopiarMensagem} className="flex-1 flex justify-center items-center gap-2 bg-muted hover:bg-muted/80 text-foreground py-2 rounded-lg text-sm transition-colors">
-                  <Copy size={16} /> Copiar
-                </button>
-                {/* [DT-D17, corrigido] Rótulo estava invertido: mostrava "Salvo"
-                    ENQUANTO isSavingMsg=true (salvamento em andamento) e voltava
-                    para "Salvar" depois de já ter salvo — o oposto do que o
-                    texto deveria comunicar. */}
-                <button onClick={handleSalvarMensagem} disabled={isSavingMsg} className="flex-1 flex justify-center items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-2 rounded-lg text-sm transition-colors">
-                  <Save size={16} /> {isSavingMsg ? 'Salvando...' : 'Salvar'}
-                </button>
-              </div>
-            )}
-          </div>
+          <CartaoMensagem
+            lista={lista}
+            nomeExemplo={membros[0]?.nome_cliente ?? null}
+            aoEditar={() => setIsMensagemOpen(true)}
+          />
 
           {/* Botão "Parar contagem" — visível em qualquer status ativo (não encerrado) */}
           {lista.status !== 'encerrada' && lista.status !== 'rascunho' && (
@@ -627,6 +594,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         isOpen={isDispararOpen}
         onClose={() => setIsDispararOpen(false)}
         totalAguardandoEnvio={totalAguardandoEnvio}
+        lista={lista}
+        nomeExemplo={membros[0]?.nome_cliente ?? null}
         onConfirm={async (intervaloSegundos, tarifaAplicada) => {
           await iniciarFila(listaId, intervaloSegundos, tarifaAplicada);
           await fetchData();
@@ -641,6 +610,34 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
           eventos={eventos}
         />
       )}
+
+      {isMensagemOpen && (
+        <MensagemAtendimentoModal
+          lista={lista}
+          nomeExemplo={membros[0]?.nome_cliente ?? null}
+          aoFechar={() => setIsMensagemOpen(false)}
+          aoSalvar={() => {
+            setIsMensagemOpen(false);
+            void fetchDataSilent();
+          }}
+        />
+      )}
+
+      <ModalConfirmacao
+        aberto={faltaModelo}
+        titulo="Escolha o modelo antes de disparar"
+        descricao={
+          lista.status === 'disparando'
+            ? 'Esta lista está disparando sem um modelo escolhido. Pare o disparo e escolha o modelo.'
+            : 'O disparo sai pelo WhatsApp oficial com um modelo aprovado pela Meta, e esta lista ainda não tem um.'
+        }
+        rotuloConfirmar={lista.status === 'disparando' ? 'Entendi' : 'Escolher modelo'}
+        aoConfirmar={() => {
+          setFaltaModelo(false);
+          if (lista.status !== 'disparando') setIsMensagemOpen(true);
+        }}
+        aoCancelar={() => setFaltaModelo(false)}
+      />
 
       <ModalConfirmacao
         aberto={confirmacao !== null}

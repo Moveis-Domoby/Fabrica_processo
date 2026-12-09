@@ -6,27 +6,33 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProvedorNotificacao } from '@/componentes/ui';
 
 const banco = vi.hoisted(() => ({
   status: 'disparando' as string,
   apagou: [] as string[],
   erroAoApagar: null as null | { message: string },
+  modelo: null as unknown,
+  gravou: [] as { tabela: string; linha: any }[],
+  invocar: (async () => ({})) as (...a: any[]) => Promise<unknown>,
 }));
 
 vi.mock('@/lib/supabase', () => {
-  const LISTA = () => ({ id: 'lista-1', nome: 'Lista de teste', status: banco.status, mensagem_utilizada: 'Olá!' });
+  const LISTA = () => ({ id: 'lista-1', nome: 'Lista de teste', status: banco.status, mensagem_utilizada: 'Olá!', modelo: banco.modelo, atendimento: null });
   const MEMBROS = [
     { id: 'm1', lista_id: 'lista-1', nome_cliente: 'Ana', telefone: '84999990001', status: 'aguardando_envio', snapshot_total_gasto: 10 },
     { id: 'm2', lista_id: 'lista-1', nome_cliente: 'Bia', telefone: '84999990002', status: 'aguardando_envio', snapshot_total_gasto: 20 },
   ];
   const consulta = (tabela: string) => {
     let apagar = false;
+    let gravando = false;
     const resposta = () => {
       if (apagar) {
         if (!banco.erroAoApagar) banco.apagou.push(tabela);
         return { data: null, error: banco.erroAoApagar };
       }
+      if (gravando) return { data: [{ id: 'lista-1' }], error: null };
       if (tabela === 'listas_disparo') return { data: LISTA(), error: null };
       if (tabela === 'vw_scorecards_lista') return { data: null, error: null };
       if (tabela === 'listas_disparo_membros') return { data: MEMBROS, error: null };
@@ -36,9 +42,18 @@ vi.mock('@/lib/supabase', () => {
       select: () => q,
       eq: () => q,
       order: () => q,
+      not: () => q,
+      limit: () => q,
       single: () => q,
-      update: () => q,
-      insert: () => q,
+      update: (linha: unknown) => {
+        banco.gravou.push({ tabela, linha });
+        gravando = true;
+        return q;
+      },
+      insert: (linha: unknown) => {
+        banco.gravou.push({ tabela, linha });
+        return q;
+      },
       delete: () => {
         apagar = true;
         return q;
@@ -47,11 +62,10 @@ vi.mock('@/lib/supabase', () => {
     };
     return q;
   };
-  return { supabase: { from: consulta, functions: { invoke: vi.fn(async () => ({ error: null })) } } };
+  return { supabase: { from: consulta, functions: { invoke: (...a: unknown[]) => banco.invocar(...a) } } };
 });
 
 vi.mock('../../lib/disparo/api', () => ({
-  salvarMensagem: vi.fn(async () => {}),
   removerMembrosDaListaBulk: vi.fn(async () => {}),
   iniciarFila: vi.fn(async () => {}),
   finalizarDisparo: vi.fn(async () => {}),
@@ -74,13 +88,19 @@ vi.mock('@/componentes/CabecalhoDaTela', () => ({
 import * as api from '../../lib/disparo/api';
 import { ListasDisparoDetalhe } from './ListasDisparoDetalhe';
 
+// o que a lista de opções da casa usa e o jsdom não tem
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.scrollIntoView ??= () => {};
+
 const aoVoltar = vi.fn();
 const abrir = async (status: string) => {
   banco.status = status;
   render(
-    <ProvedorNotificacao>
-      <ListasDisparoDetalhe listaId="lista-1" onBack={aoVoltar} />
-    </ProvedorNotificacao>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ProvedorNotificacao>
+        <ListasDisparoDetalhe listaId="lista-1" onBack={aoVoltar} />
+      </ProvedorNotificacao>
+    </QueryClientProvider>,
   );
   await screen.findByText('Membros da Lista');
   return userEvent.setup();
@@ -93,6 +113,9 @@ describe('ListasDisparoDetalhe — janelas e avisos da plataforma no lugar dos a
   beforeEach(() => {
     banco.apagou = [];
     banco.erroAoApagar = null;
+    banco.modelo = null;
+    banco.gravou = [];
+    banco.invocar = vi.fn(async () => ({ data: { ok: true }, error: null }));
     vi.clearAllMocks();
     perguntaNativa = vi.spyOn(window, 'confirm').mockReturnValue(true);
     alertaNativo = vi.spyOn(window, 'alert').mockImplementation(() => {});
@@ -174,11 +197,109 @@ describe('ListasDisparoDetalhe — janelas e avisos da plataforma no lugar dos a
     await usuario.click(within(janela).getByRole('button', { name: 'Remover da lista' }));
     await waitFor(() => expect(api.removerMembrosDaListaBulk).toHaveBeenCalledWith(['m1'], 'lista-1'));
   });
+});
 
-  it('Salvar a mensagem: o "salva com sucesso" aparece como aviso da casa', async () => {
+// SESSAO-77: a mensagem e o atendimento da lista, e o disparo só com modelo.
+describe('ListasDisparoDetalhe — mensagem e atendimento', () => {
+  const MODELO = {
+    nome: 'domoby_ainda_procurando',
+    idioma: 'pt_BR',
+    categoria: 'MARKETING',
+    texto: 'Oi, {{nome}}! Ainda procura?',
+    variaveis: { nome: { fonte: 'primeiro_nome' } },
+  };
+  const CATALOGO = {
+    modelos: [
+      { ...MODELO, nome_legivel: 'Ainda procurando', variaveis: ['nome'], suportado: true },
+      { ...MODELO, nome: 'domoby_loja', nome_legivel: 'Loja', variaveis: [], suportado: false, motivo: 'Modelo com localização no topo ainda não dá para enviar por aqui' },
+    ],
+    atendentes: [{ id: 133, nome: 'Gabriel' }],
+    times: [{ id: 9, nome: 'vendas' }],
+    etiquetas: [{ titulo: 'disparo-dezembro', cor: '#111111' }],
+    vendedores: [{ valor: 'gabriel', atendente_id: 133 }, { valor: 'gessica' }],
+  };
+
+  beforeEach(() => {
+    banco.modelo = null;
+    banco.gravou = [];
+    banco.invocar = vi.fn(async (nome: string) =>
+      nome === 'interleads' ? { data: CATALOGO, error: null } : { data: { ok: true }, error: null },
+    );
+  });
+
+  it('sem modelo: nem "Disparar" nem "Enviar" mandam nada; os dois levam a escolher o modelo', async () => {
     const usuario = await abrir('rascunho');
-    await usuario.click(screen.getByRole('button', { name: /Salvar/ }));
-    expect(await screen.findByText('Mensagem salva com sucesso!')).toBeInTheDocument();
-    expect(api.salvarMensagem).toHaveBeenCalledWith('lista-1', 'Olá!');
+    expect(screen.getByText('Nenhum modelo escolhido: esta lista ainda não pode disparar.')).toBeInTheDocument();
+    for (const nome of [/^Disparar$/, /^Enviar$/]) {
+      await usuario.click(screen.getAllByRole('button', { name: nome })[0]);
+      const janela = await screen.findByRole('dialog');
+      expect(within(janela).getByRole('heading', { name: 'Escolha o modelo antes de disparar' })).toBeInTheDocument();
+      await usuario.click(within(janela).getByRole('button', { name: 'Voltar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    expect(banco.invocar).not.toHaveBeenCalled();
+    expect(api.iniciarFila).not.toHaveBeenCalled();
+  });
+
+  it('a janela pede o catálogo UMA vez, não salva com variável vazia e grava o que foi escolhido', async () => {
+    const usuario = await abrir('rascunho');
+    expect(banco.invocar).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole('button', { name: 'Escolher modelo' }));
+    const janela = await screen.findByRole('dialog');
+    const loja = await within(janela).findByRole('button', { name: /Loja/ });
+    expect(loja).toBeDisabled();
+    expect(loja).toHaveTextContent('localização');
+    await usuario.click(within(janela).getByRole('button', { name: /Ainda procurando/ }));
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(within(janela).getByRole('alert')).toHaveTextContent('Preencha todas as variáveis');
+    expect(banco.gravou).toEqual([]);
+
+    await usuario.click(within(janela).getByRole('combobox', { name: /Variável "nome"/ }));
+    await usuario.click(await screen.findByRole('option', { name: 'Primeiro nome do cliente' }));
+    expect(within(janela).getByText('Oi, Ana! Ainda procura?')).toBeInTheDocument();
+    await usuario.click(within(within(janela).getByRole('group', { name: 'Etiquetas no envio' })).getByRole('button', { name: 'disparo-dezembro' }));
+    const vendedor = within(janela).getByRole('radio', { name: /Vendedor dono do cliente/ });
+    expect(vendedor).toHaveTextContent('gabriel → Gabriel');
+    expect(vendedor).toHaveTextContent('gessica → sem atendente com esse nome');
+    await usuario.click(vendedor);
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Mensagem e atendimento salvos')).toBeInTheDocument();
+    expect(banco.gravou).toEqual([
+      {
+        tabela: 'listas_disparo',
+        linha: {
+          modelo: MODELO,
+          atendimento: { etiquetas_envio: ['disparo-dezembro'], resposta: { quem: 'vendedor', etiquetas: [] } },
+          categoria_mensagem: 'marketing',
+        },
+      },
+      {
+        tabela: 'listas_disparo_eventos',
+        linha: {
+          lista_id: 'lista-1',
+          tipo_evento: 'mensagem_definida',
+          descricao:
+            "Modelo 'Ainda procurando' escolhido; quem atende: vendedor do cliente (sem vendedor: ninguém); etiquetas: disparo-dezembro",
+        },
+      },
+    ]);
+    expect(banco.invocar).toHaveBeenCalledTimes(1);
+  });
+
+  it('o erro do servidor vira aviso claro', async () => {
+    banco.modelo = MODELO;
+    const mensagem = 'A Interleads ainda não está ligada: falta cadastrar a chave.';
+    banco.invocar = vi.fn(async () => ({ data: null, error: { message: 'non-2xx', context: new Response(JSON.stringify({ mensagem }), { status: 502 }) } }));
+    const usuario = await abrir('rascunho');
+    await usuario.click(screen.getAllByRole('button', { name: /^Enviar$/ })[0]);
+    expect(await screen.findByText(mensagem)).toBeInTheDocument();
+  });
+
+  it('disparando ou encerrada: mostra, mas não deixa mudar', async () => {
+    banco.modelo = MODELO;
+    await abrir('disparando');
+    expect(screen.getByText('Oi, Ana! Ainda procura?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Alterar' })).not.toBeInTheDocument();
   });
 });

@@ -29149,6 +29149,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 
 // SESSAO-73 · a capa do card e a miniatura dos anexos (a parte do armário roda no banco irmão da 69)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-73-capa.mjs')).href)).blocoCapa({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-77 · o disparo direto pela Interleads (colunas, segredo e o ensaio ×100 do webhook)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-77-disparo-interleads.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total

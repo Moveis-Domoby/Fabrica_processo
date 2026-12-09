@@ -56,7 +56,7 @@ Dois defeitos no zoom da **imagem** em tela cheia, herdados do visualizador do c
 1. **Voltar a 100% deixava a foto deslocada** (só a roda do mouse zerava o deslocamento). Tamanho e lugar viraram um estado só, e todo caminho (botão, tecla, pinça, roda) passa por `comZoom`: chegou a 100%, volta ao lugar. ↩️ **Corrigido na rodada 3:** a roda (e a pinça que para perto de 100%) ainda falhava.
 2. **Fechar a pinça trocava de arquivo.** Gesto que teve dois dedos não passa de arquivo até todos saírem. De quebra, ao sair um dedo com a foto ampliada, o que fica arrasta a partir de onde está (antes a foto pulava).
 
-Prova: `src/chat/midia/zoom.test.tsx` (8 testes; 5 falham no código de antes) e a vitrine: em 1280, a foto em x=142 antes e depois de ampliar a 500%, arrastar e diminuir; em 768 com toque, pinça a 260%, de volta a 100%, um dedo de cada vez → mesmo arquivo, e deslizar com um dedo continua passando. Lição: [[Memoria - Front Telas e React 2#E-407|E-407]].
+Prova: `src/chat/midia/zoom.test.tsx` (8 testes; 5 falham no código de antes) e a vitrine: em 1280, a foto em x=142 antes e depois de ampliar a 500%, arrastar e diminuir; em 768 com toque, pinça a 260%, de volta a 100%, um dedo de cada vez → mesmo arquivo, e deslizar com um dedo continua passando. Lição: [[Memoria - Front Telas e React 2#E-409|E-409]].
 
 Portão de novo: lint e montagem limpos; 175 arquivos, 1.334 testes verdes; bateria do banco 3.090 ✔, 0 ✘ (o banco não mudou); JS inicial 239,5 KB.
 

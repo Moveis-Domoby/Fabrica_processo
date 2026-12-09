@@ -99,3 +99,7 @@ tags: [memoria, aprendizado, tema/tiny-n8n]
 ### E-326
 
 - [2026-11-24] **E-326** (Claude Code, validação de 24/11) · **"O CEP é de outra rua" estava errado:** o serviço de CEP e o mapa ainda chamam a rua pelo nome antigo. *Correção:* antes de dizer que o endereço está errado, conferir o nome oficial da rua do CEP nos Correios (ViaCEP).
+
+### A-305
+
+- [2026-12-09] **A-305** (Claude Code, SESSAO-77) · **Envio para fora que cai no meio é "não sei", não é "falhou".** Tempo esgotado ou erro 5xx no pedido que manda a mensagem não diz se ela saiu; devolver para a fila e mandar de novo a cada minuto enche o cliente de mensagens repetidas. *Padrão:* só o pedido que MANDA marca a tentativa como incerta; a próxima procura o que já saiu antes de mandar. E o que vem depois do envio (etiqueta, registro) nunca o desfaz.
