@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { ListaDisparo, ListaDisparoMembro, ListaDisparoEvento, ScorecardsLista } from '../../types';
 import { differenceInSeconds } from 'date-fns';
-import { Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X } from 'lucide-react';
+import { Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X, TriangleAlert, Filter } from 'lucide-react';
 import { removerMembrosDaListaBulk, iniciarFila, finalizarDisparo, encerrarLista } from '../../lib/disparo/api';
 import Papa from 'papaparse';
 import { AuditoriaModal } from './AuditoriaModal';
@@ -11,7 +11,14 @@ import { MembroAuditoriaModal } from './MembroAuditoriaModal';
 import { CartaoMensagem } from './CartaoMensagem';
 import { MensagemAtendimentoModal } from './MensagemAtendimentoModal';
 import { mensagemDaFuncao } from '../../lib/disparo/interleads';
-import { lerModelo } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { lerModelo, usaPedido } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import {
+  corrigirNomeDoMembro,
+  linhasDoAviso,
+  membroDaPrevia,
+  problemasDaLista,
+  usePedidosDaLista,
+} from '../../lib/disparo/pedidosDaLista';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
 import { ouvirCanal } from '@/chat/canais';
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela';
@@ -48,6 +55,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const [membroAuditoria, setMembroAuditoria] = useState<ListaDisparoMembro | null>(null);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  // SESSAO-78: o aviso dos clientes sem nome ou sem os dados do pedido
+  const [soProblemas, setSoProblemas] = useState(false);
+  const [editandoMembroId, setEditandoMembroId] = useState<string | null>(null);
+  const [nomeMembro, setNomeMembro] = useState('');
+  const [salvandoNomeMembro, setSalvandoNomeMembro] = useState(false);
   const notificar = useNotificacao();
   // o aviso de erro da casa (antes: o alerta nativo com "Erro…: mensagem")
   const avisarErro = (titulo: string, e: any) =>
@@ -171,7 +183,55 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
     }
   };
 
-  const temModelo = lerModelo(lista?.modelo) !== null;
+  const modeloSalvo = lerModelo(lista?.modelo);
+  const temModelo = modeloSalvo !== null;
+  const listaAberta = !!lista && lista.status !== 'encerrada';
+  const listaEditavel = listaAberta && lista?.status !== 'disparando';
+
+  // SESSAO-78: o último pedido de cada membro — uma requisição, só se o modelo
+  // salvo usa o pedido (a prévia do cartão e a linha do aviso dependem dela)
+  const precisaPedido = !!modeloSalvo && usaPedido(modeloSalvo) && listaAberta;
+  const pedidos = usePedidosDaLista(listaId, precisaPedido, membros.length);
+  const pedidosLidos = precisaPedido ? pedidos.data : undefined;
+  const problemas = useMemo(
+    () => problemasDaLista(listaAberta ? membros : [], lista?.modelo, pedidosLidos),
+    [listaAberta, membros, lista?.modelo, pedidosLidos],
+  );
+  const aguardando = membros.filter((m) => m.status === 'aguardando_envio');
+  const daPrevia = membroDaPrevia(aguardando.length ? aguardando : membros, modeloSalvo, pedidosLidos);
+  const nomeExemplo = daPrevia?.nome_cliente ?? null;
+  const pedidoExemplo = daPrevia && pedidosLidos ? (pedidosLidos[daPrevia.id] ?? null) : null;
+  const avisos = linhasDoAviso(problemas);
+  const membrosVisiveis = soProblemas ? membros.filter((m) => problemas.motivos[m.id]) : membros;
+
+  const iniciarEdicaoMembro = (m: ListaDisparoMembro) => {
+    setEditandoMembroId(m.id);
+    setNomeMembro(m.nome_cliente ?? '');
+  };
+  const salvarNomeMembro = async (m: ListaDisparoMembro) => {
+    const novo = nomeMembro.trim();
+    if (!novo) {
+      notificar({ titulo: 'Escreva o nome do cliente', tom: 'atencao' });
+      return;
+    }
+    setSalvandoNomeMembro(true);
+    try {
+      const gravado = await corrigirNomeDoMembro(m.id, novo);
+      // o aviso e a prévia se refazem na hora; o aviso ao vivo traz o histórico
+      setMembros((atuais) => atuais.map((x) => (x.id === m.id ? { ...x, nome_cliente: gravado } : x)));
+      setEditandoMembroId(null);
+      notificar({ titulo: 'Nome corrigido', descricao: `Agora: ${gravado}`, tom: 'perfeito' });
+      void fetchDataSilent();
+    } catch (e: any) {
+      avisarErro('Não deu para corrigir o nome', e);
+    } finally {
+      setSalvandoNomeMembro(false);
+    }
+  };
+  const removerUm = (m: ListaDisparoMembro) => {
+    setSelectedIds(new Set([m.id]));
+    setConfirmacao('remover_membros');
+  };
 
   const handleRegistrarEnvio = async (membro: ListaDisparoMembro) => {
     if (!lista) return;
@@ -391,6 +451,47 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         </div>
       )}
 
+      {/* SESSAO-78: o aviso dos clientes sem nome de pessoa ou sem os dados do pedido */}
+      {avisos.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-atencao-borda bg-atencao-fundo p-4 text-atencao-texto sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-1 text-sm">
+              {avisos.map((linha, i) => (
+                <p key={linha} className={i === 0 ? 'font-semibold' : undefined}>
+                  {linha}
+                </p>
+              ))}
+              <p className="text-xs">
+                {listaEditavel
+                  ? 'Corrija o nome ou remova o cliente na tabela. Quem continuar assim não recebe a mensagem.'
+                  : 'Quem continuar assim não recebe a mensagem.'}
+              </p>
+            </div>
+          </div>
+          {!soProblemas && (
+            <button
+              type="button"
+              onClick={() => setSoProblemas(true)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-atencao-borda bg-card px-4 text-sm font-semibold text-texto hover:bg-muted"
+            >
+              <Filter aria-hidden size={16} /> Ver clientes
+            </button>
+          )}
+        </div>
+      )}
+      {precisaPedido && pedidos.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danificado-borda bg-danificado-fundo p-3 text-sm text-danificado-texto">
+          <span>{pedidos.error.message}</span>
+          <button type="button" onClick={() => void pedidos.refetch()} className="min-h-9 font-semibold underline underline-offset-2">
+            Tentar de novo
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Main Content */}
         <div className="flex-1 space-y-6">
@@ -448,6 +549,20 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                 )}
               </div>
             </div>
+            {soProblemas && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-atencao-fundo px-4 py-2 text-sm text-atencao-texto">
+                <span className="flex items-center gap-2 font-medium">
+                  <Filter aria-hidden size={14} /> Mostrando só os clientes com problema ({membrosVisiveis.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSoProblemas(false)}
+                  className="min-h-9 rounded-md px-2 font-semibold underline underline-offset-2 hover:no-underline"
+                >
+                  Mostrar todos
+                </button>
+              </div>
+            )}
             <div className="overflow-x-auto max-h-[clamp(24rem,70vh,62rem)]">
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted/50 text-muted-foreground sticky top-0">
@@ -475,7 +590,14 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {membros.map(m => (
+                  {soProblemas && membrosVisiveis.length === 0 && (
+                    <tr>
+                      <td colSpan={isSelectionMode ? 6 : 5} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                        Nenhum cliente com problema nesta lista.
+                      </td>
+                    </tr>
+                  )}
+                  {membrosVisiveis.map(m => (
                     <tr key={m.id} className={`hover:bg-muted/30 ${selectedIds.has(m.id) ? 'bg-primary/5' : ''}`}>
                       {isSelectionMode && (
                         <td className="px-4 py-3 text-center">
@@ -492,7 +614,68 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                           </button>
                         </td>
                       )}
-                      <td className="px-4 py-3">{m.nome_cliente}</td>
+                      <td className="px-4 py-3">
+                        {editandoMembroId === m.id ? (
+                          <span className="flex items-center gap-2">
+                            <input
+                              autoFocus
+                              type="text"
+                              aria-label={`Nome do cliente ${m.telefone}`}
+                              value={nomeMembro}
+                              maxLength={120}
+                              disabled={salvandoNomeMembro}
+                              onChange={(e) => setNomeMembro(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') void salvarNomeMembro(m);
+                                if (e.key === 'Escape') setEditandoMembroId(null);
+                              }}
+                              className="min-h-10 w-full min-w-40 rounded-md border border-primary/40 bg-background px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void salvarNomeMembro(m)}
+                              disabled={salvandoNomeMembro}
+                              className="inline-flex min-h-10 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                            >
+                              {salvandoNomeMembro ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Salvar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditandoMembroId(null)}
+                              disabled={salvandoNomeMembro}
+                              className="inline-flex min-h-10 items-center rounded-md bg-muted px-3 text-xs text-muted-foreground hover:bg-muted/80"
+                            >
+                              Cancelar
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="flex flex-col gap-1">
+                            <span className="flex items-center gap-1">
+                              <span className={m.nome_cliente?.trim() ? undefined : 'italic text-muted-foreground'}>
+                                {m.nome_cliente?.trim() || 'sem nome'}
+                              </span>
+                              {/* o lápis só onde o problema é o nome; o resto se resolve removendo */}
+                              {problemas.semNome.includes(m.id) && listaEditavel && m.status === 'aguardando_envio' && (
+                                <button
+                                  type="button"
+                                  onClick={() => iniciarEdicaoMembro(m)}
+                                  aria-label={`Corrigir o nome de ${m.nome_cliente?.trim() || m.telefone}`}
+                                  title="Corrigir o nome"
+                                  className="toque-seguro rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                              )}
+                            </span>
+                            {problemas.motivos[m.id] && (
+                              <span className="flex items-start gap-1 text-xs text-atencao-texto">
+                                <TriangleAlert aria-hidden size={12} className="mt-0.5 shrink-0" />
+                                {problemas.motivos[m.id].join(' · ')}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">{m.telefone}</td>
                       <td className="px-4 py-3">
                         <MembroStatusBadge status={m.status} />
@@ -516,6 +699,17 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                           <span className="text-xs bg-yellow-500/15 text-yellow-500 border border-yellow-500/25 px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 font-medium select-none">
                             <Clock size={11} /> Aguardando resposta
                           </span>
+                        )}
+                        {problemas.motivos[m.id] && listaEditavel && !isSelectionMode && (
+                          <button
+                            type="button"
+                            onClick={() => removerUm(m)}
+                            title="Remover da lista"
+                            aria-label={`Remover ${m.nome_cliente?.trim() || m.telefone} da lista`}
+                            className="mr-1 text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 px-2 py-1 rounded inline-flex items-center gap-1"
+                          >
+                            <Trash2 size={12} /> Remover
+                          </button>
                         )}
                         <button
                           onClick={() => setMembroAuditoria(m)}
@@ -567,7 +761,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         <div className="w-full lg:w-80 space-y-4">
           <CartaoMensagem
             lista={lista}
-            nomeExemplo={membros[0]?.nome_cliente ?? null}
+            nomeExemplo={nomeExemplo}
+            pedidoExemplo={pedidoExemplo}
             aoEditar={() => setIsMensagemOpen(true)}
           />
 
@@ -595,7 +790,13 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         onClose={() => setIsDispararOpen(false)}
         totalAguardandoEnvio={totalAguardandoEnvio}
         lista={lista}
-        nomeExemplo={membros[0]?.nome_cliente ?? null}
+        nomeExemplo={nomeExemplo}
+        pedidoExemplo={pedidoExemplo}
+        naoRecebem={problemas.naoRecebem.length}
+        aoVerClientes={() => {
+          setIsDispararOpen(false);
+          setSoProblemas(true);
+        }}
         onConfirm={async (intervaloSegundos, tarifaAplicada) => {
           await iniciarFila(listaId, intervaloSegundos, tarifaAplicada);
           await fetchData();
@@ -614,7 +815,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
       {isMensagemOpen && (
         <MensagemAtendimentoModal
           lista={lista}
-          nomeExemplo={membros[0]?.nome_cliente ?? null}
+          membros={membros}
           aoFechar={() => setIsMensagemOpen(false)}
           aoSalvar={() => {
             setIsMensagemOpen(false);
@@ -647,7 +848,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         perigo={confirmacao ? CONFIRMACOES[confirmacao].perigo : false}
         carregando={confirmando}
         aoConfirmar={handleConfirmar}
-        aoCancelar={() => setConfirmacao(null)}
+        aoCancelar={() => {
+          setConfirmacao(null);
+          // o "Remover" da linha (SESSAO-78) marca um só sem o modo de seleção
+          if (!isSelectionMode) setSelectedIds(new Set());
+        }}
       />
     </div>
   );

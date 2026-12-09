@@ -1,4 +1,4 @@
-import { X, Send, MessageSquare, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Clock, ExternalLink } from 'lucide-react';
+import { X, Send, MessageSquare, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Clock, ExternalLink, Pencil } from 'lucide-react';
 import { format, formatDistanceStrict } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { ListaDisparoMembro, ListaDisparoEvento } from '../../types';
@@ -30,6 +30,9 @@ function eventConfig(tipo: string, etapa?: string): { icon: React.ReactNode; col
       return { icon: <XCircle size={14} />, color: 'bg-red-500 text-red-500', label: 'Prazo de Resultado Expirado' };
     case 'erro_envio_mensagem':
       return { icon: <AlertTriangle size={14} />, color: 'bg-red-400 text-red-400', label: 'Erro no Envio' };
+    // SESSAO-78: o nome do cliente corrigido na lista
+    case 'nome_corrigido':
+      return { icon: <Pencil size={14} />, color: 'bg-blue-500 text-blue-500', label: 'Nome corrigido' };
     default:
       return { icon: <CheckCircle2 size={14} />, color: 'bg-muted-foreground text-muted-foreground', label: tipo };
   }
