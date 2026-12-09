@@ -65,11 +65,11 @@ Nenhuma decisão de produto nova. Técnicas no diário.
 
 ## 6. O que está no ar e o que não está
 
-Nada publicado. **A ordem de ligar (para o publicador):**
+**✅ Site ligado pela fila em 09/12/2026 ~05:00** (banco e funções: nada a ligar). **A ordem de ligar (para o publicador):**
 0. `conferir`: só os commits "SESSAO-73b" entram; qualquer commit das sessões 74, 77 (além do que já está na main) ou 78 → não suba.
-1. **Banco:** nenhuma atualização. Se aparecer alguma → pare.
-2. **Funções do servidor:** nenhuma.
-3. **Site:** subir. Antes: o site no ar abre o quadro de SECC com a capa do 14094 parada ao passar o mouse. Depois (só olhando, sem anexar, tirar ou trocar capa): o mouse na capa do 14094 dá o destaque; a janela desse card abre com a capa no topo da coluna da esquerda e a capa vai embora rolando.
+1. ✅ (09/12, fila) **Banco:** nenhuma atualização. Se aparecer alguma → pare.
+2. ✅ (09/12, fila) **Funções do servidor:** nenhuma.
+3. ✅ ligado pela fila em 09/12/2026 ~05:00 — **Site:** subir. Antes: o site no ar abre o quadro de SECC com a capa do 14094 parada ao passar o mouse. Depois (só olhando, sem anexar, tirar ou trocar capa): o mouse na capa do 14094 dá o destaque; a janela desse card abre com a capa no topo da coluna da esquerda e a capa vai embora rolando.
 4. **Dados:** nenhum dado gravado, mudado ou apagado — não precisa de autorização.
 
 ## 7. Desempenho
