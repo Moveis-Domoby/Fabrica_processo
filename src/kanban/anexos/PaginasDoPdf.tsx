@@ -3,12 +3,11 @@ import type { TouchEvent as EventoToque } from 'react'
 import { Loader2 } from 'lucide-react'
 import { abrirPdf, desenharPagina, miniaturaDoPdf } from './pdf'
 import type { Pdf } from './pdf'
+import { limitarZoom as limitar } from '@/chat/midia/zoom'
 import { porMiniaturaDepois } from './miniatura'
 import type { AnexoDoCard } from '../janela/api'
 import { ControlesDeZoom, NaoAbriu } from './controles'
 
-const ZOOM_MAXIMO = 5
-const limitar = (z: number) => Math.max(1, Math.min(ZOOM_MAXIMO, z))
 /** Com zoom 1 a página ocupa a largura da tela — até esta (no monitor largo, uma folha de bom tamanho). */
 const LARGURA_MAXIMA = 900
 

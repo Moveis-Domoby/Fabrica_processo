@@ -3,6 +3,13 @@ import type { PointerEvent as EventoPonteiro, WheelEvent } from 'react'
 
 const MAXIMO = 5
 
+/**
+ * O tamanho dentro dos limites. O que a tela mostra como "100%" É 1: ampliar e
+ * voltar o mesmo tanto dá 1,0000000000000002 (SESSAO-73, revisão r2), e a pinça
+ * para em 100,3% — nos dois a pessoa já está vendo 100%.
+ */
+export const limitarZoom = (zoom: number) => (Math.round(zoom * 100) <= 100 ? 1 : Math.min(MAXIMO, zoom))
+
 interface Vista {
   zoom: number
   x: number
@@ -13,7 +20,10 @@ const INTEIRA: Vista = { zoom: 1, x: 0, y: 0 }
  * O ÚNICO jeito de mudar o tamanho (SESSAO-73, revisão r1): chegou a 100% por
  * qualquer caminho, a imagem volta ao lugar — em 100% não dá para arrastá-la de volta.
  */
-const comZoom = (v: Vista, zoom: number): Vista => (zoom <= 1 ? INTEIRA : { ...v, zoom: Math.min(MAXIMO, zoom) })
+const comZoom = (v: Vista, pedido: number): Vista => {
+  const zoom = limitarZoom(pedido)
+  return zoom === 1 ? INTEIRA : { ...v, zoom }
+}
 
 /**
  * O zoom da imagem em tela cheia (nasceu no visualizador do chat, SESSAO-61;
