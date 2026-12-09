@@ -32,3 +32,8 @@ verify_jwt = false
 # SESSAO-66: quem chama é o banco (pg_net), com o cabeçalho X-Segredo que a
 # função confere no banco; o GET só devolve a chave PÚBLICA do push
 verify_jwt = false
+
+[functions.webhook-interleads]
+# SESSAO-77: quem chama é a Interleads, sem token da Supabase; a porta é o
+# segredo do endereço (?k=), conferido na função em tempo constante. Sem ele: 401.
+verify_jwt = false

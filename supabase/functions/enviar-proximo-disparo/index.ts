@@ -3,7 +3,7 @@
 // Roda via cron (sugestão: a cada 1 minuto). Para cada lista com
 // status = "disparando", verifica se já passou o intervalo configurado
 // desde o último envio; se sim, dispara o PRÓXIMO contato aguardando envio
-// (um por vez) chamando o gatilho de webhook do CRM (Interleads ou DataCrazy).
+// (um por vez).
 //
 // Quando não sobrar ninguém "aguardando_envio" na lista, a lista passa
 // para status "em_andamento" (envio concluído, aguardando timers de
@@ -15,28 +15,28 @@
 //
 // [DT-D21, corrigido] Ordenação do próximo membro com desempate por `id`.
 //
-// [Interleads, 09/12/2026] Se o secret INTERLEADS_DISPARO_URL existir, o
-// disparo vai para o fluxo "F9 · Disparos vindos do Supabase" da Interleads
-// e o telefone segue no formato +55DDNNNNNNNNN. Sem esse secret, continua
-// indo para o DataCrazy como antes (DATACRAZY_WEBHOOK_TRIGGER_URL).
+// [SESSAO-77] Dois caminhos, escolhidos pela LISTA:
+//   · com modelo escolhido (listas_disparo.modelo): o modelo aprovado sai direto
+//     pela API da Interleads (_shared/enviar-modelo.ts);
+//   · sem modelo: o gatilho do DataCrazy, como sempre (reserva — pela tela, lista
+//     sem modelo não dispara mais).
 //
 // Variáveis de ambiente:
 //   SUPABASE_URL
 //   SUPABASE_SERVICE_ROLE_KEY
-//   INTERLEADS_DISPARO_URL          -> URL de webhook do fluxo F9 na Interleads
-//   DATACRAZY_WEBHOOK_TRIGGER_URL   -> usado só se INTERLEADS_DISPARO_URL não existir
+//   INTERLEADS_API_TOKEN            -> lista com modelo
+//   DATACRAZY_WEBHOOK_TRIGGER_URL   -> lista sem modelo
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { configDoAmbiente, criarInterleads } from "../_shared/interleads.ts";
+import { dispararPelaInterleads } from "../_shared/enviar-modelo.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const INTERLEADS_URL = Deno.env.get("INTERLEADS_DISPARO_URL") ?? "";
 const DATACRAZY_TRIGGER_URL = Deno.env.get("DATACRAZY_WEBHOOK_TRIGGER_URL") ?? "";
-const USA_INTERLEADS = INTERLEADS_URL.length > 0;
-const DESTINO_URL = USA_INTERLEADS ? INTERLEADS_URL : DATACRAZY_TRIGGER_URL;
-const NOME_CRM = USA_INTERLEADS ? "Interleads" : "DataCrazy";
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+const interleads = criarInterleads(configDoAmbiente((nome) => Deno.env.get(nome)));
 
 // Soma N dias úteis a uma data, pulando SOMENTE domingo (sábado conta normal)
 function addDiasUteisSemDomingo(dataInicio: Date, dias: number): Date {
@@ -68,23 +68,8 @@ function formatarTelefoneDataCrazy(telefone: string): string {
   return `+55${digits}`;
 }
 
-// Formato E.164 esperado pela Interleads: +55DDNNNNNNNNN
-// Ex: "74999334788" -> "+5574999334788"
-function formatarTelefoneInterleads(telefone: string): string {
-  let digits = telefone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) {
-    digits = digits.slice(2);
-  }
-  return `+55${digits}`;
-}
-
-function formatarTelefone(telefone: string): string {
-  return USA_INTERLEADS ? formatarTelefoneInterleads(telefone) : formatarTelefoneDataCrazy(telefone);
-}
-
 Deno.serve(async (_req: Request) => {
   const resultado = {
-    crm: NOME_CRM,
     listas_verificadas: 0,
     envios_realizados: 0,
     listas_concluidas: 0,
@@ -172,14 +157,31 @@ Deno.serve(async (_req: Request) => {
       continue;
     }
 
-    // 6) Disparar o webhook de gatilho do CRM
+    // 6) Lista com modelo: direto pela API da Interleads. A função comum guarda os
+    //    números, registra o evento e, na falha, devolve o membro, encerra o
+    //    membro ou para a fila.
+    if (lista.modelo) {
+      const envio = await dispararPelaInterleads(supabase, interleads, lista, proximoMembro);
+      if (!envio.ok) {
+        resultado.erros.push(`Membro ${proximoMembro.id} (${envio.destino}): ${envio.mensagem}`);
+        continue;
+      }
+      await supabase
+        .from("listas_disparo")
+        .update({ ultimo_envio_em: dataEnvio.toISOString() })
+        .eq("id", lista.id);
+      resultado.envios_realizados++;
+      continue;
+    }
+
+    // 6b) Lista sem modelo: o webhook de gatilho do DataCrazy
     try {
-      const resposta = await fetch(DESTINO_URL, {
+      const resposta = await fetch(DATACRAZY_TRIGGER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nome: (proximoMembro.nome_cliente ?? '').trim(),
-          telefone: formatarTelefone((proximoMembro.telefone ?? '').trim()),
+          telefone: formatarTelefoneDataCrazy((proximoMembro.telefone ?? '').trim()),
           membro_id: proximoMembro.id,
           lista_id: lista.id,
         }),
@@ -188,7 +190,7 @@ Deno.serve(async (_req: Request) => {
       if (!resposta.ok) {
         const textoErro = await resposta.text();
         resultado.erros.push(
-          `Falha ao disparar membro ${proximoMembro.id} (${NOME_CRM}): ${resposta.status} ${textoErro}`
+          `Falha ao disparar membro ${proximoMembro.id} (DataCrazy): ${resposta.status} ${textoErro}`
         );
         await supabase
           .from("listas_disparo_membros")
@@ -198,7 +200,7 @@ Deno.serve(async (_req: Request) => {
         continue;
       }
     } catch (err) {
-      resultado.erros.push(`Erro de rede ao disparar membro ${proximoMembro.id} (${NOME_CRM}): ${err}`);
+      resultado.erros.push(`Erro de rede ao disparar membro ${proximoMembro.id} (DataCrazy): ${err}`);
       await supabase
         .from("listas_disparo_membros")
         .update({ status: "aguardando_envio", data_envio: null, prazo_resposta_limite: null })
@@ -217,7 +219,7 @@ Deno.serve(async (_req: Request) => {
       lista_id: lista.id,
       membro_id: proximoMembro.id,
       tipo_evento: "envio_registrado",
-      descricao: `Disparo enviado via fila para ${NOME_CRM} (intervalo: ${lista.intervalo_disparo_segundos}s)`,
+      descricao: `Disparo enviado via fila para DataCrazy (intervalo: ${lista.intervalo_disparo_segundos}s)`,
       payload: { data_envio: dataEnvio.toISOString(), prazo_resposta_limite: prazoResposta.toISOString() },
     });
 

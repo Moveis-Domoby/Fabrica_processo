@@ -29143,6 +29143,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // excluídos" do super admin — como quem está logado (papel authenticated)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-77 · o disparo direto pela Interleads (colunas, segredo e o ensaio ×100 do webhook)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-77-disparo-interleads.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

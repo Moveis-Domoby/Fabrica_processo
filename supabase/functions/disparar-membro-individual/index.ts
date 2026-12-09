@@ -1,7 +1,6 @@
 // supabase/functions/disparar-membro-individual/index.ts
 //
-// Dispara UM membro específico chamando o gatilho de webhook do CRM
-// (Interleads ou DataCrazy), depois registra o envio na tabela
+// Dispara UM membro específico e registra o envio na tabela
 // listas_disparo_membros.
 //
 // Chamado pelo frontend quando o usuário clica em "Enviar" na linha do membro
@@ -10,28 +9,28 @@
 // [DT-D3, corrigido] Headers CORS e preflight OPTIONS.
 // [DT-D7, corrigido] UPDATE de envio condicionado a status='aguardando_envio'.
 //
-// [Interleads, 09/12/2026] Se o secret INTERLEADS_DISPARO_URL existir, o
-// disparo vai para o fluxo "F9 · Disparos vindos do Supabase" da Interleads
-// e o telefone segue no formato +55DDNNNNNNNNN. Sem esse secret, continua
-// indo para o DataCrazy como antes (DATACRAZY_WEBHOOK_TRIGGER_URL).
+// [SESSAO-77] Dois caminhos, escolhidos pela LISTA:
+//   · com modelo escolhido (listas_disparo.modelo): o modelo aprovado sai direto
+//     pela API da Interleads (_shared/enviar-modelo.ts);
+//   · sem modelo: o gatilho do DataCrazy, como sempre (reserva — pela tela, lista
+//     sem modelo não dispara mais).
 //
 // Variáveis de ambiente:
 //   SUPABASE_URL
 //   SUPABASE_SERVICE_ROLE_KEY
-//   INTERLEADS_DISPARO_URL
-//   DATACRAZY_WEBHOOK_TRIGGER_URL   (usado só se INTERLEADS_DISPARO_URL não existir)
+//   INTERLEADS_API_TOKEN            (lista com modelo)
+//   DATACRAZY_WEBHOOK_TRIGGER_URL   (lista sem modelo)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { configDoAmbiente, criarInterleads } from "../_shared/interleads.ts";
+import { dispararPelaInterleads } from "../_shared/enviar-modelo.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const INTERLEADS_URL = Deno.env.get("INTERLEADS_DISPARO_URL") ?? "";
 const DATACRAZY_TRIGGER_URL = Deno.env.get("DATACRAZY_WEBHOOK_TRIGGER_URL") ?? "";
-const USA_INTERLEADS = INTERLEADS_URL.length > 0;
-const DESTINO_URL = USA_INTERLEADS ? INTERLEADS_URL : DATACRAZY_TRIGGER_URL;
-const NOME_CRM = USA_INTERLEADS ? "Interleads" : "DataCrazy";
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+const interleads = criarInterleads(configDoAmbiente((nome) => Deno.env.get(nome)));
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -74,19 +73,6 @@ function formatarTelefoneDataCrazy(telefone: string): string {
   return `+55${digits}`;
 }
 
-// Formato Interleads (E.164): "74999334788" -> "+5574999334788"
-function formatarTelefoneInterleads(telefone: string): string {
-  let digits = telefone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) {
-    digits = digits.slice(2);
-  }
-  return `+55${digits}`;
-}
-
-function formatarTelefone(telefone: string): string {
-  return USA_INTERLEADS ? formatarTelefoneInterleads(telefone) : formatarTelefoneDataCrazy(telefone);
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -126,10 +112,10 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // 2) Buscar a lista para obter janela_resposta_dias
+  // 2) Buscar a lista: a janela de resposta, o modelo e o atendimento
   const { data: lista, error: listaError } = await supabase
     .from("listas_disparo")
-    .select("janela_resposta_dias")
+    .select("id, janela_resposta_dias, modelo, atendimento")
     .eq("id", membro.lista_id)
     .single();
 
@@ -160,14 +146,23 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "membro_ja_disparado_por_outro_processo" }, 409);
   }
 
-  // 4) Chamar o webhook de gatilho do CRM
+  // 4) Lista com modelo: direto pela API da Interleads (a função comum guarda os
+  //    números, registra o evento e trata a falha). `mensagem` é o que a tela mostra.
+  if (lista.modelo) {
+    const envio = await dispararPelaInterleads(supabase, interleads, lista, membro);
+    return envio.ok
+      ? jsonResponse({ ok: true, aviso: envio.aviso }, 200)
+      : jsonResponse({ error: envio.destino, mensagem: envio.mensagem }, 502);
+  }
+
+  // 4b) Lista sem modelo: o webhook de gatilho do DataCrazy
   try {
-    const resposta = await fetch(DESTINO_URL, {
+    const resposta = await fetch(DATACRAZY_TRIGGER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         nome: membro.nome_cliente,
-        telefone: formatarTelefone(membro.telefone),
+        telefone: formatarTelefoneDataCrazy(membro.telefone),
         membro_id: membro.id,
         lista_id: membro.lista_id,
       }),
@@ -180,7 +175,7 @@ Deno.serve(async (req: Request) => {
         .update({ status: "aguardando_envio", data_envio: null, prazo_resposta_limite: null })
         .eq("id", membro.id)
         .eq("status", "aguardando_resposta");
-      return jsonResponse({ error: `${NOME_CRM.toLowerCase()}_falhou: ${resposta.status} ${textoErro}` }, 502);
+      return jsonResponse({ error: `datacrazy_falhou: ${resposta.status} ${textoErro}` }, 502);
     }
   } catch (err) {
     await supabase
@@ -196,7 +191,7 @@ Deno.serve(async (req: Request) => {
     lista_id: membro.lista_id,
     membro_id: membro.id,
     tipo_evento: "envio_registrado",
-    descricao: `Envio manual disparado via ${NOME_CRM} para ${membro.nome_cliente || membro.telefone}.`,
+    descricao: `Envio manual disparado via DataCrazy para ${membro.nome_cliente || membro.telefone}.`,
   });
 
   return jsonResponse({ ok: true }, 200);
