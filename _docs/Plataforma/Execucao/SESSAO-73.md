@@ -53,9 +53,20 @@ Banco: `20261208100000_plt_capa_dos_cards.sql` (o `validate` do check dos tipos 
 
 Dois defeitos no zoom da **imagem** em tela cheia, herdados do visualizador do chat e consertados no gancho dividido (`src/chat/midia/zoom.ts`) — então **o chat também foi consertado** (correção de defeito; nada mais muda nele):
 
-1. **Voltar a 100% deixava a foto deslocada** (só a roda do mouse zerava o deslocamento). Tamanho e lugar viraram um estado só, e todo caminho (botão, tecla, pinça, roda) passa por `comZoom`: chegou a 100%, volta ao lugar.
+1. **Voltar a 100% deixava a foto deslocada** (só a roda do mouse zerava o deslocamento). Tamanho e lugar viraram um estado só, e todo caminho (botão, tecla, pinça, roda) passa por `comZoom`: chegou a 100%, volta ao lugar. ↩️ **Corrigido na rodada 3:** a roda (e a pinça que para perto de 100%) ainda falhava.
 2. **Fechar a pinça trocava de arquivo.** Gesto que teve dois dedos não passa de arquivo até todos saírem. De quebra, ao sair um dedo com a foto ampliada, o que fica arrasta a partir de onde está (antes a foto pulava).
 
 Prova: `src/chat/midia/zoom.test.tsx` (8 testes; 5 falham no código de antes) e a vitrine: em 1280, a foto em x=142 antes e depois de ampliar a 500%, arrastar e diminuir; em 768 com toque, pinça a 260%, de volta a 100%, um dedo de cada vez → mesmo arquivo, e deslizar com um dedo continua passando. Lição: [[Memoria - Front Telas e React 2#E-407|E-407]].
 
 Portão de novo: lint e montagem limpos; 175 arquivos, 1.334 testes verdes; bateria do banco 3.090 ✔, 0 ✘ (o banco não mudou); JS inicial 239,5 KB.
+
+## Rodada 3 (revisão r2)
+
+**A roda do mouse ainda deixava a foto deslocada com a tela marcando 100%:** ampliar e voltar o mesmo tanto dá 1,0000000000000002, que não é "≤ 1" (de 4 a 11 passos). A frase da rodada 2 que dava a roda como certa estava errada: o teste dela ampliava pelo botão e voltava com folga.
+
+- `limitarZoom` (`src/chat/midia/zoom.ts`): **o que a tela mostra como 100% é 100%** — a mesma conta do número da tela. Vale para a roda, a pinça em 100,3%, o botão e a tecla; o chat recebe junto.
+- O PDF (`PaginasDoPdf.tsx`) tinha a mesma conta: não desloca, mas com "100%" na tela o deslizar não passava de arquivo. Usa a mesma função.
+- Testes: 6 novos no `zoom.test.tsx` (roda com 2, 4, 6, 10 e 11 passos de ida e volta; pinça em 100,3%). No código da rodada 2, 5 falham (o de 2 passos já passava).
+- Vitrine em 1280: com 2, 4, 6, 10 e 11 passos, arrastando 300 × 100 px no meio, a foto voltou a x=142, y=56, largura 996, igual ao começo; deslizar passou para o PDF; no PDF, Ctrl + roda de ida e volta = 100% com o "Diminuir" desligado.
+
+Portão: lint e montagem limpos; bateria do banco 3.090 ✔, 0 ✘ (o banco não mudou); JS inicial 239,5 KB. Testes: 175 arquivos, 1.340 verdes em duas rodadas seguidas. A primeira rodada teve 3 arquivos com falha por tempo (chat, Setores e etapas, troca de peças), com a máquina carregada (220 s contra 104 s); sozinhos, os três passam.

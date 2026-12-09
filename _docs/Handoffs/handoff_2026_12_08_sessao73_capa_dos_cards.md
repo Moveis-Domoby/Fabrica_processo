@@ -59,7 +59,7 @@ Todos conferidos na vitrine com o banco local (duas pessoas em duas abas, 1280, 
 - **Ao vivo:** o sinal é o do quadro do setor, o mesmo de sempre.
 - **Não visto:** tablet Android de verdade (só o tamanho e o toque simulados); foto HEIC real; as capas com os dados reais (o banco de produção ainda não tem a atualização). Contra o banco de produção, só leitura: a montagem final abriu um PDF real de 14 folhas.
 
-**Revisão r1 (rodada 2):** consertado o zoom da imagem em tela cheia — voltar a 100% põe a foto no lugar e fechar a pinça não troca de arquivo. O conserto vale também para as fotos do chat. O banco não mudou.
+**Revisão r1 (rodada 2):** consertado o zoom da imagem em tela cheia — voltar a 100% põe a foto no lugar e fechar a pinça não troca de arquivo. Na revisão r2 (rodada 3), o mesmo para a roda do mouse. O conserto vale também para as fotos do chat. O banco não mudou.
 
 **Olhar no primeiro PDF novo depois de ligar:** o envio da miniatura ao armário de verdade só foi provado no banco local. Se falhar, o anexo entra igual e a capa fica no quadro "PDF".
 
