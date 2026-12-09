@@ -444,7 +444,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('automacao_') ||
         a.startsWith('etiqueta_') ||
         a.startsWith('campo_') ||
-        a.startsWith('tiny_'),
+        a.startsWith('tiny_') ||
+        a.startsWith('interleads_'),
     ),
   },
   {
