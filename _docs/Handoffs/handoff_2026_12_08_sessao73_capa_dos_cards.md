@@ -2,13 +2,13 @@
 titulo: Handoff — 2026-12-08 — SESSAO-73 · A capa dos cards
 tipo: handoff
 data: 2026-12-08
-atualizado: 2026-12-08
+atualizado: 2026-12-09
 tags: [handoff, sessao, sessao-73, kanban, anexos, area/kanban-producao]
 ---
 
 # 📋 Handoff — 08/12/2026 — SESSAO-73 · A capa com a prévia do anexo
 
-Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · diário (o detalhe técnico e as medições): [[SESSAO-73]]. Branch `sessao-73-capa-dos-cards`, da main `c30abce`. **Nada aplicado nem publicado por esta sessão.**
+Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · diário (o detalhe técnico e as medições): [[SESSAO-73]]. Branch `sessao-73-capa-dos-cards`, da main `c30abce`. **Nada aplicado nem publicado por esta sessão; banco e site ligados pela fila em 09/12/2026 ~02:56 (seção 3).**
 
 ## 1. O que foi feito
 
@@ -51,6 +51,13 @@ Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · diário (o deta
 3. **Site:** logo depois do banco.
 4. **Conferência na tela:** o quadro da **CNC** (em 08/12 o usuário de teste via ali o único card com anexo, "Lote 2 - Mini marcenaria", um PDF de 14 folhas; na LIMPEZA E EMBALAGEM não havia nenhum à vista) e um card do PCP, sem capa.
    - ⚠️ **Abrir um PDF antigo no site novo grava a miniatura dele** (é o comportamento pedido, e não muda o arquivo nem a capa). Para conferir sem gravar nada, veja a capa em quadro "PDF" e abra uma **imagem**.
+
+> **Ligado pela fila em 09/12/2026 ~02:56:**
+> - **Banco — ✅ ligado pela fila em 09/12/2026 ~02:56:** só a `20261208100000_plt_capa_dos_cards.sql` (a `20261201100000` da troca de peças já estava no ar desde 01/12: marcada como já aplicada, com prova). O trecho de estrutura que a trava marcou foi ligado com a autorização do dono escrita no pedido (09/12 01:26, "Pode subir") e reconfirmada no chat da sala.
+> - **Antes:** 1 de cada das três portas do anexo; as duas portas novas não existiam; 289 anexos (287 ativos); 2465 cards; a regra dos fatos já tinha `peca_trocada`.
+> - **Depois:** 1 de cada (também das duas novas e da janela); as duas portas novas existem, só para quem está logado; 289/287 anexos; 0 cards com capa escolhida ou tirada; 0 miniaturas; regra dos fatos validada; varredura das funções de regra = **0 linhas**; leitura do armário: permissão das funções e do esquema conferida para `authenticated` (o papel simulado não cabe na consulta de leitura da porta). Integração do Tiny idêntica.
+> - **Funções do servidor:** nenhuma.
+> - **Site — ✅ ligado pela fila em 09/12/2026 ~02:56** (junção com a main da SESSAO-77; lição desta sessão renumerada para E-409 porque a 77 usou a E-407).
 
 ## 4. Critérios de aceite
 
