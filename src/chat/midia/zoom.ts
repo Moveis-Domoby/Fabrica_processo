@@ -3,6 +3,18 @@ import type { PointerEvent as EventoPonteiro, WheelEvent } from 'react'
 
 const MAXIMO = 5
 
+interface Vista {
+  zoom: number
+  x: number
+  y: number
+}
+const INTEIRA: Vista = { zoom: 1, x: 0, y: 0 }
+/**
+ * O ÚNICO jeito de mudar o tamanho (SESSAO-73, revisão r1): chegou a 100% por
+ * qualquer caminho, a imagem volta ao lugar — em 100% não dá para arrastá-la de volta.
+ */
+const comZoom = (v: Vista, zoom: number): Vista => (zoom <= 1 ? INTEIRA : { ...v, zoom: Math.min(MAXIMO, zoom) })
+
 /**
  * O zoom da imagem em tela cheia (nasceu no visualizador do chat, SESSAO-61;
  * ↪️ SESSAO-73: virou gancho para o visualizador dos anexos dos cards usar o
@@ -11,25 +23,21 @@ const MAXIMO = 5
  * `ligado` falso (vídeo): os gestos não fazem nada.
  */
 export function useZoom(ligado: boolean, aoPassar: (passo: -1 | 1) => void) {
-  const [zoom, setZoom] = useState(1)
-  const [desloca, setDesloca] = useState({ x: 0, y: 0 })
+  const [vista, setVista] = useState(INTEIRA)
+  const { zoom } = vista
   const ponteiros = useRef(new Map<number, { x: number; y: number }>())
   const inicioGesto = useRef<{ dist: number; zoom: number; x: number; y: number; dx: number; dy: number } | null>(null)
+  /** Houve dois dedos neste gesto: até todos saírem, nada de passar de arquivo. */
+  const foiPinca = useRef(false)
 
-  const voltarAoTamanho = useCallback(() => {
-    setZoom(1)
-    setDesloca({ x: 0, y: 0 })
-  }, [])
-  const aumentar = useCallback(() => setZoom((z) => Math.min(MAXIMO, z * 1.25)), [])
-  const diminuir = useCallback(() => setZoom((z) => Math.max(1, z / 1.25)), [])
+  const voltarAoTamanho = useCallback(() => setVista(INTEIRA), [])
+  const aumentar = useCallback(() => setVista((v) => comZoom(v, v.zoom * 1.25)), [])
+  const diminuir = useCallback(() => setVista((v) => comZoom(v, v.zoom / 1.25)), [])
 
   function aoRodar(e: WheelEvent<HTMLDivElement>) {
     if (!ligado) return
-    setZoom((z) => {
-      const novo = Math.max(1, Math.min(MAXIMO, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)))
-      if (novo === 1) setDesloca({ x: 0, y: 0 })
-      return novo
-    })
+    const fator = e.deltaY < 0 ? 1.15 : 1 / 1.15
+    setVista((v) => comZoom(v, v.zoom * fator))
   }
   function aoApertar(e: EventoPonteiro<HTMLDivElement>) {
     if (!ligado) return
@@ -37,7 +45,8 @@ export function useZoom(ligado: boolean, aoPassar: (passo: -1 | 1) => void) {
     ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const pts = [...ponteiros.current.values()]
     const dist = pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0
-    inicioGesto.current = { dist, zoom, x: e.clientX, y: e.clientY, dx: desloca.x, dy: desloca.y }
+    inicioGesto.current = { dist, zoom, x: e.clientX, y: e.clientY, dx: vista.x, dy: vista.y }
+    if (pts.length >= 2) foiPinca.current = true
   }
   function aoMover(e: EventoPonteiro<HTMLDivElement>) {
     if (!ponteiros.current.has(e.pointerId) || !inicioGesto.current) return
@@ -46,18 +55,27 @@ export function useZoom(ligado: boolean, aoPassar: (passo: -1 | 1) => void) {
     const g = inicioGesto.current
     if (pts.length >= 2 && g.dist > 0) {
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
-      setZoom(Math.max(1, Math.min(MAXIMO, g.zoom * (dist / g.dist))))
+      setVista((v) => comZoom(v, g.zoom * (dist / g.dist)))
     } else if (zoom > 1) {
-      setDesloca({ x: g.dx + (e.clientX - g.x), y: g.dy + (e.clientY - g.y) })
+      const [x, y] = [g.dx + (e.clientX - g.x), g.dy + (e.clientY - g.y)]
+      setVista((v) => ({ ...v, x, y }))
     }
   }
   function aoSoltar(e: EventoPonteiro<HTMLDivElement>) {
     const g = inicioGesto.current
     const eraUm = ponteiros.current.size === 1
+    const pinca = foiPinca.current
     ponteiros.current.delete(e.pointerId)
-    if (ponteiros.current.size === 0) inicioGesto.current = null
-    // deslizar para o lado (sem zoom) troca de foto
-    if (g && eraUm && zoom === 1) {
+    const [resta] = ponteiros.current.values()
+    if (!resta) {
+      inicioGesto.current = null
+      foiPinca.current = false
+    } else {
+      // saiu um dedo da pinça: o que ficou arrasta a partir de onde ELE está (a imagem não pula)
+      inicioGesto.current = { dist: 0, zoom, x: resta.x, y: resta.y, dx: vista.x, dy: vista.y }
+    }
+    // deslizar para o lado (sem zoom, um dedo só do começo ao fim) troca de foto
+    if (g && eraUm && !pinca && zoom === 1) {
       const dx = e.clientX - g.x
       if (Math.abs(dx) > 60 && Math.abs(e.clientY - g.y) < 80) aoPassar(dx > 0 ? -1 : 1)
     }
@@ -74,12 +92,9 @@ export function useZoom(ligado: boolean, aoPassar: (passo: -1 | 1) => void) {
       onPointerMove: aoMover,
       onPointerUp: aoSoltar,
       onPointerCancel: aoSoltar,
-      onDoubleClick: () => {
-        setZoom((z) => (z > 1 ? 1 : 2.5))
-        setDesloca({ x: 0, y: 0 })
-      },
+      onDoubleClick: () => setVista((v) => (v.zoom > 1 ? INTEIRA : { ...INTEIRA, zoom: 2.5 })),
       style: { touchAction: 'none' as const },
     },
-    estiloDaImagem: { transform: `translate(${desloca.x}px, ${desloca.y}px) scale(${zoom})` },
+    estiloDaImagem: { transform: `translate(${vista.x}px, ${vista.y}px) scale(${zoom})` },
   }
 }
