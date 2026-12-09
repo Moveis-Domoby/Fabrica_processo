@@ -169,7 +169,7 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
       }
     >
       <div className="flex flex-col gap-6">
-        <Secao titulo="1. Modelo">
+        <Secao titulo="Modelo">
           {modeloSalvo && !inicial && (
             <p className="text-sm text-atencao-texto">
               O modelo que estava escolhido não está mais disponível. Escolha outro.
@@ -179,7 +179,7 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
         </Secao>
 
         {modelo && (
-          <Secao titulo={modelo.variaveis.length ? '2. Variáveis' : '2. Prévia'}>
+          <Secao titulo={modelo.variaveis.length ? 'Variáveis' : 'Prévia'}>
             {modelo.variaveis.map((v) => (
               <div key={v} className="grid gap-3 sm:grid-cols-2">
                 <Selecao
@@ -212,7 +212,7 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
           </Secao>
         )}
 
-        <Secao titulo="3. Etiquetas no envio">
+        <Secao titulo="Etiquetas no envio">
           <EscolhaDeEtiquetas
             rotulo="Etiquetas no envio"
             etiquetas={catalogo.etiquetas}
@@ -221,7 +221,7 @@ function Formulario({ lista, nomeExemplo, aoFechar, aoSalvar, catalogo }: Props 
           />
         </Secao>
 
-        <Secao titulo="4. Quando o cliente responder">
+        <Secao titulo="Quando o cliente responder">
           <EscolhaUnica<QuemAtende>
             rotulo="Quem atende"
             valor={quem}

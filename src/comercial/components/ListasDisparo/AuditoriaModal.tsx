@@ -8,6 +8,31 @@ interface AuditoriaModalProps {
   eventos: ListaDisparoEvento[];
 }
 
+// SESSAO-77: o nome do evento em língua de gente (antes aparecia o código dele)
+const ROTULO: Record<string, string> = {
+  lista_criada: 'Lista criada',
+  leads_sincronizados: 'Contatos sincronizados',
+  mensagem_definida: 'Mensagem e atendimento',
+  envio_registrado: 'Envio',
+  resposta_recebida: 'Resposta recebida',
+  negocio_ganho: 'Venda confirmada',
+  negocio_perdido: 'Negócio perdido',
+  timer_resposta_expirado: 'Sem resposta no prazo',
+  timer_resultado_expirado: 'Prazo de resultado expirado',
+  lista_encerrada: 'Fim do envio ou da lista',
+  erro_envio_mensagem: 'Erro no envio',
+  lista_renomeada: 'Lista renomeada',
+  membros_adicionados: 'Membros adicionados',
+  membro_removido: 'Membro removido',
+  membros_removidos: 'Membros removidos',
+};
+const rotulo = (ev: ListaDisparoEvento) =>
+  ev.payload?.etapa === 'atendimento'
+    ? 'Atendimento'
+    : ev.payload?.etapa === 'fila_parada'
+      ? 'Disparo parado'
+      : (ROTULO[ev.tipo_evento] ?? ev.tipo_evento.replace(/_/g, ' '));
+
 export function AuditoriaModal({ isOpen, onClose, eventos }: AuditoriaModalProps) {
   if (!isOpen) return null;
 
@@ -39,7 +64,7 @@ export function AuditoriaModal({ isOpen, onClose, eventos }: AuditoriaModalProps
                     <div className="w-px h-full bg-border my-1"></div>
                   </div>
                   <div className="pb-2">
-                    <p className="font-medium text-foreground">{ev.tipo_evento}</p>
+                    <p className="font-medium text-foreground">{rotulo(ev)}</p>
                     <p className="text-muted-foreground">{ev.descricao}</p>
                     <p className="text-xs text-muted-foreground/70 mt-1">{format(new Date(ev.criado_em), "dd/MM/yyyy HH:mm")}</p>
                   </div>
