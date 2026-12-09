@@ -8,7 +8,7 @@ tags: [execucao, sessao-73, kanban, anexos, area/kanban-producao]
 
 # 📓 SESSAO-73 — diário
 
-Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · handoff: [[handoff_2026_12_08_sessao73_capa_dos_cards]]. Mesa conferida: `origin/main` = HEAD (`c30abce`), nenhum commit da 72. Numeração: a 72 (outra mesa) usou D-522…527, E-398…403, A-302…303 → aqui D-528…531, E-404…406, A-304.
+Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · handoff: [[handoff_2026_12_08_sessao73_capa_dos_cards]]. Mesa conferida: `origin/main` = HEAD (`c30abce`), nenhum commit da 72. Numeração: a 72 (outra mesa) usou D-522…527, E-398…403, A-302…303 → aqui D-528…531, E-404…407, A-304.
 
 ## Decisões técnicas
 
@@ -48,3 +48,14 @@ tsc e lint limpos · montagem ok · testes 174 arquivos, 1.326 verdes · bateria
 ## Arquivos
 
 Banco: `20261208100000_plt_capa_dos_cards.sql` (o `validate` do check dos tipos de evento saiu da `20261201100000`). Tela: `src/kanban/anexos/`, `janela/FaixaDaCapa.tsx`, `janela/ItemAnexo.tsx`, `janela/AnexosDoCard.tsx`, `CartaoUnidade`, `QuadroKanban`, `JanelaDoCard`. Vitrine: `vitrine-s73/` (`npx vite --config vite.vitrine73.config.ts`, abrir `/semear` uma vez).
+
+## Rodada 2 (revisão r1)
+
+Dois defeitos no zoom da **imagem** em tela cheia, herdados do visualizador do chat e consertados no gancho dividido (`src/chat/midia/zoom.ts`) — então **o chat também foi consertado** (correção de defeito; nada mais muda nele):
+
+1. **Voltar a 100% deixava a foto deslocada** (só a roda do mouse zerava o deslocamento). Tamanho e lugar viraram um estado só, e todo caminho (botão, tecla, pinça, roda) passa por `comZoom`: chegou a 100%, volta ao lugar.
+2. **Fechar a pinça trocava de arquivo.** Gesto que teve dois dedos não passa de arquivo até todos saírem. De quebra, ao sair um dedo com a foto ampliada, o que fica arrasta a partir de onde está (antes a foto pulava).
+
+Prova: `src/chat/midia/zoom.test.tsx` (8 testes; 5 falham no código de antes) e a vitrine: em 1280, a foto em x=142 antes e depois de ampliar a 500%, arrastar e diminuir; em 768 com toque, pinça a 260%, de volta a 100%, um dedo de cada vez → mesmo arquivo, e deslizar com um dedo continua passando. Lição: [[Memoria - Front Telas e React 2#E-407|E-407]].
+
+Portão de novo: lint e montagem limpos; 175 arquivos, 1.334 testes verdes; bateria do banco 3.090 ✔, 0 ✘ (o banco não mudou); JS inicial 239,5 KB.

@@ -30,6 +30,7 @@ Demanda: [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · diário (o deta
 
 1. Abra o quadro de um setor e crie ou escolha um card avulso de teste. Abra o card e envie uma foto: a foto vira a capa, no topo do card e da janela.
 2. No quadro, clique na capa: a foto abre em tela cheia. Feche com Esc: você volta ao quadro.
+   Amplie a foto, arraste e diminua até 100%: ela volta ao lugar. No tablet, abrir e fechar a pinça não troca de arquivo.
 3. Segure a capa e arraste: o card muda de coluna como sempre.
 4. Envie um PDF no mesmo card: a capa continua a foto. Na janela, toque nos três pontinhos do PDF → **Tornar capa**: a capa vira a primeira folha.
 5. Clique no PDF: as folhas aparecem rolando, com zoom e "página 1 de N".
@@ -57,6 +58,10 @@ Todos conferidos na vitrine com o banco local (duas pessoas em duas abas, 1280, 
 - **Setores de fim de linha:** não há quadro com esses cards hoje (Estoque é lista; Pedidos em aguardo e ROTAS têm tela própria). A regra vale no banco e na janela do card.
 - **Ao vivo:** o sinal é o do quadro do setor, o mesmo de sempre.
 - **Não visto:** tablet Android de verdade (só o tamanho e o toque simulados); foto HEIC real; as capas com os dados reais (o banco de produção ainda não tem a atualização). Contra o banco de produção, só leitura: a montagem final abriu um PDF real de 14 folhas.
+
+**Revisão r1 (rodada 2):** consertado o zoom da imagem em tela cheia — voltar a 100% põe a foto no lugar e fechar a pinça não troca de arquivo. O conserto vale também para as fotos do chat. O banco não mudou.
+
+**Olhar no primeiro PDF novo depois de ligar:** o envio da miniatura ao armário de verdade só foi provado no banco local. Se falhar, o anexo entra igual e a capa fica no quadro "PDF".
 
 ## 5. Desempenho
 

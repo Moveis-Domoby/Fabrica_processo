@@ -107,3 +107,7 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-406
 
 - [2026-12-08] **E-406** (Claude Code, SESSAO-73) · **`scrollIntoView` rola todos os pais:** a conversa do card ia para a última mensagem ao abrir e, no celular (uma rolagem só), levava a janela inteira — o topo do card nunca aparecia. Já era assim; a capa no topo mostrou. *Correção:* ao abrir, rolar só a lista da conversa (`scrollTop` dela).
+
+### E-407
+
+- [2026-12-08] **E-407** (Claude Code, SESSAO-73 revisão r1) · **Reaproveitar o gesto trouxe os defeitos dele:** o zoom do chat deixava a foto fora do lugar ao voltar a 100% pelo botão e lia o fim da pinça como "deslizar" (comparava o último dedo com o começo do outro). Testei zoom e deslizar em separado, nunca a volta. *Correção:* tamanho e lugar num estado só, com um caminho único; gesto de dois dedos marcado até todos saírem. Testar gesto = **ida e volta**, soltando um dedo de cada vez — e rodar o teste novo contra o código antigo: o primeiro teste da pinça passava com o defeito lá.
