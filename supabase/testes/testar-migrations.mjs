@@ -16360,7 +16360,9 @@ try {
                      // e o VALIDA (a base da 51 já não valida)
                      '20261201100000_plt_troca_de_pecas.sql',
                      // ↪️ SESSAO-59b (E-81): a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
-                     '20261202100000_plt_troca_tiny_ligado.sql']) {
+                     '20261202100000_plt_troca_tiny_ligado.sql',
+                     // SESSAO-73 (E-19/E-81): a capa recria o check dos tipos de evento e o VALIDA; a frente do card e os anexos voltam por cima
+                     '20261208100000_plt_capa_dos_cards.sql']) {
     await bd.exec(aceitaDestino48(await readFile(path.join(MIGRATIONS, m42), 'utf8')))   // ↪️ SESSAO-48 · frente 3
   }
   const conv = await um38(`
@@ -25703,7 +25705,9 @@ for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109
                  // SESSAO-59: a base da 51 recria o check dos tipos de evento sem peca_trocada — a 59 volta por cima
                  '20261201100000_plt_troca_de_pecas.sql',
                  // SESSAO-59b: a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
-                 '20261202100000_plt_troca_tiny_ligado.sql']) {
+                 '20261202100000_plt_troca_tiny_ligado.sql',
+                 // SESSAO-73 (E-19/E-81): a capa recria o check dos tipos de evento e o VALIDA; a frente do card e os anexos voltam por cima
+                 '20261208100000_plt_capa_dos_cards.sql']) {
   await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
 }
 conferir(true, 'a migration antiga de "Já programadas" reaplica depois da nova, e a nova volta por cima, sem erro')
@@ -29142,6 +29146,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-71 · excluir grupo (só quem criou), apagar da lista e a pasta "Grupos
 // excluídos" do super admin — como quem está logado (papel authenticated)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-73 · a capa do card e a miniatura dos anexos (a parte do armário roda no banco irmão da 69)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-73-capa.mjs')).href)).blocoCapa({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
