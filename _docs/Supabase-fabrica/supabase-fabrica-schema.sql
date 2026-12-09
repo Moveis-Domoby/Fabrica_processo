@@ -1246,6 +1246,9 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       gatilho que recusa mensagem nova em conversa excluída; a pasta "Grupos excluídos" (os vazios) só do super
 --       admin, só leitura. Só estrutura e funções — nenhuma linha existente muda. Vem DEPOIS da 20261203110000
 --       (contato e evento, SESSAO-70) e não recria nenhuma função dela. Ligada pela fila em 04/12 ~05:50.)
+-- 31. 20261208100000_plt_capa_dos_cards.sql  (SESSAO-73: a capa do card — plt_cards + capa_anexo_id, capa_tirada_em;
+--       plt_anexos + miniatura, thumbhash, largura, altura; fatos capa_escolhida/capa_tirada; plt_fn_card_capa e
+--       plt_fn_anexo_miniatura. Só estrutura — nenhuma linha existente muda. AINDA NÃO APLICADA.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

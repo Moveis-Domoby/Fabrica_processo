@@ -173,3 +173,7 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-298
 
 - [2026-12-03] **A-298** (Claude Code, SESSAO-69) · **O áudio provado decodificando o arquivo enviado:** `scripts/teste-audio/gravacao-audio.mjs` sobe a vitrine, abre um Chrome com microfone falso alimentado por um WAV de bipes que começa no instante zero (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), injeta um "microfone que acorda devagar" (900 ms de silêncio digital num `GainNode`), percorre 4 caminhos (enviar direto, segurar e soltar, pausar→ouvir→enviar, pausar→retomar) e decodifica (`decodeAudioData`) o que a vitrine "subiu": energia nos primeiros 300 ms, duração × tempo na tela ±150 ms, começo do trecho retomado. **O tempo "na tela" se mede DENTRO da página** (observador do atributo `data-gravacao` + o clique/soltura em captura): o clique do robô leva centenas de ms para sair do Node e falseava a diferença. Não editar a vitrine durante a rodada (a recarga automática derruba o teste).
+
+### A-304
+
+- [2026-12-08] **A-304** (Claude Code, SESSAO-73) · **A vitrine com o banco LOCAL no lugar do banco de mentira:** `vitrine-s73/bancoLocal.mjs` põe o PGlite com todas as migrations atrás do servidor da vitrine (portas como `authenticated`, armário em memória com a regra de leitura de verdade, avisos ao vivo por SSE). As telas de verdade falam com o SQL de verdade: duas abas com pessoas diferentes provaram o ao vivo, e a contagem de idas sai do servidor. Cuidado: tela em branco também dá "zero capas" — conferir o texto da tela antes de aceitar uma contagem zero.

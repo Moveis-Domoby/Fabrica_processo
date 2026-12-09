@@ -1,0 +1,57 @@
+volume { cards: 20000, anexos: 30000 }
+quadro do setor COM as capas: mediana 60.7 ms · p95 85.8 ms
+quadro do setor, 50 por coluna, COM: mediana 82.9 ms · p95 123.2 ms
+a regra da capa, 100 cards: mediana 2.4 ms · p95 3.1 ms
+janela do card: mediana 4.3 ms · p95 10.1 ms
+lista dos anexos: mediana 1.7 ms · p95 2.4 ms
+armário: 40 miniaturas como quem está logado: mediana 12.7 ms · p95 19.6 ms
+
+-- a regra da capa (corpo), 100 cards
+Nested Loop  (cost=8.84..1185.87 rows=91 width=40) (actual time=0.570..6.348 rows=30.00 loops=1)
+  Buffers: shared hit=312
+  ->  Nested Loop  (cost=0.43..394.17 rows=91 width=16) (actual time=0.239..1.393 rows=100.00 loops=1)
+        Buffers: shared hit=81
+        ->  Index Scan using plt_cards_pkey on plt_cards c  (cost=0.29..389.94 rows=100 width=24) (actual time=0.130..0.607 rows=100.00 loops=1)
+              Index Cond: (id = ANY ('{16,17,18,19,40,41,42,43,64,65,66,67,88,89,90,91,112,113,114,115,136,137,138,139,160,161,162,163,184,185,186,187,208,209,210,211,232,233,234,235,256,257,258,259,280,281,282,283,304,305,306,307,328,329,330,331,352,353,354,355,376,377,378,379,400,401,402,403,424,425,426,427,448,449,450,451,472,473,474,475,496,497,498,499,520,521,522,523,544,545,546,547,568,569,570,571,592,593,594,595}'::bigint[]))
+              Filter: ((capa_tirada_em IS NULL) AND (tipo <> 'pedido'::text))
+              Index Searches: 4
+              Buffers: shared hit=79
+        ->  Memoize  (cost=0.15..0.29 rows=1 width=8) (actual time=0.003..0.003 rows=1.00 loops=100)
+              Cache Key: c.setor_atual_id
+              Cache Mode: logical
+              Hits: 99  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+              Buffers: shared hit=2
+              ->  Index Scan using plt_setores_pkey on plt_setores s  (cost=0.14..0.28 rows=1 width=8) (actual time=0.021..0.021 rows=1.00 loops=1)
+                    Index Cond: (id = c.setor_atual_id)
+                    Filter: (papel_no_fluxo <> 'entrada'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=2
+  ->  Limit  (cost=8.41..8.67 rows=1 width=136) (actual time=0.041..0.041 rows=0.30 loops=100)
+        Buffers: shared hit=231
+        ->  Result  (cost=8.41..9.47 rows=4 width=136) (actual time=0.038..0.038 rows=0.30 loops=100)
+              Buffers: shared hit=231
+              ->  Sort  (cost=8.41..8.42 rows=4 width=104) (actual time=0.027..0.027 rows=0.30 loops=100)
+                    Sort Key: ((NOT (x.id IS DISTINCT FROM c.capa_anexo_id))) DESC, x.enviado_em, x.id
+                    Sort Method: quicksort  Memory: 17kB
+                    Buffers: shared hit=231
+                    ->  Index Scan using plt_anexos_card_idx on plt_anexos x  (cost=0.29..8.39 rows=4 width=104) (actual time=0.007..0.011 rows=1.20 loops=100)
+                          Index Cond: (card_id = c.id)
+                          Filter: ((tipo <> 'audio'::text) AND (mime !~~ 'audio/%'::text))
+                          Index Searches: 100
+                          Buffers: shared hit=231
+Planning:
+  Buffers: shared hit=39
+Planning Time: 2.015 ms
+Execution Time: 6.616 ms
+
+-- a miniatura na regra de leitura
+Index Only Scan using plt_anexos_miniatura_uq on plt_anexos a  (cost=0.41..8.43 rows=1 width=4) (actual time=0.062..0.070 rows=1.00 loops=1)
+  Index Cond: (miniatura = '40/mini/1.jpg.webp'::text)
+  Heap Fetches: 1
+  Index Searches: 1
+  Buffers: shared hit=4
+Planning Time: 0.242 ms
+Execution Time: 0.130 ms
+
+quadro do setor SEM as capas (mesmo banco): mediana 56.2 ms · p95 86.0 ms
+quadro do setor, 50 por coluna, SEM: mediana 77.9 ms · p95 115.0 ms
