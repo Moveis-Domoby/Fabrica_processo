@@ -41,6 +41,7 @@ import type { CampoMostrado } from '@/utilitarios/consultas'
 import { prioridadeDe } from '../prioridade'
 import { ChipPrazo, PontoPrioridade } from './MarcasDoCard'
 import { ObservacaoDoItem } from './ObservacaoDoItem'
+import { PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
 
 /** Os rostos dos responsáveis (até 3 + "+N") — o nome vai no texto acessível. */
 function Responsaveis({
@@ -140,6 +141,13 @@ export interface CartaoUnidadeProps {
    * dela (a configuração da etapa; ausente = o padrão, 7).
    */
   diasNaColuna?: number
+  /**
+   * SESSAO-73: a capa no topo do card — tocar nela abre o arquivo direto. Sem a
+   * função (o "Montar juntos", em que tocar marca o card), a capa só se vê.
+   */
+  aoAbrirCapa?: (card: Card) => void
+  /** SESSAO-73: o quadro de um setor de entrada (o PCP) nunca mostra capa. */
+  semCapa?: boolean
 }
 
 /**
@@ -175,6 +183,8 @@ export function CartaoUnidade({
   ajudaAtiva = false,
   tempoVivo,
   diasNaColuna,
+  aoAbrirCapa,
+  semCapa = false,
 }: CartaoUnidadeProps) {
   const galpao = tamanho === 'galpao'
   const kn =
@@ -233,6 +243,10 @@ export function CartaoUnidade({
   const mensagens = card.mensagens_qtd ?? 0
   const temIndicadores =
     Boolean(card.descricao) || anexos > 0 || mensagens > 0 || responsaveis.length > 0
+  // SESSAO-73: a capa, de ponta a ponta no topo; a altura é fixa (a tela não pula).
+  // O card de pedido nunca tem (a regra do PCP mora no banco e aqui).
+  const capa = semCapa || card.tipo === 'pedido' ? null : card.capa
+  const classeCapa = cn('block shrink-0', galpao ? '-mx-4 -mt-4 h-40' : '-mx-3 -mt-3 h-32')
 
   return (
     <article
@@ -256,8 +270,30 @@ export function CartaoUnidade({
       }
     >
       {urgente && (
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-danificado-forte" />
+        <span aria-hidden className="absolute inset-y-0 left-0 z-10 w-1.5 bg-danificado-forte" />
       )}
+      {capa &&
+        (aoAbrirCapa ? (
+          <button
+            type="button"
+            aria-label={`Abrir ${capa.nome}`}
+            // -outline-offset: o card corta o que sai dele — o foco aparece por dentro
+            className={cn(classeCapa, 'relative cursor-pointer -outline-offset-4')}
+            // Enter/Espaço são da capa — não abrem o card nem viram arrasto. O mouse
+            // e o dedo seguem para o card: segurar a capa arrasta.
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              aoAbrirCapa(card)
+            }}
+          >
+            <PreviaDoAnexo {...capa} className="size-full" />
+          </button>
+        ) : (
+          <span className={classeCapa}>
+            <PreviaDoAnexo {...capa} className="size-full" />
+          </span>
+        ))}
       <header className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <PontoPrioridade prioridade={prioridade} tamanho={tamanho} comTexto />

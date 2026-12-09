@@ -119,6 +119,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   responsavel_adicionado: 'Pôs um responsável no card',
   responsavel_removido: 'Tirou um responsável do card',
   anexo_removido: 'Tirou um anexo do card',
+  capa_escolhida: 'Escolheu a capa do card',
+  capa_tirada: 'Removeu a capa do card',
   comentario_editado: 'Editou um comentário do card',
   comentario_apagado: 'Apagou um comentário do card',
   // tarefas e metas
@@ -344,6 +346,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
       'responsavel_adicionado',
       'responsavel_removido',
       'anexo_removido',
+      'capa_escolhida',
+      'capa_tirada',
       'comentario_editado',
       'comentario_apagado',
     ],

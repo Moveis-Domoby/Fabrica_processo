@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { PointerEvent as EventoPonteiro, WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, CornerUpRight, Download, LocateFixed, Loader2, RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react'
@@ -12,11 +11,12 @@ import { horaDaMensagem } from '../formato'
 import type { MensagemChat } from '../tipos'
 import { buscarMidia } from './api'
 import type { ArquivoDaMensagem } from './api'
-import { linkDeBaixar } from './armario'
+import { baixarArquivo } from './armario'
 import { useAcoesDaMidia } from './contexto'
 import { ehMidiaDaBolha } from './arquivos'
 import { tentarDeNovo, useLink } from './links'
 import { useFocoDeVolta } from '../foco'
+import { useZoom } from './zoom'
 
 /**
  * O VISUALIZADOR (SESSAO-61 — pedaço próprio, só baixa ao tocar numa foto):
@@ -85,10 +85,6 @@ export default function Visualizador({
   const [indice, setIndice] = useState(inicial)
   const atual = itens[indice] ?? itens[0]
 
-  const [zoom, setZoom] = useState(1)
-  const [desloca, setDesloca] = useState({ x: 0, y: 0 })
-  const ponteiros = useRef(new Map<number, { x: number; y: number }>())
-  const inicioGesto = useRef<{ dist: number; zoom: number; x: number; y: number; dx: number; dy: number } | null>(null)
   const fechar = useRef<HTMLButtonElement>(null)
 
   const video = atual?.arquivo.mime.startsWith('video/')
@@ -117,18 +113,22 @@ export default function Visualizador({
     }
   }, [acabou, buscando, itens, mensagem.conversa_id, notificar])
 
+  const passar = useRef<(passo: number) => void>(() => undefined)
+  const { voltarAoTamanho, aumentar, diminuir, propsDoPalco, estiloDaImagem } = useZoom(!video, (passo) => passar.current(passo))
   const ir = useCallback(
     (passo: number) => {
-      setZoom(1)
-      setDesloca({ x: 0, y: 0 })
+      voltarAoTamanho()
       if (passo < 0 && indice === 0) {
         void carregarAnteriores()
         return
       }
       setIndice((i) => Math.max(0, Math.min(itens.length - 1, i + passo)))
     },
-    [indice, itens.length, carregarAnteriores],
+    [indice, itens.length, carregarAnteriores, voltarAoTamanho],
   )
+  useEffect(() => {
+    passar.current = ir
+  }, [ir])
 
   useFocoDeVolta() // SESSAO-67 (auditoria): ao fechar, o foco volta para onde estava
   useEffect(() => {
@@ -139,8 +139,8 @@ export default function Visualizador({
         aoFechar()
       } else if (e.key === 'ArrowLeft') ir(-1)
       else if (e.key === 'ArrowRight') ir(1)
-      else if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(5, z * 1.25))
-      else if (e.key === '-') setZoom((z) => Math.max(1, z / 1.25))
+      else if (e.key === '+' || e.key === '=') aumentar()
+      else if (e.key === '-') diminuir()
     }
     document.addEventListener('keydown', aoTeclar)
     const rolagem = document.body.style.overflow
@@ -149,60 +149,12 @@ export default function Visualizador({
       document.removeEventListener('keydown', aoTeclar)
       document.body.style.overflow = rolagem
     }
-  }, [aoFechar, ir])
-
-  function aoRodar(e: WheelEvent<HTMLDivElement>) {
-    if (video) return
-    setZoom((z) => {
-      const novo = Math.max(1, Math.min(5, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)))
-      if (novo === 1) setDesloca({ x: 0, y: 0 })
-      return novo
-    })
-  }
-
-  function aoApertar(e: EventoPonteiro<HTMLDivElement>) {
-    if (video) return
-    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* ponteiro já solto */ }
-    ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const pts = [...ponteiros.current.values()]
-    const dist = pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0
-    inicioGesto.current = { dist, zoom, x: e.clientX, y: e.clientY, dx: desloca.x, dy: desloca.y }
-  }
-  function aoMover(e: EventoPonteiro<HTMLDivElement>) {
-    if (!ponteiros.current.has(e.pointerId) || !inicioGesto.current) return
-    ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const pts = [...ponteiros.current.values()]
-    const g = inicioGesto.current
-    if (pts.length >= 2 && g.dist > 0) {
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
-      setZoom(Math.max(1, Math.min(5, g.zoom * (dist / g.dist))))
-    } else if (zoom > 1) {
-      setDesloca({ x: g.dx + (e.clientX - g.x), y: g.dy + (e.clientY - g.y) })
-    }
-  }
-  function aoSoltar(e: EventoPonteiro<HTMLDivElement>) {
-    const g = inicioGesto.current
-    const eraUm = ponteiros.current.size === 1
-    ponteiros.current.delete(e.pointerId)
-    if (ponteiros.current.size === 0) inicioGesto.current = null
-    // deslizar para o lado (sem zoom) troca de foto
-    if (g && eraUm && zoom === 1) {
-      const dx = e.clientX - g.x
-      if (Math.abs(dx) > 60 && Math.abs(e.clientY - g.y) < 80) ir(dx > 0 ? -1 : 1)
-    }
-  }
+  }, [aoFechar, ir, aumentar, diminuir])
 
   async function baixar() {
     if (!atual) return
     try {
-      const url = await linkDeBaixar(atual.arquivo.caminho, atual.arquivo.nome)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = atual.arquivo.nome
-      a.rel = 'noopener'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      await baixarArquivo(atual.arquivo.caminho, atual.arquivo.nome)
     } catch (e) {
       notificar({ titulo: 'Não deu para baixar', descricao: e instanceof Error ? e.message : undefined, tom: 'atencao' })
     }
@@ -223,10 +175,10 @@ export default function Visualizador({
         </div>
         {!video && (
           <>
-            <button type="button" className={`${botao} hidden sm:inline-flex`} aria-label="Diminuir" onClick={() => setZoom((z) => Math.max(1, z / 1.25))}>
+            <button type="button" className={`${botao} hidden sm:inline-flex`} aria-label="Diminuir" onClick={diminuir}>
               <ZoomOut aria-hidden className="size-5" />
             </button>
-            <button type="button" className={`${botao} hidden sm:inline-flex`} aria-label="Aumentar" onClick={() => setZoom((z) => Math.min(5, z * 1.25))}>
+            <button type="button" className={`${botao} hidden sm:inline-flex`} aria-label="Aumentar" onClick={aumentar}>
               <ZoomIn aria-hidden className="size-5" />
             </button>
           </>
@@ -267,16 +219,7 @@ export default function Visualizador({
       </header>
       <div
         className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden select-none"
-        onWheel={aoRodar}
-        onPointerDown={aoApertar}
-        onPointerMove={aoMover}
-        onPointerUp={aoSoltar}
-        onPointerCancel={aoSoltar}
-        onDoubleClick={() => {
-          setZoom((z) => (z > 1 ? 1 : 2.5))
-          setDesloca({ x: 0, y: 0 })
-        }}
-        style={{ touchAction: 'none' }}
+        {...propsDoPalco}
       >
         {video ? (
           fonte ? (
@@ -296,7 +239,7 @@ export default function Visualizador({
                 alt={atual.arquivo.nome}
                 draggable={false}
                 className="max-h-full max-w-full object-contain transition-transform duration-75"
-                style={{ transform: `translate(${desloca.x}px, ${desloca.y}px) scale(${zoom})` }}
+                style={estiloDaImagem}
               />
             )}
             {!fonte && originalFalhou && <NaoAbriu caminho={atual.arquivo.caminho} />}

@@ -166,6 +166,24 @@ export interface Card {
    * logística decidir para onde vai. Ausente = nada a decidir.
    */
   destino_pendente_em?: string | null
+  /**
+   * SESSAO-73: a capa do card (o anexo escolhido ou o primeiro que não é
+   * áudio) — a regra mora no banco, que só manda quando há. Nunca no PCP.
+   */
+  capa?: CapaDoCard | null
+}
+
+/** SESSAO-73: o que a frente do card precisa para mostrar a capa. */
+export interface CapaDoCard {
+  anexo_id: number
+  previa: 'imagem' | 'pdf' | 'arquivo'
+  /** A miniatura (sem ela, o original da imagem); nulo = o quadro do arquivo. */
+  caminho: string | null
+  nome: string
+  mime: string
+  thumbhash: string | null
+  largura: number | null
+  altura: number | null
 }
 
 /**
@@ -455,6 +473,9 @@ export interface EventoLinhaTempo {
     | 'responsavel_removido'
     | 'anexo_adicionado'
     | 'anexo_removido'
+    // SESSAO-73: a capa do card
+    | 'capa_escolhida'
+    | 'capa_tirada'
     // SESSAO-38 (D-150/D-152): a prioridade e o responsável de um setor.
     | 'prioridade_definida'
     | 'responsavel_setor_definido'

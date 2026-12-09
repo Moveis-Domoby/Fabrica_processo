@@ -7,6 +7,7 @@ import type { Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { dadosEmojis } from './vite-dados-emojis.ts'
+import { apoiosDoPdf } from './vite-pdfjs.ts'
 
 /**
  * A versão desta montagem (ajuste do dono, 14/10 noite): quem ficou com a
@@ -51,6 +52,8 @@ export default defineConfig({
     tailwindcss(),
     // SESSAO-62: os dados dos emojis em português, servidos pelo próprio site
     dadosEmojis(),
+    // SESSAO-73: os decodificadores e as fontes do pdf.js, servidos pelo próprio site
+    apoiosDoPdf(),
     {
       name: 'versao-do-app',
       apply: 'build',

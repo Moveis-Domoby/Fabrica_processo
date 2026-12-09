@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -78,6 +78,10 @@ const ModalTrocarPeca = lazy(() =>
 )
 import { mostraTrocar } from '../troca'
 import { AnexosDoCard } from './AnexosDoCard'
+import { FaixaDaCapa } from './FaixaDaCapa'
+import { aceitaCapa } from '../anexos/previa'
+// SESSAO-73: o visualizador dos anexos — pedaço próprio, só no clique.
+const VisualizadorDeAnexos = lazy(() => import('../anexos/VisualizadorDeAnexos'))
 import { ResponsaveisPorSetor } from './ResponsaveisPorSetor'
 import { ChipPrazo, PontoPrioridade, SeletorPrioridade } from '../componentes/MarcasDoCard'
 import { ROTULO_PRIORIDADE, definirPrioridade, prioridadeDe } from '../prioridade'
@@ -95,8 +99,10 @@ function hojeIso(agora: number): string {
 /**
  * A JANELA DO CARD (SESSAO-31 · §3 — para TODO card: avulso, peça, reposição
  * e o card do pedido). Abre por cima da tela, com link próprio (`?card=`), ESC
- * fecha, no celular ocupa a tela. Abrir = 1 requisição; o histórico e os
- * anexos só no clique; fechar esquece o que era pesado (D-89).
+ * fecha, no celular ocupa a tela. Abrir = 1 requisição (↪️ SESSAO-73: com os
+ * anexos e a capa — o dono pediu que o arquivo abra sem clicar em mais nada) +
+ * 1 ida ao armário pelos links; o histórico só no clique; fechar esquece o que
+ * era pesado (D-89).
  *
  * No tablet (`modo="tablet"`) é só para ver e sem dado de cliente (D-28) —
  * mudar o card é pelo computador ou pelo celular (decisão provisória); a
@@ -133,6 +139,13 @@ export function JanelaDoCard({
       }),
     [cardId, clienteDaJanela],
   )
+  // SESSAO-73: o anexo aberto em tela cheia, por cima da janela
+  const [anexoAberto, setAnexoAberto] = useState<number | null>(null)
+  const fecharAnexo = useCallback(() => setAnexoAberto(null), [])
+  // a capa nunca aparece no PCP (a regra mora no banco e aqui); mudar é de quem
+  // pode anexar — no tablet a janela é só para ver
+  const comCapa = dados !== undefined && aceitaCapa(dados.card.tipo, dados.setor?.papel_no_fluxo)
+  const podeMudarCapa = comCapa && dados.permissoes.anexar && modo !== 'tablet'
   // O card do PEDIDO (o do PCP) não tem produto: o título é o pedido.
   const doPedido = dados?.card.tipo === 'pedido'
   const titulo = !dados
@@ -161,27 +174,67 @@ export function JanelaDoCard({
         </p>
       )}
       {dados && (
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
-          <div className="min-w-0 lg:overflow-y-auto">
-            <LadoDoCard dados={dados} modo={modo} />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
+          {comCapa && dados.card.capa && (
+            <FaixaDaCapa
+              cardId={cardId}
+              capa={dados.card.capa}
+              anexos={dados.anexos ?? []}
+              podeMudar={podeMudarCapa}
+              aoAbrir={setAnexoAberto}
+            />
+          )}
+          <div className="grid shrink-0 grow grid-cols-1 lg:min-h-0 lg:shrink lg:basis-0 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
+            <div className="min-w-0 lg:overflow-y-auto">
+              <LadoDoCard
+                dados={dados}
+                modo={modo}
+                podeMudarCapa={podeMudarCapa}
+                aoAbrirAnexo={setAnexoAberto}
+              />
+            </div>
+            <aside
+              aria-label="Atividade do card"
+              className="flex min-h-80 min-w-0 flex-col border-t border-borda lg:min-h-0 lg:border-t-0 lg:border-l"
+            >
+              {colunaDireita ? (
+                colunaDireita(dados)
+              ) : (
+                <p className="p-5 text-sm text-texto-suave">A conversa do card aparece aqui.</p>
+              )}
+            </aside>
           </div>
-          <aside
-            aria-label="Atividade do card"
-            className="flex min-h-80 min-w-0 flex-col border-t border-borda lg:min-h-0 lg:border-t-0 lg:border-l"
-          >
-            {colunaDireita ? (
-              colunaDireita(dados)
-            ) : (
-              <p className="p-5 text-sm text-texto-suave">A conversa do card aparece aqui.</p>
-            )}
-          </aside>
         </div>
+      )}
+      {dados && anexoAberto !== null && (
+        <Suspense fallback={null}>
+          <VisualizadorDeAnexos
+            cardId={cardId}
+            anexoId={anexoAberto}
+            anexos={dados.anexos}
+            total={dados.anexos_total}
+            capa={comCapa ? dados.card.capa : null}
+            podeMudarCapa={podeMudarCapa}
+            somenteVer={modo === 'tablet'}
+            aoFechar={fecharAnexo}
+          />
+        </Suspense>
       )}
     </Modal>
   )
 }
 
-function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tablet' }) {
+function LadoDoCard({
+  dados,
+  modo,
+  podeMudarCapa,
+  aoAbrirAnexo,
+}: {
+  dados: DadosJanela
+  modo: 'padrao' | 'tablet'
+  podeMudarCapa: boolean
+  aoAbrirAnexo: (anexoId: number) => void
+}) {
   const agora = useAgora(30_000)
   // SESSAO-38 (F5 · D-167): os relógios de espera contam só o expediente do
   // setor; o card do pedido conta o tempo útil no PCP (sem o stand-by).
@@ -975,13 +1028,16 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         )}
       </section>
 
-      {/* ---------- anexos (lista no clique) ---------- */}
+      {/* ---------- anexos (↪️ SESSAO-73: já vêm na abertura) ---------- */}
       <AnexosDoCard
         cardId={card.id}
-        quantidade={card.anexos_qtd ?? 0}
+        anexos={dados.anexos}
+        total={dados.anexos_total ?? card.anexos_qtd ?? 0}
+        capaId={podeMudarCapa ? (card.capa?.anexo_id ?? null) : undefined}
         podeAnexar={permissoes.anexar && !tablet}
-        podeEditarCard={permissoes.editar}
+        somenteVer={tablet}
         verRemovidos={permissoes.ver_removidos}
+        aoAbrir={aoAbrirAnexo}
       />
 
       {/* ---------- tempo e histórico (no clique) ---------- */}

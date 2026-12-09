@@ -1,12 +1,15 @@
 import { supabase } from '@/lib/supabase'
 import { reduzirSeForFoto } from '@/rotas/api'
 import type { CampoCustomizado, Etiqueta, ValorCampo } from '@/utilitarios/tipos'
+import { ARMARIO_ANEXOS } from '../anexos/links'
+import { prepararMiniatura, subirMiniatura } from '../anexos/miniatura'
 import type { Card } from '../tipos'
 import type { TempoVivo } from '../tempoUtil'
 
 /**
  * SESSAO-31 (§3 · Lei §2/§3): a JANELA DO CARD — para todo card. Abrir = 1
- * requisição (`plt_fn_card_janela`); histórico e anexos só no clique.
+ * requisição (`plt_fn_card_janela`); o histórico só no clique. ↪️ SESSAO-73: os
+ * anexos vêm nela ("clicar já abre direto, sem clicar em mais nada").
  */
 
 export interface JanelaDoCard {
@@ -63,6 +66,9 @@ export interface JanelaDoCard {
   responsaveis_por_setor?: ResponsaveisDoSetor[]
   campos: (CampoCustomizado & { valor: ValorCampo | null })[]
   etiquetas: Etiqueta[]
+  /** SESSAO-73: os 30 anexos mais recentes (os tirados, só no clique do admin) e quantos há. */
+  anexos?: AnexoDoCard[]
+  anexos_total?: number
   permissoes: {
     editar: boolean
     editar_nome: boolean
@@ -134,6 +140,14 @@ export interface AnexoDoCard {
   enviado_em: string
   removido_em: string | null
   removido_por_nome: string | null
+  // ---- SESSAO-73
+  /** O caminho da miniatura; nulo = o anexo não tem. */
+  miniatura?: string | null
+  thumbhash?: string | null
+  largura?: number | null
+  altura?: number | null
+  /** Quem olha pode tirar este anexo (quem enviou, quem edita o card, o admin). */
+  pode_tirar?: boolean
 }
 
 export async function listarAnexosDoCard(
@@ -148,7 +162,6 @@ export async function listarAnexosDoCard(
   return (data ?? []) as AnexoDoCard[]
 }
 
-const ARMARIO = 'plt-anexos'
 /** D-125 resp. 8: até 25 MB por arquivo; áudio até 5 minutos. */
 export const LIMITE_ANEXO = 25 * 1024 * 1024
 export const LIMITE_AUDIO_S = 5 * 60
@@ -159,6 +172,8 @@ export const ACEITA_ANEXO =
  * O arquivo sobe DIRETO ao armário privado (não passa pelo banco); depois o
  * banco registra o anexo no card. Foto é reduzida no aparelho (Lei §9); o
  * tipo do áudio vai sem os parâmetros ("audio/webm;codecs=opus" → "audio/webm").
+ * ↪️ SESSAO-73: a miniatura (imagem ou página 1 do PDF) nasce aqui e sobe junto;
+ * se ela falhar, o anexo entra sem ela.
  */
 export async function anexarAoCard(
   cardId: number,
@@ -174,9 +189,11 @@ export async function anexarAoCard(
       .replace(/[^\w.-]+/g, '-')
       .slice(-80) || 'arquivo'
   const caminho = `${cardId}/${crypto.randomUUID()}-${nomeLimpo}`
-  const envio = await supabase.storage
-    .from(ARMARIO)
-    .upload(caminho, arquivo, { contentType: mime, upsert: false })
+  const mini = await prepararMiniatura(arquivo, mime)
+  const [envio, miniatura] = await Promise.all([
+    supabase.storage.from(ARMARIO_ANEXOS).upload(caminho, arquivo, { contentType: mime, upsert: false }),
+    mini ? subirMiniatura(caminho, mini) : null,
+  ])
   if (envio.error) throw new Error(`Não deu para enviar o arquivo: ${envio.error.message}`)
   const { data, error } = await supabase.rpc('plt_fn_anexo_registrar', {
     p_card_id: cardId,
@@ -187,6 +204,10 @@ export async function anexarAoCard(
     p_tipo: null,
     p_duracao_s: opcoes.duracaoS ?? null,
     p_operador_id: opcoes.operadorId ?? null,
+    p_miniatura: miniatura,
+    p_thumbhash: miniatura ? mini?.thumbhash : null,
+    p_largura: miniatura ? mini?.largura : null,
+    p_altura: miniatura ? mini?.altura : null,
   })
   if (error) throw new Error(error.message)
   return data as number
@@ -198,23 +219,6 @@ export async function removerAnexo(anexoId: number, operadorId?: string | null):
     p_operador_id: operadorId ?? null,
   })
   if (error) throw new Error(error.message)
-}
-
-/** Link de poucos minutos para abrir o anexo (o armário é privado). */
-export async function linkDoAnexoDoCard(caminho: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(ARMARIO).createSignedUrl(caminho, 300)
-  if (error || !data) throw new Error('Não deu para abrir o arquivo.')
-  return data.signedUrl
-}
-
-/** Os links de vários anexos numa chamada só (a lista aberta — Lei §2). */
-export async function linksDosAnexos(caminhos: string[]): Promise<Record<string, string>> {
-  if (caminhos.length === 0) return {}
-  const { data, error } = await supabase.storage.from(ARMARIO).createSignedUrls(caminhos, 300)
-  if (error || !data) throw new Error('Não deu para abrir os arquivos.')
-  const mapa: Record<string, string> = {}
-  for (const item of data) if (item.path && item.signedUrl) mapa[item.path] = item.signedUrl
-  return mapa
 }
 
 export function tamanhoLegivel(bytes: number): string {
