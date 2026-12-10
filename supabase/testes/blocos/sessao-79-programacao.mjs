@@ -190,7 +190,10 @@ export default async function blocoProgramacao79({ bd, conferir, titulo, MIGRATI
       await como(''); await bd.exec('release savepoint s79a')
       return r.map((x) => x.numero)
     })()
-    conferir(semProg.length === 0 && !semProgLog.includes(997901) && !semProgLog.includes(997902) && semProgLog.includes(997904),
+    // ↪️ SESSAO-75 (a troca das permissões, D-554): a chamada do sistema (sem pessoa) agora
+    // passa pelo motor e lê a lista — o que esta prova quer é que a retirada fique fora
+    const semProgNums = semProg.map((x) => x.numero)
+    conferir(!semProgNums.includes(997901) && !semProgNums.includes(997902) && !semProgLog.includes(997901) && !semProgLog.includes(997902) && semProgLog.includes(997904),
              'a outra porta da programação (só sem programação) também tira a retirada', JSON.stringify(semProgLog))
 
     // as contagens: a retirada não conta; virar entrega soma 1 em "pronto" e "atrasados"
