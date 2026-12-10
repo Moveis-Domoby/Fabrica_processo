@@ -7,6 +7,9 @@ tags: [plataforma, comercial, datacrazy, crm, whatsapp, webhook, disparo]
 
 # 💬 PLT — Comercial · Integração DataCrazy
 
+> [!warning] Hoje (desde 09/12/2026) o disparo sai pela Interleads
+> O caminho principal é [[PLT - Comercial - Integracao Interleads]] ([[D-532 - O disparo sai direto pela Interleads com modelo aprovado|D-532]]). O DataCrazy ficou só como reserva no servidor, para lista sem modelo, que a tela não dispara mais. Esta nota é o registro do caminho antigo.
+
 > [!info] Origem e estado (17/09/2026)
 > Reescrita a partir da `INT - DataCrazy` do cofre do Painel de Recompra, atualizada para o estado pós-união: o painel virou o **módulo Comercial** da plataforma (banco na SESSAO-19, front na SESSAO-20 — [[handoff_2026_09_16_sessao20_modulo_comercial]]). **Nenhum disparo sai da plataforma hoje**: a trava de 3 camadas da SESSAO-20 está ativa até o cutover da SESSAO-21, e o webhook de resposta do DataCrazy ainda aponta para o projeto Supabase antigo da loja.
 

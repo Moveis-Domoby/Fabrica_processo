@@ -138,7 +138,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 ### E-336
 
-- [2026-12-01] **E-336** (Claude Code, SESSAO-60, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · Dois `cd` no começo da sessão (E-74, 6ª e 7ª vez), um deles num comando de teste rápido em `/tmp`. Correção: nem para arquivo de rascunho — caminho absoluto sempre.
+- [2026-12-01] **E-336** (Claude Code, SESSAO-60, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · Dois `cd` no começo da sessão ([[Memoria - Git Shell e Windows 1#E-74|E-74]], 6ª e 7ª vez), um deles num comando de teste rápido em `/tmp`. Correção: nem para arquivo de rascunho — caminho absoluto sempre.
 
 ### E-343
 
@@ -154,7 +154,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 ### E-366
 
-- [2026-12-01] **E-366** (Claude Code, SESSAO-65, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · `sed -i` no Git Bash comeu a barra invertida de `\.(webp|jpg)` numa regra do banco (E-9 de novo). Correção: regex com barra se edita com a ferramenta de arquivo ou script `node` gravado pelo Write, e se confere com `grep`.
+- [2026-12-01] **E-366** (Claude Code, SESSAO-65, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · `sed -i` no Git Bash comeu a barra invertida de `\.(webp|jpg)` numa regra do banco ([[Memoria - Git Shell e Windows 1#E-9|E-9]] de novo). Correção: regex com barra se edita com a ferramenta de arquivo ou script `node` gravado pelo Write, e se confere com `grep`.
 
 ### E-368
 
@@ -170,7 +170,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 ### E-379
 
-- [2026-12-01] **E-379** (Claude Code, SESSAO-66, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · **O `cd` escapou mais duas vezes** (E-74/E-334) num laço de leitura de arquivos do cofre e num `for` de migrations. **Correção:** `"$W/…"` absoluto até em laço de leitura.
+- [2026-12-01] **E-379** (Claude Code, SESSAO-66, fila — tema: Git, shell e Windows) · (Git Shell e Windows) · **O `cd` escapou mais duas vezes** ([[Memoria - Git Shell e Windows 1#E-74|E-74]]/E-334) num laço de leitura de arquivos do cofre e num `for` de migrations. **Correção:** `"$W/…"` absoluto até em laço de leitura.
 
 #### Migrations e bateria
 
@@ -180,7 +180,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 ### E-344
 
-- [2026-12-01] **E-344** (Claude Code, SESSAO-60, fila — tema: Migrations e bateria) · (Migrations) · E-81 de novo: o bloco do chat de setembro na bateria reexecuta a migration 38 inteira; o bloco da 60 reaplica as suas primeiro (e a porta de mensagens vigente) antes de provar.
+- [2026-12-01] **E-344** (Claude Code, SESSAO-60, fila — tema: Migrations e bateria) · (Migrations) · [[Memoria - Migrations Aplicador e Ensaio 1#E-81|E-81]] de novo: o bloco do chat de setembro na bateria reexecuta a migration 38 inteira; o bloco da 60 reaplica as suas primeiro (e a porta de mensagens vigente) antes de provar.
 
 ### E-356
 
@@ -358,7 +358,7 @@ tags: [memoria, aprendizado, tema/chat, chat-2]
 
 ### A-295
 
-- [2026-12-02] **A-295** (Claude Code, SESSAO-68, fila — tema: Migrations) · (Migrations, Aplicador e Ensaio) · **Decisões do dono sobre um pacote ainda não publicado**: estrutura e portas numa atualização NOVA, recriando cada função da vigente (o diff mostra só as decisões); **troca no lugar só onde a reaplicação em ordem quebraria ou onde mudaria um dado** (a regra do texto que precisa aceitar a apagada; a semente da configuração nascendo "todos" em vez de um `update` depois); o ajuste de dados autorizado numa atualização SEPARADA com a conferência de antes/depois no cabeçalho. A bateria reaplica a nova depois de cada bloco que reaplica uma antiga (E-81).
+- [2026-12-02] **A-295** (Claude Code, SESSAO-68, fila — tema: Migrations) · (Migrations, Aplicador e Ensaio) · **Decisões do dono sobre um pacote ainda não publicado**: estrutura e portas numa atualização NOVA, recriando cada função da vigente (o diff mostra só as decisões); **troca no lugar só onde a reaplicação em ordem quebraria ou onde mudaria um dado** (a regra do texto que precisa aceitar a apagada; a semente da configuração nascendo "todos" em vez de um `update` depois); o ajuste de dados autorizado numa atualização SEPARADA com a conferência de antes/depois no cabeçalho. A bateria reaplica a nova depois de cada bloco que reaplica uma antiga ([[Memoria - Migrations Aplicador e Ensaio 1#E-81|E-81]]).
 
 
 > Continua em [[Memoria - Chat 2.0 (continuacao)]] (a nota chegou ao teto).

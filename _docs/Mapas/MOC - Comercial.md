@@ -12,7 +12,9 @@ tags: [mapa, moc, area/comercial]
 
 **No código:** `src/comercial/` · `supabase/functions/` (`_shared/interleads*.ts`, `_shared/enviar-modelo.ts`, `interleads`, `webhook-interleads`, `enviar-proximo-disparo`, `disparar-membro-individual`)
 
-**Notas da área:** [[PLT - Comercial - Debito Tecnico]] · [[PLT - Comercial - Dicionario de Metricas]] · [[PLT - Comercial - Fluxo do Dado]] · [[PLT - Comercial - Identidade do Cliente]] · [[PLT - Comercial - Integracao DataCrazy]] · [[PLT - Comercial - Legado e Cutover]] · [[PLT - Comercial - Maquina de Estados do Disparo]] · [[PLT - Comercial - Telas]] · [[SUPA - Comercial - Cron e Rotinas]] · [[SUPA - Comercial - Dominio de Dados]] · [[SUPA - Comercial - Edge Functions]] · [[000 - ATENDIMENTO (indice)]]
+**API da Interleads** (rotas, ids da conta 48, eventos, modelos do WhatsApp): [[000 - INTERLEADS (indice)]]
+
+**Notas da área:** [[PLT - Comercial - Integracao Interleads]] · [[PLT - Comercial - Debito Tecnico]] · [[PLT - Comercial - Dicionario de Metricas]] · [[PLT - Comercial - Fluxo do Dado]] · [[PLT - Comercial - Identidade do Cliente]] · [[PLT - Comercial - Integracao DataCrazy]] · [[PLT - Comercial - Legado e Cutover]] · [[PLT - Comercial - Maquina de Estados do Disparo]] · [[PLT - Comercial - Telas]] · [[SUPA - Comercial - Cron e Rotinas]] · [[SUPA - Comercial - Dominio de Dados]] · [[SUPA - Comercial - Edge Functions]] · [[000 - ATENDIMENTO (indice)]]
 
 **Perguntas em aberto:** ver a seção "União das Plataformas" das perguntas em aberto — [[PLT - Perguntas em Aberto]]
 

@@ -38,6 +38,7 @@ O arquivo `Follow-up-v2-24h-Domoby.json` (o fluxo importável) vive nesta mesma 
 
 ## Onde tudo mora
 
+- **Desde dez/2026 o atendimento roda na Interleads** (o DataCrazy está saindo). A ferramenta, a conta e a API: [[000 - INTERLEADS (indice)]].
 - **Editor de automações:** `crm.datacrazy.io/flow` · Conta: Móveis Domoby
 - **Banco:** tudo que foi lido está gravado no **Supabase da fábrica** (projeto `axnzldwgwsmepukdiljx`), tabela única `public.vig_conhecimento_vendas` — uma linha por atendimento analisado, por pergunta frequente, por resposta padrão, por objeção e por conclusão, separadas pela coluna `tipo`. As mensagens cruas ficam em `mensagens` (jsonb). As linhas da análise técnica das automações usam `tipo` `resposta_padrao` e `conclusao`, tag `automacao_fluxo`. O detalhe do esquema está em [[SUPA - Esquema do Banco]].
 
