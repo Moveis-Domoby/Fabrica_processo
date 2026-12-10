@@ -87,6 +87,22 @@ Prints (vitrine, dados de mentira) em `_docs/Handoffs/imagens/sessao75/`: 01 o M
 
 - **Para quem está fora:** de −5% a +12% nas portas grandes (a oscilação do banco local é dessa ordem — a 74 viu ±50% entre rodadas); a programação do operador +0,7 ms. A leitura do quadro com a regra: um `InitPlan` só para o espião, 4,6 ms de execução.
 - ⚠️ **Dentro de um teste, as portas ficam 2 a 4 vezes mais lentas** (a programação do admin, 826 ms). Só afeta quem está testando; a causa não foi achada nesta sessão — a conferir na 76 com `EXPLAIN ANALYZE` no banco real (dívida).
+- **Rodada 2** (com o filtro gerado nas portas de leitura, nada sai, nada conta e os sinais; mesma medição, a máquina mais carregada — os números absolutos subiram nos dois lados):
+
+| Porta · quem chama | Antes (ms) | Depois (ms) | Diferença | Dentro de um teste (ms) |
+|---|---|---|---|---|
+| o quadro do setor · admin | 85.3 | 89.4 | 5% | 62.5 |
+| o quadro do setor · operador | 111.5 | 109.5 | -2% | 63.1 |
+| o PCP · admin | 53.2 | 37.7 | -29% | 24.1 |
+| o PCP · operador | 1.9 | 1.7 | -14% | 1.0 |
+| a programação · admin | 288.4 | 299.1 | 4% | 178.6 |
+| a programação · operador | 1.9 | 1.9 | -3% | 1.1 |
+| o chat (a lista) · admin | 12.0 | 9.8 | -19% | 6.0 |
+| o chat (a lista) · operador | 11.0 | 10.4 | -5% | 5.2 |
+| a abertura · admin | 23.7 | 24.1 | 2% | 13.7 |
+| a abertura · operador | 22.4 | 22.1 | -1% | 15.6 |
+
+  Para quem está fora: −29% a +5% (no ruído). Dentro do teste, nesta rodada, as portas **não** ficaram mais lentas (o que a rodada 1 mediu não se repetiu — a 76 confere no banco real, com `EXPLAIN ANALYZE`).
 
 ## 8. O cofre
 
