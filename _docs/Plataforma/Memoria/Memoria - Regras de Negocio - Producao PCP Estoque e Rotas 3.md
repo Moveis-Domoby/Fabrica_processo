@@ -87,3 +87,11 @@ tags: [memoria, aprendizado, tema/kanban-producao]
 ### A-270
 
 - [2026-12-01] **A-270** (Claude Code, SESSAO-59) · **"Voltar para Em aberto (Tiny)" pela volta ao PCP só serve a pedido com vaga aberta**: `fn_pedido_voltar_pcp` recusa "Não falta liberar nada" quando todas as vagas têm peça. Na troca de peças o pedido adiantado no Tiny que fica com a peça não pronta continua com a vaga coberta — então só a parte do Tiny vale: `fn_tiny_pedido_enfileirar(pedido, situação, 'volta_pcp')` (a fila de saída de sempre), sem o fato `pedido_volta_pcp` e sem a marca no card.
+
+### E-419
+
+- [2026-12-10] **E-419** (sessões da configuração inicial, achado na SESSAO-79) · **Uma etapa com nome de fim de linha ("ENTREGUE") que não concluía nada** ficou 3 meses na LIMPEZA E EMBALAGEM: usada 8 vezes como "o cliente levou direto da Limpeza", deixava a peça contando como em produção e o pedido aparecia "Em produção" na Programação (o 14096). Desativar uma etapa também não era seguro: só algumas portas recusavam etapa desativada e o quadro escondia a peça que estivesse nela → **correção (SESSAO-79):** a trava mora num gatilho (nenhuma porta leva peça para etapa desativada), o quadro e a janela mostram a peça com o aviso, e Configurações avisa o nome de fim de linha sem concluir ([[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]], [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]]). **Lição: etapa de fim de linha só existe com o "conclui a produção" marcado; o nome não conclui nada.**
+
+### A-316
+
+- [2026-12-10] **A-316** (Claude Code, SESSAO-79, fila) · **A vitrine com o banco local semeado no próprio servidor** (`vitrine-s79/semente.mjs`): a semente monta o caso do dono (retirada, transportadora, não entregue com data, etapa desativada com peça) chamando as portas de verdade como cada pessoa (`request.jwt.claim.sub`), reaplica a atualização que depende do dado (a da etapa) e roda o relógio do aviso à mão — os prints mostram o resultado das portas novas sem tocar em produção. Para achar o card de pedido na tela da vitrine, usar uma porta (`plt_fn_programadas` com a busca): a leitura direta de `plt_cards` como logado volta vazia por causa do RLS.
