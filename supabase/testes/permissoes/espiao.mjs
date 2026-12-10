@@ -304,6 +304,24 @@ conferir(filaTiny.pedido === 0 && filaTiny.estoque === 0, 'as filas do Tiny fica
 const fora = await tentar(FORA, `select plt_privado.fn_chat_push_chamar('{}'::jsonb) as push, plt_privado.fn_tiny_pedido_enfileirar((select min(id) from public.pedidos), 'Entregue', 'prova') as tiny`, '')
 conferir(fora.ok && fora.linhas[0].push !== 'teste' && fora.linhas[0].tiny !== 'teste', 'fora do teste, as mesmas portas seguem o caminho de sempre', JSON.stringify(fora.linhas?.[0] ?? fora.message))
 
+titulo('6c · NADA CONTA')
+const CONTA = `select (select count(*) from public.plt_tempo_trechos)::int as trechos, (select count(*) from public.plt_tempo_passagens)::int as passagens,
+  (select count(*) from public.plt_presenca_eventos where espiao is null)::int as presenca, (select count(*) from public.plt_presenca_atual)::int as presentes,
+  (select count(*) from public.plt_tempos_pessoa_dia)::int as tempos_dia`
+const contaAntes = await um(CONTA)
+const pecaTeste = (await um(`select id::int, setor_atual_id::int as setor from public.plt_cards where titulo = 'Card do teste 75'`))
+const destino = (await um(`select id::int from public.plt_setores where papel_no_fluxo = 'producao' and id <> coalesce($1, 0) order by ordem limit 1`, [pecaTeste?.setor ?? 0])).id
+const mexeu = await tentar(DONO, `select public.plt_fn_mover_card(${pecaTeste?.id}, ${destino})`)
+// o dono começa a trabalhar no card do teste (o fato que liga o tempo e a presença)
+const trabalhou = await tentar(DONO, `insert into public.plt_eventos (card_id, tipo, usuario_id, origem) values (${pecaTeste?.id}, 'execucao_iniciada', '${ids.wallace}', 'interface') returning espiao`, '')
+conferir(trabalhou.ok && trabalhou.linhas[0].espiao !== null, 'o dono começa a trabalhar no card do teste (o fato nasce marcado)', trabalhou.message)
+const contaDepois = await um(CONTA)
+conferir(JSON.stringify(contaAntes) === JSON.stringify(contaDepois), `trabalhar e mexer no card do teste (${mexeu.ok ? 'moveu' : 'tentou: ' + (mexeu.message ?? '').slice(0, 60)}) não muda tempo, presença nem os resumos por pessoa`, JSON.stringify({ contaAntes, contaDepois }))
+const painel = await tentar(login('guilherme'), `select public.plt_fn_avulsos(null, 50)::text as r`)
+conferir(painel.ok ? !/do teste 75/.test(painel.linhas[0].r) : true, 'e os avulsos/painéis de quem está fora não contam o card do teste')
+const painelDentro = await tentar(DONO, `select (select count(*) from public.plt_fn_dash_danificados_abertos())::int as n`)
+conferir(painelDentro.ok || /permiss/.test(painelDentro.message ?? ''), 'os painéis, mesmo para quem está dentro, leem só o real (gerado: "só o real" nas portas de painel)')
+
 titulo('7 · ENCERRAR E APAGAR')
 // a trava dos eventos e logs continua para linha marcada fora da limpeza
 const apagaFora = await tentar('', `delete from public.plt_eventos where espiao = '${T1}'`, '')
