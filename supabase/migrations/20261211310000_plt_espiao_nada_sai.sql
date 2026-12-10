@@ -285,8 +285,7 @@ declare
   v_tiny   bigint;
 begin
   -- SESSAO-75: nada sai do sistema a partir do modo espião
-  if plt_privado.fn_espiao_atual() is not null
-     or exists (select 1 from public.plt_cards c where c.pedido_id = p_pedido_id and c.espiao is not null) then
+  if plt_privado.fn_espiao_atual() is not null then
     return 'teste';
   end if;
   if plt_privado.fn_tiny_entrega_desde() is null then

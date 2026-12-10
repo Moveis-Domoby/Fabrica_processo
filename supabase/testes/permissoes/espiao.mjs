@@ -271,6 +271,27 @@ conferir(testes.ok && t1info && t1info.dentro.length >= 3 && t1info.ocupa.plt_me
   'a lista dos testes mostra quem está dentro, desde quando e quanto ocupa', JSON.stringify(t1info ?? testes.message).slice(0, 300))
 conferir(!(await tentar(ADM, `select public.plt_fn_espiao_testes()`)).ok, 'só o dono vê a lista dos testes')
 
+titulo('6a · COPIAR PARA O TESTE')
+// um anexo no card real da montagem (o arquivo do real)
+await bd.exec(`insert into public.plt_anexos (card_id, tipo, caminho, nome_arquivo, mime, tamanho, enviado_por) values (${C.peca.montagem}, 'foto', '${C.peca.montagem}/real75.jpg', 'real.jpg', 'image/jpeg', 10, '${ids.augusto}')`)
+const filaTinyAntesCopia = (await um(`select count(*)::int as n from public.plt_tiny_pedido_fila`)).n
+const copia = await tentar(DONO, `select public.plt_fn_espiao_copiar(${C.peca.montagem}) as ids`)
+conferir(copia.ok && copia.linhas[0].ids.length === 1, 'o dono copia um card real para o teste', copia.message)
+const idCopia = copia.linhas?.[0]?.ids?.[0]
+const c1 = idCopia ? await um(`select c.espiao, c.setor_atual_id::int as setor, c.vinculo_tipo, c.vinculo_id::int as vinculo, c.titulo, c.tipo
+  from public.plt_cards c where c.id = $1`, [idCopia]) : null
+const orig = await um(`select setor_atual_id::int as setor, pedido_id::int as pedido from public.plt_cards where id = ${C.peca.montagem}`)
+conferir(c1 && c1.espiao === T1 && c1.setor === orig.setor && c1.vinculo_tipo === 'peca' && c1.vinculo === C.peca.montagem,
+  'a cópia nasce marcada, no mesmo setor, apontando para o card real (e os anexos dele, só para ler)', JSON.stringify({ c1, orig }))
+conferir((await um(`select count(*)::int as n from public.plt_anexos where caminho = '${C.peca.montagem}/real75.jpg'`)).n === 1, 'nenhum arquivo nem anexo é copiado')
+const mexeCopia = await tentar(DONO, `select public.plt_fn_card_etiqueta(${idCopia}, ${C.etiqueta}, true)`)
+conferir(mexeCopia.ok, 'dentro do teste, a cópia se mexe (o real não)', mexeCopia.message)
+conferir((await um(`select count(*)::int as n from public.plt_tiny_pedido_fila`)).n === filaTinyAntesCopia, 'a cópia nunca vai ao Tiny (a fila do Tiny continua igual)')
+const doPedido = await tentar(DONO, `select public.plt_fn_espiao_copiar(${C.noPcp.card}) as ids`)
+conferir(doPedido.ok && doPedido.linhas[0].ids.length >= 1 || /não tem unidades/.test(doPedido.message ?? ''), 'o card do pedido copia as unidades dele', doPedido.message)
+conferir(!(await tentar(ADM === DONO ? OPE : login('guilherme'), `select public.plt_fn_espiao_copiar(${C.peca.montagem})`)).ok, 'fora do teste, não existe "Copiar para o teste"')
+conferir(!(await tentar(DONO, `select public.plt_fn_espiao_copiar(${idCopia})`)).ok, 'e o que já é do teste não se copia de novo')
+
 titulo('6b · NADA SAI DO SISTEMA')
 // (o dono está no teste 1)
 const NAO_SAI = /No teste, isto não sai do sistema/
@@ -347,6 +368,8 @@ console.log(`     antes: ${JSON.stringify(r1?.antes)}\n     depois: ${JSON.strin
 conferir(r1 && Object.keys(r1.depois).length === 0, 'zero linha marcada do teste 1 em todas as tabelas', JSON.stringify(r1?.depois))
 conferir(r1 && r1.logins.includes(loginTemp), 'o login da conta temporária vai para a função do servidor apagar')
 conferir(r1 && r1.arquivos.includes(`espiao/${T1}/`), 'e a pasta dos arquivos do teste (por prefixo)')
+conferir(r1 && !r1.arquivos.includes(`${C.peca.montagem}/real75.jpg`), 'o arquivo do real, que a cópia só apontava, não entra na lista do que se apaga')
+conferir((await um(`select count(*)::int as n from public.plt_anexos where caminho = '${C.peca.montagem}/real75.jpg' and espiao is null`)).n === 1, 'e o anexo real continua lá')
 conferir((await um(`select count(*)::int as n from public.plt_usuarios where espiao = $1`, [T1])).n === 0, 'zero conta temporária')
 const dentroDepois = await um(`select count(*)::int as n from public.plt_usuarios where espiao_sessao = $1`, [T1])
 conferir(dentroDepois.n === 0, 'os convidados voltaram ao real sozinhos')

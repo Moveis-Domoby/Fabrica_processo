@@ -78,6 +78,7 @@ const ModalTrocarPeca = lazy(() =>
 )
 import { mostraTrocar } from '../troca'
 import { AnexosDoCard } from './AnexosDoCard'
+import { CopiarParaOTeste } from '@/espiao/CopiarParaOTeste'
 import { FaixaDaCapa } from './FaixaDaCapa'
 import { aceitaCapa } from '../anexos/previa'
 // SESSAO-73: o visualizador dos anexos — pedaço próprio, só no clique.
@@ -794,6 +795,11 @@ function LadoDoCard({
         <Suspense fallback={null}>
           <ModalSaidaPedido alvo={saida} aoFechar={() => setSaida(null)} />
         </Suspense>
+      )}
+
+      {/* SESSAO-75: dentro do modo espião, o real é só para olhar — para testar, copie */}
+      {perfil?.espiao && !tablet && !(card.titulo ?? '').startsWith('Cópia do teste') && (
+        <CopiarParaOTeste cardId={card.id} pedido={card.tipo === 'pedido'} />
       )}
 
       {/* ---------- propriedades ---------- */}

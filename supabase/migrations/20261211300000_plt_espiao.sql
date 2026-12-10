@@ -552,8 +552,11 @@ begin
   select coalesce(array_agg(u.auth_user_id) filter (where u.auth_user_id is not null), '{}'), coalesce(array_agg(u.id), '{}')
     into v_logins, v_temp from public.plt_usuarios u where u.espiao = p_teste;
   select coalesce(array_agg(x), '{}') into v_arquivos from (
+    -- (a cópia do "Copiar para o teste" aponta para o arquivo do real: esse fica)
     select a.caminho as x from public.plt_anexos a where a.espiao = p_teste
+       and not exists (select 1 from public.plt_anexos ar where ar.caminho = a.caminho and ar.espiao is null)
     union all select a.miniatura from public.plt_anexos a where a.espiao = p_teste and a.miniatura is not null
+       and not exists (select 1 from public.plt_anexos ar where ar.miniatura = a.miniatura and ar.espiao is null)
     union all select c.caminho from public.plt_chat_arquivos c where c.espiao = p_teste
     union all select 'espiao/' || p_teste::text || '/') z;
 
