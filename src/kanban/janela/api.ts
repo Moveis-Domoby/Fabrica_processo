@@ -22,7 +22,8 @@ export interface JanelaDoCard {
     codigo: string
     papel_no_fluxo: 'entrada' | 'producao' | 'terminal'
   } | null
-  etapa: { id: number; nome: string; eh_fila: boolean } | null
+  /** SESSAO-79: + ativa (falso = a etapa foi desativada e a peça precisa sair dela). */
+  etapa: { id: number; nome: string; eh_fila: boolean; ativa?: boolean } | null
   execucao: { usuario_id: string; iniciou_em: string } | null
   /**
    * SESSAO-42 (F4): o tempo do móvel no setor (o fechado do cálculo único + o
