@@ -10,7 +10,7 @@
 -- A cópia nunca vai ao Tiny (ela é avulsa, e a fila do Tiny não aceita nada de
 -- dentro de um teste). Por que avulso e não "unidade de pedido": a tabela do
 -- pedido é da integração (não muda) e um pedido só tem um card — a cópia não
--- pode ser outro card do mesmo pedido (D-571).
+-- pode ser outro card do mesmo pedido (D-580).
 -- ============================================================================
 set local lock_timeout = '5s';
 
