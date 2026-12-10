@@ -31,6 +31,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
+import { AVISO_ETAPA_DESATIVADA } from '../etapaDesativada'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { ehNivelLogistica } from '@/autenticacao/tipos'
@@ -471,6 +472,16 @@ function LadoDoCard({
     <div className="flex flex-col gap-5 p-4 sm:p-5">
       {/* ---------- cabeçalho ---------- */}
       <header className="flex flex-col gap-2">
+        {/* SESSAO-79: a peça numa etapa desativada — o aviso (ícone + texto, M-12) */}
+        {!dados.arquivado_em && dados.etapa?.ativa === false && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-dm border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm font-medium text-atencao-texto"
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {AVISO_ETAPA_DESATIVADA}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-superficie-sutil px-2.5 py-0.5 text-xs font-medium text-texto">
             {ondeEsta || '—'}

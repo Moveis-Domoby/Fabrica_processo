@@ -14,7 +14,9 @@ import {
   Plus,
   RotateCcw,
   Save,
+  TriangleAlert,
 } from 'lucide-react'
+import { AVISO_FIM_DE_LINHA, avisarFimDeLinha } from '@/kanban/etapaDesativada'
 import { Botao, Campo, Dica, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
@@ -1006,6 +1008,18 @@ function ListaEtapas(props: {
                   )}
                   {/* SESSAO-31 (§4): parar aqui um card em execução pede o motivo
                       (a pílula só onde não há a caixinha ao lado — 06/11). */}
+                  {/* SESSAO-79 (provisória): a etapa de nome de fim de linha que não conclui */}
+                  {etapa.ativa &&
+                    avisarFimDeLinha({
+                      nome: etapa.nome,
+                      papelDoSetor: setor.papel_no_fluxo,
+                      concluiProducao: etapa.conclui_producao,
+                    }) && (
+            <p role="status" className="flex basis-full items-start gap-1.5 rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-xs font-medium text-atencao-texto">
+              <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+              {AVISO_FIM_DE_LINHA}
+            </p>
+          )}
                   {etapa.pede_motivo && !pedeMotivo && (
                     <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-atencao-fundo px-2 py-0.5 text-xs font-medium text-atencao-texto">
                       <Pause aria-hidden className="size-3 shrink-0" />
@@ -1166,7 +1180,7 @@ function ListaEtapas(props: {
             <Campo
               rotulo="Nova etapa"
               rotuloOculto
-              placeholder="Nova etapa — ex.: EM CORTE, FINALIZADO…"
+              placeholder="Nova etapa — ex.: EM CORTE, EMBALANDO…"
               value={nomeNova}
               onChange={(e) => setNomeNova(e.target.value)}
               erro={erroNova || undefined}
@@ -1190,6 +1204,13 @@ function ListaEtapas(props: {
             <p className="flex items-center gap-1 text-xs text-texto-suave sm:self-center">
               <ArrowRight aria-hidden className="size-3.5" />
               Tem nome de setor: soltar o card nela manda para {destinoPeloNome.nome}.
+            </p>
+          )}
+          {/* SESSAO-79 (provisória): nome de fim de linha sem concluir a produção — só avisa */}
+          {avisarFimDeLinha({ nome: nomeNova, papelDoSetor: setor.papel_no_fluxo, concluiProducao: false }) && (
+            <p role="status" className="flex basis-full items-start gap-1.5 rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-xs font-medium text-atencao-texto">
+              <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+              {AVISO_FIM_DE_LINHA}
             </p>
           )}
           <Botao
@@ -1236,6 +1257,18 @@ function ListaEtapas(props: {
           value={nomeEditado}
           onChange={(e) => setNomeEditado(e.target.value)}
         />
+        {/* SESSAO-79 (provisória): renomear para nome de fim de linha sem concluir — só avisa */}
+        {etapaEmEdicao !== null &&
+          avisarFimDeLinha({
+            nome: nomeEditado,
+            papelDoSetor: setor.papel_no_fluxo,
+            concluiProducao: etapaEmEdicao.conclui_producao,
+          }) && (
+            <p role="status" className="flex basis-full items-start gap-1.5 rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-xs font-medium text-atencao-texto mt-2">
+              <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+              {AVISO_FIM_DE_LINHA}
+            </p>
+          )}
       </Modal>
     </div>
   )

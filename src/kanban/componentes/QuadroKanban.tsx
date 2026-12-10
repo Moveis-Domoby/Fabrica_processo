@@ -37,6 +37,7 @@ import type { OrdemDaFila } from '../prioridade'
 import { useCamposDasPecas } from '@/utilitarios/consultas'
 import type { CampoMostrado } from '@/utilitarios/consultas'
 import { etapaDeInicio } from '../arrasto'
+import { AVISO_ETAPA_DESATIVADA } from '../etapaDesativada'
 import { SensorDoMouse, useArrastarParaOLado } from './arrastarQuadro'
 import { useAlturaAteOFim } from './alturaDoQuadro'
 import { useReguaTempo } from '../useReguaTempo'
@@ -153,6 +154,11 @@ interface ColunaProps {
   filtrando?: boolean
   /** SESSAO-42: a coluna da FILA no setor que monta em lote — o "Montar juntos". */
   lote?: SelecaoDoLote
+  /**
+   * SESSAO-79: a etapa foi desativada em Configurações, mas ainda tem peça — a
+   * coluna aparece com o aviso e não recebe card (o banco também recusa).
+   */
+  desativada?: boolean
 }
 
 /**
@@ -228,8 +234,9 @@ function Coluna({
   aoAbrirCapa,
   filtrando = false,
   lote,
+  desativada = false,
 }: ColunaProps) {
-  const { setNodeRef, isOver } = useDroppable({ id })
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: desativada })
   const marcados = lote?.marcados ?? null
   const { cards, total } = dados
   const restantes = total - cards.length
@@ -249,7 +256,9 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={
-        levaPara
+        desativada
+          ? `Etapa ${titulo}, desativada, com ${total} card(s): mova cada peça para a etapa certa`
+          : levaPara
           ? `Etapa ${titulo}: solte aqui para mandar o card para ${levaPara}`
           : conclui
             ? `Etapa ${titulo}: solte aqui a peça pronta para concluir a produção`
@@ -321,6 +330,16 @@ function Coluna({
                 : total === 1
                   ? '1 card bate com o filtro'
                   : `${total} cards batem com o filtro`}
+            </span>
+          )}
+          {/* SESSAO-79: a etapa desativada com peça dentro — o aviso, ícone + texto (M-12). */}
+          {desativada && (
+            <span
+              role="status"
+              className="flex items-start gap-1 rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-xs font-medium text-atencao-texto"
+            >
+              <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+              {AVISO_ETAPA_DESATIVADA}
             </span>
           )}
           {/* SESSAO-24: o que soltar aqui faz — ícone + texto (M-12). */}
@@ -777,6 +796,8 @@ export function QuadroKanban({
     if (!card || evento.over === null) return
     const etapaId = evento.over.id === CHEGADA ? null : Number(evento.over.id)
     if (etapaId === card.etapa_atual_id) return
+    // SESSAO-79: a etapa desativada não recebe card (a coluna só existe para esvaziar)
+    if (etapaId !== null && etapas.find((e) => e.id === etapaId)?.ativa === false) return
     aoSoltarNaEtapa(card, etapaId)
   }
 
@@ -862,6 +883,7 @@ export function QuadroKanban({
                     : undefined
                 }
                 lote={loteDaFila(etapa)}
+                desativada={etapa.ativa === false}
                 dados={dadosDe(String(etapa.id))}
                 pedidosPorId={pedidosPorId}
                 agora={agora}
