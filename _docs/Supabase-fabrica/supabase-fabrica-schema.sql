@@ -1257,6 +1257,18 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       o último pedido de cada membro pelo telefone (com e sem o 9º dígito), lendo plt_comercial_vendas + pedidos;
 --       plt_fn_disparo_corrigir_nome(p_membro_id uuid, p_nome text) — INVOKER: grava listas_disparo_membros.nome_cliente
 --       + o evento. Só estrutura. ✅ NO AR — ligada pela fila em 09/12/2026.)
+-- 34. 20261210110000_plt_programacao_sem_retirada.sql  (SESSAO-79: plt_privado.fn_eh_retirada / fn_transporte_selo /
+--       fn_transportador_comparavel (lêem pedidos.raw->>'nome_transportador', a integração não muda); índice parcial
+--       plt_eventos_nao_entregue_card_idx; plt_fn_programacao_candidatos, plt_fn_programacao, plt_fn_rotas_calendario e
+--       plt_fn_dash_dia recriadas sem a retirada + os selos. Só estrutura. NÃO aplicada — espera o publicador.)
+-- 35. 20261210120000_plt_etapa_desativada.sql  (SESSAO-79: gatilho plt_eventos_validar_etapa_ativa; plt_fn_quadro_setor
+--       e plt_fn_card_janela recriadas; DADO: update de UMA linha de plt_etapas — a "ENTREGUE" de LIMPEZA E EMBALAGEM que não
+--       conclui vira ativa = false, autorizado pelo dono em 10/12/2026. NÃO aplicada — espera o publicador.)
+-- 36. 20261210130000_plt_nao_entregue_com_data_e_aviso.sql  (SESSAO-79: plt_privado.fn_mudar_data_entrega e fn_motivo_pede_data;
+--       plt_fn_pedido_data_entrega vira porta fina; plt_fn_entrega_nao_realizada drop + create com p_data_combinada e
+--       p_colocar_na_rota; catálogo + 'prontos_sem_programacao'; índice parcial plt_notificacoes_prontos_sem_prog_idx;
+--       plt_privado.fn_avisar_prontos_sem_programacao; relógio plt-aviso-prontos-sem-programacao '30 10 * * 1-6'.
+--       Só estrutura. NÃO aplicada — espera o publicador.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em
