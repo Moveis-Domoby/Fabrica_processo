@@ -304,6 +304,17 @@ conferir(filaTiny.pedido === 0 && filaTiny.estoque === 0, 'as filas do Tiny fica
 const fora = await tentar(FORA, `select plt_privado.fn_chat_push_chamar('{}'::jsonb) as push, plt_privado.fn_tiny_pedido_enfileirar((select min(id) from public.pedidos), 'Entregue', 'prova') as tiny`, '')
 conferir(fora.ok && fora.linhas[0].push !== 'teste' && fora.linhas[0].tiny !== 'teste', 'fora do teste, as mesmas portas seguem o caminho de sempre', JSON.stringify(fora.linhas?.[0] ?? fora.message))
 
+titulo('6d · OS SINAIS AO VIVO DE DENTRO DO TESTE NÃO SAEM')
+const sinaisAntes = (await um(`select count(*)::int as n from realtime.messages`)).n
+await tentar(DONO, `select public.plt_fn_chat_enviar(${grupo}, 'segunda do teste 75')`)
+await tentar(DONO, `select public.plt_fn_avulso_criar('Outro card do teste 75')`)
+const sinaisDentro = (await um(`select count(*)::int as n from realtime.messages`)).n
+conferir(sinaisDentro === sinaisAntes, 'mensagem no chat e card novo dentro do teste: nenhum sinal ao vivo sai', JSON.stringify({ sinaisAntes, sinaisDentro }))
+await bd.exec('savepoint sinal')
+await tentar(C.gente.opSecc, `select public.plt_fn_chat_enviar(${C.conversa}, 'mensagem real com sinal')`)
+conferir((await um(`select count(*)::int as n from realtime.messages`)).n > sinaisDentro, 'e o mesmo gesto fora do teste manda o sinal (a prova da prova)')
+await bd.exec('rollback to savepoint sinal; release savepoint sinal')
+
 titulo('6c · NADA CONTA')
 const CONTA = `select (select count(*) from public.plt_tempo_trechos)::int as trechos, (select count(*) from public.plt_tempo_passagens)::int as passagens,
   (select count(*) from public.plt_presenca_eventos where espiao is null)::int as presenca, (select count(*) from public.plt_presenca_atual)::int as presentes,
