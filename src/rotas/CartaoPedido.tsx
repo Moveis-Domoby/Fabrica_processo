@@ -1,11 +1,12 @@
 import { memo, type MouseEvent, type ReactNode } from 'react'
 import { MapPin, MapPinCheck, MapPinOff, MapPinPen, Package, RotateCw } from 'lucide-react'
 import { AVISO_PONTO_APROXIMADO, dataLegivel, enderecoLegivel } from './api'
-import type { EntregueEmParte, EstadoPedido, ItemPedido, PontoAproximado } from './api'
+import type { EntregueEmParte, EstadoPedido, ItemPedido, PontoAproximado, VoltaDeRota } from './api'
 import type { SeloEndereco } from './enderecoDoPedido'
 import { SeloEnderecoAlterado } from './SeloEnderecoAlterado'
 import { SeloEntregueEmParte } from './SeloEntregueEmParte'
 import { SeloEstado } from './SeloEstado'
+import { SelosPedidoEsquecido } from './SelosPedidoEsquecido'
 import { AVISO_BUSCA_SEM_RESPOSTA, tentarDeNovo, useEstadoDaBusca } from './estadoDaBusca'
 
 /** SESSAO-57: o aviso do pino marcado à mão no centro da cidade (o texto da tela). */
@@ -37,6 +38,10 @@ export interface DadosCartaoPedido {
   endereco_plataforma?: SeloEndereco | null
   /** SESSAO-53: o pedido já teve uma parte entregue — "Entregue em parte (N de M)". */
   entregue_em_parte?: EntregueEmParte | null
+  /** SESSAO-79: o transporte que não é entrega própria, há quantos dias está pronto e a última volta de rota. */
+  transporte?: string | null
+  pronto_ha_dias?: number | null
+  nao_entregue?: VoltaDeRota | null
 }
 
 /**
@@ -119,6 +124,13 @@ export const CartaoPedido = memo(function CartaoPedido({
         </span>
         {selo}
       </span>
+      {/* SESSAO-79: o pedido que não pode ficar esquecido (transporte, pronto há N dias, não entregue) */}
+      <SelosPedidoEsquecido
+        transporte={pedido.transporte}
+        prontoHaDias={pedido.pronto_ha_dias}
+        naoEntregue={pedido.nao_entregue}
+        dataPrevista={pedido.data_prevista}
+      />
       <span className="truncate text-sm text-texto">{pedido.cliente_nome || 'Sem cliente'}</span>
       <span className="text-sm text-texto-suave">{enderecoLegivel(pedido)}</span>
       {pedido.endereco_plataforma && <SeloEnderecoAlterado selo={pedido.endereco_plataforma} />}
