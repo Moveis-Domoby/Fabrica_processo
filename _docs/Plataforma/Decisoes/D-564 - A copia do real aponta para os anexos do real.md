@@ -18,4 +18,4 @@ tags: [decisao, area/acesso-usuarios, provisoria]
 
 ## ↪️ Rodada 2 (10/12/2026) — como foi feito
 
-O anexo do real não pode ser "duplicado" (o caminho do arquivo é único no cadastro dos anexos). A cópia aponta para o **card real** pelo vínculo "peça" — a janela da cópia leva ao card real e aos anexos dele, só para ler; nenhum arquivo nem anexo é copiado, e a limpeza nunca apaga arquivo que o real usa. Ver [[D-571 - A copia do teste e um card avulso ligado a peca real|D-571]].
+O anexo do real não pode ser "duplicado" (o caminho do arquivo é único no cadastro dos anexos). A cópia aponta para o **card real** pelo vínculo "peça" — a janela da cópia leva ao card real e aos anexos dele, só para ler; nenhum arquivo nem anexo é copiado, e a limpeza nunca apaga arquivo que o real usa. Ver [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]].

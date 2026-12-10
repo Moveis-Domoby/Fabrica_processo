@@ -50,13 +50,15 @@ Prints (vitrine, dados de mentira) em `_docs/Handoffs/imagens/sessao75/`: 01 o M
 ## 5. Decisões
 
 - **Vigentes (o dono, 10/12):** [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]], [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]], [[D-558 - Os acessos por acidente que saem na conversao|D-558]] (e a nota de 10/12 em [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]]).
-- **Provisórias:** [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] voltar ao real não apaga · [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] o esquecido se apaga ao abrir a tela do Modo espião · [[D-564 - A copia do real aponta para os anexos do real|D-564]] a cópia aponta os anexos (não construída) · [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · [[D-567 - O dono pode ter varios testes abertos cada pessoa num so|D-567]] · [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]].
+- **Provisórias:** [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] voltar ao real não apaga · [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] o esquecido se apaga ao abrir a tela do Modo espião · [[D-564 - A copia do real aponta para os anexos do real|D-564]] a cópia aponta os anexos (não construída) · [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · [[D-567 - O dono pode ter varios testes abertos cada pessoa num so|D-567]] · [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]]. · rodada 2: [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] a cópia é um card avulso · [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] sem sinal ao vivo de dentro do teste · [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] "marcar como lida" no real não grava.
 
 ## 6. O que está no ar e o que não está
 
 **Nada está no ar.** Tudo só na branch; sobe junto com a 74 e a 76.
 
 ### A ordem de ligar (quando a 76 mandar)
+
+> ↪️ Rodada 3: esta frente já parte da main com a **SESSAO-79** (no ar desde 10/12): as portas geradas (a troca da 74 e o filtro do espião) foram geradas de novo por cima da versão da 79 — a programação, o quadro, a janela do card, o calendário das rotas, o dashboard do dia e o "não entregue com data" ficam com o que a 79 fez. Se outra sessão mudar alguma dessas funções antes de ligar, as travas param: rodar `npm run permissoes:gerar` e `node scripts/permissoes/espiao-filtro.mjs` de novo.
 
 1. **Antes (só leitura):** a conferência de pessoas da 74 (§6 do [[handoff_2026_12_09_sessao74_permissoes]]) e `select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','plt_privado') and c.relkind in ('r','p')` (guardar o número: tem que ser o mesmo depois).
 2. **As 12 atualizações, seguidas e na ordem, num horário sem gente usando** (cada uma com `--so`): `20261211100000_plt_permissoes_motor` → `…110000_catalogo` → `…120000_portas` (trava de impressão digital: se parar, `npm run permissoes:gerar` na main nova) → `…130000_politicas` → `…140000_plt_permissoes_dono_e_servidor` → `…190000_conversao` → `20261211300000_plt_espiao` → `…310000_plt_espiao_nada_sai` → `…320000_plt_espiao_portas` (trava: se parar, `node scripts/permissoes/espiao-filtro.mjs`) → `…330000_plt_espiao_nada_conta` → `…340000_plt_espiao_sinais` → `…350000_plt_espiao_copiar`.
@@ -106,13 +108,13 @@ Prints (vitrine, dados de mentira) em `_docs/Handoffs/imagens/sessao75/`: 01 o M
 
 ## 8. O cofre
 
-Verificador: ver o reporte. Notas: a demanda, o diário, este handoff, D-562…D-570 e as vigentes, as lições E-416, E-417, A-314, A-315 (e a E-413 da 74 renumerada para E-415), os blocos novos em [[Banco - Usuarios Acesso e Logs]] e [[Banco - Comercial]], o esquema, "Como funciona o modo espião", a regra nova no `CLAUDE.md` e no `regras-revisor.md` (pasta principal).
+Verificador: ver o reporte. Notas: a demanda, o diário, este handoff, D-562…D-570 e as vigentes, as lições E-416, E-417, E-420, E-421, A-314, A-315, A-317 (e a E-413 da 74 renumerada para E-415), os blocos novos em [[Banco - Usuarios Acesso e Logs]] e [[Banco - Comercial]], o esquema, "Como funciona o modo espião", a regra nova no `CLAUDE.md` e no `regras-revisor.md` (pasta principal).
 
 ## 9. Ficou pendente
 
 - **105 portas que gravam** ainda leem tabela marcada sem o filtro (a lista da dívida só diminui): elas mexem no que a pessoa aponta pelo número; o guarda já impede mexer no teste de fora.
 - **A pasta `espiao/<id>/`** nos envios de arquivo da tela: as regras do armário dependem do caminho; a limpeza já apaga os arquivos registrados do teste e todo arquivo das contas temporárias.
 - **Os números do estoque** (três gatilhos por comando) não pulam a linha marcada — as cópias do teste são avulsas e não entram no estoque.
-- **Dentro do teste, sem tempo real** (os sinais não saem — D-572) e as portas 2 a 4× mais lentas (dívida de desempenho, conferir na 76).
+- **Dentro do teste, sem tempo real** (os sinais não saem — D-581) e as portas 2 a 4× mais lentas (dívida de desempenho, conferir na 76).
 - A frase cortada no `CLAUDE.md` (veio da parte 1, para caber no teto) — o dono aprova o corte ou aumenta o teto.
 - Os botões sem `<Pode>` nas telas que faltaram (da 76).

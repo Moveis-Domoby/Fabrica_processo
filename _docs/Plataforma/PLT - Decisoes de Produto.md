@@ -17,8 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**521 decisões** · 188 vigentes · 275 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-574.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
-**499 decisões** · 180 vigentes · 261 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-580.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**530 decisões** · 188 vigentes · 284 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-583.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -362,9 +361,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads ⏳
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor ⏳
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova ⏳
-- [[D-571 - A copia do teste e um card avulso ligado a peca real|D-571]] · A cópia do teste é um card avulso ligado à peça real ⏳
-- [[D-572 - Os sinais ao vivo de dentro do teste nao saem|D-572]] · Os sinais ao vivo de dentro do teste não saem para ninguém ⏳
-- [[D-573 - Marcar como lida no real de dentro do teste nao grava|D-573]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada ⏳
+- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real ⏳
+- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém ⏳
+- [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -601,7 +600,6 @@ tags: [plataforma, decisoes, produto]
 ### Números sem decisão
 
 D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 · D-562…D-570 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

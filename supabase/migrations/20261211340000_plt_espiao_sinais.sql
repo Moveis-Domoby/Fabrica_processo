@@ -4,7 +4,7 @@
 -- Só ESTRUTURA. Cada função que manda sinal ao vivo (o quadro, os cards, o chat,
 -- as rotas, as tarefas, as pessoas) não manda nada quando quem age está num teste
 -- do modo espião: quem está fora não vê nada mudar; quem está dentro vê ao abrir
--- ou atualizar a tela (provisória: D-571). Cada função parte da versão viva.
+-- ou atualizar a tela (provisória: D-581). Cada função parte da versão viva.
 -- ============================================================================
 set local lock_timeout = '5s';
 

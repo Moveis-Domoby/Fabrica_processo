@@ -75,9 +75,9 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova
-- [[D-571 - A copia do teste e um card avulso ligado a peca real|D-571]] · A cópia do teste é um card avulso ligado à peça real
-- [[D-572 - Os sinais ao vivo de dentro do teste nao saem|D-572]] · Os sinais ao vivo de dentro do teste não saem para ninguém
-- [[D-573 - Marcar como lida no real de dentro do teste nao grava|D-573]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada
+- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
+- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
+- [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada
 
 ## Revisadas por outra (1) — só para a história
 
