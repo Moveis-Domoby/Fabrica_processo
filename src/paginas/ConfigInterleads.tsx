@@ -6,6 +6,7 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
 import { buscarEstado, desligarRespostas, ligarRespostas } from '@/comercial/lib/disparo/interleads'
 import type { EstadoInterleads } from '@/comercial/lib/disparo/interleads'
+import { Pode } from '@/permissoes/Pode'
 
 const CHAVE = ['interleads-estado']
 
@@ -110,6 +111,8 @@ export function ConfigInterleads() {
               Ligadas: quando o cliente responde a um disparo, ele passa para “Em Negociação” na lista e a conversa vai para
               quem foi escolhido. Desligadas: os disparos saem, mas quem responde continua como “Aguardando resposta”.
             </p>
+            {/* SESSAO-75: ligar e desligar pedem a permissão própria (o servidor confere de novo) */}
+            <Pode permissao="configuracoes.interleads.ligar">
             <div className="flex flex-wrap gap-2">
               {ligadas ? (
                 <Botao variante="secundaria" onClick={() => setConfirmar('desligar')}>
@@ -121,6 +124,7 @@ export function ConfigInterleads() {
                 </Botao>
               )}
             </div>
+            </Pode>
             {!ligadas && !data.chave_ok && (
               <p className="text-sm text-texto-suave">Para ligar, a chave precisa estar funcionando.</p>
             )}

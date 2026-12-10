@@ -24,6 +24,7 @@ import { ouvirCanal } from '@/chat/canais';
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela';
 import { useNotificacao } from '@/componentes/ui';
 import { ModalConfirmacao } from '../ModalConfirmacao';
+import { usePermissao } from '@/permissoes/usePermissao';
 
 // SESSAO-54 (DT-D24): as quatro confirmações desta tela — antes eram
 // a pergunta nativa do navegador; agora a janela da casa, com o mesmo texto
@@ -61,6 +62,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const [nomeMembro, setNomeMembro] = useState('');
   const [salvandoNomeMembro, setSalvandoNomeMembro] = useState(false);
   const notificar = useNotificacao();
+  // SESSAO-75: cada botão das listas pergunta ao motor (o banco confere de novo)
+  const { pode } = usePermissao();
   // o aviso de erro da casa (antes: o alerta nativo com "Erro…: mensagem")
   const avisarErro = (titulo: string, e: any) =>
     notificar({ titulo, descricao: e?.message ?? String(e), tom: 'danificado' });
@@ -412,7 +415,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         }
         selo={
           <>
-            {!isEditingNome && (
+            {!isEditingNome && pode('comercial.listas.renomear') && (
               <button
                 onClick={handleIniciarEdicaoNome}
                 className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
@@ -431,9 +434,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         <button onClick={() => setIsAuditoriaOpen(true)} className="flex items-center gap-2 text-sm bg-primary/10 text-primary px-3 py-1.5 rounded-lg hover:bg-primary/20 transition-colors shadow-sm font-medium">
           <History size={16} /> <span className="hidden sm:inline">Auditoria</span>
         </button>
+        {pode('comercial.listas.apagar') && (
         <button onClick={() => setConfirmacao('excluir_lista')} className="flex items-center gap-2 text-sm bg-destructive/10 text-destructive px-3 py-1.5 rounded-lg hover:bg-destructive/20 transition-colors shadow-sm font-medium">
           <Trash2 size={16} /> <span className="hidden sm:inline">Excluir</span>
         </button>
+        )}
       </CabecalhoDaTela>
 
       {/* Scorecards */}
@@ -512,15 +517,17 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                   </>
                 ) : (
                   <>
-                    {lista && lista.status !== 'encerrada' && lista.status !== 'disparando' && (
+                    {lista && lista.status !== 'encerrada' && lista.status !== 'disparando' && pode('comercial.listas.membros') && (
                       <button onClick={() => setIsSelectionMode(true)} className="flex items-center gap-2 text-sm bg-destructive/10 text-destructive px-3 py-1.5 rounded-lg hover:bg-destructive/20">
                         <Trash2 size={16} /> Remover
                       </button>
                     )}
+                    {pode('comercial.listas.exportar') && (
                     <button onClick={handleExportarCSV} className="flex items-center gap-2 text-sm bg-primary/10 text-primary px-3 py-1.5 rounded-lg hover:bg-primary/20">
                       <Download size={16} /> Exportar CSV
                     </button>
-                    {lista.status === 'disparando' ? (
+                    )}
+                    {!pode('comercial.listas.disparar') ? null : lista.status === 'disparando' ? (
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <div className="flex items-center gap-2 text-sm bg-orange-500/10 text-orange-500 px-3 py-1.5 rounded-lg font-medium">
                           <Loader2 size={16} className="animate-spin" />
@@ -655,7 +662,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                                 {m.nome_cliente?.trim() || 'sem nome'}
                               </span>
                               {/* o lápis só onde o problema é o nome; o resto se resolve removendo */}
-                              {problemas.semNome.includes(m.id) && listaEditavel && m.status === 'aguardando_envio' && (
+                              {problemas.semNome.includes(m.id) && listaEditavel && m.status === 'aguardando_envio' && pode('comercial.listas.corrigir_nome') && (
                                 <button
                                   type="button"
                                   onClick={() => iniciarEdicaoMembro(m)}
@@ -684,7 +691,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                         <CountdownTimer membro={m} />
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {m.status === 'aguardando_envio' && (
+                        {m.status === 'aguardando_envio' && pode('comercial.listas.enviar_membro') && (
                           <button
                             onClick={() => handleRegistrarEnvio(m)}
                             disabled={!DISPARO_LIBERADO || enviandoId !== null}
@@ -700,7 +707,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                             <Clock size={11} /> Aguardando resposta
                           </span>
                         )}
-                        {problemas.motivos[m.id] && listaEditavel && !isSelectionMode && (
+                        {problemas.motivos[m.id] && listaEditavel && !isSelectionMode && pode('comercial.listas.membros') && (
                           <button
                             type="button"
                             onClick={() => removerUm(m)}
@@ -763,11 +770,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
             lista={lista}
             nomeExemplo={nomeExemplo}
             pedidoExemplo={pedidoExemplo}
-            aoEditar={() => setIsMensagemOpen(true)}
+            aoEditar={pode('comercial.listas.mensagem') ? () => setIsMensagemOpen(true) : undefined}
           />
 
           {/* Botão "Parar contagem" — visível em qualquer status ativo (não encerrado) */}
-          {lista.status !== 'encerrada' && lista.status !== 'rascunho' && (
+          {lista.status !== 'encerrada' && lista.status !== 'rascunho' && pode('comercial.listas.disparar') && (
             <button
               id="btn-parar-contagem"
               onClick={() => setConfirmacao('encerrar_lista')}
@@ -787,6 +794,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
 
       <DispararModal
         isOpen={isDispararOpen}
+        podeMudarCusto={pode('comercial.listas.custo')}
         onClose={() => setIsDispararOpen(false)}
         totalAguardandoEnvio={totalAguardandoEnvio}
         lista={lista}
@@ -798,7 +806,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
           setSoProblemas(true);
         }}
         onConfirm={async (intervaloSegundos, tarifaAplicada) => {
-          await iniciarFila(listaId, intervaloSegundos, tarifaAplicada);
+          await iniciarFila(listaId, intervaloSegundos, pode('comercial.listas.custo') ? tarifaAplicada : undefined);
           await fetchData();
         }}
       />

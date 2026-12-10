@@ -216,11 +216,14 @@ drop policy if exists plt_usuario_setores_gestao_exclui on public.plt_usuario_se
 create policy plt_usuario_setores_gestao_exclui on public.plt_usuario_setores for delete to authenticated
   using (plt_privado.fn_pode_vincular(usuario_id, setor_id, lider_do_setor));
 
--- O Comercial: ver, criar e disparar são três permissões.
+-- O Comercial (SESSAO-75): a regra da tabela abre para quem tem QUALQUER botão das
+-- listas; o gatilho abaixo confere o botão de cada mudança (renomear, clientes,
+-- mensagem, custo, disparo…). Ler: quem vê as listas ou o dashboard.
 do $$
 declare
   v_t text;
   v_ant text;
+  v_grava constant text := $a$array['comercial.listas.criar', 'comercial.listas.renomear', 'comercial.listas.apagar', 'comercial.listas.membros', 'comercial.listas.corrigir_nome', 'comercial.listas.mensagem', 'comercial.listas.custo', 'comercial.listas.enviar_membro', 'comercial.listas.disparar']$a$;
 begin
   foreach v_t in array array['listas_disparo', 'listas_disparo_membros', 'listas_disparo_eventos'] loop
     execute format('drop policy if exists %I on public.%I', v_t || '_comercial', v_t);
@@ -230,33 +233,63 @@ begin
     execute format($p$create policy %I on public.%I for select to authenticated
       using ((select plt_privado.fn_pode_alguma(array['comercial.listas.ver', 'comercial.dashboard.ver'])))$p$, v_t || '_ver', v_t);
     execute format($p$create policy %I on public.%I for insert to authenticated
-      with check ((select plt_privado.fn_pode_alguma(array['comercial.listas.criar', 'comercial.listas.disparar'])))$p$, v_t || '_insere', v_t);
+      with check ((select plt_privado.fn_pode_alguma(%s)))$p$, v_t || '_insere', v_t, v_grava);
     execute format($p$create policy %I on public.%I for update to authenticated
-      using ((select plt_privado.fn_pode_alguma(array['comercial.listas.criar', 'comercial.listas.disparar'])))
-      with check ((select plt_privado.fn_pode_alguma(array['comercial.listas.criar', 'comercial.listas.disparar'])))$p$, v_t || '_edita', v_t);
+      using ((select plt_privado.fn_pode_alguma(%s)))
+      with check ((select plt_privado.fn_pode_alguma(%s)))$p$, v_t || '_edita', v_t, v_grava, v_grava);
     execute format($p$create policy %I on public.%I for delete to authenticated
-      using ((select plt_privado.fn_pode('comercial.listas.criar')))$p$, v_t || '_exclui', v_t);
+      using ((select plt_privado.fn_pode_alguma(array['comercial.listas.apagar', 'comercial.listas.membros'])))$p$, v_t || '_exclui', v_t);
   end loop;
 end $$;
 
--- Mudar o andamento da lista (começar, pausar, encerrar) é disparar.
+-- Cada mudança pede o botão dela. A máquina (o envio, as respostas da Interleads,
+-- os relógios) passa: o motor responde sim para a chamada do sistema.
 create or replace function plt_privado.fn_lista_disparo_conferir() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_falta text;
 begin
-  if new.status is distinct from old.status and not plt_privado.fn_pode('comercial.listas.disparar') then
-    raise exception 'Você não tem a permissão de disparar.' using errcode = 'insufficient_privilege';
+  if tg_table_name = 'listas_disparo' then
+    v_falta := case
+      when tg_op = 'INSERT' and not plt_privado.fn_pode('comercial.listas.criar') then 'criar listas de disparo'
+      when tg_op = 'DELETE' and not plt_privado.fn_pode('comercial.listas.apagar') then 'apagar a lista'
+      when tg_op = 'UPDATE' and new.status is distinct from old.status and not plt_privado.fn_pode('comercial.listas.disparar') then 'disparar'
+      when tg_op = 'UPDATE' and new.intervalo_disparo_segundos is distinct from old.intervalo_disparo_segundos
+           and not plt_privado.fn_pode('comercial.listas.disparar') then 'disparar'
+      when tg_op = 'UPDATE' and new.nome is distinct from old.nome and not plt_privado.fn_pode('comercial.listas.renomear') then 'renomear a lista'
+      when tg_op = 'UPDATE' and (new.modelo, new.atendimento) is distinct from (old.modelo, old.atendimento)
+           and not plt_privado.fn_pode('comercial.listas.mensagem') then 'escolher a mensagem e o atendimento'
+      when tg_op = 'UPDATE' and (new.tarifa_aplicada, new.custo_disparo) is distinct from (old.tarifa_aplicada, old.custo_disparo)
+           and not plt_privado.fn_pode('comercial.listas.custo') then 'mudar o custo por mensagem'
+    end;
+  else
+    v_falta := case
+      when tg_op = 'INSERT' and not plt_privado.fn_pode('comercial.listas.membros') then 'pôr clientes na lista'
+      -- apagar a lista leva os clientes junto
+      when tg_op = 'DELETE' and not plt_privado.fn_pode_alguma(array['comercial.listas.membros', 'comercial.listas.apagar']) then 'tirar clientes da lista'
+      when tg_op = 'UPDATE' and new.nome_cliente is distinct from old.nome_cliente
+           and not plt_privado.fn_pode('comercial.listas.corrigir_nome') then 'corrigir o nome do cliente'
+      when tg_op = 'UPDATE' and (to_jsonb(new) - 'nome_cliente' - 'atualizado_em') is distinct from (to_jsonb(old) - 'nome_cliente' - 'atualizado_em')
+           and not plt_privado.fn_pode_alguma(array['comercial.listas.enviar_membro', 'comercial.listas.disparar']) then 'enviar para o cliente'
+    end;
   end if;
-  return new;
+  if v_falta is not null then
+    raise exception 'Você não tem a permissão de %.', v_falta using errcode = 'insufficient_privilege';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
 end $$;
 revoke all on function plt_privado.fn_lista_disparo_conferir() from public, anon, authenticated;
 drop trigger if exists listas_disparo_permissao on public.listas_disparo;
-create trigger listas_disparo_permissao before update of status on public.listas_disparo
+create trigger listas_disparo_permissao before insert or update or delete on public.listas_disparo
+  for each row execute function plt_privado.fn_lista_disparo_conferir();
+drop trigger if exists listas_disparo_membros_permissao on public.listas_disparo_membros;
+create trigger listas_disparo_membros_permissao before insert or update or delete on public.listas_disparo_membros
   for each row execute function plt_privado.fn_lista_disparo_conferir();
 
 drop policy if exists tarifas_comercial on public.tarifas_mensagem_whatsapp;
 create policy tarifas_comercial on public.tarifas_mensagem_whatsapp for all to authenticated
   using ((select plt_privado.fn_pode_alguma(array['comercial.listas.ver', 'comercial.dashboard.ver'])))
-  with check ((select plt_privado.fn_pode('comercial.listas.criar')));
+  with check ((select plt_privado.fn_pode('comercial.listas.custo')));
 drop policy if exists webhook_eventos_crm_comercial_leitura on public.webhook_eventos_crm;
 create policy webhook_eventos_crm_comercial_leitura on public.webhook_eventos_crm for select to authenticated
   using ((select plt_privado.fn_pode_alguma(array['comercial.listas.ver', 'comercial.dashboard.ver'])));

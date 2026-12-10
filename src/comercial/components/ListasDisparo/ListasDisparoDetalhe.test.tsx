@@ -22,6 +22,17 @@ const banco = vi.hoisted(() => ({
   rpcs: [] as { nome: string; p: any }[],
 }));
 
+// SESSAO-75: os botões perguntam ao motor — aqui a pessoa tem tudo, menos o que o teste tirar
+const semPermissao = vi.hoisted(() => new Set<string>())
+vi.mock('@/permissoes/usePermissao', () => ({
+  usePermissao: () => ({
+    pode: (c: string) => !semPermissao.has(c),
+    podeAlguma: (...c: string[]) => c.some((x) => !semPermissao.has(x)),
+    podeNoSetor: (c: string) => !semPermissao.has(c),
+    podeComoGestor: (c: string) => !semPermissao.has(c),
+  }),
+}))
+
 vi.mock('@/lib/supabase', () => {
   const LISTA = () => ({ id: 'lista-1', nome: 'Lista de teste', status: banco.status, mensagem_utilizada: 'Olá!', modelo: banco.modelo, atendimento: null });
   const PADRAO = () => [
@@ -401,5 +412,33 @@ describe('ListasDisparoDetalhe — o aviso de clientes sem nome ou sem os dados 
     expect(screen.queryByText('Iniciar Disparo')).not.toBeInTheDocument();
     expect(screen.getByText(/Mostrando só os clientes com problema \(2\)/)).toBeInTheDocument();
     expect(api.iniciarFila).not.toHaveBeenCalled();
+  });
+});
+
+describe('ListasDisparoDetalhe — SESSAO-75: cada botão pergunta ao motor das permissões', () => {
+  beforeEach(() => {
+    banco.modelo = null;
+    banco.membros = null;
+    banco.pedidos = [];
+    banco.rpcs = [];
+    vi.clearAllMocks();
+  });
+  afterEach(() => semPermissao.clear());
+
+  it('com todas: os botões das listas aparecem', async () => {
+    await abrir('rascunho');
+    for (const nome of [/Excluir/, /^Remover$/, /Exportar CSV/, /^Disparar$/, 'Renomear lista', 'Escolher modelo'])
+      expect(screen.getAllByRole('button', { name: nome }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /^Enviar$/ }).length).toBeGreaterThan(0);
+  });
+
+  it('sem elas: Excluir, Remover, Exportar, Disparar, Enviar, Renomear e a mensagem somem (o banco também recusa)', async () => {
+    for (const c of ['comercial.listas.apagar', 'comercial.listas.membros', 'comercial.listas.exportar', 'comercial.listas.disparar',
+      'comercial.listas.enviar_membro', 'comercial.listas.renomear', 'comercial.listas.mensagem']) semPermissao.add(c);
+    await abrir('rascunho');
+    for (const nome of [/Excluir/, /^Remover$/, /Exportar CSV/, /^Disparar$/, /^Enviar$/, 'Renomear lista', 'Escolher modelo'])
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    // ver continua: a lista e os clientes estão na tela
+    expect(screen.getByText('Membros da Lista')).toBeInTheDocument();
   });
 });

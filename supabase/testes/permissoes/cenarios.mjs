@@ -142,6 +142,7 @@ export async function montarCenario(bd, { um, linhas, como, login }) {
   await unidade(cancelado, 1, 1, 'montagem')
   await bd.exec(`update public.pedidos set situacao = 'Cancelado' where id = ${cancelado.pedido}`)
   C.lista = (await um(`insert into public.listas_disparo (nome) values ('Lista 74') returning id`)).id
+  C.membro = (await um(`insert into public.listas_disparo_membros (lista_id, telefone, nome_cliente) values ('${C.lista}', '84999997400', 'Cliente da lista') returning id`)).id
   C.meta = (await um(`insert into public.plt_metas (titulo, indicador, periodo, alvo, usuario_id, criada_por_id) values ('Meta 74', 'unidades', 'diaria', 5, '${C.id.opSecc}', '${C.id.opSecc}') returning id::int`)).id
   C.tarefa = (await um(`insert into public.plt_tarefas (titulo, setor_id, responsavel_id, criada_por_id, iniciada_em) values ('Tarefa 74', ${C.setor.secc}, '${C.id.opSecc}', '${C.id.opSecc}', now()) returning id::int`)).id
 
@@ -158,8 +159,8 @@ export async function montarCenario(bd, { um, linhas, como, login }) {
   // ---------------------------------------------- o que o Supabase traz pronto
   // Os grants de tabela do navegador (a política é quem decide) e o armário de arquivos.
   await bd.exec(`grant insert, update, delete on public.plt_setores, public.plt_etapas, public.plt_caminhoes, public.plt_webhooks, public.plt_tarefas, public.plt_metas,
-      public.listas_disparo, public.plt_usuario_setores, public.plt_usuarios to authenticated;
-    grant select on public.listas_disparo, public.plt_webhooks, public.plt_setores, public.plt_etapas, public.plt_caminhoes, public.plt_metas, public.plt_tarefas, public.plt_usuario_setores to authenticated;
+      public.listas_disparo, public.listas_disparo_membros, public.listas_disparo_eventos, public.plt_usuario_setores, public.plt_usuarios to authenticated;
+    grant select on public.listas_disparo, public.listas_disparo_membros, public.plt_webhooks, public.plt_setores, public.plt_etapas, public.plt_caminhoes, public.plt_metas, public.plt_tarefas, public.plt_usuario_setores to authenticated;
     revoke update on public.plt_usuarios from authenticated;
     grant update (nome, telefone, tema, foto_caminho, fila_prioridade) on public.plt_usuarios to authenticated;
     create schema if not exists storage;
@@ -231,8 +232,24 @@ export function CENARIOS(C) {
       sql: `select public.plt_fn_registrar_entrega(${C.pedidoProgramado}, null, true) is not null as v`, grupo: ['rotas.entrega.confirmar'] },
     'rotas.entrega.desfazer': { porta: 'plt_fn_entrega_desfazer', sql: `select public.plt_fn_entrega_desfazer(${C.entregue.card}, ${C.motivo.desfazer_entrega ?? 'null'}) is not null as v`, grupo: ['rotas.entrega.desfazer_antiga'] },
     'rotas.entrega.desfazer_antiga': { porta: 'plt_fn_entrega_desfazer (fora do prazo)', sql: `select public.plt_fn_entrega_desfazer(${C.entregue.card}, ${C.motivo.desfazer_entrega ?? 'null'}) is not null as v`, grupo: ['rotas.entrega.desfazer'] },
-    'comercial.listas.criar': { porta: 'listas_disparo (apagar)', sql: `delete from public.listas_disparo where id = '${C.lista}'` },
+    // SESSAO-75: cada botão das listas de disparo, na tabela de verdade (a regra + o gatilho)
+    'comercial.listas.criar': { porta: 'listas_disparo (criar)', sql: `insert into public.listas_disparo (nome) values ('Lista da prova')` },
+    'comercial.listas.apagar': { porta: 'listas_disparo (apagar)', sql: `delete from public.listas_disparo where id = '${C.lista}'` },
+    'comercial.listas.renomear': { porta: 'listas_disparo (renomear)', sql: `update public.listas_disparo set nome = 'Outro nome' where id = '${C.lista}'` },
+    'comercial.listas.mensagem': { porta: 'listas_disparo (mensagem e atendimento)', sql: `update public.listas_disparo set modelo = '{"nome": "prova"}', atendimento = '{}' where id = '${C.lista}'` },
+    'comercial.listas.custo': { porta: 'listas_disparo (custo por mensagem)', sql: `update public.listas_disparo set tarifa_aplicada = 0.5 where id = '${C.lista}'` },
     'comercial.listas.disparar': { porta: 'listas_disparo (começar)', sql: `update public.listas_disparo set status = 'em_andamento' where id = '${C.lista}'` },
+    'comercial.listas.membros': [
+      { porta: 'listas_disparo_membros (pôr)', sql: `insert into public.listas_disparo_membros (lista_id, telefone, nome_cliente) values ('${C.lista}', '84999997401', 'Prova')` },
+      { porta: 'listas_disparo_membros (tirar)', sql: `delete from public.listas_disparo_membros where id = '${C.membro}'`, grupo: ['comercial.listas.apagar'] },
+    ],
+    'comercial.listas.corrigir_nome': { porta: 'plt_fn_disparo_corrigir_nome', sql: `select public.plt_fn_disparo_corrigir_nome('${C.membro}', 'Maria da Prova') as r` },
+    'comercial.listas.enviar_membro': [
+      { porta: 'disparar-membro-individual (plt_fn_servidor_pode)', auth: '', papel: 'service_role', sql: `select public.plt_fn_servidor_pode('EU_AUTH', array['comercial.listas.enviar_membro']) is not null as v` },
+      { porta: 'listas_disparo_membros (enviado)', sql: `update public.listas_disparo_membros set status = 'aguardando_resposta', data_envio = now() where id = '${C.membro}'`, grupo: ['comercial.listas.disparar'] },
+    ],
+    'configuracoes.interleads.ver': { porta: 'interleads (estado)', auth: '', papel: 'service_role', sql: `select public.plt_fn_servidor_pode('EU_AUTH', array['configuracoes.interleads.ver']) is not null as v` },
+    'configuracoes.interleads.ligar': { porta: 'interleads (ligar as respostas)', auth: '', papel: 'service_role', sql: `select public.plt_fn_servidor_pode('EU_AUTH', array['configuracoes.interleads.ligar']) is not null as v` },
     'dashboards.tempos_pessoas.ver': { porta: 'plt_fn_tempos_pessoas', sql: `select count(*)::int as n from public.plt_fn_tempos_pessoas(null, null, 10, 0)`, grupo: ['dashboards.tempos_pessoas.ver_todos'] },
     'dashboards.tempos_pessoas.ver_todos': { porta: 'plt_fn_tempos_pessoa_detalhe', sql: `select public.plt_fn_tempos_pessoa_detalhe('${C.id.opSecc}', null, null) is not null as v` },
     'dashboards.tempos_producao.ver': { porta: 'plt_fn_tempos_opcoes', sql: `select public.plt_fn_tempos_opcoes(${S.montagem}) is not null as v`, grupo: ['dashboards.tempos_producao.ver_setor'] },

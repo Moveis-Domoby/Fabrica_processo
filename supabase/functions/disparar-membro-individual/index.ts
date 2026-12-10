@@ -24,6 +24,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { configDoAmbiente, criarInterleads } from "../_shared/interleads.ts";
 import { dispararPelaInterleads } from "../_shared/enviar-modelo.ts";
+import { criarConferencia } from "../_shared/quem-chamou.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -31,6 +32,9 @@ const DATACRAZY_TRIGGER_URL = Deno.env.get("DATACRAZY_WEBHOOK_TRIGGER_URL") ?? "
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 const interleads = criarInterleads(configDoAmbiente((nome) => Deno.env.get(nome)));
+// SESSAO-75: antes conferia só o token do portão; agora a PESSOA precisa da
+// permissão de enviar para um cliente (pergunta ao motor das permissões).
+const exigir = criarConferencia(SUPABASE_URL, supabase);
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -87,6 +91,15 @@ Deno.serve(async (req: Request) => {
     body = await req.json();
   } catch {
     return jsonResponse({ error: "invalid_json" }, 400);
+  }
+
+  const permissao = await exigir(
+    req.headers.get("Authorization"),
+    ["comercial.listas.enviar_membro"],
+    "Você não tem a permissão de enviar para um cliente da lista.",
+  );
+  if ("status" in permissao) {
+    return jsonResponse({ error: "sem_permissao", mensagem: permissao.mensagem }, permissao.status);
   }
 
   const { membro_id } = body;

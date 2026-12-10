@@ -16,6 +16,7 @@ import { useDisparosData } from '../hooks/useDisparosData'
 import { useFilterOptions } from '../hooks/useFilterOptions'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import type { GroupedCustomer, FilterState } from '../types'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 /**
  * O painel principal do módulo Comercial — o `view === 'main'` do App.tsx do
@@ -29,6 +30,8 @@ import type { GroupedCustomer, FilterState } from '../types'
  */
 export function PainelRecompra() {
   const navigate = useNavigate()
+  // SESSAO-75: exportar, criar lista e pôr na lista perguntam ao motor
+  const { pode } = usePermissao()
   const { disparosMap } = useDisparosData()
   const { availableItems, availablePurchaseCounts } = useFilterOptions()
 
@@ -95,6 +98,7 @@ export function PainelRecompra() {
           <BarChart2 size={16} />
           <span className="hidden sm:inline">Dashboard</span>
         </button>
+        {pode('comercial.recompra.exportar') && (
         <button
           onClick={handleExportDailySummaryCSV}
           className="bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors text-sm"
@@ -103,6 +107,7 @@ export function PainelRecompra() {
           <Download size={16} />
           <span className="hidden sm:inline">Auditoria Diária</span>
         </button>
+        )}
       </CabecalhoDaTela>
 
       <ErrorBoundary>
@@ -119,11 +124,11 @@ export function PainelRecompra() {
           filters={effectiveFilters}
           onViewItems={(customer) => setModalCustomer(customer)}
           disparosMap={disparosMap}
-          onCriarLista={(customers) => {
+          onCriarLista={!pode('comercial.listas.criar') ? undefined : (customers) => {
             setSelectedForLista(customers)
             setIsCriarListaOpen(true)
           }}
-          onAdicionarALista={(customers) => {
+          onAdicionarALista={!pode('comercial.listas.membros') ? undefined : (customers) => {
             setSelectedForLista(customers)
             setIsAdicionarListaOpen(true)
           }}

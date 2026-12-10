@@ -63,31 +63,33 @@ export async function tratarPedido(
     const authId = await amb.conferirToken((autorizacao ?? '').replace(/^Bearer\s+/i, ''))
     if (!authId) return erro(401, 'Entre de novo na plataforma.')
 
-    const { data: pessoa, error } = await amb.banco
-      .from('plt_usuarios')
-      .select('id, papel, modulos, ativo')
-      .eq('auth_user_id', authId)
-      .maybeSingle()
-    if (error) throw new Error(error.message)
-    // a mesma regra das listas no banco: ativo, com o Comercial (o admin passa)
-    const admin = pessoa?.ativo === true && pessoa.papel === 'admin'
-    if (!admin && !(pessoa?.ativo && pessoa.modulos?.includes('comercial'))) {
-      return erro(403, 'Você não tem acesso ao Comercial.')
-    }
-
     let acao: unknown
     try {
       acao = (JSON.parse(corpo) as { acao?: unknown } | null)?.acao
     } catch {
       return erro(400, 'Pedido inválido.')
     }
-    if (acao === 'catalogo') return { status: 200, corpo: await catalogo(amb.api) }
-    if (acao !== 'estado' && acao !== 'ligar_respostas' && acao !== 'desligar_respostas') {
+    if (acao !== 'catalogo' && acao !== 'estado' && acao !== 'ligar_respostas' && acao !== 'desligar_respostas') {
       return erro(400, 'Pedido inválido.')
     }
-    if (!admin) return erro(403, 'Só um administrador mexe na ligação com a Interleads.')
-    if (acao === 'ligar_respostas') await ligar(amb, pessoa.id)
-    if (acao === 'desligar_respostas') await desligar(amb, pessoa.id)
+    // SESSAO-75: a pergunta é ao motor das permissões, com o login de quem chamou
+    // (o catálogo é de quem escolhe a mensagem; o estado e a ligação, de Configurações › Interleads)
+    const codigos =
+      acao === 'catalogo'
+        ? ['comercial.listas.mensagem']
+        : acao === 'estado'
+          ? ['configuracoes.interleads.ver', 'configuracoes.interleads.ligar']
+          : ['configuracoes.interleads.ligar']
+    const { data: pessoaId, error } = await amb.banco.rpc('plt_fn_servidor_pode', { p_auth: authId, p_codigos: codigos })
+    if (error) throw new Error(error.message)
+    if (!pessoaId) {
+      return acao === 'catalogo'
+        ? erro(403, 'Você não tem acesso ao Comercial.')
+        : erro(403, 'Só um administrador mexe na ligação com a Interleads.')
+    }
+    if (acao === 'catalogo') return { status: 200, corpo: await catalogo(amb.api) }
+    if (acao === 'ligar_respostas') await ligar(amb, pessoaId as string)
+    if (acao === 'desligar_respostas') await desligar(amb, pessoaId as string)
     return { status: 200, corpo: await estado(amb) }
   } catch (e) {
     amb.registro?.(`interleads: ${e instanceof Error ? e.message : 'falha'}`)

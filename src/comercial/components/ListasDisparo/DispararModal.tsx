@@ -10,6 +10,8 @@ import { Previa } from './CartaoMensagem';
 
 interface DispararModalProps {
   isOpen: boolean;
+  /** SESSAO-75: sem a permissão do custo, o valor só aparece (quem dispara usa a tarifa vigente). */
+  podeMudarCusto?: boolean;
   onClose: () => void;
   onConfirm: (intervaloSegundos: number, tarifaAplicada: number) => Promise<void>;
   totalAguardandoEnvio: number;
@@ -35,6 +37,7 @@ function formatarTempoTotal(totalSegundos: number): string {
 
 export function DispararModal({
   isOpen,
+  podeMudarCusto = true,
   onClose,
   onConfirm,
   totalAguardandoEnvio,
@@ -179,6 +182,7 @@ export function DispararModal({
                   step="0.01"
                   min="0"
                   value={custoMensagem}
+                  readOnly={!podeMudarCusto}
                   onChange={e => setCustoMensagem(e.target.value)}
                   className="w-full bg-background border border-input rounded-lg pl-9 pr-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none"
                 />

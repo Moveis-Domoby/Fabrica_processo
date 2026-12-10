@@ -61,6 +61,13 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
   };
   // SESSAO-78: a porta do último pedido — `tabelas.pedidos_dos_membros` (membro_id → linha)
   const rpc = (funcao: string, p: Record<string, unknown>) => {
+    // SESSAO-75: a pergunta ao motor (a pessoa ativa daquele login com alguma das permissões)
+    if (funcao === 'plt_fn_servidor_pode') {
+      const quem = (tabelas.plt_usuarios ?? []).find(
+        (u) => u.auth_user_id === p.p_auth && u.ativo && (p.p_codigos as string[]).some((c) => (u.permissoes as string[]).includes(c)),
+      );
+      return Promise.resolve({ data: quem?.id ?? null, error: null });
+    }
     if (funcao !== 'plt_fn_disparo_pedidos') throw new Error(`porta não prevista no teste: ${funcao}`);
     if (tabelas.__erro_rpc) return Promise.resolve({ data: null, error: { message: 'caiu' } });
     const linhas = (tabelas.pedidos_dos_membros ?? []).filter((l) => !p.p_membro_id || l.membro_id === p.p_membro_id);
@@ -413,10 +420,10 @@ describe('a porta da tela', () => {
   ];
   const tabelas = (): Record<string, Linha[]> => ({
     plt_usuarios: [
-      { id: 'adm', auth_user_id: 'a-adm', papel: 'admin', modulos: [], ativo: true },
-      { id: 'com', auth_user_id: 'a-com', papel: 'operador', modulos: ['comercial'], ativo: true },
-      { id: 'fab', auth_user_id: 'a-fab', papel: 'operador', modulos: ['fabrica'], ativo: true },
-      { id: 'ina', auth_user_id: 'a-ina', papel: 'admin', modulos: ['comercial'], ativo: false },
+      { id: 'adm', auth_user_id: 'a-adm', permissoes: ['comercial.listas.mensagem', 'configuracoes.interleads.ver', 'configuracoes.interleads.ligar'], ativo: true },
+      { id: 'com', auth_user_id: 'a-com', permissoes: ['comercial.listas.mensagem'], ativo: true },
+      { id: 'fab', auth_user_id: 'a-fab', permissoes: [], ativo: true },
+      { id: 'ina', auth_user_id: 'a-ina', permissoes: ['comercial.listas.mensagem', 'configuracoes.interleads.ver', 'configuracoes.interleads.ligar'], ativo: false },
     ],
     plt_interleads_config: [],
     plt_logs_atividade: [],
@@ -431,7 +438,7 @@ describe('a porta da tela', () => {
     return { status: r.status, corpo: r.corpo as any };
   };
 
-  it('só entra quem tem o Comercial; só o admin mexe na ligação', async () => {
+  it('SESSAO-75: pergunta ao motor — o catálogo é de quem escolhe a mensagem; a ligação, de quem tem Configurações › Interleads', async () => {
     const { api, pedidos } = interleadsFalsa({});
     expect((await pedir('', 'catalogo', tabelas(), api)).status).toBe(401);
     for (const q of ['fab', 'ina', 'ninguem']) expect((await pedir(q, 'catalogo', tabelas(), api)).status).toBe(403);

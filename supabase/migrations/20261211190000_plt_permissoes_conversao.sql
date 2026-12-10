@@ -120,6 +120,9 @@ begin
         v_prod || plt_privado.fn_permissoes_da_regra('lider') || plt_privado.fn_permissoes_da_regra('fila'), null),
       ('adm_pcp_logistica', 'Administrativo de PCP e Logística', 'administrativo', 'pcp_pedidos', v_prod || v_log || array['avisos.pcp'], null),
       ('adm_logistica', 'Administrativo da Logística', 'administrativo', 'logistica', v_todos || v_log, null),
+      -- SESSAO-75 (pedido do dono, 09/12): o vendedor = o que o administrativo da
+      -- logística tem hoje + o Comercial inteiro com o disparo, menos Configurações › Interleads
+      ('vendedor', 'Vendedor', 'administrativo', 'comercial', v_todos || v_log || plt_privado.fn_permissoes_da_regra('comercial'), null),
       ('operador_producao', 'Operador de Produção', 'operador', 'producao', v_prod, null),
       -- Rotas inteira, a Expedição e o que a entrega usa do pedido; sem PCP, Estoque, Danificados e a lista de Pedidos
       ('operador_rotas', 'Operador de Rotas', 'operador', 'rotas',
@@ -171,14 +174,17 @@ begin
       ('fb3a5c03-1e7d-47d6-be95-5b39a877a06a', 'operador_producao', null, v_aux || array['rotas.entregas_do_dia.ver_minhas'], false),
       ('ce1a845c-4c7c-4d2a-8541-46143087a2c3', 'operador_producao', null, v_aux || array['rotas.entregas_do_dia.ver_minhas'], false),
       ('1f0ac333-01cc-4ef8-9f92-04033221203c', 'operador_producao', null, v_aux || array['rotas.entregas_do_dia.ver_minhas'], false),
-      -- Vinícius: registra qualquer entrega programada
-      ('036f5561-bfeb-4fb6-a733-965ec24c5702', 'operador_rotas', null, v_aux, false),
+      -- Vinícius: registra qualquer entrega programada. O modo tablet na conta dele
+      -- não está na lista que o dono aprovou em 10/12 (D-558): fica
+      ('036f5561-bfeb-4fb6-a733-965ec24c5702', 'operador_rotas', null, v_aux || array['modos.tablet.abrir'], false),
       -- João Lucas: PCP, Expedição, Estoque, Rotas e Pedidos
       ('280ab52e-aa24-4def-8f93-dee7525ab35c', 'adm_pcp_logistica', array['pcp_pedidos', 'logistica', 'rotas'], v_aux || array['modos.tablet.abrir'], false),
       -- Andson: dá saída na Limpeza e usa a conta dele como tablet
       ('30c8e29a-ebce-4103-9b4b-b17d71e5b41c', 'adm_logistica', array['logistica', 'rotas'], v_aux || array['producao.pin.mover_logistica', 'modos.tablet.abrir'], false),
-      ('325039f2-61ac-47a6-bccc-35c1051f420f', 'adm_logistica', array['logistica', 'rotas'], '{}', false),   -- Gabriel
-      ('13b8a602-fa8a-4222-aecb-8901054f6e9a', 'adm_logistica', array['logistica', 'rotas'], array['modos.tablet.abrir'], false),   -- Gessica
+      -- Gabriel Morais e Gessica: os vendedores (SESSAO-75, pedido do dono de 09/12) — o
+      -- que tinham na logística, mais o Comercial; as áreas Comercial e Loja, sem perder as dela
+      ('325039f2-61ac-47a6-bccc-35c1051f420f', 'vendedor', array['comercial', 'loja', 'logistica', 'rotas'], '{}', false),   -- Gabriel
+      ('13b8a602-fa8a-4222-aecb-8901054f6e9a', 'vendedor', array['comercial', 'loja', 'logistica', 'rotas'], array['modos.tablet.abrir'], false),   -- Gessica
       ('dd92ea82-fb9c-4356-b334-d04fb3c2c351', 'operador_producao', null, v_aux, true)    -- teste 21 (arquivado)
     ) t (id, cargo, areas, extra, teste)
   loop

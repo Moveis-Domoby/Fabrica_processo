@@ -49,16 +49,20 @@ export const login = (usuario) => {
 
 /**
  * O acesso que só existia por acidente de regra e NUNCA foi usado (regra 3 da
- * conversão). Vai listado no reporte, pessoa por pessoa, para o dono aprovar.
- * Qualquer outra coisa que era sim e virou não reprova.
+ * conversão). APROVADO PELO DONO EM 10/12/2026 (D-558, vigente), com as palavras
+ * dele: "pode tirar tudo da lista de acessos por acidente" — Vinícius: PCP,
+ * Pedidos, Estoque, Danificados, Devolução e destino da peça (Rotas e Entregas
+ * continuam); Daniel, Alisson, Franklin Marcel, Franklinildo, Geovane, João Pedro,
+ * Kleber e Gabriel: abrir o tablet na própria conta; Gabriel e Géssica: mover peça
+ * pela logística pelo PIN. Qualquer outra coisa que era sim e virou não reprova.
  */
 const PCP_E_ESTOQUE = /^(pcp\.|logistica\.(estoque|danificados|destino|devolucao)\.|pedidos\.(todos\.ver|cancelados\.ver|pedido\.voltar_pcp))/
 export const ACIDENTES = {
-  viniciusmarcolino: (c) => PCP_E_ESTOQUE.test(c) || c === 'modos.tablet.abrir',
+  viniciusmarcolino: (c) => PCP_E_ESTOQUE.test(c),
   gabrielmorais: (c) => ['modos.tablet.abrir', 'producao.pin.mover_logistica'].includes(c),
   gessica: (c) => c === 'producao.pin.mover_logistica',
   ...Object.fromEntries(
-    ['danielfelipe', 'alissonhanyell', 'franklinmarcel', 'franklinildo', 'geovanemarcos', 'joaopedro', 'klebercosta', 'teste21']
+    ['danielfelipe', 'alissonhanyell', 'franklinmarcel', 'franklinildo', 'geovanemarcos', 'joaopedro', 'klebercosta']
       .map((u) => [u, (c) => c === 'modos.tablet.abrir']),
   ),
 }

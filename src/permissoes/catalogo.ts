@@ -265,12 +265,27 @@ export const CATALOGO: readonly Permissao[] = [
   ]),
 
   // -------------------------------------------------------------- COMERCIAL
-  ...tela('comercial', 'comercial', 'Comercial', [
+  // SESSAO-75: a área inteira, botão a botão (o painel, o dashboard e as listas de
+  // disparo com o que a 77 e a 78 trouxeram). Hoje quem tem o Comercial tem tudo.
+  ...tela('comercial', 'comercial', 'Painel de recompra', [
     ['comercial.recompra.ver', 'Pode ver o painel de recompra', 'Os clientes e o histórico de compras.', 'D', 'admin comercial'],
+    ['comercial.recompra.exportar', 'Pode exportar o resumo do painel', 'Baixa o resumo diário dos clientes.', 'D', 'admin comercial', { soTela: true }],
+  ]),
+  ...tela('comercial', 'comercial', 'Dashboard comercial', [
     ['comercial.dashboard.ver', 'Pode ver o dashboard comercial', 'Faturamento, itens e transições.', 'D', 'admin comercial'],
-    ['comercial.listas.ver', 'Pode ver as listas de disparo', 'As listas e o andamento de cada uma.', 'D', 'admin comercial'],
-    ['comercial.listas.criar', 'Pode criar listas de disparo', 'Cria, edita e apaga listas.', 'D', 'admin comercial'],
-    ['comercial.listas.disparar', 'Pode disparar', 'Começa, pausa e retoma o envio das mensagens.', 'D', 'admin comercial'],
+  ]),
+  ...tela('comercial', 'comercial', 'Listas de disparo', [
+    ['comercial.listas.ver', 'Pode ver as listas de disparo', 'As listas, os clientes de cada uma e o andamento.', 'D', 'admin comercial'],
+    ['comercial.listas.exportar', 'Pode exportar a lista', 'Baixa os clientes da lista em planilha.', 'D', 'admin comercial', { soTela: true }],
+    ['comercial.listas.criar', 'Pode criar listas de disparo', 'Monta uma lista nova a partir do painel.', 'D', 'admin comercial'],
+    ['comercial.listas.renomear', 'Pode renomear a lista', 'Muda o nome de uma lista.', 'D', 'admin comercial'],
+    ['comercial.listas.apagar', 'Pode apagar a lista', 'Exclui a lista inteira.', 'D', 'admin comercial'],
+    ['comercial.listas.membros', 'Pode pôr e tirar clientes da lista', 'Acrescenta clientes e remove os que não devem receber.', 'D', 'admin comercial'],
+    ['comercial.listas.corrigir_nome', 'Pode corrigir o nome do cliente na lista', 'O aviso de cliente sem nome de pessoa (o cadastro não muda).', 'D', 'admin comercial'],
+    ['comercial.listas.mensagem', 'Pode escolher a mensagem e o atendimento', 'O modelo, as variáveis (inclusive as do pedido), quem atende e as etiquetas.', 'D', 'admin comercial'],
+    ['comercial.listas.custo', 'Pode mudar o custo por mensagem', 'O valor de cada mensagem, na hora de disparar.', 'D', 'admin comercial'],
+    ['comercial.listas.enviar_membro', 'Pode enviar para um cliente', 'O "Enviar" na linha de um cliente da lista.', 'D', 'admin comercial'],
+    ['comercial.listas.disparar', 'Pode iniciar, pausar e encerrar o disparo', 'Liga e para a fila de envio e encerra a lista.', 'D', 'admin comercial'],
   ]),
 
   // ------------------------------------------------------------- DASHBOARDS
@@ -366,7 +381,8 @@ export const CATALOGO: readonly Permissao[] = [
   ...tela('configuracoes', 'administrativo', 'Chat, API e arquivos', [
     ['configuracoes.chat.gerir', 'Pode configurar o chat', 'Quem cria grupos, as chamadas e a gravação.', 'A', 'admin'],
     ['configuracoes.api.gerir', 'Pode cuidar da API', 'As chaves e os avisos para outros sistemas.', 'A', 'admin'],
-    ['configuracoes.interleads.ver', 'Pode ver a ligação com a Interleads', 'Se a chave está certa e se as respostas estão ligadas.', 'A', 'admin', { soTela: true }],
+    ['configuracoes.interleads.ver', 'Pode ver a ligação com a Interleads', 'Se a chave está certa e se as respostas estão ligadas.', 'A', 'admin'],
+    ['configuracoes.interleads.ligar', 'Pode ligar e desligar as respostas da Interleads', 'As respostas dos clientes voltando para a lista.', 'A', 'admin'],
     ['configuracoes.espaco.ver', 'Pode ver o espaço dos arquivos', 'Quanto os arquivos ocupam.', 'A', 'admin'],
   ]),
 

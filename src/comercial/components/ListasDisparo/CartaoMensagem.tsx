@@ -58,7 +58,8 @@ export function CartaoMensagem({
   /** SESSAO-78: o primeiro membro que tem todos os dados do modelo. */
   nomeExemplo: string | null;
   pedidoExemplo?: PedidoDoMembro | null;
-  aoEditar: () => void;
+  /** SESSAO-75: sem a permissão de escolher a mensagem, o botão não aparece. */
+  aoEditar?: () => void;
 }) {
   const modelo = lerModelo(lista.modelo);
   const atendimento = lerAtendimento(lista.atendimento);
@@ -96,7 +97,7 @@ export function CartaoMensagem({
             : 'Nenhum modelo escolhido: esta lista ainda não pode disparar.'}
         </p>
       )}
-      {!travado && (
+      {!travado && aoEditar && (
         <Botao variante={modelo ? 'secundaria' : 'primaria'} onClick={aoEditar}>
           {modelo && <Pencil aria-hidden className="size-4" />}
           {modelo ? 'Alterar' : 'Escolher modelo'}

@@ -161,7 +161,10 @@ async function textoDe(pasta, r) {
   return r
 }
 const textoTela = (await textoDe('src', [])).join('\n')
-const semUso = CATALOGO.filter((c) => !c.reservada && !c.modo && (c.soTela ? !textoTela.includes(`'${c.codigo}'`) : !usados.has(c.codigo)))
+// SESSAO-75: as funções do servidor também são portas (perguntam ao motor por plt_fn_servidor_pode)
+const textoServidor = (await textoDe('supabase/functions', [])).join('\n')
+const usadosNoServidor = new Set([...textoServidor.matchAll(/'((?:comercial|configuracoes)\.[a-z_.]+[a-z])'/g)].map((m) => m[1]))
+const semUso = CATALOGO.filter((c) => !c.reservada && !c.modo && (c.soTela ? !textoTela.includes(`'${c.codigo}'`) : !usados.has(c.codigo) && !usadosNoServidor.has(c.codigo)))
 conferir(semUso.length === 0, 'toda permissão (menos as reservadas) é usada por uma porta; as "só de tela", por uma tela', semUso.map((c) => c.codigo).join(', '))
 const recusaCodigo = await erroDe(`update public.plt_cargos set permissoes = permissoes || array['nao.existe'] where chave = 'operador_loja'`)
 conferir(/não existe no catálogo/.test(recusaCodigo?.message ?? ''), 'o banco recusa um código fora do catálogo no cargo', recusaCodigo?.message)
@@ -195,7 +198,7 @@ for (const r of RETRATO) {
   const usadoPerdido = (USADO[r.usuario] ?? []).filter((c) => !agora.get(c))
   const codigoErrado = (USADO[r.usuario] ?? []).filter((c) => !POR.has(c))
   conferir(perdeu.length === 0 && usadoPerdido.length === 0 && codigoErrado.length === 0,
-    `${r.usuario}: não perdeu nada${acidentes[r.usuario] ? ` (${acidentes[r.usuario].length} acessos por acidente, nunca usados, na lista do dono)` : ''}`,
+    `${r.usuario}: não perdeu nada${acidentes[r.usuario] ? ` (${acidentes[r.usuario].length} acessos por acidente, nunca usados — aprovados pelo dono em 10/12)` : ''}`,
     JSON.stringify({ perdeu, usadoPerdido, codigoErrado }))
 }
 conferir(comparacoes === RETRATO.length * CATALOGO.length, `${comparacoes} comparações (${RETRATO.length} contas × ${CATALOGO.length} permissões)`)
@@ -551,6 +554,34 @@ await autoriza('servidor: o admin não edita outro admin', ADM, `'editar', '${id
 await autoriza('servidor: o admin edita quem está abaixo', ADM, `'editar', '${ids.gessica}', ${await cargo('adm_logistica')}`, true)
 await autoriza('servidor: o operador não cadastra ninguém', OPE, `'cadastrar', null, ${await cargo('operador_producao')}, array[${C.setor.montagem}]::bigint[]`, false)
 await nega('a porta do servidor não é chamada pelo navegador', ADM, `select public.plt_fn_equipe_autorizar('${ADM}', 'pin_setor')`)
+
+titulo('8c · SÓ O DONO MEXE NUM ADMIN (D-555, vigente — o dono, 10/12/2026)')
+// o admin: não edita, não troca a senha, não muda o cargo e não arquiva outro admin; o super admin pode
+await autoriza('servidor: o admin não edita os dados de outro admin', ADM, `'editar', '${ids.parizot}'`, false)
+await autoriza('servidor: o dono edita os dados de um admin', DONO, `'editar', '${ids.parizot}'`, true)
+await autoriza('servidor: o admin não define o PIN de outro admin', ADM, `'pin', '${ids.parizot}'`, false)
+await nega('o admin não muda as permissões de outro admin', ADM, `select public.plt_fn_pessoa_ajustar('${ids.parizot}', array['modos.tv.botao'], '{}')`)
+await deixa('o dono muda as permissões de um admin', DONO, `select public.plt_fn_pessoa_ajustar('${ids.parizot}', array['modos.tv.botao'], '{}')`)
+{
+  // a senha: o pedido de "Esqueci minha senha" de um admin só o dono decide
+  await bd.exec('savepoint senha')
+  await bd.exec(`set local role service_role; select public.plt_fn_senha_solicitar('parizot@retrato.teste', repeat('ab', 32)); reset role`)
+  const pedidoSenha = (await um(`select max(id)::int as id from public.plt_senha_pedidos`)).id
+  await nega('o admin não libera a troca de senha de outro admin', ADM, `select public.plt_fn_senha_decidir(${pedidoSenha}, true)`)
+  await deixa('o dono libera a troca de senha de um admin', DONO, `select public.plt_fn_senha_decidir(${pedidoSenha}, true)`)
+  await bd.exec('rollback to savepoint senha; release savepoint senha')
+}
+// o cinto no banco: mesmo uma porta que esquecesse de perguntar é recusada pelo gatilho
+const cinto = async (nome, auth, sql, deve) => {
+  const r = await tentar(auth, sql, '')
+  conferir(deve ? r.ok : /Só o dono mexe no cadastro de um administrador/.test(r.message ?? ''), nome, r.message)
+}
+await cinto('gatilho: um admin que muda o nome de outro admin é recusado', ADM, `update public.plt_usuarios set nome = 'Outro' where id = '${ids.parizot}'`, false)
+await cinto('gatilho: e o cargo, as áreas e o arquivamento também', ADM, `update public.plt_usuarios set arquivado_em = now(), areas = array['loja'] where id = '${ids.parizot}'`, false)
+await cinto('gatilho: o dono muda o cadastro de um admin', DONO, `update public.plt_usuarios set nome = 'Outro' where id = '${ids.parizot}'`, true)
+await cinto('gatilho: o admin muda o próprio cadastro', ADM, `update public.plt_usuarios set nome = 'Augusto' where id = '${ids.augusto}'`, true)
+await cinto('gatilho: o admin muda quem está abaixo', ADM, `update public.plt_usuarios set nome = 'Gessica' where id = '${ids.gessica}'`, true)
+await cinto('gatilho: a máquina (a função do servidor depois de perguntar) passa', '', `update public.plt_usuarios set nome = 'Parizot' where id = '${ids.parizot}'`, true)
 // a última forma de mexer em permissões não some
 await bd.exec('savepoint ultimo')
 await bd.exec(`update public.plt_usuarios set ativo = false where nivel = 'admin' or usuario like 'matriz.%'`)
@@ -626,6 +657,6 @@ conferir(abertasAoVisitante.length === 0, 'nenhuma porta que decide acesso é ex
 await bd.exec('rollback')
 
 if (process.argv.includes('--relatorio'))
-  await writeFile(path.join(RAIZ, '_docs/Plataforma/Execucao/dados/SESSAO-74-conferencia.json'), `${JSON.stringify({ acidentes, ganhou, provadas: Object.fromEntries(provadas), casos, comparacoes }, null, 1)}\n`)
+  await writeFile(path.join(RAIZ, '_docs/Plataforma/Execucao/dados/SESSAO-75-conferencia.json'), `${JSON.stringify({ acidentes, ganhou, provadas: Object.fromEntries(provadas), casos, comparacoes }, null, 1)}\n`)
 console.log(`\n${falhas ? `\x1b[31m${falhas} FALHA(S)` : '\x1b[32mPERMISSÕES VERDES'} — ${provas} conferências, ${casos} chamadas da matriz, ${comparacoes} comparações de antes e depois.\x1b[0m`)
 process.exit(falhas ? 1 : 0)

@@ -1,0 +1,856 @@
+{
+ "acidentes": {
+  "danielfelipe": [
+   "modos.tablet.abrir"
+  ],
+  "alissonhanyell": [
+   "modos.tablet.abrir"
+  ],
+  "franklinmarcel": [
+   "modos.tablet.abrir"
+  ],
+  "franklinildo": [
+   "modos.tablet.abrir"
+  ],
+  "geovanemarcos": [
+   "modos.tablet.abrir"
+  ],
+  "joaopedro": [
+   "modos.tablet.abrir"
+  ],
+  "klebercosta": [
+   "modos.tablet.abrir"
+  ],
+  "viniciusmarcolino": [
+   "pcp.quadro.ver",
+   "pcp.pedido.liberar",
+   "pcp.pedido.liberar_parcial",
+   "pcp.pedido.standby",
+   "pcp.pedido.ocultar",
+   "pcp.pedido.remover",
+   "pcp.pedido.cancelar",
+   "pcp.pedido.devolver",
+   "pcp.pedido.incluir",
+   "pcp.avisos.resolver",
+   "pcp.ajuste.abrir",
+   "pcp.producao.definir_id",
+   "pedidos.todos.ver",
+   "pedidos.cancelados.ver",
+   "pedidos.pedido.voltar_pcp",
+   "logistica.destino.decidir",
+   "logistica.estoque.ver",
+   "logistica.estoque.movimentar",
+   "logistica.estoque.repor",
+   "logistica.estoque.minimos",
+   "logistica.estoque.cobertura",
+   "logistica.estoque.imagem",
+   "logistica.danificados.ver",
+   "logistica.danificados.resolver",
+   "logistica.devolucao.ver",
+   "logistica.devolucao.decidir"
+  ],
+  "gabrielmorais": [
+   "producao.pin.mover_logistica",
+   "modos.tablet.abrir"
+  ],
+  "gessica": [
+   "producao.pin.mover_logistica"
+  ]
+ },
+ "ganhou": {
+  "wallace": [
+   "producao.quadro.espiar_pin",
+   "producao.pin.mover_logistica",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros",
+   "super.areas",
+   "super.cargos_admin",
+   "super.espiao",
+   "super.convidados"
+  ],
+  "guilherme": [
+   "producao.quadro.espiar_pin",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros"
+  ],
+  "anderson": [
+   "producao.quadro.espiar_pin",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros"
+  ],
+  "augusto": [
+   "producao.quadro.espiar_pin",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros"
+  ],
+  "parizot": [
+   "producao.quadro.espiar_pin",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros"
+  ],
+  "testes": [
+   "producao.quadro.espiar_pin",
+   "producao.card.mensagem_outros",
+   "rotas.entregas_do_dia.ver_minhas",
+   "chat.mensagem.apagar_outros"
+  ],
+  "geovanemarcos": [
+   "dashboards.meu_desempenho.ver",
+   "dashboards.tempos_pessoas.ver",
+   "dashboards.tempos_producao.ver"
+  ],
+  "joaopedro": [
+   "dashboards.meu_desempenho.ver",
+   "dashboards.tempos_pessoas.ver",
+   "dashboards.tempos_producao.ver"
+  ],
+  "klebercosta": [
+   "dashboards.meu_desempenho.ver",
+   "dashboards.tempos_pessoas.ver",
+   "dashboards.tempos_producao.ver"
+  ],
+  "gabrielmorais": [
+   "comercial.recompra.ver",
+   "comercial.recompra.exportar",
+   "comercial.dashboard.ver",
+   "comercial.listas.ver",
+   "comercial.listas.exportar",
+   "comercial.listas.criar",
+   "comercial.listas.renomear",
+   "comercial.listas.apagar",
+   "comercial.listas.membros",
+   "comercial.listas.corrigir_nome",
+   "comercial.listas.mensagem",
+   "comercial.listas.custo",
+   "comercial.listas.enviar_membro",
+   "comercial.listas.disparar"
+  ],
+  "gessica": [
+   "comercial.recompra.ver",
+   "comercial.recompra.exportar",
+   "comercial.dashboard.ver",
+   "comercial.listas.ver",
+   "comercial.listas.exportar",
+   "comercial.listas.criar",
+   "comercial.listas.renomear",
+   "comercial.listas.apagar",
+   "comercial.listas.membros",
+   "comercial.listas.corrigir_nome",
+   "comercial.listas.mensagem",
+   "comercial.listas.custo",
+   "comercial.listas.enviar_membro",
+   "comercial.listas.disparar"
+  ]
+ },
+ "provadas": {
+  "comercial.recompra.ver": [
+   "fn_clientes_consolidados",
+   "fn_dashboard_scorecards",
+   "fn_dashboard_top_items_overall",
+   "fn_filter_customers",
+   "fn_vendas_cliente",
+   "fn_vendas_disparo_por_telefone"
+  ],
+  "comercial.dashboard.ver": [
+   "fn_clientes_consolidados",
+   "fn_dashboard_items",
+   "fn_dashboard_purchase_frequency",
+   "fn_dashboard_revenue_chart",
+   "fn_dashboard_scorecards",
+   "fn_dashboard_top_items_overall",
+   "fn_dashboard_transition_clients",
+   "fn_dashboard_transitions_summary",
+   "fn_vendas_cliente",
+   "fn_vendas_disparo_por_telefone"
+  ],
+  "comercial.listas.criar": [
+   "fn_clientes_consolidados",
+   "fn_filter_customers",
+   "listas_disparo (criar)"
+  ],
+  "comercial.listas.ver": [
+   "fn_vendas_cliente",
+   "fn_vendas_disparo_por_telefone",
+   "plt_fn_disparo_pedidos"
+  ],
+  "logistica.expedicao.ver": [
+   "plt_fn_aguardo_contagens",
+   "plt_fn_expedicao",
+   "plt_fn_expedicao_kanban",
+   "plt_fn_pcp_pedido_detalhe",
+   "plt_fn_pedido_producao",
+   "plt_fn_pedidos_aguardo"
+  ],
+  "pcp.ajuste.abrir": [
+   "plt_fn_ajuste_abrir"
+  ],
+  "logistica.devolucao.decidir": [
+   "plt_fn_ajuste_abrir",
+   "plt_fn_alocar_peca",
+   "plt_fn_devolucao_decidir",
+   "plt_fn_devolucao_realocar_opcoes"
+  ],
+  "pcp.pedido.liberar": [
+   "plt_fn_alocar_peca",
+   "plt_fn_pcp_liberacao",
+   "plt_fn_pcp_liberar"
+  ],
+  "logistica.peca.alocar": [
+   "plt_fn_alocar_peca"
+  ],
+  "producao.anexo.enviar": [
+   "plt_fn_anexo_registrar",
+   "plt_fn_card_janela"
+  ],
+  "super.areas": [
+   "plt_fn_area_salvar"
+  ],
+  "configuracoes.equipe.arquivar": [
+   "plt_fn_arquivar_usuario",
+   "plt_fn_desarquivar_usuario",
+   "plt_fn_arquivar_usuario"
+  ],
+  "super.auditoria": [
+   "plt_fn_auditoria",
+   "plt_fn_auditoria_conferencias"
+  ],
+  "super.automacoes": [
+   "plt_fn_automacao",
+   "plt_fn_automacao_arquivar",
+   "plt_fn_automacao_excluir",
+   "plt_fn_automacao_execucoes",
+   "plt_fn_automacao_ligar",
+   "plt_fn_automacao_salvar",
+   "plt_fn_automacoes"
+  ],
+  "avisos.sistema": [
+   "plt_fn_avisos"
+  ],
+  "producao.avulso.concluir": [
+   "plt_fn_avulso_concluir"
+  ],
+  "configuracoes.campos.gerir": [
+   "plt_fn_campo_arquivar",
+   "plt_fn_campo_excluir",
+   "plt_fn_campo_salvar"
+  ],
+  "producao.card.editar": [
+   "plt_fn_campo_definir",
+   "plt_fn_card_editar",
+   "plt_fn_card_janela"
+  ],
+  "producao.card.capa": [
+   "plt_fn_card_capa"
+  ],
+  "producao.card.comentar": [
+   "plt_fn_card_comentar"
+  ],
+  "producao.card.etiquetar": [
+   "plt_fn_card_etiqueta"
+  ],
+  "producao.card.responsavel": [
+   "plt_fn_card_janela",
+   "plt_fn_card_responsavel",
+   "plt_fn_card_responsavel_setor"
+  ],
+  "producao.anexo.ver_tirado": [
+   "plt_fn_card_janela",
+   "plt_fn_anexos"
+  ],
+  "producao.card.voltar_pcp": [
+   "plt_fn_card_voltar_pcp",
+   "plt_fn_card_voltar_pcp_previa"
+  ],
+  "pcp.quadro.ver": [
+   "plt_fn_cards_pedido_pcp",
+   "plt_fn_pcp_aviso",
+   "plt_fn_pcp_cancelados",
+   "plt_fn_pcp_liberacao",
+   "plt_fn_pcp_ocultos",
+   "plt_fn_pcp_pedido_detalhe",
+   "plt_fn_pcp_quadro",
+   "plt_fn_pcp_todos_pedidos",
+   "plt_fn_pedido_producao"
+  ],
+  "configuracoes.cargos.ver": [
+   "plt_fn_cargos"
+  ],
+  "configuracoes.cargos.gerir": [
+   "plt_fn_cargos"
+  ],
+  "configuracoes.chat.gerir": [
+   "plt_fn_chat_config",
+   "plt_fn_chat_definir_config",
+   "plt_fn_chat_gravacao_config_salvar",
+   "plt_fn_chat_recurso_desligar"
+  ],
+  "chat.grupo.criar_sempre": [
+   "plt_fn_chat_criar_canal"
+  ],
+  "chat.canal_avisos.criar": [
+   "plt_fn_chat_criar_canal_avisos",
+   "plt_fn_chat_dados_conversa",
+   "plt_fn_chat_definir_escritor"
+  ],
+  "configuracoes.espaco.ver": [
+   "plt_fn_chat_espaco"
+  ],
+  "chat.figurinhas.empresa": [
+   "plt_fn_chat_figurinhas_abrir"
+  ],
+  "chat.grupos_excluidos.ver": [
+   "plt_fn_chat_vazia_dados",
+   "plt_fn_chat_vazia_dados"
+  ],
+  "logistica.danificados.ver": [
+   "plt_fn_danificados",
+   "plt_fn_danificados"
+  ],
+  "dashboards.visao_do_dia.ver": [
+   "plt_fn_dash_agora",
+   "plt_fn_dash_dia",
+   "plt_fn_dash_estoque",
+   "plt_fn_dash_pcp_dia",
+   "plt_fn_dash_producao_hora",
+   "plt_fn_dash_tendencia_semanas"
+  ],
+  "dashboards.qualidade.ver": [
+   "plt_fn_dash_qualidade"
+  ],
+  "pcp.producao.definir_id": [
+   "plt_fn_definir_id_producao"
+  ],
+  "configuracoes.setores.limite": [
+   "plt_fn_definir_limite_execucoes"
+  ],
+  "producao.card.desarquivar": [
+   "plt_fn_desarquivar_card"
+  ],
+  "rotas.programacao.desprogramar": [
+   "plt_fn_desprogramar_entrega"
+  ],
+  "logistica.destino.decidir": [
+   "plt_fn_destino_decidir",
+   "plt_fn_destino_pendentes"
+  ],
+  "logistica.devolucao.ver": [
+   "plt_fn_devolucao_detalhe"
+  ],
+  "rotas.entrega.corrigir_dia": [
+   "plt_fn_entrega_corrigir_dia"
+  ],
+  "rotas.entrega.nao_realizada": [
+   "plt_fn_entrega_nao_realizada"
+  ],
+  "rotas.entrega.confirmar": [
+   "plt_fn_entrega_parcial",
+   "plt_fn_entrega_parcial_abrir"
+  ],
+  "rotas.entrega.parcial": [
+   "plt_fn_entrega_parcial",
+   "plt_fn_entrega_parcial_abrir"
+  ],
+  "rotas.entrega.parcial_revogar": [
+   "plt_fn_entrega_parcial_previa",
+   "plt_fn_entrega_parcial_revogar"
+  ],
+  "rotas.rota.equipe": [
+   "plt_fn_entregadores",
+   "plt_fn_equipe_definir"
+  ],
+  "rotas.entregas_do_dia.ver": [
+   "plt_fn_entregas_do_dia",
+   "plt_fn_paradas_avulsas",
+   "plt_fn_programadas",
+   "plt_fn_rotas_do_dia"
+  ],
+  "rotas.entrega.parcial_ver": [
+   "plt_fn_entregas_parciais"
+  ],
+  "configuracoes.equipe.ver": [
+   "plt_fn_equipe_abertura"
+  ],
+  "configuracoes.equipe.cadastrar": [
+   "plt_fn_equipe_abertura",
+   "autenticacao (cadastrar)"
+  ],
+  "configuracoes.equipe.vinculos": [
+   "plt_fn_equipe_abertura"
+  ],
+  "logistica.estoque.ver": [
+   "plt_fn_estoque",
+   "plt_fn_estoque_config",
+   "plt_fn_estoque_reposicao_situacao",
+   "plt_fn_estoque_resumo",
+   "plt_fn_produtos_reservados",
+   "plt_fn_tiny_estoque_situacao"
+  ],
+  "logistica.estoque.movimentar": [
+   "plt_fn_estoque_baixar_personalizada",
+   "plt_fn_estoque_movimentar"
+  ],
+  "logistica.estoque.cobertura": [
+   "plt_fn_estoque_definir_cobertura"
+  ],
+  "configuracoes.estoque.gerir": [
+   "plt_fn_estoque_definir_corte",
+   "plt_fn_estoque_reposicao_desligar",
+   "plt_fn_estoque_reposicao_ligar",
+   "plt_fn_estoque_reposicao_situacao",
+   "plt_fn_tiny_estoque_desligar",
+   "plt_fn_tiny_estoque_ligar",
+   "plt_fn_tiny_estoque_situacao"
+  ],
+  "logistica.estoque.imagem": [
+   "plt_fn_estoque_definir_imagem",
+   "armário de imagens (produtos)"
+  ],
+  "logistica.estoque.minimos": [
+   "plt_fn_estoque_definir_minimo",
+   "plt_fn_estoque_definir_top_x",
+   "plt_fn_estoque_minimo_automatico"
+  ],
+  "logistica.estoque.repor": [
+   "plt_fn_estoque_lancar_reposicao"
+  ],
+  "configuracoes.etiquetas.gerir": [
+   "plt_fn_etiqueta_arquivar",
+   "plt_fn_etiqueta_excluir"
+  ],
+  "configuracoes.etiquetas.criar": [
+   "plt_fn_etiqueta_salvar"
+  ],
+  "configuracoes.equipe.excluir": [
+   "plt_fn_excluir_usuario",
+   "plt_fn_excluir_usuario"
+  ],
+  "pedidos.endereco.editar": [
+   "plt_fn_geo_marcar",
+   "plt_fn_pedido_endereco"
+  ],
+  "rotas.mapa.marcar": [
+   "plt_fn_geo_marcar"
+  ],
+  "rotas.rota.lancar": [
+   "plt_fn_lancar_rotas"
+  ],
+  "logistica.peca.liberar": [
+   "plt_fn_liberar_peca",
+   "plt_fn_liberar_peca_destino"
+  ],
+  "dashboards.meu_desempenho.ver": [
+   "plt_fn_meu_desempenho"
+  ],
+  "modos.tv.abrir": [
+   "plt_fn_modo_tv"
+  ],
+  "configuracoes.motivos.gerir": [
+   "plt_fn_motivo_salvar",
+   "plt_fn_motivos_config"
+  ],
+  "producao.setor.qualquer": [
+   "plt_fn_mover_card"
+  ],
+  "producao.card.mover": [
+   "plt_fn_mover_card"
+  ],
+  "producao.pin.mover_logistica": [
+   "plt_fn_mover_card"
+  ],
+  "rotas.rota.montar": [
+   "plt_fn_ordenar_rota",
+   "plt_fn_parada_avulsa_salvar",
+   "plt_fn_programar_entrega",
+   "plt_fn_programar_rota_paradas",
+   "plt_fn_rota_ordenar"
+  ],
+  "rotas.parada.salvar": [
+   "plt_fn_parada_avulsa_salvar"
+  ],
+  "rotas.programacao.ver": [
+   "plt_fn_paradas_avulsas",
+   "plt_fn_pcp_pedido_detalhe",
+   "plt_fn_pedido_producao",
+   "plt_fn_programacao",
+   "plt_fn_programacao_candidatos",
+   "plt_fn_programacao_detalhe",
+   "plt_fn_programadas",
+   "plt_fn_rotas_calendario",
+   "plt_fn_rotas_do_dia"
+  ],
+  "rotas.entregas.ver": [
+   "plt_fn_paradas_avulsas",
+   "plt_fn_pcp_pedido_detalhe",
+   "plt_fn_pedido_producao",
+   "plt_fn_programadas",
+   "plt_fn_rotas",
+   "plt_fn_rotas_do_dia"
+  ],
+  "pcp.pedido.ajustar": [
+   "plt_fn_pcp_ajustar_pedidos"
+  ],
+  "pcp.avisos.resolver": [
+   "plt_fn_pcp_aviso",
+   "plt_fn_pcp_aviso_resolver"
+  ],
+  "pedidos.cancelados.ver": [
+   "plt_fn_pcp_cancelados",
+   "plt_fn_pedidos_cancelados",
+   "plt_fn_pedidos_cancelados"
+  ],
+  "pcp.pedido.cancelar": [
+   "plt_fn_pcp_cancelar",
+   "plt_fn_pcp_saida_previa"
+  ],
+  "pcp.pedido.devolver": [
+   "plt_fn_pcp_devolver"
+  ],
+  "pcp.pedido.incluir": [
+   "plt_fn_pcp_incluir_lista"
+  ],
+  "pcp.pedido.liberar_parcial": [
+   "plt_fn_pcp_liberar"
+  ],
+  "pcp.pedido.ocultar": [
+   "plt_fn_pcp_ocultar",
+   "plt_fn_pcp_saida_previa"
+  ],
+  "pcp.pedido.remover": [
+   "plt_fn_pcp_ocultar",
+   "plt_fn_pcp_saida_previa"
+  ],
+  "configuracoes.pcp.prazo_ocultos": [
+   "plt_fn_pcp_ocultos_dias"
+  ],
+  "pedidos.todos.ver": [
+   "plt_fn_pcp_pedido_detalhe",
+   "plt_fn_pedido_producao",
+   "plt_fn_pedidos_lista"
+  ],
+  "producao.card.recuperar": [
+   "plt_fn_peca_cancelada_recuperar"
+  ],
+  "pedidos.entrega.mudar_data": [
+   "plt_fn_pedido_data_entrega"
+  ],
+  "pedidos.pedido.devolver": [
+   "plt_fn_pedido_devolver"
+  ],
+  "pedidos.tiny.ver": [
+   "plt_fn_pedido_tiny"
+  ],
+  "pedidos.pedido.voltar_pcp": [
+   "plt_fn_pedido_voltar_pcp"
+  ],
+  "configuracoes.produtos.gerir": [
+   "plt_fn_produto_definir_tipo",
+   "plt_fn_produto_estrutura",
+   "plt_fn_produtos_classificacao",
+   "plt_fn_produtos_unidades"
+  ],
+  "rotas.programacao.programar": [
+   "plt_fn_programar_entrega"
+  ],
+  "logistica.danificados.resolver": [
+   "plt_fn_resolver_danificado"
+  ],
+  "configuracoes.equipe.resetar_senha": [
+   "plt_fn_senha_decidir",
+   "plt_fn_senha_pedidos",
+   "plt_fn_senha_pedidos"
+  ],
+  "avisos.admin": [
+   "plt_fn_senha_decidir",
+   "fn_aviso_publico_de"
+  ],
+  "configuracoes.setores.qualidade": [
+   "plt_fn_setor_qualidade_definir"
+  ],
+  "inicio.sugestoes.enviar": [
+   "plt_fn_sugestao_criar"
+  ],
+  "inicio.sugestoes.mover": [
+   "plt_fn_sugestao_mover",
+   "plt_fn_sugestoes_quadro"
+  ],
+  "configuracoes.tempo.regras": [
+   "plt_fn_tempo_calendario",
+   "plt_fn_tempo_config_salvar",
+   "plt_fn_tempo_equipe",
+   "plt_fn_tempo_equipe_salvar",
+   "plt_fn_tempo_excecao_remover",
+   "plt_fn_tempo_excecao_salvar",
+   "plt_fn_tempo_expediente",
+   "plt_fn_tempo_expediente_salvar",
+   "plt_fn_tempo_horas_extras",
+   "plt_fn_tempo_modelo_confirmar",
+   "plt_fn_tempo_modelo_juntar",
+   "plt_fn_tempo_modelo_separar",
+   "plt_fn_tempo_modelos",
+   "plt_fn_tempo_recalcular",
+   "plt_fn_tempo_recalculos",
+   "plt_fn_tempo_regras",
+   "plt_fn_tempo_regras_salvar",
+   "plt_fn_tempo_trello_ligar",
+   "plt_fn_tempo_trello_sem_modelo"
+  ],
+  "producao.card.executar": [
+   "plt_fn_tempo_equipe",
+   "fn_autor_do_gesto (PIN no tablet)"
+  ],
+  "dashboards.tempos_painel.configurar": [
+   "plt_fn_tempos_painel",
+   "plt_fn_tempos_painel_salvar"
+  ],
+  "super.tiny": [
+   "plt_fn_tiny_carga",
+   "plt_fn_tiny_carga_painel",
+   "plt_fn_tiny_entrega_ligar",
+   "plt_fn_tiny_entrega_reenviar",
+   "plt_fn_tiny_fabrica_autorizar_preparar",
+   "plt_fn_tiny_mudancas_ligar"
+  ],
+  "configuracoes.caminhoes.gerir": [
+   "plt_fn_tiny_entrega_situacao",
+   "plt_caminhoes (editar)"
+  ],
+  "producao.card.trocar_pecas": [
+   "plt_fn_troca_avaliar",
+   "plt_fn_trocar_pecas"
+  ],
+  "producao.quadro.ver": [
+   "plt_fn_quadro_setor"
+  ],
+  "producao.quadro.ver_todos": [
+   "plt_fn_quadro_setor"
+  ],
+  "producao.quadro.espiar_pin": [
+   "autenticacao (espiar_pin)"
+  ],
+  "producao.card.mover_para_fila": [
+   "plt_fn_card_mover_para_fila"
+  ],
+  "producao.card.montar_juntos": [
+   "plt_fn_montar_juntos"
+  ],
+  "producao.qualidade.parecer": [
+   "plt_fn_registrar_parecer"
+  ],
+  "producao.card.pausar_outros": [
+   "plt_fn_card_pausar"
+  ],
+  "producao.card.estornar": [
+   "plt_fn_estornar_evento"
+  ],
+  "producao.auxiliar": [
+   "plt_fn_card_auxiliar"
+  ],
+  "producao.pin.qualquer_setor": [
+   "fn_autor_do_gesto (PIN no tablet)"
+  ],
+  "producao.card.priorizar": [
+   "fn_pode_priorizar"
+  ],
+  "producao.card.editar_todos": [
+   "plt_fn_card_etiqueta"
+  ],
+  "producao.card.delegar": [
+   "plt_eventos (delegar)"
+  ],
+  "producao.card.arquivar": [
+   "plt_fn_arquivar_card"
+  ],
+  "producao.card.mensagem_propria": [
+   "plt_fn_card_mensagem_apagar"
+  ],
+  "producao.card.mensagem_historico": [
+   "plt_fn_card_mensagens"
+  ],
+  "producao.anexo.tirar": [
+   "plt_fn_anexo_remover"
+  ],
+  "producao.avulso.criar": [
+   "plt_fn_avulso_criar"
+  ],
+  "producao.avulso.editar": [
+   "plt_fn_card_etiqueta (avulso de outro)"
+  ],
+  "producao.avulso.editar_meus": [
+   "plt_fn_card_etiqueta (avulso meu)"
+  ],
+  "producao.avulso.lancar": [
+   "plt_fn_avulso_lancar"
+  ],
+  "producao.avulso.lancar_todos": [
+   "plt_fn_avulso_lancar"
+  ],
+  "pcp.pedido.standby": [
+   "plt_fn_pcp_standby"
+  ],
+  "pedidos.endereco.editar_entregue": [
+   "plt_fn_pedido_endereco"
+  ],
+  "pedidos.campos.preencher": [
+   "plt_fn_campo_definir"
+  ],
+  "rotas.parada.concluir": [
+   "plt_fn_parada_avulsa_concluir"
+  ],
+  "rotas.parada.remover": [
+   "plt_fn_parada_avulsa_remover"
+  ],
+  "rotas.entregas_do_dia.ver_minhas": [
+   "plt_fn_entregas_do_dia"
+  ],
+  "rotas.entrega.confirmar_minhas": [
+   "plt_fn_registrar_entrega"
+  ],
+  "rotas.entrega.desfazer": [
+   "plt_fn_entrega_desfazer"
+  ],
+  "rotas.entrega.desfazer_antiga": [
+   "plt_fn_entrega_desfazer (fora do prazo)"
+  ],
+  "comercial.listas.apagar": [
+   "listas_disparo (apagar)"
+  ],
+  "comercial.listas.renomear": [
+   "listas_disparo (renomear)"
+  ],
+  "comercial.listas.mensagem": [
+   "listas_disparo (mensagem e atendimento)"
+  ],
+  "comercial.listas.custo": [
+   "listas_disparo (custo por mensagem)"
+  ],
+  "comercial.listas.disparar": [
+   "listas_disparo (começar)"
+  ],
+  "comercial.listas.membros": [
+   "listas_disparo_membros (pôr)",
+   "listas_disparo_membros (tirar)"
+  ],
+  "comercial.listas.corrigir_nome": [
+   "plt_fn_disparo_corrigir_nome"
+  ],
+  "comercial.listas.enviar_membro": [
+   "disparar-membro-individual (plt_fn_servidor_pode)",
+   "listas_disparo_membros (enviado)"
+  ],
+  "configuracoes.interleads.ver": [
+   "interleads (estado)"
+  ],
+  "configuracoes.interleads.ligar": [
+   "interleads (ligar as respostas)"
+  ],
+  "dashboards.tempos_pessoas.ver": [
+   "plt_fn_tempos_pessoas"
+  ],
+  "dashboards.tempos_pessoas.ver_todos": [
+   "plt_fn_tempos_pessoa_detalhe"
+  ],
+  "dashboards.tempos_producao.ver": [
+   "plt_fn_tempos_opcoes"
+  ],
+  "dashboards.tempos_producao.ver_setor": [
+   "fn_tempos_acesso"
+  ],
+  "dashboards.pessoas.ver": [
+   "plt_fn_dash_execucoes"
+  ],
+  "dashboards.motivos.ver": [
+   "fn_motivos_alcance"
+  ],
+  "dashboards.metas.gerir": [
+   "plt_metas (criar)"
+  ],
+  "dashboards.metas.ver_todas": [
+   "plt_metas (editar a de outro)"
+  ],
+  "chat.conversar": [
+   "plt_fn_chat_enviar"
+  ],
+  "chat.grupo.criar": [
+   "plt_fn_chat_criar_grupo"
+  ],
+  "chat.mencionar_todos": [
+   "fn_chat_pode_mencionar_todos"
+  ],
+  "chat.ligar": [
+   "fn_chat_pode_ligar"
+  ],
+  "chat.gravar": [
+   "plt_fn_chat_gravacao_iniciar"
+  ],
+  "chat.mensagem.fixar": [
+   "plt_fn_chat_fixar_mensagem"
+  ],
+  "chat.mensagem.historico": [
+   "plt_fn_chat_versoes"
+  ],
+  "chat.grupos.administrar": [
+   "plt_fn_chat_renomear_canal"
+  ],
+  "inicio.afazeres.time": [
+   "plt_tarefas (criar para o time)"
+  ],
+  "inicio.afazeres.todos": [
+   "plt_fn_tarefa_pausar"
+  ],
+  "configuracoes.equipe.editar": [
+   "autenticacao (editar)"
+  ],
+  "configuracoes.equipe.pin": [
+   "autenticacao (pin)"
+  ],
+  "configuracoes.setores.pin": [
+   "autenticacao (pin_setor)"
+  ],
+  "configuracoes.equipe.nascimento": [
+   "plt_fn_ler_nascimento"
+  ],
+  "configuracoes.permissoes.ajustar": [
+   "plt_fn_pessoa_permissoes"
+  ],
+  "configuracoes.avisos.dos_outros": [
+   "plt_fn_avisos"
+  ],
+  "configuracoes.setores.editar": [
+   "plt_setores (editar)"
+  ],
+  "configuracoes.setores.etapas": [
+   "plt_etapas (criar)"
+  ],
+  "configuracoes.imagens.enviar": [
+   "armário de imagens (enviar)"
+  ],
+  "configuracoes.tempo.hora_extra": [
+   "fn_tempo_setores_hora_extra"
+  ],
+  "configuracoes.tempo.decidir": [
+   "plt_fn_tempo_decidir"
+  ],
+  "configuracoes.api.gerir": [
+   "plt_webhooks (criar)"
+  ],
+  "avisos.lideranca": [
+   "fn_aviso_publico_de"
+  ],
+  "avisos.logistica": [
+   "fn_aviso_publico_de"
+  ],
+  "avisos.pcp": [
+   "fn_aviso_publico_de"
+  ],
+  "super.cargos_admin": [
+   "plt_fn_cargo_salvar"
+  ]
+ },
+ "casos": 5798,
+ "comparacoes": 5070
+}
