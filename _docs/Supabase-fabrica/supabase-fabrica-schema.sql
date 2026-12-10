@@ -1270,3 +1270,5 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       a coluna espiao uuid default public.plt_espiao_marca() + índice parcial "where espiao is not null" + o gatilho
 --       plt_espiao_guarda + a regra restritiva plt_espiao_mundo em 31 tabelas (plt_privado.fn_espiao_tabelas());
 --       as portas plt_fn_espiao_abrir/_entrar/_voltar/_convidar/_testes/_conta_registrar/_encerrar)
+-- 37. 20261211310000…350000_plt_espiao_*  (SESSAO-75 rodada 2: nada sai, o filtro gerado nas portas de leitura,
+--       nada conta, os sinais ao vivo, "Copiar para o teste" — só estrutura, nenhuma tabela nova)

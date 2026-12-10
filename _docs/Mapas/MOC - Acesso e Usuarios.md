@@ -52,7 +52,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
 - [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (21)
+## Provisórias ⏳ — valem até o dono dizer o contrário (24)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
 - [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza
@@ -75,6 +75,9 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova
+- [[D-571 - A copia do teste e um card avulso ligado a peca real|D-571]] · A cópia do teste é um card avulso ligado à peça real
+- [[D-572 - Os sinais ao vivo de dentro do teste nao saem|D-572]] · Os sinais ao vivo de dentro do teste não saem para ninguém
+- [[D-573 - Marcar como lida no real de dentro do teste nao grava|D-573]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada
 
 ## Revisadas por outra (1) — só para a história
 

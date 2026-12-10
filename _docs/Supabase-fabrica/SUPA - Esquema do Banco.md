@@ -38,7 +38,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Setores Etapas e Execucao]] (12.2 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
-- [[Banco - Usuarios Acesso e Logs]] (24.1 KB)
+- [[Banco - Usuarios Acesso e Logs]] (25.2 KB)
 
 ## Tabela → nota (120 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
@@ -48,9 +48,9 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `contas_receber` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - PCP e Liberacao 1]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `eventos` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Estoque e Reposicao]], [[Banco - Filas e Integracoes Tiny e n8n 2]] e mais 1
 - `gp_pcp_processados` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]]
-- `listas_disparo` → [[Banco - Comercial]]
+- `listas_disparo` → [[Banco - Comercial]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `listas_disparo_eventos` → [[Banco - Comercial]]
-- `listas_disparo_membros` → [[Banco - Comercial]]
+- `listas_disparo_membros` → [[Banco - Comercial]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `notas_fiscais` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - PCP e Liberacao 1]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `pedido_itens` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Estoque e Reposicao]], [[Banco - PCP e Liberacao 1]]
 - `pedidos` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - PCP e Liberacao 1]], [[Banco - Comercial]], [[Banco - Chat Tarefas Automacoes e Configuracoes]] e mais 8

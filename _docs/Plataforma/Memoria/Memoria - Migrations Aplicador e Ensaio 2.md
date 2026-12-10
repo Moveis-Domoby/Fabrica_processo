@@ -157,3 +157,11 @@ tags: [memoria, aprendizado, tema/migrations]
 ### A-315
 
 - [2026-12-10] **A-315** (Claude Code, SESSAO-75, fila) · **Coluna nova com valor padrão numa tabela grande e viva, sem reescrever a tabela:** `add column … uuid` (sem padrão) e, em outro comando, `alter column … set default <função>` — o padrão só vale para as linhas novas; as antigas ficam nulas sem tocar em disco. Com a função no padrão, quem grava precisa executar a função: ela mora em `public` com `grant execute … to public` (a chave de serviço e o n8n também gravam), devolvendo só o que é de quem grava.
+
+### E-418
+
+- [2026-12-10] **E-418** (Claude Code, SESSAO-75 rodada 2, fila) · **A trava de impressão digital de uma atualização gerada parou a bateria** quando uma atualização POSTERIOR recriou algumas das mesmas funções (o filtro do modo espião): a bateria roda todas as atualizações de novo, na ordem, e a trava da primeira não reconhecia nem a versão "de antes" nem a "dela" — era a da seguinte. *Correção:* a trava aceita também a versão marcada pela atualização posterior (o corpo traz a marca dela), porque rodar tudo de novo, na ordem, devolve a versão posterior logo em seguida. *Regra:* atualização que recria função de outra atualização gerada conta com a trava dela — marque o corpo e ensine a trava.
+
+### A-316
+
+- [2026-12-10] **A-316** (Claude Code, SESSAO-75 rodada 2, fila) · **Pôr um filtro em centenas de portas sem reescrever cada uma à mão:** um gerador lê a versão viva de cada porta de leitura e troca `from/join public.<tabela> a` por `from/join (select * from public.<tabela> where <filtro>) a` (o banco achata a subconsulta: o plano e os índices ficam os mesmos). Com a trava de impressão digital, como as portas da SESSAO-74. E a prova não confere a porta, confere o **resultado**: chama todas as portas como gente de fora, com os ids do que deveria estar escondido, e procura o rastro no que voltou — sem a atualização, a prova falha (conferido).

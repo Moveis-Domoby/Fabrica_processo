@@ -75,3 +75,11 @@ where (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
   A prova (`supabase/testes/permissoes/espiao.mjs`, bloco 8) reprova porta nova sem o filtro. As portas antigas ainda sem ele estão em `espiao-divida.json`, uma lista que **só diminui**: pagou uma, tire de lá.
 - **Encerrar:** só pela função do servidor `autenticacao` (`espiao-encerrar`), que chama `plt_fn_espiao_encerrar` (apaga as linhas marcadas e o que a máquina pendurou nelas, tira os convidados, apaga as contas temporárias) e depois apaga os logins e os arquivos. A trava "eventos e logs nunca se apagam" abre exceção **só** para linha marcada e **só** dentro dessa porta (`plt.espiao_limpeza`).
 - **Arquivo novo de teste:** guarde em `espiao/<id do teste>/…` no armário, para sair por prefixo.
+
+### O modo espião, rodada 2 (o que já é automático)
+
+- **Nada sai:** as portas que chamam para fora (webhooks/n8n, push, automações, a fila do Tiny, o disparo) pulam o que é de teste. Porta nova que chama para fora começa com `if plt_privado.fn_espiao_atual() is not null then return …; end if;` (ou, num gatilho, `if new.espiao is not null …`).
+- **Nada conta:** os gatilhos de tempo e presença pulam a linha marcada; as portas de painel leem **só o real** (`espiao is null`), nem dentro do teste.
+- **O filtro nas portas de leitura é gerado:** `node scripts/permissoes/espiao-filtro.mjs` reescreve cada leitura de tabela marcada nas portas estáveis (e na abertura) — `from public.x a` vira `from (select * from public.x where <filtro>) a` — e grava a atualização com a trava de impressão digital. Porta de leitura nova: rode o gerador (ou escreva o filtro à mão).
+- **A prova:** `espiao.mjs` chama **toda** porta, como três pessoas de fora, com os ids do teste: nada do teste pode aparecer.
+- **Os sinais ao vivo** de quem está num teste não saem ([[D-572 - Os sinais ao vivo de dentro do teste nao saem|D-572]]); "marcar como lida" no real, de dentro do teste, não grava ([[D-573 - Marcar como lida no real de dentro do teste nao grava|D-573]]).

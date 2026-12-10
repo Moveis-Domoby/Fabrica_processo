@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**518 decisões** · 188 vigentes · 272 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-571.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**521 decisões** · 188 vigentes · 275 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-574.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (39) — [[MOC - Kanban e Producao]]
 
@@ -310,7 +310,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo ⏳
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
 
-### Acesso e Usuários (40) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (43) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -352,6 +352,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads ⏳
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor ⏳
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova ⏳
+- [[D-571 - A copia do teste e um card avulso ligado a peca real|D-571]] · A cópia do teste é um card avulso ligado à peça real ⏳
+- [[D-572 - Os sinais ao vivo de dentro do teste nao saem|D-572]] · Os sinais ao vivo de dentro do teste não saem para ninguém ⏳
+- [[D-573 - Marcar como lida no real de dentro do teste nao grava|D-573]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
