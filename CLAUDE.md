@@ -39,7 +39,7 @@ Meta: **≤ 150 KB lidos antes de codar** (`node scripts/cofre/verificar.mjs --l
 
 ## 🟢 Regras BÁSICAS (qualidade do dia a dia)
 
-11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada; tela, botão e porta nova nascem no catálogo das permissões.
+11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada; tela, botão e porta nova nascem no catálogo das permissões. **Modo espião:** toda porta que lê tabela marcada usa o filtro do espião; toda gravação nova nasce com a marca automática (`PLT - Como Funcionam as Permissoes`).
 12. **Termos do galpão sem tradução:** SECC, FITAMENTO, FURAÇÃO, PCP, "rota". Interface em português.
 12b. **Código interno nunca aparece na tela** ("D-09", "RF-80"): na interface, língua de gente; o código fica em comentário.
 12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**. Vale para perguntas, opções e ClickUp.

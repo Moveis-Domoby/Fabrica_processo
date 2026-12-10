@@ -106,6 +106,8 @@ export const TELAS: readonly Tela[] = [
 
   { rota: '/super-admin/automacoes', permissao: ['super.automacoes'], menu: { grupo: 'super-admin', rotulo: 'Automações' } },
   { rota: '/super-admin/auditoria', permissao: ['super.auditoria'], menu: { grupo: 'super-admin', rotulo: 'Auditoria' } },
+  // SESSAO-75: o mundo à parte para testar na produção
+  { rota: '/super-admin/modo-espiao', permissao: ['super.espiao'], menu: { grupo: 'super-admin', rotulo: 'Modo espião' } },
 
   { rota: '/tech/sugestao-de-melhoria', permissao: ['inicio.sugestoes.enviar'], menu: { grupo: 'tech', rotulo: 'Sugestão de melhoria' } },
 ]

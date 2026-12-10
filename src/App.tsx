@@ -48,6 +48,7 @@ const ClassificacaoProdutos = pagina(
   'ClassificacaoProdutos',
 )
 const Auditoria = pagina(() => import('@/paginas/Auditoria'), 'Auditoria')
+const ModoEspiao = pagina(() => import('@/paginas/ModoEspiao'), 'ModoEspiao')
 const Automacoes = pagina(() => import('@/paginas/Automacoes'), 'Automacoes')
 const Utilitarios = pagina(() => import('@/paginas/Utilitarios'), 'Utilitarios')
 const Estrutura = pagina(() => import('@/paginas/Estrutura'), 'Estrutura')
@@ -295,6 +296,8 @@ export function App() {
                 <Route path="/super-admin/automacoes" element={<Automacoes />} />
                 {/* SESSAO-29 (D-95) → SESSAO-27: a auditoria passou ao super admin */}
                 <Route path="/super-admin/auditoria" element={<Auditoria />} />
+                {/* SESSAO-75: o modo espião (o mundo à parte) */}
+                <Route path="/super-admin/modo-espiao" element={<ModoEspiao />} />
               </Route>
 
               {/* pais nunca navegam: cada um direciona ao primeiro filho */}

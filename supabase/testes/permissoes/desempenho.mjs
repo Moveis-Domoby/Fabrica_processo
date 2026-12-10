@@ -62,12 +62,15 @@ const PORTAS = [
 ]
 const QUEM = { admin: '00000000-0000-4000-8000-000000000001', operador: '00000000-0000-4000-8000-000000000002' }
 
-async function medir(ate) {
+async function medir(ate, dentro = false) {
   const bd = await montarBanco(ate ? { ate } : {})
   if (ate) {
     // o mesmo volume ANTES da troca (a conversão roda depois, no outro banco)
   }
   await bd.exec(VOLUME)
+  // SESSAO-75: as duas pessoas medidas DENTRO de um teste do modo espião (e o teste com
+  // gravação própria), para comparar com quem está fora
+  if (dentro) await bd.exec(`update public.plt_usuarios set espiao_sessao = '75000000-0000-4000-8000-00000000e5e5' where usuario in ('x100.1', 'x100.2')`)
   const r = {}
   for (const [nome, sql] of PORTAS) {
     for (const [papel, auth] of Object.entries(QUEM)) {
@@ -102,14 +105,19 @@ async function medir(ate) {
   await bd.close()
   return { r, plano }
 }
-const antes = await medir('20261211100000')
+// SESSAO-75: --espiao compara antes e depois do modo espião (fora e dentro de um teste)
+const espiao = process.argv.includes('--espiao')
+const CORTE = espiao ? '20261211300000' : '20261211100000'
+const antes = await medir(CORTE)
 console.error('antes:', JSON.stringify(antes.r))
 const depois = await medir(null)
-console.log('| Porta · quem chama | Antes (ms) | Depois (ms) | Diferença |\n|---|---|---|---|')
+const dentro = espiao ? await medir(null, true) : null
+console.log(`| Porta · quem chama | Antes (ms) | Depois (ms) | Diferença |${espiao ? ' Dentro de um teste (ms) |' : ''}
+|---|---|---|---|${espiao ? '---|' : ''}`)
 for (const k of Object.keys(depois.r)) {
   const a = antes.r[k], d = depois.r[k]
   const fmt = (x) => (typeof x === 'number' ? x.toFixed(1) : x)
-  console.log(`| ${k} | ${fmt(a)} | ${fmt(d)} | ${typeof a === 'number' && typeof d === 'number' ? `${(((d - a) / a) * 100).toFixed(0)}%` : '—'} |`)
+  console.log(`| ${k} | ${fmt(a)} | ${fmt(d)} | ${typeof a === 'number' && typeof d === 'number' ? `${(((d - a) / a) * 100).toFixed(0)}%` : '—'} |${dentro ? ` ${fmt(dentro.r[k])} |` : ''}`)
 }
-console.log('\nO plano da leitura do quadro com a regra (operador, 5.000 peças):\n' + depois.plano)
+console.log(`\nO plano da leitura do quadro com a regra (operador, 5.000 peças):\n${depois.plano}`)
 process.exit(0)

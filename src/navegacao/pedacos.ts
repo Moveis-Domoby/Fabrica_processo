@@ -50,6 +50,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/configuracoes/espaco', () => import('@/paginas/EspacoArquivos')],
   ['/super-admin/automacoes', () => import('@/paginas/Automacoes')],
   ['/super-admin/auditoria', () => import('@/paginas/Auditoria')],
+  ['/super-admin/modo-espiao', () => import('@/paginas/ModoEspiao')],
 ]
 
 const pedidos = new Set<string>()

@@ -201,8 +201,8 @@ language sql immutable set search_path = '' as $catalogo$
     ('super.tiny', 'super', 'administrativo', 'Plataforma', 'Integração com o Tiny', 'super_admin', true, false, null::text, false),
     ('super.areas', 'super', 'administrativo', 'Plataforma', 'Áreas da empresa', 'super_admin', true, false, null::text, false),
     ('super.cargos_admin', 'super', 'administrativo', 'Plataforma', 'Cargos de nível Admin', 'super_admin', true, false, null::text, false),
-    ('super.espiao', 'super', 'administrativo', 'Plataforma', 'Modo espião', 'super_admin', true, false, null::text, true),
-    ('super.convidados', 'super', 'administrativo', 'Plataforma', 'Convidados de teste', 'super_admin', true, false, null::text, true)
+    ('super.espiao', 'super', 'administrativo', 'Plataforma', 'Modo espião', 'super_admin', true, false, null::text, false),
+    ('super.convidados', 'super', 'administrativo', 'Plataforma', 'Convidados de teste', 'super_admin', true, false, null::text, false)
 $catalogo$;
 
 -- Quem tinha o quê ANTES da troca: cada regra antiga e as permissões que ela dava.

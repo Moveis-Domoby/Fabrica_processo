@@ -16,6 +16,8 @@ tags: [mapa, moc, area/acesso-usuarios]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] — o Comercial nas permissões e o modo espião · ver [[PLT - Como Funcionam as Permissoes]]
+- **74** · [[SESSAO-74 - Permissoes por Nivel Area e Cargo]] · [[handoff_2026_12_09_sessao74_permissoes|handoff]] — nível, área e cargo
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]]
 - **41** · [[SESSAO-41 - Rotas Entrega Parcial Parada Avulsa Senha Tablet e Quadro]] · [[handoff_2026_10_27_sessao41_rotas_senha_tablet_quadro|handoff]]
 - **38** · [[SESSAO-38 - Bateria de Ajustes - Cards Rotas Expedicao Stand-by e Login]] · [[handoff_2026_10_21_sessao38_bateria_ajustes|handoff]]

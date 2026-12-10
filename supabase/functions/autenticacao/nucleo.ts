@@ -28,6 +28,8 @@
 //                      ou "não liberado" — nunca diz se o e-mail existe)
 //   senha-trocar     → (SESSAO-41) troca a senha com a liberação (2 h, uma vez,
 //                      só no aparelho que pediu)
+//   espiao-conta     → (SESSAO-75) a conta temporária do modo espião (só o dono)
+//   espiao-encerrar  → (SESSAO-75) encerra e apaga um teste do modo espião (só o dono)
 //
 // SESSAO-38 (D-163): o "entrar" e o "entrar-pin" leem o identificador do mesmo
 // jeito (lerIdentificador — sem acento, sem espaço, minúsculo), a senha errada
@@ -1575,6 +1577,78 @@ async function entrarPin(_req: Request, corpo: Json): Promise<Response> {
 }
 
 // ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
+// SESSAO-75 · o modo espião (o mundo à parte). Só o dono.
+//   espiao-conta     → cria a conta temporária do teste: o login é gerado e
+//                      devolvido UMA vez (usuário e senha); a conta já nasce dentro
+//                      do teste e não aparece para quem está fora
+//   espiao-encerrar  → encerra e apaga tudo do teste: as linhas marcadas (o banco),
+//                      os logins das contas temporárias e os arquivos do teste
+// ----------------------------------------------------------------------------
+async function donoPode(quem: Pessoa, codigo: string): Promise<boolean> {
+  const { data, error } = await servidor.rpc('plt_fn_servidor_pode', { p_auth: quem.auth_user_id, p_codigos: [codigo] })
+  if (error) throw new Indisponivel('plt_fn_servidor_pode', String(error.code ?? ''), error.message)
+  return Boolean(data)
+}
+
+function sorteio(tamanho: number, letras: string): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(tamanho)), (b) => letras[b % letras.length]).join('')
+}
+
+async function espiaoConta(req: Request, corpo: Json): Promise<Response> {
+  const quem = await pessoaDoToken(req)
+  if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
+  if (!(await donoPode(quem, 'super.convidados'))) return erro(403, 'Só o dono cria conta de teste.')
+  const teste = String(corpo.teste ?? '')
+  const nome = String(corpo.nome ?? '').trim()
+  const cargoId = Number(corpo.cargo_id ?? 0) || null
+  const setores = Array.isArray(corpo.setores) ? (corpo.setores as unknown[]).map(Number).filter(Boolean) : []
+  if (!/^[0-9a-f-]{36}$/.test(teste)) return erro(400, 'Diga qual teste.')
+  if (!nome) return erro(400, 'Dê um nome para a conta de teste.')
+  if (!cargoId) return erro(400, 'Escolha o cargo da conta de teste.')
+  const usuario = `teste.${sorteio(6, 'abcdefghjkmnpqrstuvwxyz23456789')}`
+  const senha = sorteio(14, 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789')
+  const criada = await login(
+    'auth-criar',
+    servidor.auth.admin.createUser({ email: `${usuario}@teste.espiao`, password: senha, email_confirm: true }),
+  )
+  if (criada.error) return erro(500, 'Não consegui criar o login de teste. Tente de novo.')
+  const authId = criada.data.user.id
+  const { error } = await servidor.rpc('plt_fn_espiao_conta_registrar', {
+    p_auth: authId, p_teste: teste, p_nome: nome, p_usuario: usuario, p_cargo_id: cargoId, p_setores: setores,
+  })
+  if (error) {
+    await servidor.auth.admin.deleteUser(authId) // desfaz o login órfão
+    return erro(ehErroDaRegra(error) ? 400 : 500, error.message ?? 'Não consegui gravar a conta de teste.')
+  }
+  // mostrado UMA vez: nada disso fica guardado em claro
+  return resposta(201, { usuario, senha })
+}
+
+const ARMARIOS = ['plt-anexos', 'plt-chat', 'plt-imagens', 'plt-sugestoes']
+
+async function espiaoEncerrar(req: Request, corpo: Json): Promise<Response> {
+  const quem = await pessoaDoToken(req)
+  if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
+  if (!(await donoPode(quem, 'super.espiao'))) return erro(403, 'Só o dono encerra um teste.')
+  const teste = String(corpo.teste ?? '')
+  if (!/^[0-9a-f-]{36}$/.test(teste)) return erro(400, 'Diga qual teste.')
+  const { data, error } = await servidor.rpc('plt_fn_espiao_encerrar', { p_teste: teste, p_quem: quem.id })
+  if (error) throw new Indisponivel('plt_fn_espiao_encerrar', String(error.code ?? ''), error.message)
+  const r = data as { antes: Record<string, number>; depois: Record<string, number>; logins: string[]; arquivos: string[] }
+  // os logins das contas temporárias (o cadastro já saiu no banco)
+  for (const id of r.logins ?? []) await servidor.auth.admin.deleteUser(id)
+  // os arquivos: os que o banco listou e a pasta do teste (espiao/<id>/) em cada armário
+  const caminhos = (r.arquivos ?? []).filter((c) => !c.endsWith('/'))
+  for (const armario of ARMARIOS) {
+    if (caminhos.length) await servidor.storage.from(armario).remove(caminhos)
+    const { data: lista } = await servidor.storage.from(armario).list(`espiao/${teste}`, { limit: 1000 })
+    const daPasta = (lista ?? []).map((x: { name: string }) => `espiao/${teste}/${x.name}`)
+    if (daPasta.length) await servidor.storage.from(armario).remove(daPasta)
+  }
+  return resposta(200, { antes: r.antes, depois: r.depois })
+}
+
 return async function atender(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return erro(405, 'Só POST.')
@@ -1622,6 +1696,10 @@ return async function atender(req: Request): Promise<Response> {
         return await senhaSituacao(req, corpo)
       case 'senha-trocar':
         return await senhaTrocar(req, corpo)
+      case 'espiao-conta':
+        return await espiaoConta(req, corpo)
+      case 'espiao-encerrar':
+        return await espiaoEncerrar(req, corpo)
       default:
         return erro(400, 'Ação desconhecida.')
     }

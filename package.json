@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:banco": "node supabase/testes/testar-migrations.mjs && node supabase/testes/permissoes/provas.mjs",
+    "test:banco": "node supabase/testes/testar-migrations.mjs && node supabase/testes/permissoes/provas.mjs && node supabase/testes/permissoes/espiao.mjs",
     "banco:conferir": "node supabase/aplicar-migrations.mjs --conferir",
     "banco:aplicar": "node supabase/aplicar-migrations.mjs",
     "admin:bootstrap": "node supabase/bootstrap-admin.mjs",

@@ -1,0 +1,48 @@
+---
+titulo: "SESSAO-75 — diário: permissões, parte 2 (a 74 na main, o disparo e o modo espião)"
+tipo: execucao
+data: 2026-12-10
+tags: [execucao, sessao-75, permissoes, espiao, comercial, area/acesso-usuarios]
+---
+
+# 📓 SESSAO-75 — o diário
+
+Demanda: [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · Handoff: [[handoff_2026_12_10_sessao75_permissoes_parte2]] · Como usar: [[PLT - Como Funcionam as Permissoes]].
+
+Feita pela fila do Escritório (sem o dono na conversa), na mesa `sessao-75-permissoes-juncao-disparo-espiao`, nascida da main de 10/12 (`89a9d09`; conferido: `origin/main` é ancestral e nada da mesa antes do primeiro commit). Numeração conferida no cofre da main: esta sessão usa **D-562 a D-570, E-416, E-417, A-314 e A-315** (e renumerou a E-413 da 74 para **E-415** — colidia com a da 78).
+
+## Linha do tempo
+
+1. **Frente 0 · a 74 na main de hoje** — os 9 commits da 74 com `git cherry-pick`, na ordem (o primeiro jeito, `--no-commit` em série, travou no primeiro conflito: [[Memoria - Git Shell e Windows 2#E-417|E-417]]). Conflitos:
+   - `src/componentes/Layout.tsx`: a main (77) tinha posto "Interleads" no menu escrito à mão; a 74 troca o menu inteiro pela lista de telas. Ficou a da 74, e a Interleads entrou na lista de telas (`/configuracoes/interleads`, permissão `configuracoes.interleads.ver`).
+   - `src/kanban/janela/AnexosDoCard.tsx`: a 73 refez a lista dos anexos (o "pode tirar" vem pronto do servidor); a 74 perguntava ao motor na tela. Ficou a da 73 — a pergunta foi para o servidor (`fn_anexos_do_card`, abaixo).
+   - O cofre (ordem das sessões, memória de testes, índices, esquema): as duas versões juntas, nada perdido; os índices gerados de novo.
+   - As 5 atualizações do banco da 74 renumeradas para `20261211100000…190000` (a primeira colidia com a `20261209100000` da 77), na mesma ordem; os roteiros (`gerar.mjs`, `inventario.mjs`, `provas.mjs`, `ponte.mjs`, `desempenho.mjs`) apontam para o corte novo.
+   - `npm run permissoes:gerar` sobre a main de hoje: as portas mudadas pela 73 (`fn_pode_ler_anexo`, `plt_fn_card_janela`, `plt_fn_anexo_registrar`, `plt_fn_anexos`) tiveram a impressão digital renovada e as trocas casaram com a versão viva. O guarda apontou duas portas novas: `fn_anexos_do_card` (73) e `plt_fn_disparo_pedidos` (78) — entraram no mapa. A capa (`plt_fn_card_capa`) passou a perguntar `producao.card.capa`, que deixou de ser reservada e segue a regra de anexar ("hoje: todos").
+   - A 77 não tem porta no banco (só colunas e a tabela da Interleads, fechada); as funções do servidor dela ficaram para a Frente 2.
+   - Um commit só: `SESSAO-75: a 74 na main de hoje`.
+2. **Frente 1 · as decisões de 10/12** — D-555, D-556 e D-558 vigentes (com a data); a lista da D-558 confere com a conversão, **menos o Vinícius**: a 74 tirava dele o modo tablet, que não está na lista aprovada → ficou como ajuste. O teste 21 (arquivado) saiu da lista. D-555 virou também gatilho (`plt_usuarios_so_o_dono_mexe_em_admin`) e o bloco 8c das provas (editar, PIN, permissões, cargo, senha, arquivar; o dono pode).
+3. **Frente 2 · o Comercial e o disparo** — o catálogo botão a botão (15 permissões no Comercial, 2 na Interleads); a regra das três tabelas do disparo abre para qualquer botão e o gatilho `fn_lista_disparo_conferir` (agora em insert/update/delete das listas e dos membros) confere o de cada mudança; `plt_fn_servidor_pode` para as funções do servidor; `interleads` (catálogo = mensagem; estado = ver; ligar/desligar = ligar) e `disparar-membro-individual` (agora exige `comercial.listas.enviar_membro`, com a conferência local do login, `_shared/quem-chamou.ts`); o webhook segue sem pessoa, pelo segredo; o envio do relógio é sistema. O cargo Vendedor na conversão (Gabriel e Géssica). Os botões das listas, do painel e da Interleads perguntam ao motor; sem a permissão do custo, o disparo usa a tarifa vigente e o campo fica só para ler. Um commit para as Frentes 1 e 2 juntas (os arquivos se cruzam: a conversão e as provas).
+4. **Frente 3 · o modo espião** — `20261211300000_plt_espiao.sql` (ver [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] e [[PLT - Como Funcionam as Permissoes]]). Decisões técnicas:
+   - a lista das tabelas marcadas mora numa função (`fn_espiao_tabelas`) com o pai de cada uma — o guarda, a contagem e a limpeza leem dela;
+   - a coluna nasce sem padrão e ganha o padrão em seguida ([[Memoria - Migrations Aplicador e Ensaio 2#A-315|A-315]]); o padrão é uma função em `public` que devolve só o teste de quem grava;
+   - a limpeza em voltas, sem ordem escrita à mão ([[Memoria - Migrations Aplicador e Ensaio 2#A-314|A-314]]); antes das voltas, o que a máquina pendurou sem marca sai pelas chaves estrangeiras do catálogo;
+   - as travas "não se apaga" das tabelas marcadas (eventos, logs, metas, presença, chat ×3, sugestões) ganharam a exceção só para linha marcada dentro da limpeza;
+   - tabela fechada (RLS sem regra nenhuma: `plt_auxilios`, `plt_presenca_eventos`) não ganha a regra de leitura — ela continua fechada (a bateria antiga provava isso e pegou);
+   - os testes abertos e os convites moram no registro de atividade (`espiao_aberto`, `espiao_convite`, `espiao_encerrado`), sem tabela;
+   - encerrar só pela função do servidor (`autenticacao` → `espiao-encerrar`), que ainda apaga os logins e os arquivos; a conta temporária também (`espiao-conta`), com o login mostrado uma vez;
+   - o "esquecido" (24 h) se encerra quando o dono abre a tela do Modo espião ([[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]]).
+5. **Frente 4 · as provas** — `supabase/testes/permissoes/espiao.mjs` (no `test:banco`), 76 conferências; e as provas das permissões com o Comercial, a D-555 e a lista aprovada.
+6. **Frente 5 · o cofre** — esta nota, a demanda, a ordem, o handoff, as decisões, as lições, os blocos do banco, "Como funciona o modo espião", a regra no `CLAUDE.md` e no `regras-revisor.md` (pasta principal, fora do repositório).
+
+## Erros e como foram resolvidos
+
+- [[Memoria - Git Shell e Windows 2#E-416|E-416]] · o `$$` de uma função virou `$` ao trocar texto por roteiro → substituição como função.
+- [[Memoria - Git Shell e Windows 2#E-417|E-417]] · `cherry-pick --no-commit` em série não continua depois de conflito.
+- O teste do último pedido (78) esperava a frase "acesso ao módulo Comercial" — a porta nova pergunta ao motor com a mesma frase.
+- A bateria antiga (bloco 95) provava que `plt_auxilios` é tabela fechada; a regra do espião a "abria" na contagem → a regra só entra onde já existe regra de leitura.
+- A prova da conta temporária chamava o cargo por uma consulta feita como a chave de serviço (sem leitura em `plt_cargos`) → o id vem antes.
+
+## O que ficou de fora (dívida, no handoff)
+
+"Copiar para o teste"; o filtro nas 204 portas antigas que leem tabela marcada (a lista `espiao-divida.json`, que só diminui); o corte de cada gatilho que manda para fora e dos cálculos de tempo, presença e painéis para o marcado; o dono invisível na presença; os sinais ao vivo filtrados; a pasta `espiao/<id>/` nos envios de arquivo da tela; o ×100 dentro de um teste no banco real.

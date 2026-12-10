@@ -416,8 +416,8 @@ export const CATALOGO: readonly Permissao[] = [
     ['super.tiny', 'Integração com o Tiny', 'Liga, desliga, autoriza e faz as cargas.', 'S', 'super', { soSuper: true }],
     ['super.areas', 'Áreas da empresa', 'Cria e renomeia as áreas.', 'S', '', { soSuper: true }],
     ['super.cargos_admin', 'Cargos de nível Admin', 'Cria e edita cargos de Admin.', 'S', '', { soSuper: true }],
-    ['super.espiao', 'Modo espião', 'O mundo à parte para testar.', 'S', '', { soSuper: true, reservada: true }],
-    ['super.convidados', 'Convidados de teste', 'Quem entra no mundo à parte.', 'S', '', { soSuper: true, reservada: true }],
+    ['super.espiao', 'Modo espião', 'O mundo à parte para testar.', 'S', '', { soSuper: true }],
+    ['super.convidados', 'Convidados de teste', 'Quem entra no mundo à parte.', 'S', '', { soSuper: true }],
   ]),
 ]
 

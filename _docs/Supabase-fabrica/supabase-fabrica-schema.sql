@@ -1261,3 +1261,12 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em
 --    nenhuma atualização — sem ela a limpeza de sábado só não roda.
+--
+-- SESSAO-75 (10/12/2026 — ⏳ SÓ NO RAMO, sobe com a 74 e a 76):
+-- 34. 20261211100000…190000_plt_permissoes_*  (a SESSAO-74 renumerada: motor, catálogo, portas, políticas, conversão)
+-- 35. 20261211140000_plt_permissoes_dono_e_servidor.sql  (gatilho plt_usuarios_so_o_dono_mexe_em_admin;
+--       public.plt_fn_servidor_pode(uuid, text[]) só para a chave de serviço)
+-- 36. 20261211300000_plt_espiao.sql  (o modo espião, SEM TABELA NOVA: plt_usuarios.espiao_sessao uuid e .espiao uuid;
+--       a coluna espiao uuid default public.plt_espiao_marca() + índice parcial "where espiao is not null" + o gatilho
+--       plt_espiao_guarda + a regra restritiva plt_espiao_mundo em 31 tabelas (plt_privado.fn_espiao_tabelas());
+--       as portas plt_fn_espiao_abrir/_entrar/_voltar/_convidar/_testes/_conta_registrar/_encerrar)

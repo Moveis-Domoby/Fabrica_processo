@@ -34,6 +34,12 @@ export interface Perfil {
   modo: 'tablet' | 'tv' | 'entregador' | null
   /** A conta pronta: cargo + extras − tiradas. */
   permissoes: string[]
+  /** SESSAO-75: o teste do modo espião em que a pessoa está (nulo = o real). */
+  espiao?: string | null
+  /** SESSAO-75: a conta temporária, que só existe dentro do teste. */
+  espiao_temporaria?: boolean
+  /** SESSAO-75: os testes para os quais a pessoa foi convidada. */
+  espiao_convites?: string[]
 }
 
 export interface VinculoSetor {

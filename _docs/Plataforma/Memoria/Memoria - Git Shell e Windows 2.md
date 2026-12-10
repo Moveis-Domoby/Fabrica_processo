@@ -81,3 +81,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-414
 
 - [2026-12-09] **E-414** (Claude Code, SESSAO-78 rodada 2, fila) · **Depois de trazer a main, o build quebrou** ("não acha o módulo pdfjs-dist"): a main tinha ganhado uma dependência nova (a capa dos cards) e a mesa ainda tinha as antigas. O `npm ci` da correção então falhou no meio ("operation not permitted") porque um servidor da vitrine, deixado aberto na mesa, segurava um arquivo — e apagou metade das dependências **com a bateria do banco rodando**, que perdeu a validade. *Correção:* derrubar todo processo da mesa, `npm ci`, e rodar lint, build, testes e as duas baterias de novo, do zero. *Regra:* junção com a main que mexe em `package-lock.json` → `npm ci` antes de qualquer conferência, com nada da mesa aberto.
+
+### E-416
+
+- [2026-12-10] **E-416** (Claude Code, SESSAO-75, fila) · **O `$$` de uma função do banco virou `$`** ao editar a migration por roteiro em JavaScript: `texto.replace(a, b)` com `b` em texto trata `$$` como "um cifrão" (e `$1`, `$&` como pedaços do que casou). A migration ficou com `$;` no fim da função e só não foi adiante porque o aviso de mudança no arquivo mostrou. *Correção:* na troca, a substituição vai como função — `texto.replace(a, () => b)` — sempre que o texto novo for SQL (tem `$$`, `$1`). Conferir o arquivo depois da troca.
+
+### E-417
+
+- [2026-12-10] **E-417** (Claude Code, SESSAO-75, fila) · **`git cherry-pick --no-commit` com vários commits não continua depois de um conflito**: o primeiro conflito parou a série e o `--continue` recusou ("suas mudanças seriam sobrescritas"), porque o índice já tinha as mudanças dos commits anteriores sem commit. *Correção:* trazer os commits **com** commit (`git cherry-pick A B C…`, resolvendo cada conflito e `--continue`), e só no fim juntar num commit só com `git reset --soft <base>` + `git commit`.

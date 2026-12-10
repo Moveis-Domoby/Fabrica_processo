@@ -149,3 +149,11 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-396
 
 - [2026-12-03] **E-396** (Claude Code, SESSAO-71) · **Compor SQL com `String.replace(marcador, texto)` come um `$` de cada `$$`:** no texto de substituição do `replace` do JavaScript, `$$` quer dizer "um `$`" — os corpos das funções recriadas saíram com `$;` no lugar de `$$;` e a migration nem rodou ("syntax error at or near $"). *Correção:* substituir com uma função (`.replace(marca, () => texto)`), que não interpreta nada; e rodar a migration no banco local logo depois de compor.
+
+### A-314
+
+- [2026-12-10] **A-314** (Claude Code, SESSAO-75, fila) · **Apagar um conjunto marcado em muitas tabelas que apontam umas para as outras (card ↔ evento, mensagem ↔ resposta), sem ordem fixa:** em vez de escrever a ordem "filhos antes" à mão (que quebra quando uma sessão nova põe uma chave), a limpeza do modo espião roda **em voltas**: em cada volta, um `delete … where espiao = $1` por tabela, cada um no seu próprio `begin … exception when foreign_key_violation` (a tabela que ainda tem quem aponte para ela fica para a volta seguinte), até a contagem zerar (2 voltas na bateria). Antes das voltas, o que a máquina gravou **sem** a marca mas pendurado no que vai sumir sai pelas chaves estrangeiras lidas do próprio catálogo (`pg_constraint`), não de uma lista escrita. Idempotente de graça: rodar de novo acha zero.
+
+### A-315
+
+- [2026-12-10] **A-315** (Claude Code, SESSAO-75, fila) · **Coluna nova com valor padrão numa tabela grande e viva, sem reescrever a tabela:** `add column … uuid` (sem padrão) e, em outro comando, `alter column … set default <função>` — o padrão só vale para as linhas novas; as antigas ficam nulas sem tocar em disco. Com a função no padrão, quem grava precisa executar a função: ela mora em `public` com `grant execute … to public` (a chave de serviço e o n8n também gravam), devolvendo só o que é de quem grava.

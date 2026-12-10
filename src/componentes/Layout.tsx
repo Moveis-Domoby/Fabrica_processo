@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FaixaEspiao } from '@/espiao/FaixaEspiao'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -301,7 +302,13 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // Modo tablet: sem navegação, tela inteira para a fila (D-06/D-28).
   if (telaCheia) {
-    return <main className="min-h-dvh bg-fundo">{children}</main>
+    return (
+      <>
+        {/* SESSAO-75: a faixa do modo espião também no modo tablet */}
+        {perfil && <FaixaEspiao />}
+        <main className="min-h-dvh bg-fundo">{children}</main>
+      </>
+    )
   }
 
   // Sem sessão: o login desenha a própria tela inteira (D-41); convite e
@@ -688,10 +695,13 @@ export function Layout({ children }: { children: ReactNode }) {
           // A área de trabalho das automações: a altura toda da tela (menos a
           // barra do celular); o voltar mora na barra do próprio editor.
           <main className="flex h-[calc(100dvh-2.75rem)] min-w-0 flex-1 flex-col overflow-hidden lg:h-dvh">
+            <FaixaEspiao />
             <VagaDoTitulo.Provider value={vagaTitulo}>{children}</VagaDoTitulo.Provider>
           </main>
         ) : (
           <div className={cn('flex min-w-0 flex-1 flex-col', telaDeConversa ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
+            {/* SESSAO-75: a faixa fixa do modo espião (o mundo à parte) */}
+            <FaixaEspiao />
             {barraDeCima}
             {/* Toda tela tem botão de voltar (D-36) — ↩️ ajuste de 06/11: ele mora
                 no cabeçalho de cada tela (`CabecalhoDaTela`), como a setinha à

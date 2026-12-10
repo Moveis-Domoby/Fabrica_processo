@@ -54,3 +54,24 @@ Em política: sempre `(select plt_privado.fn_pode('…'))`. Sem pessoa logada e 
 ## Onde está a prova
 
 `npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, "ninguém perdeu nada", a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.
+
+## As funções do servidor (SESSAO-75)
+
+A função do servidor confere o login de quem chamou (localmente, com as chaves públicas) e pergunta ao motor por `plt_fn_servidor_pode(login, array['codigo'])` — devolve o id da pessoa se ela tem alguma das permissões. O código usado na função conta como "porta" no catálogo (a prova lê `supabase/functions/`). Chamada sem login (o webhook da Interleads, o relógio do envio) é sistema e passa pela regra própria dela (o segredo, a fila).
+
+## Como funciona o modo espião (SESSAO-75)
+
+O "mundo à parte": o dono abre um teste dentro da produção; ele e os convidados mexem num mundo que só eles enxergam; ao encerrar, tudo some de verdade. **Sem tabela nova** ([[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]]).
+
+- **A marca:** a coluna `espiao uuid` (vazia = o real) nas tabelas que recebem gravação de gente. A lista mora num lugar só: `plt_privado.fn_espiao_tabelas()` (com o pai de cada uma).
+- **Quem está onde:** `plt_usuarios.espiao_sessao` (o teste em que a pessoa está) e `plt_usuarios.espiao` (a conta temporária). O ponto único: `plt_privado.fn_espiao_atual()` — o teste da pessoa logada (nulo = o real).
+- **A gravação:** o guarda (`fn_espiao_guarda`, um gatilho em cada tabela marcada) põe a marca sozinho em toda gravação dentro do teste — **a porta nova não precisa fazer nada para gravar**. De dentro, mexer em linha real (ou pendurar algo num pai real, como mensagem numa conversa real) é recusado com *"No modo espião só dá para mexer no que nasceu no teste. Use 'Copiar para o teste'."*
+- **A leitura:** uma regra restritiva por tabela marcada cuida da leitura direta pelo navegador. **Porta nova (`security definer`) que lê tabela marcada tem que filtrar**:
+
+```sql
+where (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
+```
+
+  A prova (`supabase/testes/permissoes/espiao.mjs`, bloco 8) reprova porta nova sem o filtro. As portas antigas ainda sem ele estão em `espiao-divida.json`, uma lista que **só diminui**: pagou uma, tire de lá.
+- **Encerrar:** só pela função do servidor `autenticacao` (`espiao-encerrar`), que chama `plt_fn_espiao_encerrar` (apaga as linhas marcadas e o que a máquina pendurou nelas, tira os convidados, apaga as contas temporárias) e depois apaga os logins e os arquivos. A trava "eventos e logs nunca se apagam" abre exceção **só** para linha marcada e **só** dentro dessa porta (`plt.espiao_limpeza`).
+- **Arquivo novo de teste:** guarde em `espiao/<id do teste>/…` no armário, para sair por prefixo.

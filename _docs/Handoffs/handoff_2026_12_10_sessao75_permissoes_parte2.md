@@ -1,0 +1,85 @@
+---
+titulo: Handoff — 2026-12-10 — SESSAO-75 permissões, parte 2 (a 74 na main, o disparo e o modo espião)
+tipo: handoff
+data: 2026-12-10
+atualizado: 2026-12-10
+tags: [handoff, sessao, sessao-75, permissoes, espiao, comercial]
+---
+
+# 📋 Handoff — 10/12/2026 — SESSAO-75
+
+> **NÃO SUBA AINDA — aguarda a sessão 76.** Demanda: [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · diário: [[SESSAO-75]] · como usar: [[PLT - Como Funcionam as Permissoes]].
+
+## 1. O que o dono pediu
+
+A parte 2 de 3 das permissões (pedido de 08/12, respostas de 08/12 e decisões de 10/12): trazer a 74 para a main de hoje, aplicar as decisões de 10/12, cobrir o Comercial e o disparo novo (*"Olha as permissões para disparo também, tem novas regras de disparo"*) e construir o **modo espião** — *"um mundo à parte mesmo que em produção, porém sem adicionar novas tabelas no banco e completamente otimizado"*.
+
+## 2. O que foi feito
+
+- **A 74 na main de hoje** — a base nova das permissões agora convive com a capa dos cards, o disparo pela Interleads e as variáveis do pedido. As portas que essas sessões criaram perguntam ao motor; a capa segue a regra de anexar.
+- **As decisões de 10/12 valem** — sai de verdade o que você aprovou da lista de acessos por acidente (o modo tablet na conta do Vinícius **fica**: não estava na lista); só você mexe num admin (dados, senha, cargo, arquivar), com uma trava a mais no banco; entregador, TV e "pode ajudar" são cargo/ajuste; os ganhos dos admins ficam.
+- **O Comercial botão a botão** — painel (ver, exportar), dashboard, listas de disparo (ver, exportar, criar, renomear, apagar, pôr e tirar clientes, corrigir o nome, escolher mensagem e atendimento, custo por mensagem, enviar para um cliente, iniciar/pausar/encerrar) e Configurações › Interleads (ver, ligar e desligar as respostas). O "Enviar" de um cliente agora exige a permissão (antes bastava estar logado). Cada botão some para quem não pode, e o banco recusa também.
+- **O cargo Vendedor** — Gabriel Morais e Géssica: tudo o que tinham na logística mais o Comercial inteiro, menos a Interleads. O Raphael não tem conta (não foi criada).
+- **O modo espião (a base)** — o dono abre um teste; tudo o que ele e os convidados gravam ganha a marca do teste sozinho; quem está fora não vê nas leituras diretas e não mexe; de dentro, o real é só para olhar; "Encerrar e apagar" some com tudo do teste (inclusive as contas temporárias com os logins e os arquivos), e os eventos e registros reais ficam intactos. Telas: Menu do dono › **Modo espião** e a **faixa magenta** no topo. **Falta** (ver §9): "Copiar para o teste", o filtro em 204 portas antigas, cortar automações/tempo/painéis para o marcado, a invisibilidade na presença.
+
+## 3. Como testar, passo a passo (depois que as três sessões subirem)
+
+1. Menu do dono › **Modo espião** › **Abrir um teste**. A faixa magenta aparece no topo: "Modo espião · só você e os convidados veem isto".
+2. Crie um grupo no chat e mande uma mensagem. Num outro aparelho, com uma conta de fora, o grupo **não aparece**.
+3. Ainda dentro, tente mover um card real: aparece "No modo espião só dá para mexer no que nasceu no teste…".
+4. No Modo espião › **Convidar pessoa** › escolha alguém. No sino dela chega o convite e, no topo, "Entrar no teste".
+5. **Conta temporária** › nome e cargo → o usuário e a senha aparecem **uma vez**. Entre com ela: já cai dentro do teste.
+6. **Encerrar e apagar tudo** → a confirmação diz o que vai sumir. Depois, o grupo, a conta e o login somem; os convidados voltam ao real.
+7. Comercial: entre como a Géssica → Listas de disparo: tudo aparece. Tire dela "Pode enviar para um cliente" (Equipe › Permissões) → o "Enviar" some.
+
+Prints (vitrine, dados de mentira) em `_docs/Handoffs/imagens/sessao75/`: 01 o Modo espião com o dono dentro (1280), 02 a confirmação do "Encerrar e apagar", 03 o celular (375), 04 o convite no real (768).
+
+## 4. Critérios de aceite
+
+- ✅ A 74 inteira na main de hoje (os 9 commits; conflitos no diário), atualizações renumeradas, gerador "igual".
+- ✅ As portas da 73/73b/77/78 no catálogo e no motor; o guarda da 74 verde.
+- ✅ "Ninguém perdeu nada" verde com a lista aprovada citada; a regra "só o dono mexe num admin" provada (bloco 8c).
+- ✅ O Comercial e o disparo completos no catálogo; o envio individual exige a permissão; o webhook sem pessoa segue pelo segredo; Gabriel e Géssica no Vendedor (14 ganhos cada, todos do Comercial).
+- ⏳ O modo espião: a marca, o guarda, o real só para olhar, o isolamento nas leituras diretas, dois testes separados, convidados, conta temporária e o encerrar verdes **sem nenhuma tabela nova** (lista antes = depois). Faltam o "Copiar para o teste", o "nada sai / nada conta" em cada gatilho e o filtro nas portas antigas.
+- ⏳ O guarda do filtro: verde para **porta nova**; as 204 antigas estão numa lista de dívida que só diminui.
+- ✅/⏳ ×100: ver §7.
+- ✅ tsc, lint, vitest, build e `test:banco` verdes (números no reporte da fila).
+
+## 5. Decisões
+
+- **Vigentes (o dono, 10/12):** [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]], [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]], [[D-558 - Os acessos por acidente que saem na conversao|D-558]] (e a nota de 10/12 em [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]]).
+- **Provisórias:** [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] voltar ao real não apaga · [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] o esquecido se apaga ao abrir a tela do Modo espião · [[D-564 - A copia do real aponta para os anexos do real|D-564]] a cópia aponta os anexos (não construída) · [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · [[D-567 - O dono pode ter varios testes abertos cada pessoa num so|D-567]] · [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]].
+
+## 6. O que está no ar e o que não está
+
+**Nada está no ar.** Tudo só na branch; sobe junto com a 74 e a 76.
+
+### A ordem de ligar (quando a 76 mandar)
+
+1. **Antes (só leitura):** a conferência de pessoas da 74 (§6 do [[handoff_2026_12_09_sessao74_permissoes]]) e `select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','plt_privado') and c.relkind in ('r','p')` (guardar o número: tem que ser o mesmo depois).
+2. **As 7 atualizações, seguidas e na ordem, num horário sem gente usando** (cada uma com `--so`): `20261211100000_plt_permissoes_motor` → `…110000_catalogo` → `…120000_portas` (tem a trava de impressão digital: se parar, `npm run permissoes:gerar` na main nova) → `…130000_politicas` → `…140000_plt_permissoes_dono_e_servidor` → `…190000_conversao` → `20261211300000_plt_espiao`.
+3. **As funções do servidor** (arquivo inteiro cada): `autenticacao`, `interleads`, `disparar-membro-individual` (e a pasta `_shared` junto).
+4. **O site.**
+5. **Depois (só leitura):** o número de tabelas igual ao do passo 1; `select count(*) from public.plt_usuarios where espiao_sessao is not null or espiao is not null` = 0; `select count(*) from public.plt_cards where espiao is not null` = 0; Gabriel e Géssica no cargo Vendedor; um login de cada nível; abrir e encerrar um teste vazio.
+
+**Grava dados:** só a atualização da conversão (`…190000`): áreas, cargos (agora 15, com o Vendedor) e as 26 pessoas. Autorização do dono, com todas as letras: *"Pode converter cada uma […]. Os admins terão quase permissão total, não irá mudar nada de hoje."* (08/12, Cowork) e, para o Vendedor, o pedido desta sessão: *"Mude os dois para esse cargo"* (a partir da conversa do dono de 09/12: *"Acesso ao Comercial: por enquanto Raphael e os vendedores"*). A do espião é só estrutura (colunas novas vazias, índices, gatilhos, regras e portas) — **nenhuma linha que existe muda**.
+
+## 7. Desempenho
+
+- Requisições: Modo espião = 1 ao abrir; convidar e conta temporária = 1 cada, só no clique; a faixa não pede nada (vem no perfil da abertura). Nenhum relógio buscando dado.
+- JS inicial: **240,2 KB** (teto 250); a tela do Modo espião é um pedaço próprio.
+- Banco ×100 (local): ver a tabela no reporte da fila e no diário ([[SESSAO-75]]). Para quem está fora, a regra do espião é um `InitPlan` avaliado uma vez por leitura e o guarda é um gatilho por linha gravada.
+
+## 8. O cofre
+
+Verificador: ver o reporte. Notas: a demanda, o diário, este handoff, D-562…D-570 e as vigentes, as lições E-416, E-417, A-314, A-315 (e a E-413 da 74 renumerada para E-415), os blocos novos em [[Banco - Usuarios Acesso e Logs]] e [[Banco - Comercial]], o esquema, "Como funciona o modo espião", a regra nova no `CLAUDE.md` e no `regras-revisor.md` (pasta principal).
+
+## 9. Ficou pendente
+
+- **"Copiar para o teste"** (a cópia do pedido, das unidades e dos cards, sem ir ao Tiny) — não construído.
+- **O filtro do espião nas 204 portas antigas** que leem tabela marcada (`supabase/testes/permissoes/espiao-divida.json`): até lá, uma tela que usa uma porta antiga pode mostrar a quem está fora uma linha do teste (as leituras diretas já escondem).
+- **Nada sai / nada conta** em cada gatilho: Tiny, webhooks, push, n8n, os cálculos de tempo, presença, metas e painéis ainda não pulam a linha marcada (hoje o que protege é o real não se mexer de dentro do teste).
+- **O dono invisível dentro do teste** na presença/"online" e nos sinais ao vivo.
+- **A pasta `espiao/<id>/`** nos envios de arquivo feitos de dentro do teste (a limpeza já apaga os arquivos que o banco lista e a pasta, se existir).
+- **Marcar como lida** uma conversa ou aviso real de dentro do teste é recusado (é gravação no real): a tela mostra o erro.
+- Os botões sem `<Pode>` nas telas que faltaram (da 76).
