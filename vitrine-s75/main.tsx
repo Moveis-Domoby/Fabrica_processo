@@ -22,6 +22,8 @@ import { ProvedorNotificacao } from '@/componentes/ui'
 import { Layout } from '@/componentes/Layout'
 import { RotaProtegida } from '@/autenticacao/guardas'
 import { ModoEspiao } from '@/paginas/ModoEspiao'
+import { CopiarParaOTeste } from '@/espiao/CopiarParaOTeste'
+import { FRASE_NAO_SAI } from '@/espiao/useNoTeste'
 import { Equipe } from '@/paginas/Equipe'
 import { perfilDaSessao, vinculosDaSessao } from './supabaseFalso'
 
@@ -49,6 +51,8 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="/configuracoes/equipe" element={<Equipe />} />
                   <Route path="*" element={<Vazia nome={location.pathname} />} />
                 </Route>
+                {/* a faixa "Copiar para o teste" da janela do card e o aviso das listas, soltos (dados de mentira) */}
+                <Route path="/fabrica/vitrine-copiar" element={<div className="flex max-w-2xl flex-col gap-4"><h2 className="text-lg font-semibold">Janela do card (trecho)</h2><CopiarParaOTeste cardId={1} pedido={false} /><CopiarParaOTeste cardId={2} pedido /><h2 className="text-lg font-semibold">Lista de disparo (trecho)</h2><p role="status" className="rounded-xl border border-espiao-borda bg-card p-3 text-sm text-texto">{FRASE_NAO_SAI}: dentro do modo espião, “Enviar” e “Disparar” ficam desligados.</p></div>} />
                 <Route path="/" element={<Navigate to="/super-admin/modo-espiao" replace />} />
               </Routes>
             </Layout>

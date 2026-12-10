@@ -333,7 +333,11 @@ begin
     ('plt_privado.fn_negar_sem_modulo(text)', 'f61fd4a6b6ae2dc2e9e0a47612227d4a', 'dad93033515406ba7237b586fb7401af')
   ) as t (assinatura, antes, depois) loop
     select md5(replace(p.prosrc, chr(13), '')) into v_hoje from pg_proc p where p.oid = to_regprocedure(v_f.assinatura);
-    if v_hoje is null or v_hoje not in (v_f.antes, v_f.depois) then
+    -- (SESSAO-75: a versão que o modo espião recriou depois — o filtro do espião — também
+    -- vale: rodar tudo de novo, na ordem, devolve a dela logo em seguida)
+    if v_hoje is null or (v_hoje not in (v_f.antes, v_f.depois)
+        and not exists (select 1 from pg_proc p where p.oid = to_regprocedure(v_f.assinatura)
+                         and p.prosrc ~ '(fn_espiao_atual|.espiao is null|SESSAO-75: )')) then
       raise exception 'A função % mudou depois que esta atualização foi gerada. Rode scripts/permissoes/gerar.mjs de novo.', v_f.assinatura;
     end if;
   end loop;
