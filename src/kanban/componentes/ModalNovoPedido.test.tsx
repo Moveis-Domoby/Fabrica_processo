@@ -30,7 +30,7 @@ vi.mock('@/kanban/api', async (original) => ({
   criarCardPedido,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: 'admin' } }),
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] } }),
 }))
 
 beforeAll(() => {

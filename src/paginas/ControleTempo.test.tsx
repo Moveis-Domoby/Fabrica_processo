@@ -128,11 +128,10 @@ function sessaoDe(papel: string, lider = false): EstadoSessao {
   return {
     carregando: false,
     sessao: null,
-    perfil: { id: 'eu', nome: 'Pessoa', papel } as unknown as Perfil,
+    perfil: { id: 'eu', nome: 'Pessoa', nivel: papel === 'admin' ? 'super_admin' : 'gestor', permissoes: ['configuracoes.tempo.hora_extra'] } as unknown as Perfil,
     vinculos: lider
-      ? [{ setor_id: 3, lider_do_setor: true } as unknown as EstadoSessao['vinculos'][number]]
+      ? [{ setor_id: 3, gestor: true } as unknown as EstadoSessao['vinculos'][number]]
       : [],
-    ehLider: true,
     recarregarPerfil: async () => {},
     sair: async () => {},
   }

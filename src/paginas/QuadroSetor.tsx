@@ -27,6 +27,7 @@ import { ModalLevarLote } from '@/kanban/componentes/ModalLevarLote'
 import { acaoLevaOLote, outrosDoLote } from '@/kanban/lote'
 import type { Card, Etapa } from '@/kanban/tipos'
 import { textoPecaConcluida } from '@/kanban/situacaoPlataforma'
+import { pode, podeComoGestor, podeNoSetor } from '@/permissoes/motor'
 
 /**
  * O quadro de um setor (RF-01): etapas internas como colunas, cards de
@@ -56,14 +57,14 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   const agora = useAgora()
   const abrirCard = useAbrirCard()
 
-  const souAdmin = perfil?.papel === 'admin'
-  // SESSAO-37 (D-147): os níveis novos — logística vê tudo só olhando; a linha
-  // de produção abre os setores dela livre e os outros pelo PIN do setor.
-  const souLogistica = perfil?.papel === 'logistica'
-  const souProducao = perfil?.papel === 'producao'
+  // SESSAO-74: o que a pessoa faz aqui sai das permissões dela, neste setor.
+  const veOQuadro =
+    pode(perfil, 'producao.quadro.ver_todos') || podeNoSetor(perfil, vinculos, 'producao.quadro.ver', setorId)
+  const soOlha = !podeNoSetor(perfil, vinculos, 'producao.card.executar', setorId)
+  /** Não é do setor, mas pode abrir com o PIN de entrada dele. */
+  const pedePin = !veOQuadro && pode(perfil, 'producao.quadro.espiar_pin')
   const [, marcarDestravado] = useState(0)
   const destravadoAqui = setoresDestravados.has(setorId)
-  const vinculoAqui = vinculos.find((v) => v.setor_id === setorId)
 
   const { data: setores = [], isPending: carregandoSetores } = useQuery({
     queryKey: ['setores'],
@@ -255,11 +256,9 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
 
   if (
     !carregando &&
-    !souAdmin &&
-    !vinculoAqui &&
-    !souLogistica &&
-    // a linha de produção chega até aqui para a tela do PIN decidir
-    !souProducao
+    !veOQuadro &&
+    // quem pode espiar chega até aqui para a tela do PIN decidir
+    !pedePin
   )
     return <Navigate to="/" replace />
   if (!perfil) return null
@@ -270,7 +269,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
 
   // SESSAO-37 (D-147): a linha de produção abre livre os setores DELA; outro
   // setor só depois do PIN de entrada daquele setor (conferido no servidor).
-  if (souProducao && !vinculoAqui && !destravadoAqui) {
+  if (pedePin && !destravadoAqui) {
     return (
       <div className="flex flex-col gap-3">
         <CabecalhoDaTela titulo={setor.nome} />
@@ -312,13 +311,13 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   }
 
   const terminal = setor.papel_no_fluxo === 'terminal'
-  const podeGerirEtapas = souAdmin || vinculoAqui?.lider_do_setor === true
+  const podeGerirEtapas = podeComoGestor(perfil, vinculos, 'configuracoes.setores.etapas', setorId)
   const setorAtual = setor
 
   function aoSoltarNaEtapa(card: Card, etapaId: number | null, loteTodo: boolean | null = null) {
     // SESSAO-37 (D-147): o nível logística acompanha só olhando (o banco
     // recusa de todo jeito — aqui a tela poupa o gesto).
-    if (souLogistica) {
+    if (soOlha) {
       notificar({
         titulo: 'A logística acompanha a produção só olhando',
         descricao: 'Mover e executar é gesto do pessoal da produção.',
@@ -451,7 +450,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
         aoSoltarNaEtapa={(card, etapaId) => aoSoltarNaEtapa(card, etapaId)}
         aoAbrirConcluir={(card) => card.tipo === 'avulso' && setConcluindoAvulso(card)}
         // SESSAO-42 ("Montar juntos"): só no setor que monta em lote (o quadro decide pela régua).
-        aoMontarJuntos={souLogistica ? undefined : (cards) => mutacaoMontar.mutate(cards)}
+        aoMontarJuntos={soOlha || !pode(perfil, 'producao.card.montar_juntos') ? undefined : (cards) => mutacaoMontar.mutate(cards)}
         montandoJuntos={mutacaoMontar.isPending}
         camposPorCard={camposPorCard}
         carregando={quadro.carregando}
@@ -469,7 +468,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
           temposPorCard,
           // SESSAO-36 (D-146): no computador o Auxiliar age pela própria sessão.
           // SESSAO-37 (D-147): a logística só olha — sem gesto nenhum.
-          ...(souLogistica
+          ...(soOlha
             ? {}
             : {
                 aoAuxiliar: (card: Card) => mutacaoAuxiliar.mutate(card.id),

@@ -7,9 +7,9 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { MaisAoRolar } from '@/componentes/MaisAoRolar'
 import { cn } from '@/lib/cn'
 import { useAoVivo } from '@/lib/aoVivo'
-import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { corDaSituacao } from '@/kanban/situacao'
 import { ROTULO_SITUACAO_PLATAFORMA, textoDoTotal } from '@/kanban/situacaoPlataforma'
 import { BarraAjustePedidos, CaixaSelecao } from './AjustePedidos'
@@ -37,8 +37,8 @@ export function PedidosCancelados() {
  * `?pedido=13623` abre direto aquele pedido.
  */
 function PaginaPedidos({ modo }: { modo: 'todos' | 'cancelados' }) {
-  const { perfil, semAcesso } = useAcessoLogistica()
   const cancelados = modo === 'cancelados'
+  const { perfil, semAcesso } = useAcesso(cancelados ? 'pedidos.cancelados.ver' : 'pedidos.todos.ver')
   const [parametros] = useSearchParams()
   const pedidoDoLink = (() => {
     const n = Number(parametros.get('pedido') ?? '')
@@ -53,7 +53,7 @@ function PaginaPedidos({ modo }: { modo: 'todos' | 'cancelados' }) {
   )
 
   // SESSAO-30 (D-117): o super admin marca pedidos e ajusta a situação na plataforma.
-  const souSuperAdmin = ehSuperAdmin(perfil)
+  const ajustaEmMassa = pode(perfil, 'pcp.pedido.ajustar')
   const [selecionando, setSelecionando] = useState(false)
   const [selecionados, setSelecionados] = useState<Map<number, number>>(() => new Map())
 
@@ -172,7 +172,7 @@ function PaginaPedidos({ modo }: { modo: 'todos' | 'cancelados' }) {
             Marcar os {selecionaveis.length} da tela
           </Botao>
         )}
-        {souSuperAdmin && !cancelados && (
+        {ajustaEmMassa && !cancelados && (
           <Botao
             variante={selecionando ? 'primaria' : 'secundaria'}
             icone={<ListChecks />}
@@ -234,7 +234,7 @@ function PaginaPedidos({ modo }: { modo: 'todos' | 'cancelados' }) {
         }}
       />
 
-      {souSuperAdmin && selecionando && (
+      {ajustaEmMassa && selecionando && (
         <BarraAjustePedidos
           selecionados={selecionados}
           aoLimpar={() => setSelecionados(new Map())}

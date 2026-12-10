@@ -25,7 +25,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (14)
+## Decisões vigentes (19)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -41,10 +41,29 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-192 - A REVISAO DE SEGURANCA a segunda camada de permissoes a trava|D-192]] · A REVISÃO DE SEGURANÇA: a segunda camada de permissões, a trava geral do PIN de setor e…
 - [[D-200 - O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA|D-200]] · O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA OS ADMINISTRADORES; a tela de…
 - [[D-202 - OS AVISOS QUE CADA UM RECEBE ESCOLHIDOS EM CONFIGURACOES|D-202]] · OS AVISOS QUE CADA UM RECEBE, ESCOLHIDOS EM CONFIGURAÇÕES → AVISOS; os erros de…
+- [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] · Nível, área e cargo: a base nova das permissões
+- [[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]] · Quem mexe em permissões, a hierarquia e o super admin invisível
+- [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
+- [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
+- [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (1)
+## Provisórias ⏳ — valem até o dono dizer o contrário (15)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
+- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza
+- [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão
+- [[D-547 - O admin cria outro admin como hoje so o super admin cria|D-547]] · O admin cria outro admin, como hoje; só o super admin cria super admin
+- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin
+- [[D-549 - O time do gestor|D-549]] · O time do gestor
+- [[D-550 - O gestor ve so o time dele na Equipe e cadastra com|D-550]] · O gestor vê só o time dele na Equipe e cadastra com cargo pronto
+- [[D-551 - Alcance diferente vira permissao separada|D-551]] · Alcance diferente vira permissão separada
+- [[D-552 - A conta Testes continua Admin com a marca de conta de teste|D-552]] · A conta Testes continua Admin, com a marca de conta de teste
+- [[D-553 - O cargo e generico e os setores sao da pessoa|D-553]] · O cargo é genérico e os setores são da pessoa
+- [[D-554 - A chamada do sistema passa o visitante sem login nao|D-554]] · A chamada do sistema passa; o visitante sem login não
+- [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
+- [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
+- [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção'
+- [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
 
 ## Revisadas por outra (1) — só para a história
 

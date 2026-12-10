@@ -17,7 +17,7 @@ import type { Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useAoVivo } from '@/lib/aoVivo'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { urlFotoCaminhao } from '@/admin/caminhoes'
 import {
   enderecoLegivel,
@@ -37,6 +37,7 @@ import {
   pedeConfirmacaoDeEntrega,
   prontoParaEntregar,
 } from '@/rotas/estadoPedido'
+import { Pode } from '@/permissoes/Pode'
 
 const POR_PAGINA = 20
 
@@ -79,7 +80,7 @@ function dataLegivel(iso: string | null): string {
  */
 export function Rotas() {
   // SESSAO-38: o mesmo gate da logística das outras telas (inclui o nível Logística — D-147).
-  const { perfil, tenhoAcesso, semAcesso } = useAcessoLogistica()
+  const { perfil, tenhoAcesso, semAcesso } = useAcesso('rotas.entregas.ver')
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const [parametros, setParametros] = useSearchParams()
@@ -328,39 +329,52 @@ export function Rotas() {
                       )}
                       {entrega.situacao_entrega === 'pronta' && !confirmando && (
                         <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone={<RotateCcw />}
-                            onClick={() => setComMotivo({ tipo: 'nao_entregue', entrega })}
+                          <Pode permissao="rotas.entrega.nao_realizada">
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              icone={<RotateCcw />}
+                              onClick={() => setComMotivo({ tipo: 'nao_entregue', entrega })}
+                            >
+                              Não entregue
+                            </Botao>
+                          </Pode>
+                          <Pode permissao="pedidos.pedido.devolver">
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              icone={<PackageX />}
+                              onClick={() => setDevolvendo(entrega)}
+                            >
+                              Pedido devolvido
+                            </Botao>
+                          </Pode>
+                          <Pode permissao="rotas.entrega.parcial">
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              icone={<PackageCheck />}
+                              onClick={() => setParcial(entrega)}
+                            >
+                              Entrega parcial
+                            </Botao>
+                          </Pode>
+                          <Pode
+                            permissao={[
+                              'rotas.entrega.confirmar',
+                              'rotas.entrega.confirmar_minhas',
+                            ]}
                           >
-                            Não entregue
-                          </Botao>
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone={<PackageX />}
-                            onClick={() => setDevolvendo(entrega)}
-                          >
-                            Pedido devolvido
-                          </Botao>
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone={<PackageCheck />}
-                            onClick={() => setParcial(entrega)}
-                          >
-                            Entrega parcial
-                          </Botao>
-                          <Botao
-                            icone={<CheckCircle2 />}
-                            onClick={() => {
-                              setConfirmarIncompleto(false)
-                              setEntregando(entrega)
-                            }}
-                          >
-                            Entregue
-                          </Botao>
+                            <Botao
+                              icone={<CheckCircle2 />}
+                              onClick={() => {
+                                setConfirmarIncompleto(false)
+                                setEntregando(entrega)
+                              }}
+                            >
+                              Entregue
+                            </Botao>
+                          </Pode>
                         </span>
                       )}
                     </div>

@@ -21,6 +21,7 @@ import {
 } from '../pcpSaida'
 import type { CursorSaida, PedidoOculto } from '../pcpSaida'
 import { FiltroDoQuadro, NadaBateComOFiltro } from './FiltroDoQuadro'
+import { pode } from '@/permissoes/motor'
 
 /**
  * A aba "Pedidos ocultos" do PCP (SESSAO-50 · bloco B — resposta do dono de
@@ -38,7 +39,7 @@ export function AbaPedidosOcultos() {
   const abrirCard = useAbrirCard()
   const filtro = useFiltroDoQuadro()
   const { perfil } = useSessao()
-  const souAdmin = perfil?.papel === 'admin'
+  const podeMudarPrazo = pode(perfil, 'configuracoes.pcp.prazo_ocultos')
   const [recuperando, setRecuperando] = useState<PedidoOculto | null>(null)
 
   const consulta = useInfiniteQuery({
@@ -93,7 +94,7 @@ export function AbaPedidosOcultos() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-base">Pedidos ocultos</h2>
-          <DiasNaLista dias={dias} souAdmin={souAdmin} />
+          <DiasNaLista dias={dias} podeMudarPrazo={podeMudarPrazo} />
         </div>
         <span className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           <FiltroDoQuadro texto={filtro.texto} aoMudar={filtro.mudar} />
@@ -270,7 +271,7 @@ function ModalRecuperar({
 }
 
 /** "Ficam aqui por 30 dias" — o admin muda (1 a 365) ali mesmo. */
-function DiasNaLista({ dias, souAdmin }: { dias: number | null; souAdmin: boolean }) {
+function DiasNaLista({ dias, podeMudarPrazo }: { dias: number | null; podeMudarPrazo: boolean }) {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const [editando, setEditando] = useState(false)
@@ -285,12 +286,12 @@ function DiasNaLista({ dias, souAdmin }: { dias: number | null; souAdmin: boolea
     },
     onError: (e) => setErro(e instanceof Error ? e.message : 'Não deu para salvar.'),
   })
-  if (dias === null && !souAdmin) return null
+  if (dias === null && !podeMudarPrazo) return null
   if (!editando) {
     return (
       <span className="flex flex-wrap items-center gap-1 text-xs text-texto-suave">
         {dias !== null ? `Ficam aqui por ${dias} dias.` : 'Ficam aqui por alguns dias.'}
-        {souAdmin && (
+        {podeMudarPrazo && (
           <button
             type="button"
             className="toque-seguro inline-flex items-center gap-1 rounded px-1 font-medium text-texto underline-offset-2 hover:underline"

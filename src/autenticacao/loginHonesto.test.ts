@@ -118,7 +118,7 @@ function bancoBom(extra?: Regra): Regra {
     if (c.tabela === 'plt_webhooks') return { data: { segredo: 'segredo-da-busca' } }
     if (c.tabela === 'plt_usuarios' && c.filtros.some((f) => f[1] === 'auth_user_id'))
       return {
-        data: { id: 'pessoa-1', auth_user_id: 'auth-1', nome: 'Pessoa', papel: 'admin', ativo: true, senha_padrao: false },
+        data: { id: 'pessoa-1', auth_user_id: 'auth-1', nome: 'Pessoa', ativo: true, senha_padrao: false },
       }
     return undefined
   }
@@ -358,7 +358,7 @@ describe('as ações de PIN e tablet — o erro de verdade continua contando', (
     const m = montar(
       bancoBom((c) =>
         c.tabela === 'plt_usuarios' && c.filtros.some((f) => f[1] === 'usuario')
-          ? { data: { id: 'x', nome: 'X', matricula: 'MDM-1', papel: 'operador', pin_hash: 'pbkdf2$1$AAAA$AAAA', ativo: true } }
+          ? { data: { id: 'x', nome: 'X', matricula: 'MDM-1', pin_hash: 'pbkdf2$1$AAAA$AAAA', ativo: true } }
           : undefined,
       ),
     )

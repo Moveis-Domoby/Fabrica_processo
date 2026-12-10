@@ -4,21 +4,21 @@
 // A ÚNICA porta do servidor para tudo que mexe com identidade (D-21):
 //
 //   entrar           → login com nome de usuário OU e-mail + senha
-//   criar-usuario    → admin/líder cadastra alguém (senha padrão + convite)
-//   editar-usuario   → (SESSAO-37) o admin edita o cadastro de alguém: dados,
-//                      nível e setores (a caneta da Equipe)
+//   criar-usuario    → quem tem a permissão cadastra alguém do time (senha padrão + convite)
+//   editar-usuario   → (SESSAO-37) edita o cadastro de quem está abaixo: dados,
+//                      cargo e setores (a caneta da Equipe)
 //   convite-info     → resolve o token do link de convite (nome + usuário)
 //   trocar-senha     → troca obrigatória da senha padrão no primeiro login
 //   atualizar-perfil → (SESSAO-13) a própria pessoa troca nome, login, e-mail, fone
 //   alterar-senha    → (SESSAO-13) troca de senha do Meu Perfil, com a senha atual
-//   pin-definir      → admin/líder define o PIN de tablet de alguém (único — SESSAO-36)
+//   pin-definir      → quem tem a permissão define o PIN de alguém do time (único — SESSAO-36)
 //   pin-verificar    → o tablet identifica o operador pela matrícula/usuário + PIN
 //   pin-identificar  → (SESSAO-36) identifica a pessoa SÓ pelo PIN (sem clicar no nome)
 //   tablet-entrar    → (SESSAO-36) a tela de login no modo tablet: o PIN do SETOR
 //                      abre a sessão da conta de tablet daquele setor
 //   setor-pin-definir→ (SESSAO-36) o admin dá/troca o PIN de entrada de um setor
 //   setor-pin-conferir→ (SESSAO-37) confere o PIN de um setor SEM abrir sessão —
-//                      o nível "linha de produção" usa para espiar outro setor
+//                      quem pode espiar outro setor pelo PIN dele
 //   entrar-pin       → (SESSAO-36) no PC: e-mail + PIN para quem nunca criou senha
 //                      (cai na troca obrigatória; depois da senha, deixa de valer)
 //                      ↪️ SESSAO-38: aceita também o nome de usuário
@@ -44,6 +44,10 @@
 // A senha padrão NÃO está neste arquivo (regra crítica 4): vive no segredo de
 // ambiente PLT_SENHA_PADRAO, definido no painel do Supabase pelo dono.
 // ============================================================================
+// SESSAO-74: QUEM PODE O QUÊ é do motor do banco (plt_fn_equipe_autorizar): esta
+// função nunca mais olha o nível da pessoa. Ela diz quem pede e o que quer; o
+// banco responde pelo cargo, pelos ajustes e pelo time de quem pede.
+//
 // SESSAO-58: o miolo mora aqui, sem Deno e com o banco INJETADO (o Vitest
 // prova as respostas com o banco recusando). O index.ts só liga as peças.
 
@@ -478,7 +482,6 @@ type Pessoa = {
   id: string
   auth_user_id: string
   nome: string
-  papel: 'operador' | 'lider' | 'admin'
   ativo: boolean
   senha_padrao: boolean
 }
@@ -495,7 +498,7 @@ async function pessoaDoToken(req: Request): Promise<Pessoa | null> {
     'plt_usuarios',
     servidor
       .from('plt_usuarios')
-      .select('id, auth_user_id, nome, papel, ativo, senha_padrao')
+      .select('id, auth_user_id, nome, ativo, senha_padrao')
       .eq('auth_user_id', data.user.id)
       .eq('ativo', true)
       .maybeSingle(),
@@ -503,12 +506,27 @@ async function pessoaDoToken(req: Request): Promise<Pessoa | null> {
   return (linha as Pessoa | null) ?? null
 }
 
-async function setoresLiderados(pessoaId: string): Promise<number[]> {
-  const data = await banco(
-    'plt_usuario_setores',
-    servidor.from('plt_usuario_setores').select('setor_id').eq('usuario_id', pessoaId).eq('lider_do_setor', true),
-  )
-  return ((data ?? []) as { setor_id: number }[]).map((l) => Number(l.setor_id))
+/**
+ * SESSAO-74 · a pergunta ao motor: esta pessoa pode fazer isto (com este alvo,
+ * este cargo, nestes setores)? A resposta vem pronta, com a frase para a tela.
+ */
+async function autorizar(
+  quem: Pessoa,
+  acao: 'cadastrar' | 'editar' | 'pin' | 'pin_setor' | 'espiar_pin',
+  extra: { alvo?: string; cargo_id?: number | null; setores?: number[]; gestor_de?: number[]; areas?: string[] | null } = {},
+): Promise<string | null> {
+  const { data, error } = await servidor.rpc('plt_fn_equipe_autorizar', {
+    p_auth: quem.auth_user_id,
+    p_acao: acao,
+    p_alvo: extra.alvo ?? null,
+    p_cargo_id: extra.cargo_id ?? null,
+    p_setores: extra.setores ?? [],
+    p_gestor_de: extra.gestor_de ?? [],
+    p_areas: extra.areas ?? null,
+  })
+  if (error) throw new Indisponivel('plt_fn_equipe_autorizar', String(error.code ?? ''), error.message)
+  const r = data as { pode: boolean; erro: string | null } | null
+  return r?.pode ? null : (r?.erro ?? 'Você não tem esta permissão.')
 }
 
 // ----------------------------------------------------------------------------
@@ -716,16 +734,14 @@ async function alterarSenha(req: Request, corpo: Json): Promise<Response> {
 }
 
 // ----------------------------------------------------------------------------
-// criar-usuario — só admin/líder. Nasce com a senha padrão (segredo de
-// ambiente), matrícula gerada pelo banco e token de convite para o WhatsApp.
-// Líder só cadastra OPERADOR, e só nos setores em que é líder.
+// criar-usuario — quem tem a permissão de cadastrar. Nasce com a senha padrão
+// (segredo de ambiente), matrícula gerada pelo banco e token de convite para o
+// WhatsApp. SESSAO-74: com um CARGO pronto (que quem cadastra pode dar) e, para
+// o gestor, só nos setores que ele gere — o motor do banco confere tudo.
 // ----------------------------------------------------------------------------
 async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
   const quem = await pessoaDoToken(req)
   if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
-  if (quem.papel !== 'admin' && quem.papel !== 'lider')
-    return erro(403, 'Só admin ou líder pode cadastrar usuários.')
-
   const senhaPadrao = amb.segredo('PLT_SENHA_PADRAO')
   if (!senhaPadrao)
     return erro(500, 'Segredo PLT_SENHA_PADRAO não configurado no painel do Supabase.')
@@ -735,10 +751,11 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
   const usuario = String(corpo.usuario ?? '').trim().toLowerCase()
   const cpf = String(corpo.cpf ?? '').replace(/\D/g, '')
   const telefone = String(corpo.telefone ?? '').trim() || null
-  const papel = String(corpo.papel ?? 'operador')
+  const cargoId = Number(corpo.cargo_id ?? 0) || null
+  const areas = Array.isArray(corpo.areas) ? (corpo.areas as unknown[]).map(String) : null
   const pin = String(corpo.pin ?? '')
   const setores = Array.isArray(corpo.setores)
-    ? (corpo.setores as { setor_id: number; lider?: boolean }[])
+    ? (corpo.setores as { setor_id: number; gestor?: boolean }[])
     : []
 
   if (!nome) return erro(400, 'Informe o nome.')
@@ -746,22 +763,15 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
   if (!/^[a-z0-9._-]{3,32}$/.test(usuario))
     return erro(400, 'Nome de usuário: 3 a 32 caracteres, só letras minúsculas, números, ponto, hífen ou underline.')
   if (!/^[0-9]{11}$/.test(cpf)) return erro(400, 'Informe o CPF completo (11 dígitos) — a matrícula depende dele.')
-  // SESSAO-37 (D-147): os níveis novos — linha de produção e logística.
-  if (!['operador', 'lider', 'admin', 'producao', 'logistica'].includes(papel))
-    return erro(400, 'Papel inválido.')
+  if (!cargoId) return erro(400, 'Escolha o cargo da pessoa.')
   if (pin && !/^[0-9]{2,4}$/.test(pin)) return erro(400, 'PIN: 2 a 4 dígitos.')
-  // D-52 (23/09): admin tem permissão total — o vínculo de setor é opcional
-  // para ele. A logística também pode nascer sem setor (o nível já dá o acesso).
-  if (!['admin', 'logistica'].includes(papel) && setores.length === 0)
-    return erro(400, 'Vincule a pessoa a pelo menos um setor.')
-
-  if (quem.papel === 'lider') {
-    if (papel !== 'operador') return erro(403, 'Líder só cadastra operador. Papéis maiores, só o admin.')
-    if (setores.some((s) => s.lider)) return erro(403, 'Só o admin define quem é líder de setor.')
-    const meus = await setoresLiderados(quem.id)
-    if (setores.some((s) => !meus.includes(Number(s.setor_id))))
-      return erro(403, 'Líder só cadastra gente nos setores em que é líder.')
-  }
+  const negado = await autorizar(quem, 'cadastrar', {
+    cargo_id: cargoId,
+    setores: setores.map((s) => Number(s.setor_id)),
+    gestor_de: setores.filter((s) => s.gestor).map((s) => Number(s.setor_id)),
+    areas,
+  })
+  if (negado) return erro(403, negado)
 
   // SESSAO-36 (D-146 resposta 2): o PIN do cadastro também é único.
   const buscaDoNovoPin = pin ? await buscaDoPin(pin) : null
@@ -792,7 +802,8 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
       usuario,
       cpf,
       telefone,
-      papel,
+      cargo_id: cargoId,
+      ...(areas && areas.length > 0 ? { areas } : {}),
       pin_hash: pin ? await gerarHashPin(pin) : null,
       pin_busca: buscaDoNovoPin,
       modulos: ['fabrica'],
@@ -809,13 +820,13 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
     return erro(500, 'Não consegui gravar o cadastro. Tente de novo.')
   }
 
-  // 3 · vínculos com os setores (admin pode nascer sem nenhum — D-52)
+  // 3 · vínculos com os setores (quem age em qualquer setor pode nascer sem nenhum — D-52)
   if (setores.length > 0) {
     const { error: erroVinculo } = await servidor.from('plt_usuario_setores').insert(
       setores.map((s) => ({
         usuario_id: pessoa.id,
         setor_id: Number(s.setor_id),
-        lider_do_setor: quem.papel === 'admin' ? Boolean(s.lider) : false,
+        lider_do_setor: Boolean(s.gestor),
       })),
     )
     if (erroVinculo) {
@@ -835,23 +846,22 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
 // ----------------------------------------------------------------------------
 // SESSAO-37 · editar-usuario — pedido do dono (19/10): a caneta da Equipe
 // edita TUDO de uma pessoa já cadastrada — nome, login, e-mail, telefone,
-// nível e setores (com quem é líder). Só admin. O e-mail também muda na conta
+// cargo e setores (com quem é gestor). SESSAO-74: só de quem está abaixo (o motor confere). O e-mail também muda na conta
 // de acesso. Os vínculos de setor são trocados pela lista nova. Na trilha vão
 // os NOMES dos campos alterados, nunca os valores.
 // ----------------------------------------------------------------------------
 async function editarUsuario(req: Request, corpo: Json): Promise<Response> {
   const quem = await pessoaDoToken(req)
   if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
-  if (quem.papel !== 'admin') return erro(403, 'Editar o cadastro de outra pessoa é gesto de admin.')
-
   const usuarioId = String(corpo.usuario_id ?? '')
   const nome = String(corpo.nome ?? '').trim()
   const usuario = String(corpo.usuario ?? '').trim().toLowerCase()
   const email = String(corpo.email ?? '').trim().toLowerCase()
   const telefone = String(corpo.telefone ?? '').trim() || null
-  const papel = String(corpo.papel ?? '')
+  const cargoId = Number(corpo.cargo_id ?? 0) || null
+  const areas = Array.isArray(corpo.areas) ? (corpo.areas as unknown[]).map(String) : null
   const setores = Array.isArray(corpo.setores)
-    ? (corpo.setores as { setor_id: number; lider?: boolean }[])
+    ? (corpo.setores as { setor_id: number; gestor?: boolean }[])
     : []
 
   if (!usuarioId) return erro(400, 'Diga quem você está editando.')
@@ -859,39 +869,40 @@ async function editarUsuario(req: Request, corpo: Json): Promise<Response> {
   if (!/^[a-z0-9._-]{3,32}$/.test(usuario))
     return erro(400, 'Nome de usuário: 3 a 32 caracteres, só letras minúsculas, números, ponto, hífen ou underline.')
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro(400, 'Informe um e-mail válido.')
-  if (!['operador', 'lider', 'admin', 'producao', 'logistica'].includes(papel))
-    return erro(400, 'Nível de acesso inválido.')
-  if (!['admin', 'logistica'].includes(papel) && setores.length === 0)
-    return erro(400, 'Vincule a pessoa a pelo menos um setor.')
 
   const alvo = await banco(
     'plt_usuarios',
     servidor
       .from('plt_usuarios')
-      .select('id, auth_user_id, nome, usuario, email, telefone, papel, ativo, conta_tablet')
+      .select('id, auth_user_id, nome, usuario, email, telefone, cargo_id, areas, ativo, conta_tablet')
       .eq('id', usuarioId)
       .maybeSingle(),
   )
   if (!alvo) return erro(404, 'Pessoa não encontrada.')
   if (alvo.conta_tablet) return erro(400, 'A conta do tablet de um setor não se edita por aqui.')
 
-  // ninguém tira o próprio admin (evita ficar trancado do lado de fora)
-  if (alvo.id === quem.id && papel !== 'admin')
-    return erro(400, 'Você não pode tirar o seu próprio nível de admin — peça a outro admin.')
-  // a plataforma nunca fica sem admin ativo
-  if (alvo.papel === 'admin' && papel !== 'admin' && alvo.ativo) {
-    const { count } = await bancoComRegra(
-      'plt_usuarios',
-      servidor
-        .from('plt_usuarios')
-        .select('id', { count: 'exact', head: true })
-        .eq('papel', 'admin')
-        .eq('ativo', true)
-        .neq('id', alvo.id),
-      false,
-    )
-    if (!count) return erro(400, 'Esta é a última pessoa admin ativa — a plataforma não pode ficar sem admin.')
-  }
+  // SESSAO-74: só quem está abaixo; o próprio cargo é de quem está acima; ninguém
+  // dá cargo que não pode dar nem faz gestor de setor sem poder; a última pessoa
+  // que mexe em permissões não sai — o motor do banco responde por tudo isso.
+  const atuais: { setor_id: number; lider_do_setor: boolean }[] | null = await banco(
+    'plt_usuario_setores',
+    servidor.from('plt_usuario_setores').select('setor_id, lider_do_setor').eq('usuario_id', alvo.id),
+  )
+  const cargoMudou = cargoId !== null && cargoId !== alvo.cargo_id
+  const areasMudaram = areas !== null && [...areas].sort().join() !== [...(alvo.areas ?? [])].sort().join()
+  if (alvo.id === quem.id && (cargoMudou || areasMudaram))
+    return erro(403, 'O seu cargo é definido por quem está acima de você.')
+  const negado = await autorizar(quem, 'editar', {
+    alvo: alvo.id,
+    cargo_id: cargoMudou ? cargoId : null,
+    setores: setores.map((s) => Number(s.setor_id)),
+    // só a marca NOVA de gestor precisa de poder (a que já existia fica)
+    gestor_de: setores
+      .filter((s) => s.gestor && !(atuais ?? []).some((v) => Number(v.setor_id) === Number(s.setor_id) && v.lider_do_setor))
+      .map((s) => Number(s.setor_id)),
+    areas: areasMudaram ? areas : null,
+  })
+  if (negado) return erro(403, negado)
 
   // 1 · o e-mail também é o login da conta de acesso: muda lá primeiro
   const emailMudou = alvo.email !== email
@@ -909,7 +920,17 @@ async function editarUsuario(req: Request, corpo: Json): Promise<Response> {
   // 2 · o cadastro
   const { error: erroGravar } = await bancoComRegra(
     'plt_usuarios',
-    servidor.from('plt_usuarios').update({ nome, usuario, email, telefone, papel }).eq('id', alvo.id),
+    servidor
+      .from('plt_usuarios')
+      .update({
+        nome,
+        usuario,
+        email,
+        telefone,
+        ...(cargoMudou ? { cargo_id: cargoId } : {}),
+        ...(areasMudaram ? { areas } : {}),
+      })
+      .eq('id', alvo.id),
   )
   if (erroGravar) {
     if (emailMudou && alvo.auth_user_id) {
@@ -922,11 +943,7 @@ async function editarUsuario(req: Request, corpo: Json): Promise<Response> {
   }
 
   // 3 · os setores: a lista nova manda (sai quem não está; entra/atualiza o resto)
-  const novos = new Map(setores.map((s) => [Number(s.setor_id), Boolean(s.lider)]))
-  const atuais: { setor_id: number; lider_do_setor: boolean }[] | null = await banco(
-    'plt_usuario_setores',
-    servidor.from('plt_usuario_setores').select('setor_id, lider_do_setor').eq('usuario_id', alvo.id),
-  )
+  const novos = new Map(setores.map((s) => [Number(s.setor_id), Boolean(s.gestor)]))
   const sair = (atuais ?? []).filter((v) => !novos.has(Number(v.setor_id))).map((v) => Number(v.setor_id))
   if (sair.length > 0) {
     const { error: erroSair } = await servidor
@@ -959,7 +976,8 @@ async function editarUsuario(req: Request, corpo: Json): Promise<Response> {
     alvo.usuario !== usuario && 'usuario',
     emailMudou && 'email',
     (alvo.telefone ?? null) !== telefone && 'telefone',
-    alvo.papel !== papel && 'nivel',
+    cargoMudou && 'cargo',
+    areasMudaram && 'areas',
     vinculosMudaram && 'setores',
   ].filter(Boolean)
   await bancoTalvez(
@@ -1025,29 +1043,19 @@ async function trocarSenha(req: Request, corpo: Json): Promise<Response> {
 }
 
 // ----------------------------------------------------------------------------
-// pin-definir — admin define para qualquer um; líder, para gente dos setores
-// em que é líder. O PIN nunca é guardado em claro.
+// pin-definir — SESSAO-74: quem tem a permissão, para quem é do time dele. O PIN nunca é guardado em claro.
 // ----------------------------------------------------------------------------
 async function pinDefinir(req: Request, corpo: Json): Promise<Response> {
   const quem = await pessoaDoToken(req)
   if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
-  if (quem.papel !== 'admin' && quem.papel !== 'lider')
-    return erro(403, 'Só admin ou líder define PIN.')
 
   const usuarioId = String(corpo.usuario_id ?? '')
   const pin = String(corpo.pin ?? '')
   if (!usuarioId) return erro(400, 'Informe de quem é o PIN.')
   if (!/^[0-9]{2,4}$/.test(pin)) return erro(400, 'PIN: 2 a 4 dígitos.')
 
-  if (quem.papel === 'lider') {
-    const meus = await setoresLiderados(quem.id)
-    const doAlvo: { setor_id: number }[] | null = await banco(
-      'plt_usuario_setores',
-      servidor.from('plt_usuario_setores').select('setor_id').eq('usuario_id', usuarioId),
-    )
-    const alcancavel = (doAlvo ?? []).some((v) => meus.includes(Number(v.setor_id)))
-    if (!alcancavel) return erro(403, 'Líder só define PIN de gente dos setores em que é líder.')
-  }
+  const negado = await autorizar(quem, 'pin', { alvo: usuarioId })
+  if (negado) return erro(403, negado)
 
   // SESSAO-36 (D-146 resposta 2): PIN único daqui em diante — não pode já ser
   // de outra pessoa nem de um setor. A busca entra junto com o hash.
@@ -1082,7 +1090,7 @@ async function pinVerificar(req: Request, corpo: Json): Promise<Response> {
     'plt_usuarios',
     servidor
       .from('plt_usuarios')
-      .select('id, nome, matricula, papel, pin_hash, ativo')
+      .select('id, nome, matricula, pin_hash, ativo')
       .eq(coluna, coluna === 'matricula' ? identificador.toUpperCase() : identificador)
       .maybeSingle(),
   )
@@ -1113,7 +1121,6 @@ async function pinVerificar(req: Request, corpo: Json): Promise<Response> {
     usuario_id: alvo.id,
     nome: alvo.nome,
     matricula: alvo.matricula,
-    papel: alvo.papel,
   })
 }
 
@@ -1125,7 +1132,8 @@ async function pinVerificar(req: Request, corpo: Json): Promise<Response> {
 async function setorPinDefinir(req: Request, corpo: Json): Promise<Response> {
   const quem = await pessoaDoToken(req)
   if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
-  if (quem.papel !== 'admin') return erro(403, 'O PIN do setor é gesto de admin.')
+  const negado = await autorizar(quem, 'pin_setor')
+  if (negado) return erro(403, negado)
 
   const setorId = Number(corpo.setor_id ?? 0)
   const pin = String(corpo.pin ?? '')
@@ -1171,6 +1179,9 @@ async function setorPinDefinir(req: Request, corpo: Json): Promise<Response> {
 async function setorPinConferir(req: Request, corpo: Json): Promise<Response> {
   const quem = await pessoaDoToken(req)
   if (!quem) return erro(401, 'Sessão inválida. Entre de novo.')
+
+  const negado = await autorizar(quem, 'espiar_pin')
+  if (negado) return erro(403, negado)
 
   const pin = String(corpo.pin ?? '')
   if (!/^[0-9]{2}$/.test(pin)) return erro(400, 'PIN do setor: exatamente 2 dígitos.')
@@ -1430,13 +1441,13 @@ async function pinIdentificar(req: Request, corpo: Json): Promise<Response> {
 
   const NEGADO = 'PIN não encontrado.'
   const busca = await buscaDoPin(pin)
-  const encontrados: { id: string; nome: string; matricula: string; papel: string; foto_caminho: string | null; pin_hash: string }[] = []
+  const encontrados: { id: string; nome: string; matricula: string; foto_caminho: string | null; pin_hash: string }[] = []
 
   const direto = await banco(
     'plt_usuarios',
     servidor
       .from('plt_usuarios')
-      .select('id, nome, matricula, papel, foto_caminho, pin_hash')
+      .select('id, nome, matricula, foto_caminho, pin_hash')
       .eq('pin_busca', busca)
       .eq('ativo', true)
       .eq('conta_tablet', false)
@@ -1449,7 +1460,7 @@ async function pinIdentificar(req: Request, corpo: Json): Promise<Response> {
     'plt_usuarios',
     servidor
       .from('plt_usuarios')
-      .select('id, nome, matricula, papel, foto_caminho, pin_hash')
+      .select('id, nome, matricula, foto_caminho, pin_hash')
       .is('pin_busca', null)
       .not('pin_hash', 'is', null)
       .eq('ativo', true)
@@ -1478,7 +1489,6 @@ async function pinIdentificar(req: Request, corpo: Json): Promise<Response> {
       usuario_id: u.id,
       nome: u.nome,
       matricula: u.matricula,
-      papel: u.papel,
       foto_caminho: u.foto_caminho,
     })
   }

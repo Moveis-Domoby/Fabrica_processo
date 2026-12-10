@@ -6,7 +6,15 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
-import { AlertTriangle, Ban, CircleCheck, FileX, Inbox, PanelRightOpen, RotateCw } from 'lucide-react'
+import {
+  AlertTriangle,
+  Ban,
+  CircleCheck,
+  FileX,
+  Inbox,
+  PanelRightOpen,
+  RotateCw,
+} from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { MaisAoRolar } from '@/componentes/MaisAoRolar'
 import { diaEHoraCurto, pecasPorExtenso } from '../avisoPcp'
@@ -15,6 +23,7 @@ import { useAbrirCard } from '../janela/abrirCard'
 import { cancelarPedido, listarCancelados, novaChave, textoEstadoTiny } from '../pcpSaida'
 import type { CursorSaida, PedidoCancelado } from '../pcpSaida'
 import { FiltroDoQuadro, NadaBateComOFiltro } from './FiltroDoQuadro'
+import { Pode } from '@/permissoes/Pode'
 
 /**
  * A aba "Cancelados" do PCP (SESSAO-50 · bloco B — no lugar da "Cancelados e
@@ -157,7 +166,8 @@ function LinhaCancelado({
   const rotulo = ROTULO[l.motivo]
   const Icone = rotulo.icone
   const avisoTiny = l.motivo === 'plataforma' ? textoEstadoTiny(l.tiny_estado) : null
-  const podeTentar = l.motivo === 'plataforma' && (l.tiny_estado === 'parado' || l.tiny_estado === 'falhando')
+  const podeTentar =
+    l.motivo === 'plataforma' && (l.tiny_estado === 'parado' || l.tiny_estado === 'falhando')
   const quando =
     l.motivo === 'plataforma'
       ? `Cancelado${l.cancelado_por ? ` por ${l.cancelado_por}` : ''} em ${diaEHoraCurto(l.saiu_em)}`
@@ -205,9 +215,16 @@ function LinhaCancelado({
           Abrir o card
         </Botao>
         {podeTentar && (
-          <Botao variante="secundaria" icone={<RotateCw />} carregando={tentando} onClick={aoTentar}>
-            Tentar de novo
-          </Botao>
+          <Pode permissao="pcp.pedido.cancelar">
+            <Botao
+              variante="secundaria"
+              icone={<RotateCw />}
+              carregando={tentando}
+              onClick={aoTentar}
+            >
+              Tentar de novo
+            </Botao>
+          </Pode>
         )}
       </div>
     </li>

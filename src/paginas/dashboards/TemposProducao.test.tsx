@@ -5,7 +5,15 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { ProvedorNotificacao } from '@/componentes/ui'
 import { ContextoSessao } from '@/autenticacao/sessao-contexto'
 import type { EstadoSessao } from '@/autenticacao/sessao-contexto'
-import type { Papel, Perfil } from '@/autenticacao/tipos'
+import type { Perfil } from '@/autenticacao/tipos'
+import { perfilDeTeste } from '@/permissoes/perfisDeTeste'
+
+type Papel = 'admin' | 'lider' | 'operador'
+const PERMISSOES: Record<Papel, string[]> = {
+  admin: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor', 'dashboards.tempos_painel.configurar', 'configuracoes.tempo.decidir', 'modos.tv.botao'],
+  lider: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor', 'configuracoes.tempo.decidir'],
+  operador: ['dashboards.tempos_producao.ver'],
+}
 import { hojeNaFabrica, somarDias } from '@/dashboards/tempos/formato'
 import { PAINEL_PADRAO } from '@/dashboards/tempos/painel'
 import { useAoVivo } from '@/lib/aoVivo'
@@ -58,21 +66,7 @@ const SETE_DIAS = somarDias(HOJE, -6)
 const TRINTA_DIAS = somarDias(HOJE, -29)
 
 function perfil(papel: Papel): Perfil {
-  return {
-    id: 'u-1',
-    nome: 'Pessoa de Teste',
-    usuario: 'pessoa.teste',
-    email: 'pessoa@teste.com',
-    telefone: null,
-    matricula: 'MDM-000-001',
-    papel,
-    senha_padrao: false,
-    ativo: true,
-    arquivado_em: null,
-    tema: 'claro',
-    foto_caminho: null,
-    modulos: ['fabrica'],
-  }
+  return perfilDeTeste({ id: 'u-1', nome: 'Pessoa de Teste', usuario: 'pessoa.teste', permissoes: PERMISSOES[papel] })
 }
 
 function Endereco() {
@@ -86,7 +80,6 @@ function abrirTela(endereco: string, papel: Papel = 'admin') {
     sessao: null,
     perfil: perfil(papel),
     vinculos: [],
-    ehLider: papel === 'admin' || papel === 'lider',
     recarregarPerfil: async () => {},
     sair: async () => {},
   }

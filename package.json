@@ -15,10 +15,12 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:banco": "node supabase/testes/testar-migrations.mjs",
+    "test:banco": "node supabase/testes/testar-migrations.mjs && node supabase/testes/permissoes/provas.mjs",
     "banco:conferir": "node supabase/aplicar-migrations.mjs --conferir",
     "banco:aplicar": "node supabase/aplicar-migrations.mjs",
-    "admin:bootstrap": "node supabase/bootstrap-admin.mjs"
+    "admin:bootstrap": "node supabase/bootstrap-admin.mjs",
+    "test:permissoes": "node supabase/testes/permissoes/provas.mjs",
+    "permissoes:gerar": "node scripts/permissoes/gerar.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

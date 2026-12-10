@@ -121,14 +121,14 @@ describe('Quem vê o botão e o selo do PCP', () => {
     vivo: true,
     papelDoSetor: 'producao',
     tablet: false,
-    souAdmin: true,
+    liberado: true,
     cancelada: false,
     ajuste: false,
     destinoPendente: false,
   }
-  it('só o admin, fora do tablet, em peça viva de setor de produção', () => {
+  it('só quem tem a permissão, fora do tablet, em peça viva de setor de produção', () => {
     expect(mostraVoltarPcp(base)).toBe(true)
-    expect(mostraVoltarPcp({ ...base, souAdmin: false })).toBe(false)
+    expect(mostraVoltarPcp({ ...base, liberado: false })).toBe(false)
     expect(mostraVoltarPcp({ ...base, tablet: true })).toBe(false)
     expect(mostraVoltarPcp({ ...base, papelDoSetor: 'terminal' })).toBe(false)
     expect(mostraVoltarPcp({ ...base, tipo: 'avulso' })).toBe(false)

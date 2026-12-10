@@ -38,9 +38,9 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Setores Etapas e Execucao]] (12.2 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
-- [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
+- [[Banco - Usuarios Acesso e Logs]] (21.8 KB)
 
-## Tabela → nota (119 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (120 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -63,6 +63,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_card_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_cards` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Cards e Eventos do Kanban]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Setores Etapas e Execucao]] e mais 11
+- `plt_cargos` → [[Banco - Usuarios Acesso e Logs]]
 - `plt_chat_arquivos` → [[Banco - Chat 2.0]]
 - `plt_chat_chamada_participantes` → [[Banco - Chat 2.0]]
 - `plt_chat_chamadas` → [[Banco - Chat 2.0]]

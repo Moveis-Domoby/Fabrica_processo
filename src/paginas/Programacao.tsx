@@ -4,7 +4,7 @@ import { CalendarCheck, CalendarDays, Route, Truck } from 'lucide-react'
 import { Abas } from '@/componentes/ui'
 import type { Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { AbaCalendario } from '@/rotas/AbaCalendario'
 import { AbaJaProgramadas } from '@/rotas/AbaJaProgramadas'
 import { AbaProgramar } from '@/rotas/AbaProgramar'
@@ -42,7 +42,7 @@ const ABAS: Aba<AbaProgramacao>[] = [
  * Cada aba só busca o que ela mostra, e só quando está aberta (regra 17).
  */
 export function Programacao() {
-  const { perfil, semAcesso, tenhoAcesso } = useAcessoLogistica()
+  const { perfil, semAcesso, tenhoAcesso } = useAcesso('rotas.programacao.ver')
   const [parametros, setParametros] = useSearchParams()
   const pedida = parametros.get('aba')
   const aba: AbaProgramacao =

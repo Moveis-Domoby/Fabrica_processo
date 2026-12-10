@@ -35,6 +35,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/dashboards/qualidade', () => import('@/paginas/dashboards/Qualidade')],
   ['/dashboards/motivos', () => import('@/paginas/dashboards/Motivos')],
   ['/configuracoes/equipe', () => import('@/paginas/Equipe')],
+  ['/configuracoes/cargos', () => import('@/paginas/Cargos')],
   ['/configuracoes/setores-e-etapas', () => import('@/paginas/Estrutura')],
   ['/configuracoes/avisos', () => import('@/paginas/ConfigAvisos')],
   ['/configuracoes/chat', () => import('@/paginas/ConfigChat')],

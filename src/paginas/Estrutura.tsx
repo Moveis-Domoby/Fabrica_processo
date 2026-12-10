@@ -32,6 +32,7 @@ import {
   definirQualidadeSetor,
 } from '@/kanban/api'
 import type { Etapa, Setor, TipoQualidade } from '@/kanban/tipos'
+import { pode, podeComoGestor } from '@/permissoes/motor'
 
 const ROTULO_PAPEL_FLUXO: Record<Setor['papel_no_fluxo'], string> = {
   entrada: 'entrada do fluxo',
@@ -51,9 +52,8 @@ export function Estrutura() {
   const clienteQuery = useQueryClient()
   const [parametros] = useSearchParams()
 
-  const souAdmin = perfil?.papel === 'admin'
-  const setoresLiderados = new Set(vinculos.filter((v) => v.lider_do_setor).map((v) => v.setor_id))
-  const podeGerirEtapasDe = (setorId: number) => souAdmin || setoresLiderados.has(setorId)
+  const editaSetores = pode(perfil, 'configuracoes.setores.editar')
+  const podeGerirEtapasDe = (setorId: number) => podeComoGestor(perfil, vinculos, 'configuracoes.setores.etapas', setorId)
 
   const { data: setores = [] } = useQuery({
     queryKey: ['setores', 'todos'],
@@ -134,7 +134,7 @@ export function Estrutura() {
           </>
         }
       >
-        {souAdmin && (
+        {editaSetores && (
           <Botao
             icone={<Plus />}
             onClick={() => {
@@ -154,7 +154,7 @@ export function Estrutura() {
               setor={setor}
               expandido={expandido === setor.id}
               aoExpandir={() => setExpandido(expandido === setor.id ? null : setor.id)}
-              podeGerirSetor={souAdmin}
+              podeGerirSetor={editaSetores}
               podeGerirEtapas={podeGerirEtapasDe(setor.id)}
               aoSubir={indice > 0 ? () => trocarOrdemSetor(indice, -1) : undefined}
               aoDescer={indice < setores.length - 1 ? () => trocarOrdemSetor(indice, 1) : undefined}

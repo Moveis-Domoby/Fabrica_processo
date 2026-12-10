@@ -12,7 +12,6 @@ import {
   WifiOff,
 } from 'lucide-react'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSoTv } from '@/autenticacao/tipos'
 import { ouvirCanal } from '@/chat/canais'
 import { aplicarTema } from '@/perfil/tema'
 import { Selecao } from '@/componentes/ui'
@@ -125,7 +124,7 @@ export function ModoTv() {
   // null = hoje (fica só na memória: recarregar a TV volta para hoje).
   const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null)
   const diaVisto = diaEscolhido ?? hoje
-  const soTv = ehSoTv(perfil)
+  const soTv = perfil?.modo === 'tv'
   // SESSAO-48 (frente 5): a TV fica dias ligada e ninguém troca de tela nela —
   // a versão nova é conferida quando um fato chega (o aviso do canal, a virada
   // do dia; no máximo a cada 2 min) e a TV se atualiza no momento seguro (sem

@@ -8,7 +8,7 @@ import { SecaoAvisosDoChat } from '@/chat/notificacoes/AvisosDoChat'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { lembrarLogin, lerUltimoLogin } from '@/autenticacao/ultimoLogin'
-import { ROTULO_PAPEL } from '@/autenticacao/tipos'
+import { nivelDaTela } from '@/permissoes/motor'
 import {
   alterarSenha,
   atualizarPerfil,
@@ -182,7 +182,7 @@ export function MeuPerfil() {
         rotuloAjuda="Seus dados"
         ajuda={
           <>
-            {ROTULO_PAPEL[perfil.papel]} · matrícula{' '}
+            {nivelDaTela(perfil)} · matrícula{' '}
             <span className="tabular-nums">{perfil.matricula}</span>
           </>
         }

@@ -16,7 +16,7 @@ import { buscarTelaAvisos, definirAviso } from '@/notificacoes/preferencias'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/notificacoes/preferencias', () => ({
   buscarTelaAvisos: vi.fn(async () => ({
-    pessoa: { id: 'eu', nome: 'Dono', papel: 'admin', super_admin: true },
+    pessoa: { id: 'eu', nome: 'Dono', nivel: 'super_admin', permissoes: [] },
     avisos: [
       {
         tipo: 'chegada_aguardo',
@@ -56,8 +56,8 @@ vi.mock('@/notificacoes/preferencias', () => ({
       },
     ],
     pessoas: [
-      { id: 'eu', nome: 'Dono', papel: 'admin' },
-      { id: 'p2', nome: 'Guilherme', papel: 'admin' },
+      { id: 'eu', nome: 'Dono', nivel: 'super_admin', permissoes: [] },
+      { id: 'p2', nome: 'Guilherme', nivel: 'super_admin', permissoes: [] },
     ],
   })),
   definirAviso: vi.fn(async () => undefined),
@@ -66,9 +66,8 @@ vi.mock('@/notificacoes/preferencias', () => ({
 const sessao = {
   carregando: false,
   sessao: null,
-  perfil: { id: 'eu', nome: 'Dono', papel: 'admin' } as unknown as Perfil,
+  perfil: { id: 'eu', nome: 'Dono', nivel: 'super_admin', permissoes: [] } as unknown as Perfil,
   vinculos: [],
-  ehLider: true,
   recarregarPerfil: async () => {},
   sair: async () => {},
 } satisfies EstadoSessao

@@ -15,7 +15,7 @@ vi.mock('@/lib/aoVivo', () => ({ useAoVivo: () => ({ conectado: true }) }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
   useSessao: () => ({
     carregando: false,
-    perfil: { id: 'u-lider', nome: 'Lia Líder', papel: 'lider' },
+    perfil: { id: 'u-lider', nome: 'Lia Líder', nivel: 'gestor', permissoes: ['dashboards.tempos_pessoas.ver_todos'] },
   }),
 }))
 vi.mock('@/dashboards/api', async (original) => {
@@ -27,7 +27,7 @@ vi.mock('@/dashboards/api', async (original) => {
         usuario_id: 'u-1',
         nome: 'Ana Operadora',
         foto_caminho: null,
-        papel: 'operador',
+        nivel: 'operador', permissoes: [],
         estado: 'trabalhando',
         estado_desde: '2026-10-18T12:00:00Z',
         estado_setor_id: 2,
@@ -59,7 +59,7 @@ vi.mock('@/dashboards/api', async (original) => {
         usuario_id: 'u-2',
         nome: 'Beto Operador',
         foto_caminho: null,
-        papel: 'operador',
+        nivel: 'operador', permissoes: [],
         estado: 'deriva',
         estado_desde: '2026-10-18T13:00:00Z',
         estado_setor_id: null,
@@ -74,7 +74,7 @@ vi.mock('@/dashboards/api', async (original) => {
         usuario_id: 'u-3',
         nome: 'Caio Montador',
         foto_caminho: null,
-        papel: 'operador',
+        nivel: 'operador', permissoes: [],
         estado: 'ausente',
         estado_desde: '2026-10-18T14:00:00Z',
         estado_setor_id: 5,
@@ -109,7 +109,7 @@ vi.mock('@/dashboards/api', async (original) => {
       },
     ]),
     tempoPessoaDetalhe: vi.fn(async () => ({
-      usuario: { id: 'u-1', nome: 'Ana Operadora', foto_caminho: null, papel: 'operador' },
+      usuario: { id: 'u-1', nome: 'Ana Operadora', foto_caminho: null, nivel: 'operador', permissoes: [] },
       estado: { estado: 'trabalhando', desde: '2026-10-18T12:00:00Z', setor_id: 2 },
       dias: [{ dia: '2026-10-18', producao_s: 3600, ausente_s: 600, deriva_s: 0 }],
       aberto: [],

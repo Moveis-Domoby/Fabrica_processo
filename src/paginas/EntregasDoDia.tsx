@@ -53,6 +53,7 @@ import {
   prontoParaEntregar,
 } from '@/rotas/estadoPedido'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
 
 const MiniMapa = lazy(() => import('@/rotas/MiniMapaEntregas'))
 // SESSAO-41 (D-196): a lista que se arrasta só baixa quando a janela do "momento" abre
@@ -336,14 +337,16 @@ export function EntregasDoDia({ embutida = false }: { embutida?: boolean }) {
             />
           )}
           {rotaAtual && (
-            <Botao
-              tamanho="lg"
-              variante="secundaria"
-              icone={<MapPinPlus />}
-              onClick={() => setJanelaParada(chaveDoGesto())}
-            >
-              Adicionar parada avulsa
-            </Botao>
+            <Pode permissao={['rotas.parada.salvar', 'rotas.entrega.confirmar_minhas']}>
+              <Botao
+                tamanho="lg"
+                variante="secundaria"
+                icone={<MapPinPlus />}
+                onClick={() => setJanelaParada(chaveDoGesto())}
+              >
+                Adicionar parada avulsa
+              </Botao>
+            </Pode>
           )}
         </div>
       )}
@@ -435,20 +438,20 @@ export function EntregasDoDia({ embutida = false }: { embutida?: boolean }) {
                     {e.entregue_por_gente &&
                     !e.entrega_parcial &&
                     registradaHoje(e.entrega_registrada_em, e.entregue_em) ? (
-                      <Botao
-                        variante="secundaria"
-                        tamanho="sm"
-                        icone={<Undo2 />}
-                        onClick={() => setComMotivo({ tipo: 'desfazer_entrega', entrega: e })}
-                      >
-                        Desfazer
-                      </Botao>
+                      <Pode permissao="rotas.entrega.desfazer">
+                        <Botao
+                          variante="secundaria"
+                          tamanho="sm"
+                          icone={<Undo2 />}
+                          onClick={() => setComMotivo({ tipo: 'desfazer_entrega', entrega: e })}
+                        >
+                          Desfazer
+                        </Botao>
+                      </Pode>
                     ) : (
                       // SESSAO-44 (D-213): explica em vez de esconder o desfazer. ↪️ SESSAO-53: a frase
                       // longa quebra a linha (com shrink-0 ela vazava a tela do celular — rolagem lateral)
-                      <span className="min-w-0 text-xs text-texto-suave">
-                        {porQueNaoDesfaz(e)}
-                      </span>
+                      <span className="min-w-0 text-xs text-texto-suave">{porQueNaoDesfaz(e)}</span>
                     )}
                   </li>
                 )
@@ -691,48 +694,60 @@ function CartaoEntrega({
         )}
         {/* SESSAO-39 (D-174): no lugar do "Mapa", já navegando até esta entrega. */}
         <BotoesParada parada={entrega} />
-        <Botao
-          variante="secundaria"
-          icone={<MessageSquarePlus />}
-          className="w-full"
-          onClick={aoComentar}
-        >
-          Comentário
-        </Botao>
-        <Botao variante="secundaria" icone={<Paperclip />} className="w-full" onClick={aoAnexar}>
-          Comprovante
-        </Botao>
+        <Pode permissao="producao.card.comentar">
+          <Botao
+            variante="secundaria"
+            icone={<MessageSquarePlus />}
+            className="w-full"
+            onClick={aoComentar}
+          >
+            Comentário
+          </Botao>
+        </Pode>
+        <Pode permissao="producao.anexo.enviar">
+          <Botao variante="secundaria" icone={<Paperclip />} className="w-full" onClick={aoAnexar}>
+            Comprovante
+          </Botao>
+        </Pode>
       </div>
 
       {!entregue ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Botao
-            tamanho="lg"
-            icone={<CheckCircle2 />}
-            onClick={() => setEntregando(true)}
-            disabled={entregando}
-          >
-            Entregue
-          </Botao>
-          <Botao tamanho="lg" variante="secundaria" icone={<RotateCcw />} onClick={aoNaoEntregue}>
-            Não entregue
-          </Botao>
-          <Botao
-            tamanho="lg"
-            variante="secundaria"
-            icone={<PackageCheck />}
-            className="sm:col-span-2"
-            onClick={aoParcial}
-          >
-            Entrega parcial
-          </Botao>
+          <Pode permissao={['rotas.entrega.confirmar', 'rotas.entrega.confirmar_minhas']}>
+            <Botao
+              tamanho="lg"
+              icone={<CheckCircle2 />}
+              onClick={() => setEntregando(true)}
+              disabled={entregando}
+            >
+              Entregue
+            </Botao>
+          </Pode>
+          <Pode permissao="rotas.entrega.nao_realizada">
+            <Botao tamanho="lg" variante="secundaria" icone={<RotateCcw />} onClick={aoNaoEntregue}>
+              Não entregue
+            </Botao>
+          </Pode>
+          <Pode permissao="rotas.entrega.parcial">
+            <Botao
+              tamanho="lg"
+              variante="secundaria"
+              icone={<PackageCheck />}
+              className="sm:col-span-2"
+              onClick={aoParcial}
+            >
+              Entrega parcial
+            </Botao>
+          </Pode>
         </div>
       ) : entrega.entregue_por_gente &&
         !entrega.entrega_parcial &&
         registradaHoje(entrega.entrega_registrada_em, entrega.entregue_em) ? (
-        <Botao variante="fantasma" icone={<Undo2 />} className="self-start" onClick={aoDesfazer}>
-          Desfazer a entrega
-        </Botao>
+        <Pode permissao="rotas.entrega.desfazer">
+          <Botao variante="fantasma" icone={<Undo2 />} className="self-start" onClick={aoDesfazer}>
+            Desfazer a entrega
+          </Botao>
+        </Pode>
       ) : (
         entrega.entregue_em && (
           <p className="text-xs text-texto-suave">{porQueNaoDesfaz(entrega)}</p>

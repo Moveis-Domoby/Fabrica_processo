@@ -12,7 +12,7 @@ import { iniciarApiNovaFabrica } from '@/admin/api'
  * em língua de gente.
  */
 const sessao = vi.hoisted(() => ({
-  perfil: { id: 'u1', papel: 'admin', super_admin: true } as Record<string, unknown>,
+  perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] } as Record<string, unknown>,
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({ useSessao: () => ({ perfil: sessao.perfil }) }))
@@ -44,11 +44,11 @@ function renderizar(endereco = '/configuracoes/api') {
 describe('Configurações → API e integrações · a API nova do Tiny da fábrica', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    sessao.perfil = { id: 'u1', papel: 'admin', super_admin: true }
+    sessao.perfil = { id: 'u1', nivel: 'super_admin', permissoes: [] }
   })
 
   it('o admin que não é o dono não vê o botão', () => {
-    sessao.perfil = { id: 'u2', papel: 'admin', super_admin: false }
+    sessao.perfil = { id: 'u2', nivel: 'admin', permissoes: ['configuracoes.api.gerir'] }
     renderizar()
     expect(screen.queryByRole('button', { name: 'Ligar a API nova da fábrica' })).toBeNull()
   })

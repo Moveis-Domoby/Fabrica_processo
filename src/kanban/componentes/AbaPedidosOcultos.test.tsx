@@ -28,7 +28,7 @@ vi.mock('@/kanban/pcpSaida', async (original) => ({
   mudarDiasOcultos,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: papel.valor } }),
+  useSessao: () => ({ perfil: { id: 'u1', nivel: papel.valor === 'admin' ? 'super_admin' : 'operador', permissoes: [] } }),
 }))
 
 const linha = (extra: Partial<PedidoOculto> = {}): PedidoOculto => ({

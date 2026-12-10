@@ -76,13 +76,14 @@ export function mostraVoltarPcp(parametros: {
   vivo: boolean
   papelDoSetor: string | null | undefined
   tablet: boolean
-  souAdmin: boolean
+  /** Tem a permissão "mover a peça para o PCP". */
+  liberado: boolean
   cancelada: boolean
   ajuste: boolean
   destinoPendente: boolean
 }): boolean {
   return (
-    parametros.souAdmin &&
+    parametros.liberado &&
     !parametros.tablet &&
     parametros.tipo === 'unidade' &&
     parametros.vivo &&

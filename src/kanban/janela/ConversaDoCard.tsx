@@ -23,6 +23,7 @@ import {
   versoesDaMensagemDoCard,
 } from './conversa'
 import type { CacheConversa, ItemDaConversa } from './conversa'
+import { pode } from '@/permissoes/motor'
 
 const SEM_RELEITURA = {
   staleTime: Infinity,
@@ -114,7 +115,7 @@ export function ConversaDoCard({
   const cardId = janela.card.id
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
-  const souAdmin = perfil?.papel === 'admin'
+  const veHistorico = pode(perfil, 'producao.card.mensagem_historico')
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const [tudo, setTudo] = useState(false)
@@ -146,7 +147,7 @@ export function ConversaDoCard({
               editada_em: item.editada_em,
               apagada_em: item.apagada_em,
               // o admin guarda o texto da apagada (ele vê — D-131)
-              ...(item.texto !== null || !souAdmin ? { texto: item.texto } : {}),
+              ...(item.texto !== null || !veHistorico ? { texto: item.texto } : {}),
             }),
           )
       },
@@ -167,7 +168,7 @@ export function ConversaDoCard({
       clearTimeout(desistir)
       parar()
     }
-  }, [cardId, clienteQuery, souAdmin])
+  }, [cardId, clienteQuery, veHistorico])
 
   const consulta = useInfiniteQuery({
     queryKey: chaveDaConversa(cardId, tudo),
@@ -351,7 +352,7 @@ export function ConversaDoCard({
               item={item}
               cardId={cardId}
               minha={item.autor_id === eu}
-              souAdmin={souAdmin}
+              veHistorico={veHistorico}
             />
           ) : (
             <p
@@ -443,12 +444,12 @@ function Mensagem({
   item,
   cardId,
   minha,
-  souAdmin,
+  veHistorico,
 }: {
   item: ItemDaConversa
   cardId: number
   minha: boolean
-  souAdmin: boolean
+  veHistorico: boolean
 }) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -488,7 +489,7 @@ function Mensagem({
   const apagar = useMutation({
     mutationFn: () => apagarMensagemDoCard(item.id),
     onSuccess: () => {
-      trocar({ apagada_em: new Date().toISOString(), ...(souAdmin ? {} : { texto: null }) })
+      trocar({ apagada_em: new Date().toISOString(), ...(veHistorico ? {} : { texto: null }) })
       setConfirmando(false)
       void clienteQuery.invalidateQueries({ queryKey: ['card-janela', cardId] })
     },
@@ -542,7 +543,7 @@ function Mensagem({
         ) : apagada ? (
           <p className="mt-0.5 text-sm text-texto-fraco italic">
             Mensagem apagada
-            {souAdmin && item.texto && (
+            {veHistorico && item.texto && (
               <span className="mt-0.5 block text-texto-suave not-italic line-through">
                 “{item.texto}”
               </span>
@@ -602,7 +603,7 @@ function Mensagem({
                 )}
               </>
             )}
-            {souAdmin && item.editada_vezes > 0 && (
+            {veHistorico && item.editada_vezes > 0 && (
               <Botao
                 variante="fantasma"
                 tamanho="sm"

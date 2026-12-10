@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-10-19
 status: vigente
 revisa: []
-revisada_por: []
+revisada_por: ["[[D-540 - Nivel area e cargo a base nova das permissoes|D-540]]"]
 complementa: ["[[D-146 - Tablet 2 0 as 13 respostas provisorias da SESSAO-36|D-146]]", "[[D-048 - Execucao um por vez com pausa por lider tempo de PCP e|D-48]]"]
 area: [tablet-tv, acesso-usuarios]
 tags: [decisao, area/tablet-tv, area/acesso-usuarios]
 ---
 # D-147 · A arrumação para entrar em produção: limpa geral, PINs curtos, dois níveis novos, pausa por pessoa e o ajudar geral (19/10/2026, dono na conversa) — ↪️ D-146, D-48
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 O dono, na madrugada de 19/10, arrumou a plataforma para o galpão começar DE VERDADE no mesmo dia:
 

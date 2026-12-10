@@ -39,7 +39,7 @@ Meta: **≤ 150 KB lidos antes de codar** (`node scripts/cofre/verificar.mjs --l
 
 ## 🟢 Regras BÁSICAS (qualidade do dia a dia)
 
-11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada.
+11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada; tela, botão e porta nova nascem no catálogo das permissões.
 12. **Termos do galpão sem tradução:** SECC, FITAMENTO, FURAÇÃO, PCP, "rota". Interface em português.
 12b. **Código interno nunca aparece na tela** ("D-09", "RF-80"): na interface, língua de gente; o código fica em comentário.
 12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**. Vale para perguntas, opções e ClickUp.
@@ -50,7 +50,7 @@ Meta: **≤ 150 KB lidos antes de codar** (`node scripts/cofre/verificar.mjs --l
 17. **Cada tela pede só o que mostra:** lista pagina no servidor; "Ver mais" busca só a próxima página; baixar tudo para filtrar no cliente é proibido.
 18. **Lei de desempenho e escala (vale como CRÍTICA):** sempre a solução que escala, a do padrão de mercado — "é mais difícil" não é motivo; atalho só com o OK do dono, registrado como decisão. 1 requisição na abertura e 1 por tela; dado escondido só no clique; tempo real por websocket (**relógio buscando dado e `postgres_changes` são proibidos**); sessão por token verificado localmente; paginação por cursor; banco com índice, RLS com `(select …)` e ensaio ×100; código dividido por tela. Os orçamentos e o checklist estão nas Regras de Ouro; toda tela tocada sai dentro da lei ou vira dívida registrada.
 19. **ClickUp:** o que o dono mapeia vira **tarefa** (nunca subtarefa) na lista PRODUÇÃO do DPTO TI, no padrão "Área - Item". O Claude Code move para **FAZENDO** ao começar e **nunca para CONCLUÍDO** — quem conclui é o dono; ao terminar, avisa na conversa e deixa um comentário curto. Não cria tarefa por conta própria. **Texto humanizado:** sem "sessão", códigos, arquivo, "cofre" ou "handoff".
-20. **Nenhum `cd` no shell** (o app adota a pasta — cinco reincidências): sempre caminho absoluto, `git -C`, `npm --prefix`, desde o primeiro comando.
+20. **Nenhum `cd` no shell** (cinco reincidências): sempre caminho absoluto, `git -C`, `npm --prefix`, desde o primeiro comando.
 
 ## O ciclo de toda sessão
 
@@ -85,4 +85,4 @@ Este projeto tem equipe no Escritório (fila de agentes Claude rodando neste PC)
 1. Grave o pedido completo em `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\handoffs\<base>-prompt-claude-code.md`: objetivo, escopo, o que NÃO fazer, critérios de aceite e a demanda/sessão do cofre que ele executa (se houver).
 2. Grave o job em `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\fila\<base>.job` com as linhas `handoff=<base>`, `frente=<nome-da-branch>` (ex.: `sessao-52-descricao`) e `rodadas=3`.
 3. Quando o dono pedir **"revisa <base>"**, leia `<base>-reporte.md`, os `<base>-review-rN.md` e `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\fila\feitos\<base>.status` e resuma em português de gente.
-O agente da fila não conversa com o dono: dúvida de negócio vira `bloqueado` no reporte. Ninguém da fila dá push, mexe na main, aplica migration ou publica. Detalhes em `_escritorio/README.md`.
+O agente da fila não conversa com o dono: dúvida de negócio vira `bloqueado` no reporte. Ninguém da fila dá push, mexe na main, aplica migration ou publica.

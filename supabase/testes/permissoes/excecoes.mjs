@@ -1,0 +1,55 @@
+/**
+ * SESSAO-74 · As exceções JUSTIFICADAS do guarda: funções em que a palavra
+ * "papel" não é o nível da pessoa. O número é a quantidade exata de usos — um uso
+ * a mais numa delas reprova, para ninguém esconder uma regra velha aqui dentro.
+ */
+const M = {
+  chat: 'o papel NA CONVERSA (administrador, escritor, membro)',
+  tempo: 'o papel NO TRECHO de tempo ou na equipe do painel (execução, auxílio, titular, apoio, montador, ajudante)',
+  fluxo: 'o papel do SETOR no fluxo (entrada, produção, fim de linha)',
+  saida: 'só o nome do campo que a tela já lia; o valor é o nível que quem olha pode ver',
+}
+
+export const EXCECOES = {
+  fn_chat_administra: [1, M.chat],
+  fn_chat_garantir_admin: [3, M.chat],
+  fn_chat_pode_editar_dados: [1, M.chat],
+  fn_chat_pode_escrever: [2, M.chat],
+  fn_chat_por_na_conversa: [3, M.chat],
+  fn_chat_usuario_arquivado: [1, M.chat],
+  fn_pcp_pecas_do_pedido: [4, M.fluxo],
+  fn_tempo_calendario_mudou: [1, M.tempo],
+  fn_tempo_card_trechos: [2, M.tempo],
+  fn_tempo_card_vivo: [1, M.tempo],
+  fn_tempo_equipe_refazer: [3, M.tempo],
+  fn_tempo_montagens_refazer: [8, M.tempo],
+  fn_tempo_passagens_medir: [1, M.tempo],
+  fn_tempo_trabalho_da_pessoa: [1, M.tempo],
+  fn_tempo_trello_montadores: [4, M.tempo],
+  fn_tempo_trello_pessoa: [3, M.tempo],
+  plt_fn_card_historico: [2, M.tempo],
+  plt_fn_chat_conversas: [3, M.chat],
+  plt_fn_chat_conversas_v2: [2, M.chat],
+  plt_fn_chat_criar_canal: [2, M.chat],
+  plt_fn_chat_criar_canal_avisos: [2, M.chat],
+  plt_fn_chat_criar_grupo: [1, M.chat],
+  plt_fn_chat_dados_conversa: [3, M.chat],
+  plt_fn_chat_definir_escritor: [3, M.chat],
+  plt_fn_chat_definir_papel: [5, M.chat],
+  plt_fn_chat_editar_conversa: [1, M.chat],
+  plt_fn_chat_membros: [3, M.chat],
+  plt_fn_chat_membros_v2: [3, M.chat],
+  plt_fn_chat_sair: [1, M.chat],
+  plt_fn_chat_vazia_dados: [3, M.chat],
+  plt_fn_dash_execucoes: [2, M.tempo],
+  plt_fn_tempo_equipe: [3, M.tempo],
+  plt_fn_tempo_equipe_salvar: [6, M.tempo],
+  plt_fn_tempo_expediente: [1, M.fluxo],
+  plt_fn_tempos_dia: [3, M.tempo],
+  plt_fn_tempos_montadores: [3, M.tempo],
+  plt_fn_tempos_moveis: [2, M.tempo],
+  plt_fn_tempos_painel: [2, M.tempo],
+  plt_fn_tempos_pessoa_detalhe: [1, M.saida],
+  plt_fn_tempos_pessoas: [2, M.saida],
+  plt_fn_tempos_procurar: [2, M.tempo],
+}

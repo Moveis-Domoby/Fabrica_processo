@@ -64,6 +64,7 @@ import type { Trajeto } from './trechos'
 import { useGeocodificarFaltantes } from './useGeocodificarFaltantes'
 import { useRotaPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -487,14 +488,16 @@ export function AbaProgramar({
   // para o ? ao lado dele.
   const botaoParada = (
     <span className="flex shrink-0 items-center gap-0.5">
-      <Botao
-        variante="secundaria"
-        tamanho="sm"
-        icone={<MapPinPlus />}
-        onClick={() => setJanelaParada(Date.now())}
-      >
-        Adicionar parada avulsa
-      </Botao>
+      <Pode permissao="rotas.parada.salvar">
+        <Botao
+          variante="secundaria"
+          tamanho="sm"
+          icone={<MapPinPlus />}
+          onClick={() => setJanelaParada(Date.now())}
+        >
+          Adicionar parada avulsa
+        </Botao>
+      </Pode>
       <Dica rotulo="Como montar a rota" compacta>
         Marque pedidos na lista para montar a rota — ela sai da fábrica, passa pelas entregas e
         volta. Dá para pôr também uma parada avulsa (buscar material, passar num endereço).
@@ -769,13 +772,15 @@ export function AbaProgramar({
             <Botao variante="fantasma" onClick={limpar}>
               Limpar
             </Botao>
-            <Botao
-              icone={<Truck />}
-              onClick={() => setConfirmando(true)}
-              disabled={listaSelecionados.length === 0}
-            >
-              Programar
-            </Botao>
+            <Pode permissao="rotas.programacao.programar">
+              <Botao
+                icone={<Truck />}
+                onClick={() => setConfirmando(true)}
+                disabled={listaSelecionados.length === 0}
+              >
+                Programar
+              </Botao>
+            </Pode>
           </span>
         </div>
       )}

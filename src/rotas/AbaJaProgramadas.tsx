@@ -92,6 +92,7 @@ import { resumoDoTrajeto, trechosDaRota } from './trechos'
 import type { Trajeto } from './trechos'
 import { useRotaPelasRuas, useRotasPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -691,23 +692,27 @@ export function AbaJaProgramadas({
         {/* SESSAO-50 (bloco C): "Editar" (a mesma janela de pôr, preenchida) ao lado do "Tirar da rota" */}
         <span className="flex flex-wrap justify-end gap-2">
           {!entregues && podeEditarParada(p) && (
-            <Botao
-              variante="secundaria"
-              icone={<Pencil />}
-              aria-label={`Editar a parada avulsa "${p.titulo}"`}
-              onClick={() => setEditandoParada(p)}
-            >
-              Editar
-            </Botao>
+            <Pode permissao="rotas.parada.salvar">
+              <Botao
+                variante="secundaria"
+                icone={<Pencil />}
+                aria-label={`Editar a parada avulsa "${p.titulo}"`}
+                onClick={() => setEditandoParada(p)}
+              >
+                Editar
+              </Botao>
+            </Pode>
           )}
-          <Botao
-            variante="fantasma"
-            icone={<X />}
-            onClick={() => tirarParada.mutate(p)}
-            carregando={tirarParada.isPending && tirarParada.variables?.id === p.id}
-          >
-            Tirar da rota
-          </Botao>
+          <Pode permissao="rotas.parada.remover">
+            <Botao
+              variante="fantasma"
+              icone={<X />}
+              onClick={() => tirarParada.mutate(p)}
+              carregando={tirarParada.isPending && tirarParada.variables?.id === p.id}
+            >
+              Tirar da rota
+            </Botao>
+          </Pode>
         </span>
       </div>
     )
@@ -761,17 +766,21 @@ export function AbaJaProgramadas({
             <Botao variante="secundaria" icone={<NotebookPen />} onClick={() => setDetalheDe(p)}>
               Detalhe
             </Botao>
-            <Botao variante="secundaria" onClick={() => setReprogramando(p)}>
-              Reprogramar
-            </Botao>
-            <Botao
-              variante="fantasma"
-              icone={<X />}
-              onClick={() => tirar.mutate(p)}
-              carregando={tirar.isPending && tirar.variables?.card_id === p.card_id}
-            >
-              Tirar
-            </Botao>
+            <Pode permissao="rotas.programacao.programar">
+              <Botao variante="secundaria" onClick={() => setReprogramando(p)}>
+                Reprogramar
+              </Botao>
+            </Pode>
+            <Pode permissao="rotas.programacao.desprogramar">
+              <Botao
+                variante="fantasma"
+                icone={<X />}
+                onClick={() => tirar.mutate(p)}
+                carregando={tirar.isPending && tirar.variables?.card_id === p.card_id}
+              >
+                Tirar
+              </Botao>
+            </Pode>
           </span>
         )}
       </div>
@@ -923,22 +932,24 @@ export function AbaJaProgramadas({
                 // SESSAO-37 (pedido do dono, 19/10): a equipe da rota no card.
                 const equipeDoGrupo = g.pedidos[0]?.equipe ?? []
                 const botaoEquipe = (grupo: typeof g) => (
-                  <Botao
-                    variante="secundaria"
-                    tamanho="sm"
-                    icone={<Users />}
-                    onClick={() =>
-                      setEquipeDe({
-                        dia: grupo.dia,
-                        caminhaoId: grupo.caminhaoId,
-                        caminhaoNome: grupo.caminhaoNome,
-                        rota: grupo.rota,
-                        variasRotas: grupo.variasRotas,
-                      })
-                    }
-                  >
-                    Equipe
-                  </Botao>
+                  <Pode permissao="rotas.rota.equipe">
+                    <Botao
+                      variante="secundaria"
+                      tamanho="sm"
+                      icone={<Users />}
+                      onClick={() =>
+                        setEquipeDe({
+                          dia: grupo.dia,
+                          caminhaoId: grupo.caminhaoId,
+                          caminhaoNome: grupo.caminhaoNome,
+                          rota: grupo.rota,
+                          variasRotas: grupo.variasRotas,
+                        })
+                      }
+                    >
+                      Equipe
+                    </Botao>
+                  </Pode>
                 )
                 return (
                   <section
@@ -1035,14 +1046,16 @@ export function AbaJaProgramadas({
                     {ativo && (
                       <div className="flex flex-wrap gap-2">
                         {salvar?.pendente && (
-                          <Botao
-                            tamanho="sm"
-                            icone={<Save />}
-                            carregando={salvar.carregando}
-                            onClick={salvar.aoSalvar}
-                          >
-                            Salvar ordem
-                          </Botao>
+                          <Pode permissao="rotas.rota.montar">
+                            <Botao
+                              tamanho="sm"
+                              icone={<Save />}
+                              carregando={salvar.carregando}
+                              onClick={salvar.aoSalvar}
+                            >
+                              Salvar ordem
+                            </Botao>
+                          </Pode>
                         )}
                         {!entregues && ajustada && (
                           <Botao
@@ -1060,14 +1073,16 @@ export function AbaJaProgramadas({
                           tamanho="sm"
                         />
                         {!entregues && (
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone={<MapPinPlus />}
-                            onClick={() => setJanelaParada({ grupo: g, chave: chaveDoGesto() })}
-                          >
-                            Adicionar parada avulsa
-                          </Botao>
+                          <Pode permissao="rotas.parada.salvar">
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              icone={<MapPinPlus />}
+                              onClick={() => setJanelaParada({ grupo: g, chave: chaveDoGesto() })}
+                            >
+                              Adicionar parada avulsa
+                            </Botao>
+                          </Pode>
                         )}
                         {!entregues && botaoEquipe(g)}
                       </div>

@@ -19,15 +19,15 @@ vi.mock('@/chat/canais', () => ({ ouvirCanal: () => () => undefined }))
 let papel = 'admin'
 vi.mock('@/autenticacao/sessao-contexto', () => ({
   useSessao: () => ({
-    perfil: { id: 'u-1', papel, nivel: null },
+    perfil: { id: 'u-1', nivel: papel === 'admin' ? 'super_admin' : 'gestor', permissoes: papel === 'lider' ? ['producao.card.mover_para_fila'] : [] },
     vinculos: [],
     carregando: false,
-    ehLider: papel === 'admin' || papel === 'lider',
+   
   }),
 }))
 let acesso = true
 vi.mock('@/logistica/acesso', () => ({
-  useAcessoLogistica: () => ({ tenhoAcesso: acesso, souAdmin: papel === 'admin', semAcesso: !acesso, setores: [] }),
+  useAcesso: () => ({ tenhoAcesso: acesso, semAcesso: !acesso, setores: [] }),
 }))
 
 const SETORES = [

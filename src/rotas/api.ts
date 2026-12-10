@@ -1168,15 +1168,6 @@ export async function salvarDetalheEntrega(cardId: number, detalhe: string): Pro
   if (error) throw new Error(error.message)
 }
 
-/** Admin: tornar (ou deixar de ser) entregador — só "Entregas do dia" (D-115). */
-export async function definirEntregador(usuarioId: string, entregador: boolean): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_usuario_entregador', {
-    p_usuario_id: usuarioId,
-    p_entregador: entregador,
-  })
-  if (error) throw new Error(error.message)
-}
-
 /** O mapa do endereço (o ponto, quando há; senão a busca pelo texto). */
 export function linkMapaEntrega(e: EntregaDoDia): string | null {
   if (e.latitude !== null && e.longitude !== null)

@@ -7,7 +7,7 @@ import type { Etapa, Setor } from '@/kanban/tipos'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u-admin', papel: 'admin' }, vinculos: [] }),
+  useSessao: () => ({ perfil: { id: 'u-admin', nivel: 'super_admin', permissoes: [] }, vinculos: [] }),
 }))
 vi.mock('@/autenticacao/api', () => ({ setorPinDefinir: vi.fn() }))
 

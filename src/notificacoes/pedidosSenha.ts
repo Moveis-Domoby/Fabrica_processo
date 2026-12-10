@@ -8,7 +8,7 @@ export interface PedidoSenha {
   liberado_ate: string | null
   decidido_em: string | null
   decidido_por: string | null
-  pessoa: { id: string; nome: string; usuario: string | null; foto: string | null; papel: string }
+  pessoa: { id: string; nome: string; usuario: string | null; foto: string | null }
 }
 
 export async function buscarPedidosSenha(): Promise<PedidoSenha[]> {

@@ -1,6 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import type { Papel } from './tipos'
 
 /**
  * SESSAO-58: o servidor (o banco ou o login) está fora — a senha/PIN NÃO foi
@@ -100,8 +99,9 @@ export interface DadosNovoUsuario {
   usuario: string
   cpf: string
   telefone?: string
-  papel: Papel
-  setores: { setor_id: number; lider?: boolean }[]
+  cargo_id: number
+  areas?: string[]
+  setores: { setor_id: number; gestor?: boolean }[]
   pin?: string
 }
 
@@ -115,15 +115,17 @@ export function criarUsuario(dados: DadosNovoUsuario): Promise<UsuarioCriado> {
   return chamar<UsuarioCriado>('criar-usuario', { ...dados })
 }
 
-/** SESSAO-37 (pedido do dono, 19/10): a caneta da Equipe — o admin edita o cadastro de alguém. */
+/** SESSAO-37 (pedido do dono, 19/10): a caneta da Equipe — editar o cadastro de quem está abaixo. */
 export interface DadosEdicaoUsuario {
   usuario_id: string
   nome: string
   usuario: string
   email: string
   telefone?: string
-  papel: Papel
-  setores: { setor_id: number; lider: boolean }[]
+  /** Só vai quando muda alguma coisa do acesso; o servidor confere no motor. */
+  cargo_id: number | null
+  areas?: string[]
+  setores: { setor_id: number; gestor: boolean }[]
 }
 
 export function editarUsuario(
@@ -140,7 +142,6 @@ export interface OperadorIdentificado {
   usuario_id: string
   nome: string
   matricula: string
-  papel: Papel
   foto_caminho?: string | null
 }
 

@@ -51,13 +51,16 @@ const PERFIL: Perfil = {
   email: 'tv@teste.com',
   telefone: null,
   matricula: 'MDM-000-009',
-  papel: 'operador',
   senha_padrao: false,
   ativo: true,
   arquivado_em: null,
   tema: 'escuro',
   foto_caminho: null,
-  modulos: ['tv'],
+  nivel: 'operador',
+  areas: [],
+  cargo: 'Modo TV',
+  modo: 'tv',
+  permissoes: ['modos.tv.abrir'],
 }
 
 function ligarTv(resposta: unknown) {
@@ -67,7 +70,6 @@ function ligarTv(resposta: unknown) {
     sessao: null,
     perfil: PERFIL,
     vinculos: [],
-    ehLider: false,
     recarregarPerfil: async () => {},
     sair: async () => {},
   }

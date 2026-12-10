@@ -89,3 +89,15 @@ tags: [memoria, aprendizado, tema/acesso]
 ### E-391
 
 - [2026-12-03] **E-391** (Claude Code, SESSAO-69 — o incidente da publicação do Chat 2.0) · **Uma função de regra sem permissão derruba a leitura da TABELA INTEIRA:** a `20261202100000` fez `revoke all ... from authenticated` em `plt_privado.fn_chat_figurinha_pode_ler(text)`, usada na regra de leitura das figurinhas em `storage.objects`. O Postgres confere o `execute` de toda função citada nas regras de SELECT da tabela antes de ler qualquer linha — então **toda** leitura de arquivo privado de quem está logado deu "permission denied" (chat, anexos dos cards e sugestões; o link assinado voltava 400) de 02:21 a ~03:01 de 03/12. Os envios seguiam (as regras de gravar não usam a função), por isso nada parecia "quebrado" no banco. O portão não viu porque o banco de teste não tinha o esquema `storage` (a regra nem nascia) e roda como dono. *Correção:* `grant execute ... to authenticated` (migration `20261203100000`, aplicada à mão pelo orquestrador com o OK do dono) + a **varredura** "nenhuma função citada em regra de `authenticated`/`public` sem `execute` para `authenticated`" e a leitura de `storage.objects` **como `authenticated`** num banco irmão que nasce com `storage` (bloco `sessao-69-permissoes.mjs`) — itens fixos do portão ([[Memoria - Testes e Validacao ao Vivo#A-297|A-297]]). Regra: **função de regra = `security definer` + grant para `authenticated`; nunca `revoke` de `authenticated` numa função que alguma regra usa.**
+
+### E-410
+
+- [2026-12-09] **E-410** (Claude Code, SESSAO-74) · **Comparar com um valor vazio abre a trava:** na regra "sem PIN, só quem executa passa — ou quem digitou o próprio PIN", escrevi `not (pode_executar or (p_operador = v_sessao and pode_pin))`. Sem PIN, `p_operador = v_sessao` é **nulo**, o "ou" vira nulo, o "não" vira nulo e o `if` **não dispara**: a logística passava pela trava de executar. Quem pegou foi a bateria antiga ("a logística não move card"). **Correção:** toda comparação com parâmetro que pode vir vazio dentro de uma trava vai em `coalesce(…, false)`. Ligação: [[Memoria - Banco e SQL 1]].
+
+### A-310
+
+- [2026-12-09] **A-310** (Claude Code, SESSAO-74) · **Trocar as regras de acesso sem perder nada: a bateria antiga vira a prova de equivalência.** Uma "ponte" só do teste reconverte cada pessoa que os blocos antigos montam pelas colunas antigas (papel, módulos, setores) pela regra de reserva, no modo exato; assim as 3.039 provas antigas de "pode" e "não pode" passaram a provar o motor novo. Junto: "ninguém perdeu nada" compara, pessoa a pessoa, **as funções antigas de verdade** (rodando no banco de antes) com o motor novo — 26 contas × 184 permissões.
+
+### A-311
+
+- [2026-12-09] **A-311** (Claude Code, SESSAO-74) · **A matriz de permissões se gera do catálogo:** para cada porta que cita uma permissão, chame-a duas vezes com o cargo "tudo menos esta" e "tudo"; a única diferença entre as chamadas é a permissão, então o resultado TEM que mudar (recusa × passa, ou dados diferentes). Permissão nova entra sozinha; o que a chamada genérica não prova vira um caso montado (`supabase/testes/permissoes/cenarios.mjs`).

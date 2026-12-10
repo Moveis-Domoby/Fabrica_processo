@@ -33,6 +33,7 @@ import { rotuloOrigemCard } from '../rotulos'
 import { ORIGEM } from '@/auditoria/rotulos'
 import { CamposDoCard } from '@/utilitarios/CamposDoCard'
 import { nomeDoLugar } from '@/logistica/lugar'
+import { pode, podeComoGestor } from '@/permissoes/motor'
 
 export interface ModalLinhaTempoProps {
   card: Card | null
@@ -242,8 +243,7 @@ export function HistoricoDoCard({
   )
   const estornavel = eventoEstornavel(eventos)
   const podeEstornar =
-    perfil?.papel === 'admin' ||
-    vinculos.some((v) => v.lider_do_setor && v.setor_id === card?.setor_atual_id)
+    podeComoGestor(perfil, vinculos, 'producao.card.estornar', card?.setor_atual_id)
 
   const estornoMutacao = useMutation({
     mutationFn: estornarEvento,
@@ -297,7 +297,7 @@ export function HistoricoDoCard({
       )}
 
       {/* SESSAO-27 (D-101): os campos customizados — o admin preenche aqui. */}
-      {card && comCampos && <CamposDoCard card={card} podeEditar={perfil?.papel === 'admin'} />}
+      {card && comCampos && <CamposDoCard card={card} podeEditar={podeComoGestor(perfil, vinculos, 'producao.card.editar', card.setor_atual_id) || (pode(perfil, 'producao.card.editar') && pode(perfil, 'producao.card.editar_todos'))} />}
 
       {!isPending && segmentos.length === 0 && (
         <p className="text-sm text-texto-suave">Este card ainda não tem movimentação.</p>

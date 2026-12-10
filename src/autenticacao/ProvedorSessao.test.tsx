@@ -45,7 +45,7 @@ const sessaoDe = (id: string) => ({ access_token: `token-${id}`, user: { id } })
 const perfilDe = (authId: string) => ({
   id: `perfil-${authId}`,
   nome: `Tablet ${authId}`,
-  papel: 'operador',
+  nivel: 'operador', permissoes: [],
   conta_tablet: true,
 })
 

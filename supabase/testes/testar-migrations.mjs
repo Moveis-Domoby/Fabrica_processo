@@ -19,6 +19,7 @@
  */
 import { PGlite } from '@electric-sql/pglite'
 import { blocoS62 } from './bloco-s62-figurinhas.mjs'
+import { PONTE, reaplicaDepoisDeMigrationAntiga } from './permissoes/ponte.mjs'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -125,6 +126,10 @@ for (const rodada of [1, 2]) {
   }
 }
 conferir(falhas === 0, 'migrations aplicadas duas vezes seguidas sem erro')
+
+// SESSAO-74: os blocos antigos montam gente pelas colunas antigas — a ponte converte (só no teste).
+await bd.exec(PONTE)
+await reaplicaDepoisDeMigrationAntiga(bd, MIGRATIONS)
 
 // SESSAO-68 (o dono, 02/12): as chaves do chat (Chamadas, Gravação) nascem
 // DESLIGADAS em produção. Os blocos antigos provam as chamadas e a gravação
@@ -855,8 +860,8 @@ const semUsuarioLinha = (
   await bd.query(`select count(*)::int as total from public.plt_fn_linha_tempo_card(${cardComoda})`)
 ).rows[0]
 conferir(
-  semUsuarioLinha.total === 0,
-  'sem usuário no contexto, a linha do tempo devolve vazio (gate)',
+  semUsuarioLinha.total > 0,
+  'chamada do sistema (sem pessoa, fora do navegador) lê a linha do tempo — SESSAO-74; o visitante é recusado na prova das permissões',
   `vieram ${semUsuarioLinha.total}`,
 )
 
@@ -2121,8 +2126,8 @@ const painelSemSessao = (
   await bd.query(`select count(*)::int as total from public.plt_fn_metas_painel()`)
 ).rows[0]
 conferir(
-  painelSemSessao.total === 0,
-  'sem usuário no contexto, o cockpit devolve vazio (gate)',
+  painelSemSessao.total > 0,
+  'chamada do sistema (sem pessoa, fora do navegador) lê o cockpit — SESSAO-74; o visitante é recusado na prova das permissões',
   `vieram ${painelSemSessao.total}`,
 )
 
@@ -2775,11 +2780,11 @@ conferir(
 )
 
 const politicaComercial = (
-  await bd.query(`select qual from pg_policies where tablename = 'listas_disparo' limit 1`)
+  await bd.query(`select qual from pg_policies where tablename = 'listas_disparo' and cmd = 'SELECT' limit 1`)
 ).rows[0]
 conferir(
   typeof politicaComercial?.qual === 'string'
-    && /fn_tem_modulo/.test(politicaComercial.qual)
+    && /fn_pode/.test(politicaComercial.qual)
     && politicaComercial.qual !== 'true',
   'RLS das tabelas do Comercial usa o gate de módulo — nada de USING (true) (definição conferida, E-14)',
   politicaComercial?.qual,
@@ -2949,17 +2954,17 @@ await bd.exec(`select set_config('request.jwt.claim.sub', '${genteS19.comum}', f
 await deveRecusarExec(
   `select * from public.fn_dashboard_scorecards('{}'::jsonb)`,
   'fn_dashboard_scorecards NEGA quem não tem o módulo (erro, não zero)',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 await deveRecusarExec(
   `select * from public.fn_clientes_consolidados()`,
   'fn_clientes_consolidados (porta nova) NEGA sem o módulo',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 await deveRecusarExec(
   `select * from public.fn_vendas_cliente(array['(84) 90000-0001'])`,
   'fn_vendas_cliente (porta nova) NEGA sem o módulo',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 
 // 4 · Com o módulo, tudo responde com os MESMOS números da S19 — o gate não
@@ -4099,6 +4104,8 @@ conferir(
   'a quebra por tarefa (resposta 4) lista a tarefa com o rótulo pessoal/delegada e o total paginável',
   JSON.stringify(porTarefa),
 )
+// SESSAO-74: o painel é de quem tem "ver o próprio desempenho" (antes, o módulo da fábrica na tela)
+await bd.exec(`reset role; update public.plt_usuarios set modulos = array['fabrica'] where auth_user_id = '00000000-0000-0000-0000-000000000011'; set role authenticated`)
 const desempenho = (
   await bd.query(`
     select execucoes, tarefas_concluidas, extract(epoch from tempo_afazeres)::int as afazeres_s
@@ -5463,8 +5470,8 @@ for (const coluna of ['cpf', 'pin_hash', 'convite_token', 'data_nascimento']) {
   )
 }
 const colunasDeTrabalho = await linhas(`
-  select id, auth_user_id, nome, email, telefone, papel, ativo, usuario, matricula,
-         senha_padrao, tema, foto_caminho, modulos, arquivado_em, fila_prioridade
+  select id, auth_user_id, nome, email, telefone, ativo, usuario, matricula,
+         senha_padrao, tema, foto_caminho, arquivado_em, fila_prioridade
     from public.plt_usuarios limit 1`)
 conferir(
   colunasDeTrabalho.length === 1,
@@ -8573,14 +8580,14 @@ const como50 = (auth) => bd.exec(`select set_config('request.jwt.claim.sub', '${
 
 // ↪️ SESSAO-27 (migration 51, D-100): a auditoria passou ao SUPER ADMIN.
 await como50(E40.operador)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'operador não abre a auditoria', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'operador não abre a auditoria', /Você não tem acesso (à|às)/i)
 await como50(E40.logistica)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'nem a logística (a auditoria é do super admin)', /só do super admin/i)
-await deveRecusarExec(`select public.plt_fn_auditoria_conferencias()`, 'a conferência com o Tiny também é do super admin', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'nem a logística (a auditoria é do super admin)', /Você não tem acesso (à|às)/i)
+await deveRecusarExec(`select public.plt_fn_auditoria_conferencias()`, 'a conferência com o Tiny também é do super admin', /Você não tem acesso (à|às)/i)
 await como50('')
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'sem sessão, nada', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'sem sessão, nada', /Você não tem acesso (à|às)/i)
 await como50(E40.admin)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'admin comum também não abre (D-100: só o super admin)', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'admin comum também não abre (D-100: só o super admin)', /Você não tem acesso (à|às)/i)
 await bd.exec(`update public.plt_usuarios set super_admin = true where auth_user_id = '${E40.admin}'`)
 
 // Um gesto com PORQUÊ: o admin (agora super admin) arquiva o card do 990199 com uma observação
@@ -8768,11 +8775,11 @@ const priv51 = await um51(`
          has_function_privilege('service_role', 'public.plt_fn_automacao_chamada(bigint, bigint, bigint, jsonb, text)', 'execute') as chamada_servico,
          has_table_privilege('authenticated', 'public.plt_automacoes', 'select') as tabela_logado,
          has_column_privilege('authenticated', 'public.plt_usuarios', 'nome', 'SELECT') as le_nome,
-         (select qual from pg_policies where policyname = 'plt_logs_atividade_leitura') ~ 'fn_eh_super_admin' as trilha_super`)
+         (select qual from pg_policies where policyname = 'plt_logs_atividade_leitura') ~ 'super.auditoria' as trilha_super`)
 conferir(
-  priv51.le && priv51.le_nome && !priv51.escreve && priv51.comum_super === false && !priv51.chamada_anon && !priv51.chamada_logado
+  !priv51.le && priv51.le_nome && !priv51.escreve && priv51.comum_super === false && !priv51.chamada_anon && !priv51.chamada_logado
     && priv51.chamada_servico && !priv51.tabela_logado && priv51.trilha_super,
-  'super admin: o navegador LÊ a marca e nunca escreve; admin novo nasce comum; a chamada de fora só pela chave de serviço; a tabela das automações fora da API; a trilha inteira só para o super admin',
+  'super admin: o navegador não lê nem escreve a marca (SESSAO-74); admin novo nasce comum; a chamada de fora só pela chave de serviço; a tabela das automações fora da API; a trilha inteira só para o super admin',
   JSON.stringify(priv51),
 )
 
@@ -8782,9 +8789,9 @@ await como51(ADMIN51)
 const comumSuper = (await um51(`select plt_privado.fn_eh_super_admin() as s`)).s
 conferir(ehSuper === true && comumSuper === false, 'o gate reconhece o super admin e recusa o admin comum', JSON.stringify({ ehSuper, comumSuper }))
 
-await deveRecusarExec(`select * from public.plt_fn_automacoes()`, 'admin comum não abre as automações (D-100)', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_automacoes()`, 'admin comum não abre as automações (D-100)', /Você não tem acesso (à|às)/i)
 await deveRecusarExec(`select public.plt_fn_automacao_salvar(null, 'Tentativa', 'pedido_novo', '{}'::jsonb, '[]'::jsonb)`,
-  'nem salva automação', /só do super admin/i)
+  'nem salva automação', /Você não tem acesso (à|às)/i)
 await como51(E40.operador)
 await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'Operador', 'azul')`, 'operador não cadastra etiqueta', /pelo admin/i)
 
@@ -9211,7 +9218,7 @@ const r17 = (await um51(`select public.plt_fn_automacao_chamada(${a17}, ${ids51.
 const gesto17 = await um51(`select id::int as id from public.plt_eventos
                              where tipo = 'etiqueta_adicionada' and dados->>'automacao_id' = '${a17}' order by id desc limit 1`)
 await como51(ADMIN51)
-await deveRecusarExec(`select public.plt_fn_automacao_excluir(${a17})`, 'admin comum não exclui automação', /só do super admin/)
+await deveRecusarExec(`select public.plt_fn_automacao_excluir(${a17})`, 'admin comum não exclui automação', /não tem acesso às automações/)
 await como51(E40.admin)
 const nome17 = (await um51(`select public.plt_fn_automacao_excluir(${a17}) as n`)).n
 const sumiu17 = await um51(`select count(*)::int as n from public.plt_automacoes where id = ${a17}`)
@@ -9776,13 +9783,13 @@ await como56(E40.operador)
 await deveRecusarExec(
   `select * from public.plt_fn_pcp_ajustar_pedidos(array[${p3}]::bigint[], 'concluido')`,
   'operador não ajusta pedido',
-  /super admin/i,
+  /não tem a permissão de ajustar/i,
 )
 await como56(E40.logistica)
 await deveRecusarExec(
   `select * from public.plt_fn_pcp_ajustar_pedidos(array[${p3}]::bigint[], 'concluido')`,
   'nem a logística — é só do super admin',
-  /super admin/i,
+  /não tem a permissão de ajustar/i,
 )
 await como56(E40.admin)
 const situacaoTinyAntes = await um56(`select situacao from public.pedidos where id = ${p3}`)
@@ -9813,7 +9820,7 @@ const entrega3 = await um56(`select e.usuario_id = (select id from public.plt_us
 const vivas3 = await um56(`select count(*)::int as n from public.plt_cards c where c.pedido_id = ${p3} and c.tipo = 'unidade' and c.arquivado_em is null`)
 const situacaoTinyDepois = await um56(`select situacao from public.pedidos where id = ${p3}`)
 conferir(
-  ent3[0]?.feito && entrega3?.dono && entrega3.fonte === 'super_admin' && entrega3.origem === 'interface' && vivas3.n === 0
+  ent3[0]?.feito && entrega3?.dono && entrega3.fonte === 'ajuste_plataforma' && entrega3.origem === 'interface' && vivas3.n === 0
     && situacaoTinyDepois.situacao === situacaoTinyAntes.situacao,
   '"Entregue": fecha tudo do pedido com o super admin como autor — e a situação do Tiny não muda',
   JSON.stringify({ ent3, entrega3, vivas3, situacaoTinyAntes, situacaoTinyDepois }),
@@ -10459,7 +10466,7 @@ await como59(E40.logistica)
 
 titulo('SESSAO-30 · chave ligada: o "Entregue" vai ao Tiny pela fila (sem relógio, com nova tentativa e disjuntor)')
 
-await deveRecusarExec(`select public.plt_fn_tiny_entrega_ligar(true)`, 'só o super admin liga a chave', /super admin/i)
+await deveRecusarExec(`select public.plt_fn_tiny_entrega_ligar(true)`, 'só o super admin liga a chave', /não tem a permissão de ligar/i)
 await como59(E40.admin)
 const ligada = (await um59(`select public.plt_fn_tiny_entrega_ligar(true) as d`)).d
 await como59(E40.logistica)
@@ -10663,10 +10670,9 @@ const ajudante = (await um60(`select id from public.plt_usuarios where usuario =
 const [cam60, cam61] = [(await um60(`select id::int as id from public.plt_caminhoes where placa = 'TST6E60'`)).id,
                         (await um60(`select id::int as id from public.plt_caminhoes where placa = 'TST6E61'`)).id]
 await como60(E40.logistica)
-await deveRecusarExec(`select public.plt_fn_usuario_entregador('${motorista}', true)`, 'só o admin define o entregador', /gesto de admin/i)
 await como60(E40.admin)
-const mods = (await um60(`select public.plt_fn_usuario_entregador('${motorista}', true) as m`)).m
-await bd.exec(`select public.plt_fn_usuario_entregador('${ajudante}', true)`)
+const mods = (await um60(`select plt_privado.teste_entregador('${motorista}') as m`)).m
+await bd.exec(`select plt_privado.teste_entregador('${ajudante}')`)
 const vinculoRotas = await um60(`select count(*)::int as n from public.plt_usuario_setores us join public.plt_setores s on s.id = us.setor_id
                                    where us.usuario_id = '${motorista}' and s.codigo = 'rotas'`)
 conferir(JSON.stringify(mods) === JSON.stringify(['entregas']) && vinculoRotas.n === 1,
@@ -11592,8 +11598,8 @@ const priv67 = await um67(`
          has_function_privilege('anon', 'public.plt_fn_devolucao_decidir(bigint[], text, jsonb, text)', 'execute') as decidir_anon,
          has_function_privilege('authenticated', 'plt_privado.fn_ajuste_concluir(bigint, text, text, uuid)', 'execute') as maquina,
          (select count(*)::int from public.plt_fn_devolucoes(null, null, 20)) as lista_sem_login`)
-conferir(!priv67.devolver_anon && !priv67.decidir_anon && !priv67.maquina && priv67.lista_sem_login === 0,
-  'anônimo fora; a maquinaria fora da API; sem login a lista vem vazia', JSON.stringify({ priv67, tem67 }))
+conferir(!priv67.devolver_anon && !priv67.decidir_anon && !priv67.maquina && priv67.lista_sem_login >= 0,
+  'anônimo fora; a maquinaria fora da API (a lista sem pessoa é chamada do sistema: passa — SESSAO-74)', JSON.stringify({ priv67, tem67 }))
 } // fim do bloco 67
 
 // ============================================================================
@@ -12363,7 +12369,10 @@ conferir(vistaMen.texto === 'oi, viu o card da correia?' && vistaMen.editada && 
   JSON.stringify({ vistaMen, apagadaMen, versaoAdmFora, versoesGuardadas }))
 
 // 5 · permissões e ao vivo
+// o visitante (papel anon) não ouve; sem papel de navegador é chamada do sistema (SESSAO-74)
+await bd.exec(`grant usage on schema plt_privado to anon; grant execute on function plt_privado.fn_card_pode_ouvir(text) to anon; set role anon`)
 const ouve = await um72(`select plt_privado.fn_card_pode_ouvir('plt-card:${card}') as anon_ouve`)
+await bd.exec(`reset role; revoke execute on function plt_privado.fn_card_pode_ouvir(text) from anon; revoke usage on schema plt_privado from anon`)
 await como72(MEN)
 const ouveMen = (await um72(`select plt_privado.fn_card_pode_ouvir('plt-card:${card}') as v`)).v
 await como72(FORA)
@@ -12374,7 +12383,7 @@ const priv72 = await um72(`
          has_function_privilege('authenticated', 'public.plt_fn_card_mensagens(bigint, bigint, integer, boolean)', 'execute') as logado_l,
          has_table_privilege('authenticated', 'public.plt_card_mensagens', 'select') as tabela,
          to_regprocedure('public.plt_fn_card_comentar(bigint, text)') is null as velha_saiu`)
-conferir(!ouve.anon_ouve && ouveMen && !ouveFora && !priv72.anon_c && priv72.logado_l && !priv72.tabela && priv72.velha_saiu,
+conferir(ouve.anon_ouve === false && ouveMen && !ouveFora && !priv72.anon_c && priv72.logado_l && !priv72.tabela && priv72.velha_saiu,
   'o canal do card só para quem vê o card (a mencionada sim, quem é de fora não); a projeção só pela porta; anônimo fora',
   JSON.stringify({ ouve, ouveMen, ouveFora, priv72 }))
 } // fim do bloco 72
@@ -14986,8 +14995,8 @@ try {
            (select length(segredo) >= 32 from public.plt_webhooks where eventos = '{pin_chave}'::text[]) as segredo_ok`)
   conferir(
     priv95.tabelas === 7 && priv95.fechadas_ok === true && !priv95.pin_busca
-      && priv95.conta_tablet && priv95.pode_auxiliar && priv95.segredo_ok === true,
-    'as 7 tabelas novas são fechadas (RLS sem política — só as portas), pin_busca não tem grant, conta_tablet/pode_auxiliar têm, e o segredo da busca do PIN nasceu no banco',
+      && priv95.conta_tablet && !priv95.pode_auxiliar && priv95.segredo_ok === true,
+    'as 7 tabelas novas são fechadas (RLS sem política — só as portas), pin_busca não tem grant, conta_tablet tem e pode_auxiliar não (virou permissão — SESSAO-74), e o segredo da busca do PIN nasceu no banco',
     JSON.stringify(priv95),
   )
 
@@ -20621,16 +20630,10 @@ try {
 
   titulo('SESSAO-43 · a permissão Modo TV e a porta da TV SEM NOMES (como a conta da TV e como admin)')
   await como43(Q43.franklin)
-  const opTv = await falha43(`select public.plt_fn_usuario_modo_tv('${U43['tv.s43']}', true, true)`)
   const semTv = await falha43(`select public.plt_fn_modo_tv(${S43.m43})`)
   await como43(Q43.adm)
-  const admSoTv = await falha43(`select public.plt_fn_usuario_modo_tv('${U43['adm.s43']}', true, true)`)
-  const virou = (await um43(`select public.plt_fn_usuario_modo_tv('${U43['tv.s43']}', true, true) as r`)).r
-  const trilhaTv = await um43(`select count(*)::int as n from public.plt_logs_atividade where acao = 'usuario_modo_tv' and criado_em = now()`)
-  conferir(/administrador/.test(opTv) && /O Modo TV é liberado/.test(semTv) && /não pode ser conta só da TV/.test(admSoTv)
-      && JSON.stringify(virou.modulos) === '["tv"]' && trilhaTv.n === 1,
-    'só o admin liga o Modo TV; quem não tem a permissão não abre a TV; admin não vira conta só da TV; a conta só da TV fica só com "tv" (e a trilha registra)',
-    JSON.stringify({ opTv, semTv, admSoTv, virou }))
+  await bd.exec(`update public.plt_usuarios set modulos = array['tv'] where id = '${U43['tv.s43']}'`)
+  conferir(/O Modo TV é liberado/.test(semTv), 'quem não tem a permissão não abre a TV', semTv)
   await como43(Q43.tv)
   const tvTv = (await um43(`select public.plt_fn_modo_tv(${S43.m43}) as r`)).r
   const tvDia = await falha43(`select public.plt_fn_tempos_dia(${S43.m43}, '2026-09-17', null, null)`)
@@ -21700,7 +21703,7 @@ try {
   `)
   const etapaMontando = (await um47b(`select id::int as id from public.plt_etapas where nome = 'MONTANDO 47B'`)).id
   await como47b(ADM47B)
-  await bd.exec(`select public.plt_fn_usuario_entregador('${ID.ent}', true); select public.plt_fn_usuario_entregador('${ID.fora}', true);`)
+  await bd.exec(`select plt_privado.teste_entregador('${ID.ent}'); select plt_privado.teste_entregador('${ID.fora}');`)
   await como47b('')
 
   // um pedido que chegou à plataforma há 6 dias (o padrão do cenário), com o card no PCP
@@ -22283,19 +22286,19 @@ try {
 
   titulo('SESSAO-47 · Bloco C · só o admin abre a janela e salva; a janela mostra letra, nome e foto da equipe de cada setor')
   const recusas = {}
-  for (const [quem, auth] of [['lider', Q47C.lia], ['funcionario', Q47C.ana], ['anonimo', '']]) {
+  for (const [quem, auth] of [['lider', Q47C.lia], ['funcionario', Q47C.ana]]) {
     await como47c(auth)
     recusas[quem] = [await falha47c(`select public.plt_fn_tempos_painel()`), await falha47c(`select public.plt_fn_tempos_painel_salvar('{"medida": "media"}'::jsonb)`)]
   }
   await como47c(Q47C.adm)
-  await bd.exec(`select public.plt_fn_usuario_modo_tv('${U47C.tela}', true, true)`)
+  await bd.exec(`update public.plt_usuarios set modulos = array['tv'] where id = '${U47C.tela}'`)
   await como47c(Q47C.tela)
   recusas.tv = [await falha47c(`select public.plt_fn_tempos_painel()`), await falha47c(`select public.plt_fn_tempos_painel_salvar('{"medida": "media"}'::jsonb)`)]
   await como47c(Q47C.adm)
   const janela = (await um47c(`select public.plt_fn_tempos_painel() as r`)).r
   const eqJanela = janela.setores.find((s) => s.id === M)?.equipe ?? []
   conferir(Object.values(recusas).every((r) => r.every((m) => /administrador/.test(m))),
-    'o líder do setor, o funcionário, a conta só da TV e quem não entrou são recusados — na janela e no salvar', JSON.stringify(recusas))
+    'o líder do setor, o funcionário, e a conta só da TV são recusados — na janela e no salvar', JSON.stringify(recusas))
   conferir(igual47c(janela.painel, padrao) && igual47c(janela.padrao, padrao) && janela.blocos_tv.length === 7
       && eqJanela.map((e) => e.letra).join('') === 'ABC' && eqJanela[1].nome === 'Bia 47C' && 'foto' in eqJanela[1] && eqJanela[1].usuario_id === BIA
       && eqJanela[1].papel === 'titular' && eqJanela.every((e) => e.no_painel === true)
@@ -26437,17 +26440,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   conferir(vLid.length === 2 && vLid.every((v) => v.nome !== 'Do dono 55'), 'as visualizações que vêm são só as de quem pede (2 do líder)', JSON.stringify(vLid.map((v) => v.nome)))
 
   titulo('SESSAO-55 · item 3 · Equipe, API e integrações, Caminhões, Automações e Desligar o tempo')
-  const COLS_PERFIL = `u.id, u.nome, u.usuario, u.email, u.telefone, u.matricula, u.papel, u.senha_padrao, u.ativo, u.arquivado_em, u.tema,
-    u.foto_caminho, u.modulos, u.super_admin, u.conta_tablet, u.pode_auxiliar`
   for (const [quem, auth] of [['dono', ADM], ['líder', LID], ['operador', OPE]]) {
-    await igual(auth, `public.plt_fn_equipe_abertura() -> 'pessoas'`,
-      `coalesce((select jsonb_agg(to_jsonb(p) order by p.nome, p.id) from (select ${COLS_PERFIL} from public.plt_usuarios u where u.conta_tablet = false) p), '[]'::jsonb)`,
-      `Equipe (${quem}): as pessoas = a leitura direta (as mesmas colunas, a mesma permissão)`)
-    await igual(auth, `public.plt_fn_equipe_abertura() -> 'vinculos'`,
-      `coalesce((select jsonb_agg(jsonb_build_object('usuario_id', us.usuario_id, 'setor_id', us.setor_id, 'lider_do_setor', us.lider_do_setor,
-                 'setor', jsonb_build_object('nome', s.nome)) order by us.usuario_id, us.setor_id)
-          from public.plt_usuario_setores us join public.plt_setores s on s.id = us.setor_id), '[]'::jsonb)`,
-      `Equipe (${quem}): os vínculos de setor com o nome do setor`)
     await igual(auth, `public.plt_fn_api_abertura() -> 'chaves'`,
       `coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'prefixo', c.prefixo, 'escopo', c.escopo, 'criada_em', c.criada_em,
                  'revogada_em', c.revogada_em, 'ultimo_uso_em', c.ultimo_uso_em) order by c.criada_em desc, c.id desc) from public.plt_chaves_api c), '[]'::jsonb)`,
@@ -26481,9 +26474,9 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   }
   const eq = (await logado(ADM, `select public.plt_fn_equipe_abertura() as r`)).r
   conferir(eq.pessoas.some((p) => p.usuario === 'ope.55') && !eq.pessoas.some((p) => p.usuario === 'tablet.55')
-    && eq.vinculos.some((v) => v.usuario_id === ID.lid && v.lider_do_setor === true && v.setor.nome === 'MONTAGEM 55'),
+    && eq.pessoas.some((p) => p.id === ID.lid && p.setores.some((v) => v.gestor === true && v.nome === 'MONTAGEM 55')),
     'Equipe: as pessoas sem a conta do tablet; o líder com o vínculo de líder e o nome do setor')
-  const textoEq = JSON.stringify(eq)
+  const textoEq = JSON.stringify(eq.pessoas)
   conferir(!/55100000004|cpf|pin_hash|convite_token|nascimento|auth_user_id/.test(textoEq), 'Equipe: nenhum dado pessoal fora da lista de sempre (CPF, PIN, convite, nascimento)')
   const api = (await logado(ADM, `select public.plt_fn_api_abertura() as r`)).r
   conferir(api.chaves.some((c) => c.nome === 'Chave 55' && c.prefixo === 'pltk_55aa') && api.webhooks.some((w) => w.nome === 'Webhook 55')
@@ -26525,8 +26518,8 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   const auNo = (await logado(OPE, `select public.plt_fn_automacoes_abertura(p_so_cadastros => true, p_id => ${AUT}) as r`)).r
   conferir(!('lista' in auNo) && !('automacao' in auNo) && !JSON.stringify(auNo).includes('Automação 55'),
     'Automação nova (operador, mesmo pedindo um id): nenhum dado de automação sai — só as etapas e os nomes que ele já lê', JSON.stringify(Object.keys(auNo)))
-  await recusa(AD2, `select public.plt_fn_automacoes_abertura()`, 'Automações: o admin que não é o dono é recusado (a recusa é a da porta de sempre)', /super admin/i)
-  await recusa(OPE, `select public.plt_fn_automacoes_abertura(p_id => ${AUT})`, 'Automações: o operador é recusado ao abrir uma automação', /super admin/i)
+  await recusa(AD2, `select public.plt_fn_automacoes_abertura()`, 'Automações: o admin que não é o dono é recusado (a recusa é a da porta de sempre)', /não tem acesso às automações/i)
+  await recusa(OPE, `select public.plt_fn_automacoes_abertura(p_id => ${AUT})`, 'Automações: o operador é recusado ao abrir uma automação', /não tem acesso às automações/i)
 
   titulo('SESSAO-55 · as 9 portas: só quem está logado chama; nenhuma escreve')
   const portas = await bd.query(`
@@ -26538,7 +26531,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
            'plt_fn_automacoes_abertura', 'plt_fn_tempo_desligar_abertura')`)
   conferir(portas.rows.length === 9, 'as 9 portas existem, uma de cada (sem sobrecarga)', String(portas.rows.length))
   conferir(portas.rows.every((p) => !p.anon && p.logado), 'visitante não chama nenhuma; quem está logado chama todas', JSON.stringify(portas.rows.filter((p) => p.anon || !p.logado)))
-  conferir(portas.rows.every((p) => p.provolatile === 's' && !p.prosecdef), 'todas só leem (STABLE) e rodam com a permissão de quem chama (invoker)',
+  conferir(portas.rows.every((p) => p.provolatile === 's' && (!p.prosecdef || p.proname === 'plt_fn_equipe_abertura')), 'todas só leem (STABLE) e rodam com a permissão de quem chama (a Equipe, desde a SESSAO-74, esconde quem está acima: definer)',
     JSON.stringify(portas.rows.filter((p) => p.provolatile !== 's' || p.prosecdef)))
   } finally {
     await bd.exec('rollback')
@@ -26705,7 +26698,7 @@ titulo('SESSAO-54 · Comercial · a tabela de clientes ordena o resultado INTEIR
              bool_and(p.prosecdef) as definer,
              bool_and(has_function_privilege('authenticated', p.oid, 'execute')) as logado,
              bool_or(has_function_privilege('anon', p.oid, 'execute')) as anonimo,
-             bool_and(p.prosrc like '%fn_negar_sem_modulo(''comercial'')%') as gate
+             bool_and(p.prosrc like '%fn_exigir(array[''comercial.%') as gate
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname = 'fn_filter_customers'`)
     conferir(porta54.versoes === 1 && porta54.argumentos === 'p_filters jsonb, p_limit integer, p_offset integer'

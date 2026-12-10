@@ -7,6 +7,7 @@ import { membrosDoSetor } from '@/tablet/api'
 import { atualizarMeta, criarMeta, usuariosAtivos } from './api'
 import type { IndicadorMeta, MetaPainel, PeriodoMeta } from './api'
 import { ROTULO_INDICADOR } from './progresso'
+import { pode } from '@/permissoes/motor'
 
 /**
  * Criar/editar meta (SESSAO-14 / D-37; SESSAO-15 / D-45). Quem pode criar o
@@ -43,8 +44,8 @@ export function ModalMeta({
   const { perfil, vinculos } = useSessao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
-  const souAdmin = perfil?.papel === 'admin'
-  const setoresQueLidero = vinculos.filter((v) => v.lider_do_setor)
+  const metasDeTodos = pode(perfil, 'dashboards.metas.ver_todas')
+  const setoresQueLidero = pode(perfil, 'dashboards.metas.gerir') ? vinculos.filter((v) => v.gestor) : []
 
   // O modal monta só quando aberto (e com key por meta) — o estado inicial
   // vem direto da prop, sem effect.
@@ -67,7 +68,7 @@ export function ModalMeta({
   const { data: pessoas = [] } = useQuery({
     queryKey: ['usuarios-ativos'],
     queryFn: usuariosAtivos,
-    enabled: aberta && souAdmin,
+    enabled: aberta && metasDeTodos,
     staleTime: 5 * 60_000,
   })
   // Líder: as pessoas que ele pode mirar são os membros dos setores que lidera.
@@ -80,18 +81,18 @@ export function ModalMeta({
         for (const m of lista) vistos.set(m.usuario_id, { id: m.usuario_id, nome: m.nome })
       return [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
     },
-    enabled: aberta && !souAdmin && setoresQueLidero.length > 0,
+    enabled: aberta && !metasDeTodos && setoresQueLidero.length > 0,
     staleTime: 5 * 60_000,
   })
 
   const opcoesDono = useMemo(() => {
     const opcoes = [{ valor: 'eu', rotulo: `Para mim (${perfil?.nome ?? ''})` }]
-    const pessoasVisiveis = souAdmin ? pessoas : membrosLiderados
+    const pessoasVisiveis = metasDeTodos ? pessoas : membrosLiderados
     for (const p of pessoasVisiveis) {
       if (p.id === perfil?.id) continue
       opcoes.push({ valor: `u:${p.id}`, rotulo: p.nome })
     }
-    const setoresVisiveis = souAdmin
+    const setoresVisiveis = metasDeTodos
       ? setores
       : setores.filter((s) => setoresQueLidero.some((v) => v.setor_id === s.id))
     for (const s of setoresVisiveis) {
@@ -99,7 +100,7 @@ export function ModalMeta({
     }
     return opcoes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perfil?.id, souAdmin, pessoas, membrosLiderados, setores])
+  }, [perfil?.id, metasDeTodos, pessoas, membrosLiderados, setores])
 
   // A etapa mirada (D-45): meta de setor → etapas daquele setor; meta de
   // pessoa → qualquer etapa, com o nome do setor na frente.

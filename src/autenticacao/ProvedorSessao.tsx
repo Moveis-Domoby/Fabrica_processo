@@ -7,7 +7,6 @@ import { recargaEmCurso } from '@/lib/recarga'
 import { aplicarTema, ehTema } from '@/perfil/tema'
 import { ContextoSessao } from './sessao-contexto'
 import { abrirPlataforma, semearCache } from './abertura'
-import { COLUNAS_PERFIL, ehSoTv } from './tipos'
 import { ehModoTablet, esquecerAtividade, marcarAtividade, passouDoTempo } from './inatividade'
 import type { Perfil, VinculoSetor } from './tipos'
 
@@ -17,26 +16,16 @@ interface PerfilCarregado {
 }
 
 /**
- * O caminho de RESERVA (as duas leituras de antes da SESSAO-32): só quando a
- * porta de abertura falha — um defeito numa parte secundária dela (o chat, as
- * metas…) nunca pode trancar a pessoa fora da plataforma. As telas, então,
- * leem o que é delas como sempre.
+ * O caminho de RESERVA: só quando a porta de abertura falha — um defeito numa
+ * parte secundária dela (o chat, as metas…) nunca pode trancar a pessoa fora da
+ * plataforma. ↩️ SESSAO-74: também é uma leitura só (o perfil com as permissões e
+ * os setores); as colunas de acesso não se leem mais direto da tabela.
  */
-async function buscarPerfilReserva(idAuth: string): Promise<PerfilCarregado> {
-  const { data: linha, error } = await supabase
-    .from('plt_usuarios')
-    .select(COLUNAS_PERFIL)
-    .eq('auth_user_id', idAuth)
-    .eq('ativo', true)
-    .maybeSingle()
+async function buscarPerfilReserva(): Promise<PerfilCarregado> {
+  const { data, error } = await supabase.rpc('plt_fn_meu_perfil')
   if (error) throw new Error(`Não deu para carregar o seu perfil: ${error.message}`)
-  const perfil = (linha as Perfil | null) ?? null
-  if (!perfil) return { perfil: null, vinculos: [] }
-  const { data: linhas } = await supabase
-    .from('plt_usuario_setores')
-    .select('setor_id, lider_do_setor, setor:plt_setores(id, nome, codigo)')
-    .eq('usuario_id', perfil.id)
-  return { perfil, vinculos: (linhas as unknown as VinculoSetor[]) ?? [] }
+  const lido = data as { perfil: Perfil | null; vinculos: VinculoSetor[] | null } | null
+  return { perfil: lido?.perfil ?? null, vinculos: lido?.vinculos ?? [] }
 }
 
 /**
@@ -92,11 +81,12 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
         return { perfil: abertura.perfil ?? null, vinculos: abertura.vinculos ?? [] }
       } catch (erro) {
         console.error(erro)
-        return buscarPerfilReserva(idAuth)
+        return buscarPerfilReserva()
       }
     },
     enabled: sessaoResolvida,
-    // O perfil só muda por gesto (Meu Perfil, tema) — quem muda relê.
+    // O perfil só muda por gesto (Meu Perfil, tema) ou pelo sinal "perfil" do
+    // banco (cargo, permissão) — quem muda relê. Nada de relógio.
     staleTime: Infinity,
     refetchOnReconnect: false,
   })
@@ -143,7 +133,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   // a conta de tablet de um setor nunca sai por tempo.
   // SESSAO-43 (F3): a conta só do Modo TV também nunca sai por tempo (é a TV).
   const contaTablet =
-    consultaPerfil.data?.perfil?.conta_tablet === true || ehSoTv(consultaPerfil.data?.perfil ?? null)
+    consultaPerfil.data?.perfil?.conta_tablet === true || consultaPerfil.data?.perfil?.modo === 'tv'
   useEffect(() => {
     if (!idAuth || contaTablet) return
     let saindo = false
@@ -176,17 +166,11 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   const valor = useMemo(() => {
     const perfil = consultaPerfil.data?.perfil ?? null
     const vinculos = consultaPerfil.data?.vinculos ?? []
-    const ehLider =
-      perfil !== null &&
-      (perfil.papel === 'admin' ||
-        perfil.papel === 'lider' ||
-        vinculos.some((v) => v.lider_do_setor))
     return {
       carregando: !sessaoResolvida || consultaPerfil.isPending,
       sessao,
       perfil,
       vinculos,
-      ehLider,
       recarregarPerfil,
       sair,
     }

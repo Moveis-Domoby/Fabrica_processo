@@ -41,6 +41,7 @@ import { prepararSom, tocarSomChegada } from '@/tablet/som'
 import { useRecargaSegura } from '@/lib/versaoNova'
 import { cancelarRecarga, prepararRecarga, recarregar } from '@/lib/recarga'
 import { AvisoVersaoNova } from '@/componentes/AvisoVersaoNova'
+import { pode } from '@/permissoes/motor'
 
 const CHAVE_SETOR = 'plt-tela-setor-id'
 
@@ -88,7 +89,7 @@ type GestoComPin =
  * o card em execução no PARADO (§4): o PIN, depois o motivo.
  */
 export function TelaSetor() {
-  const { perfil, vinculos, ehLider, carregando, sair } = useSessao()
+  const { perfil, vinculos, carregando, sair } = useSessao()
   // Pedido do dono (19/10): o tablet aberto pelo PIN do setor ganha o "Sair".
   const [confirmandoSaida, setConfirmandoSaida] = useState(false)
   const notificar = useNotificacao()
@@ -100,7 +101,7 @@ export function TelaSetor() {
   // janela aberta (o PIN é digitado numa) e 1 minuto sem toque; até lá, o aviso.
   const versaoNova = useRecargaSegura()
 
-  const souAdmin = perfil?.papel === 'admin'
+  const qualquerSetor = pode(perfil, 'producao.setor.qualquer')
   // SESSAO-36 (D-146): a conta de dispositivo do setor — entrou pelo PIN do setor.
   const contaTablet = perfil?.conta_tablet === true
 
@@ -114,7 +115,7 @@ export function TelaSetor() {
   // e os fins de linha também (o operador não trabalha neles).
   const idsVinculados = new Set(vinculos.map((v) => v.setor_id))
   const opcoes = setores.filter(
-    (s) => s.papel_no_fluxo === 'producao' && (souAdmin || idsVinculados.has(s.id)),
+    (s) => s.papel_no_fluxo === 'producao' && (qualquerSetor || idsVinculados.has(s.id)),
   )
 
   const [setorId, setSetorId] = useState<number | null>(() => {
@@ -859,7 +860,7 @@ export function TelaSetor() {
       <ModalImagensProduto
         codigo={cardFotos?.item_codigo ?? null}
         descricao={cardFotos?.item_descricao ?? undefined}
-        podeEditar={souAdmin || ehLider}
+        podeEditar={pode(perfil, 'configuracoes.imagens.enviar')}
         aoFechar={() => setCardFotos(null)}
       />
 

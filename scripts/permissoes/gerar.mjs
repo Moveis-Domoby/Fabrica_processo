@@ -1,0 +1,178 @@
+/**
+ * SESSAO-74 · O gerador das permissões.
+ *
+ *   node scripts/permissoes/gerar.mjs            reescreve os arquivos gerados
+ *   node scripts/permissoes/gerar.mjs --conferir  só confere (sai com erro se divergir)
+ *
+ * 1. src/permissoes/catalogo.ts → supabase/migrations/20261211110000 (o espelho no banco)
+ * 2. scripts/permissoes/mapa-portas.mjs + a versão mais nova de cada função
+ *    (o banco local montado com todas as migrations ANTERIORES à troca)
+ *    → supabase/migrations/20261211120000 (as portas perguntando ao motor)
+ *
+ * Quando a main trouxer portas novas (a capa, as chamadas), rode de novo: cada
+ * função é recriada a partir da versão mais nova, nunca de uma cópia antiga.
+ */
+import { createHash } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import path from 'node:path'
+import { APAGADAS, CASCAS, FRASES, PORTAS } from './mapa-portas.mjs'
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const importar = (p) => import(pathToFileURL(path.join(RAIZ, p)).href)
+const { CATALOGO } = await importar('src/permissoes/catalogo.ts')
+const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.mjs')
+
+const ARQ_CATALOGO = 'supabase/migrations/20261211110000_plt_permissoes_catalogo.sql'
+const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
+const PRIMEIRA_DA_TROCA = '20261211100000'
+
+const q = (t) => (t == null ? 'null' : `'${String(t).replace(/'/g, "''")}'`)
+const b = (v) => (v ? 'true' : 'false')
+
+// ------------------------------------------------------------ 1 · o catálogo
+function sqlDoCatalogo() {
+  const linhas = CATALOGO.map(
+    (p) =>
+      `    (${[p.codigo, p.grupo, p.area, p.tela, p.acao, p.nivel].map(q).join(', ')}, ${b(p.soSuper)}, ${b(p.explicita)}, ${q(p.modo)}${p.modo ? '' : '::text'}, ${b(p.reservada)})`,
+  )
+  const regras = [...new Set(CATALOGO.flatMap((p) => p.hoje))].sort()
+  const porRegra = regras.map((r) => `           when ${q(r)} then array[${CATALOGO.filter((p) => p.hoje.includes(r)).map((p) => q(p.codigo)).join(', ')}]::text[]`)
+  return `-- ============================================================================
+-- SESSAO-74 · 2 de 5 · O CATÁLOGO NO BANCO
+-- GERADO por scripts/permissoes/gerar.mjs a partir de src/permissoes/catalogo.ts.
+-- NÃO EDITE À MÃO: mude o .ts e gere de novo (um teste reprova se divergirem).
+-- ============================================================================
+create or replace function plt_privado.fn_catalogo()
+returns table (codigo text, grupo text, area text, tela text, acao text, nivel text,
+               so_super boolean, explicita boolean, modo text, reservada boolean)
+language sql immutable set search_path = '' as $catalogo$
+  values
+${linhas.join(',\n')}
+$catalogo$;
+
+-- Quem tinha o quê ANTES da troca: cada regra antiga e as permissões que ela dava.
+-- Serve à regra de reserva da conversão e ao teste "ninguém perdeu nada".
+create or replace function plt_privado.fn_permissoes_da_regra(p_regra text) returns text[]
+language sql immutable set search_path = '' as $regra$
+  select case p_regra
+${porRegra.join('\n')}
+           else '{}'::text[] end
+$regra$;
+revoke all on function plt_privado.fn_catalogo(), plt_privado.fn_permissoes_da_regra(text) from public, anon, authenticated;
+
+-- O catálogo mudou: a conta pronta de quem já tem cargo acompanha (o Admin
+-- completo e o dono ganham sozinhos a permissão nova).
+update public.plt_usuarios u
+   set permissoes_efetivas = plt_privado.fn_permissoes_calcular(u.nivel, c.permissoes, u.permissoes_extra, u.permissoes_tiradas)
+  from public.plt_cargos c
+ where c.id = u.cargo_id
+   and u.permissoes_efetivas is distinct from
+       plt_privado.fn_permissoes_calcular(u.nivel, c.permissoes, u.permissoes_extra, u.permissoes_tiradas);
+`
+}
+
+// --------------------------------------------------------------- 2 · as portas
+const REGRAS_ANTIGAS =
+  /\b(fn_eh_admin|fn_eh_super_admin|fn_eh_lider\w*|fn_tem_modulo|fn_negar_sem_modulo|fn_eh_logistica|fn_eh_entregador|fn_eh_so_tv|fn_tem_modo_tv|fn_pode_ver_expedicao|fn_pode_editar_card|fn_pode_mexer_entrega|fn_chat_eh_lider|fn_setores_dashboard|fn_setores_que_lidero)\b|\b(super_admin|modulos|lider_do_setor|pode_auxiliar)\b/
+export const semComentario = (t) => t.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+const md5 = (t) => createHash('md5').update(t.replace(/\r/g, '')).digest('hex')
+
+function corpoNovo(f, regra) {
+  const { codigo, trocas = [], corpo } = typeof regra === 'object' && !Array.isArray(regra) ? regra : { codigo: regra }
+  let novo = corpo ?? f.corpo.replace(/\r/g, '')
+  for (const [de, para] of trocas) {
+    const antes = novo
+    novo = novo.replace(de, typeof para === 'string' && typeof de === 'string' ? () => para : para)
+    if (novo === antes) throw new Error(`${f.nome}: a troca não casou com a versão viva → ${de}`)
+  }
+  if (codigo) {
+    const codigos = [codigo].flat()
+    const expr = codigos.length === 1 ? `plt_privado.fn_pode('${codigos[0]}')` : `plt_privado.fn_pode_alguma(array[${codigos.map((c) => `'${c}'`).join(', ')}])`
+    novo = novo
+      .replace(/perform plt_privado\.fn_tempo_so_admin\(\)/g, `perform plt_privado.fn_exigir(array[${codigos.map((c) => `'${c}'`).join(', ')}], 'Só um administrador mexe nas regras de tempo.')`)
+      .replace(/plt_privado\.(fn_pode_ver_expedicao|fn_eh_admin|fn_eh_super_admin|fn_chat_eh_lider)\(\)/g, expr)
+  }
+  for (const [de, para] of FRASES) novo = novo.replace(de, para)
+  // u.nivel = 'super_admin' é linguagem do motor, não a coluna antiga
+  const sobra = semComentario(novo).replace(/'super_admin'/g, '').match(REGRAS_ANTIGAS)
+  if (sobra) throw new Error(`${f.nome}: sobrou regra antiga → ${sobra[0]}`)
+  return novo
+}
+
+async function sqlDasPortas() {
+  const bd = await montarBanco({ ate: PRIMEIRA_DA_TROCA })
+  const { rows } = await bd.query(`
+    select n.nspname as esquema, p.proname as nome, p.oid::regprocedure::text as assinatura,
+           p.prosrc as corpo, pg_get_functiondef(p.oid) as def
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'plt_privado') and p.prokind = 'f'
+     order by n.nspname, p.proname, 3`)
+  const regras = { ...PORTAS, ...Object.fromEntries(Object.entries(CASCAS).map(([n, corpo]) => [n, { codigo: null, corpo, casca: true }])) }
+  const erros = []
+  const saida = []
+  const impressoes = []
+  for (const [nome, regra] of Object.entries(regras)) {
+    const alvos = rows.filter((r) => r.nome === nome)
+    if (alvos.length === 0) erros.push(`${nome}: não existe no banco`)
+    for (const f of alvos) {
+      try {
+        const novo = corpoNovo(f, regra)
+        if (novo === f.corpo.replace(/\r/g, '')) throw new Error(`${nome}: nada mudou`)
+        const def = f.def.replace(/\r/g, '').replace(f.corpo.replace(/\r/g, ''), () => novo)
+        saida.push(`${def.trim()};${regra.casca ? `\ncomment on function ${f.assinatura} is 'OBSOLETA (SESSAO-74): casca do motor, só para porta antiga que ainda não foi trocada. Porta nova chama plt_privado.fn_pode.';` : ''}`)
+        impressoes.push([f.assinatura, md5(f.corpo), md5(novo)])
+      } catch (e) {
+        erros.push(e.message)
+      }
+    }
+  }
+  await bd.close()
+  if (erros.length) throw new Error(`O gerador parou:\n  ${erros.join('\n  ')}`)
+  return `-- ============================================================================
+-- SESSAO-74 · 3 de 5 · AS PORTAS PERGUNTAM AO MOTOR
+-- GERADO por scripts/permissoes/gerar.mjs a partir de scripts/permissoes/mapa-portas.mjs
+-- e da versão mais nova de cada função. NÃO EDITE À MÃO.
+-- Só o corpo muda: a assinatura, o dono e quem pode executar ficam como estão.
+-- ============================================================================
+
+-- A trava: cada função do banco tem que ser a versão de onde esta partiu (ou já
+-- a nova, quando se aplica de novo). Se alguém mexeu nela depois, para aqui — é
+-- rodar o gerador outra vez, não passar por cima.
+do $trava$
+declare
+  v_f record;
+  v_hoje text;
+begin
+  for v_f in select * from (values
+${impressoes.map(([a, v, n]) => `    (${q(a)}, '${v}', '${n}')`).join(',\n')}
+  ) as t (assinatura, antes, depois) loop
+    select md5(replace(p.prosrc, chr(13), '')) into v_hoje from pg_proc p where p.oid = to_regprocedure(v_f.assinatura);
+    if v_hoje is null or v_hoje not in (v_f.antes, v_f.depois) then
+      raise exception 'A função % mudou depois que esta atualização foi gerada. Rode scripts/permissoes/gerar.mjs de novo.', v_f.assinatura;
+    end if;
+  end loop;
+end $trava$;
+
+${saida.join('\n\n')}
+
+-- Viraram "trocar o cargo" e "ajustar por pessoa", na Equipe.
+${APAGADAS.map((f) => `drop function if exists ${f};`).join('\n')}
+`
+}
+
+const conferir = process.argv.includes('--conferir')
+let divergiu = false
+for (const [arq, gerar] of [[ARQ_CATALOGO, sqlDoCatalogo], [ARQ_PORTAS, sqlDasPortas]]) {
+  const novo = await gerar()
+  const atual = await readFile(path.join(RAIZ, arq), 'utf8').catch(() => '')
+  if (atual.replace(/\r/g, '') === novo) console.log(`igual     ${arq}`)
+  else if (conferir) {
+    divergiu = true
+    console.error(`DIVERGIU  ${arq} — rode node scripts/permissoes/gerar.mjs`)
+  } else {
+    await writeFile(path.join(RAIZ, arq), novo)
+    console.log(`gravado   ${arq} (${Math.round(novo.length / 1024)} KB)`)
+  }
+}
+process.exit(divergiu ? 1 : 0)

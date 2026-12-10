@@ -4,9 +4,9 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { Layout } from '@/componentes/Layout'
 import { ProvedorNotificacao } from '@/componentes/ui'
 import { ProvedorSessao } from '@/autenticacao/ProvedorSessao'
-import { RotaModoTv, RotaModulo, RotaProtegida } from '@/autenticacao/guardas'
+import { RotaProtegida } from '@/autenticacao/guardas'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSoEntregador } from '@/autenticacao/tipos'
+import { soAsMinhasEntregas } from '@/permissoes/telas'
 import { Entrar } from '@/paginas/Entrar'
 // SESSAO-63: as chamadas ficam na raiz, acima das rotas (a chamada segue navegando)
 import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
@@ -62,6 +62,8 @@ const ChatFavoritas = pagina(() => import('@/paginas/ChatFavoritas'), 'ChatFavor
 // SESSAO-62: minhas figurinhas e os pacotes (filha do chat, pai→filho)
 const ChatFigurinhas = pagina(() => import('@/paginas/ChatFigurinhas'), 'ChatFigurinhas')
 const Estoque = pagina(() => import('@/paginas/Estoque'), 'Estoque')
+// SESSAO-74: cargos e permissões (a árvore Área › Tela › Ação)
+const Cargos = pagina(() => import('@/paginas/Cargos'), 'Cargos')
 const Danificados = pagina(() => import('@/paginas/Danificados'), 'Danificados')
 const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
 // SESSAO-61 (P19): o espaço dos arquivos (chat, anexos, fotos) contra o plano
@@ -107,11 +109,11 @@ const carregandoPedidos = <p className="text-sm text-texto-fraco">Carregando os 
 /**
  * ↪️ D-121 (09/10, pedido do dono): para a logística, "Entregas do dia" virou
  * aba de ROTAS → Entregas — o endereço antigo leva para lá. A rota própria
- * ficou só para o ENTREGADOR, que não tem o módulo da fábrica (D-115).
+ * ficou para quem vê só as entregas das próprias rotas (D-115).
  */
 function EntregasDoEntregador() {
   const { perfil } = useSessao()
-  if (!ehSoEntregador(perfil)) return <Navigate to="/fabrica/rotas/entregas?aba=do-dia" replace />
+  if (!soAsMinhasEntregas(perfil)) return <Navigate to="/fabrica/rotas/entregas?aba=do-dia" replace />
   return (
     <Suspense fallback={<p className="text-sm text-texto-fraco">Carregando as entregas…</p>}>
       <EntregasDoDia />
@@ -151,8 +153,8 @@ function RedirecionarComPrefixo({ de, para }: { de: string; para: string }) {
  *
  * ↪️ SESSAO-20 (D-46): "Fábrica" virou pai de Controle de Produção, Logística
  * e ROTAS (/fabrica/producao|logistica|rotas/...), e nasceu o pai "Comercial"
- * (/comercial/...). Acesso por módulo (plt_usuarios.modulos): sem o módulo,
- * o grupo some do menu e a URL direta redireciona (RotaModulo). /tablet
+ * (/comercial/...). Sem a permissão, o item some do menu e a
+ * URL direta leva para a casa da pessoa (RotaProtegida). /tablet
  * continua intocada.
  */
 export function App() {
@@ -167,7 +169,8 @@ export function App() {
               <Route path="/entrar" element={<Entrar />} />
               <Route path="/convite/:token" element={<Convite />} />
 
-              {/* qualquer papel logado e aprovado */}
+              {/* SESSAO-74: um guarda só — a permissão de cada endereço está em
+                @/permissoes/telas (um teste reprova a rota que não estiver lá) */}
               <Route element={<RotaProtegida />}>
                 <Route path="/trocar-senha" element={<TrocarSenha />} />
 
@@ -196,7 +199,6 @@ export function App() {
                 <Route path="/tablet" element={<TelaSetor />} />
 
                 {/* Fábrica (D-46) — Controle de Produção, Logística e ROTAS */}
-                <Route element={<RotaModulo modulo="fabrica" />}>
                   <Route path="/fabrica/producao/:codigo" element={<ProducaoSetor />} />
                   <Route path="/fabrica/logistica/expedicao" element={<Expedicao />} />
                   <Route path="/fabrica/logistica/estoque" element={<Estoque />} />
@@ -239,11 +241,9 @@ export function App() {
                       </Suspense>
                     }
                   />
-                </Route>
 
                 {/* Dashboards → Meu desempenho (SESSAO-23): o painel PRIVADO de
                   cada um — qualquer papel logado; o banco só devolve o próprio */}
-                <Route element={<RotaModulo modulo="fabrica" />}>
                   <Route path="/dashboards/meu-desempenho" element={<MeuDesempenho />} />
                   {/* SESSAO-36 (D-146 resp. 12): todos veem a tela; o banco devolve
                     todo mundo ao líder/admin e só o próprio ao funcionário */}
@@ -252,44 +252,32 @@ export function App() {
                     líder do setor/admin e só o próprio ao funcionário */}
                   <Route path="/dashboards/tempos-de-producao" element={<TemposProducao />} />
                   <Route path="/dashboards/tempo-por-setor" element={<TempoPorSetorAntigo />} />
-                </Route>
 
                 {/* SESSAO-43 (F3): o Modo TV — tela cheia, sem menu; quem tem a
                   permissão (ou o admin). A conta só da TV só abre esta. */}
-                <Route element={<RotaModoTv />}>
                   <Route path="/dashboards/modo-tv" element={<ModoTv />} />
-                </Route>
 
                 {/* Comercial (D-46) — o Painel de Recompra dentro da plataforma */}
-                <Route element={<RotaModulo modulo="comercial" />}>
                   <Route path="/comercial/recompra" element={<PainelRecompra />} />
                   <Route path="/comercial/dashboard" element={<DashboardComercial />} />
                   <Route path="/comercial/listas" element={<ListasDisparoIndice />} />
                   <Route path="/comercial/listas/:id" element={<ListaDetalhe />} />
-                </Route>
-              </Route>
 
-              {/* líder (de algum setor) ou admin */}
-              <Route element={<RotaProtegida nivel="lider" />}>
                 {/* Dashboards (SESSAO-16/D-42): 4 telas-filhas; o pai continua
                   em /dashboards (Q-66) e o gate de dados vive no banco (D-32) */}
-                <Route element={<RotaModulo modulo="fabrica" />}>
                   <Route path="/dashboards/visao-do-dia" element={<VisaoDoDia />} />
                   <Route path="/dashboards/pessoas" element={<Pessoas />} />
                   <Route path="/dashboards/qualidade" element={<Qualidade />} />
                   <Route path="/dashboards/motivos" element={<Motivos />} />
-                </Route>
                 {/* SESSAO-27 (D-100): o antigo "Painel admin" virou CONFIGURAÇÕES */}
                 <Route path="/configuracoes/equipe" element={<Equipe />} />
+                <Route path="/configuracoes/cargos" element={<Cargos />} />
                 <Route path="/configuracoes/setores-e-etapas" element={<Estrutura />} />
                 <Route path="/configuracoes/avisos" element={<ConfigAvisos />} />
                 {/* SESSAO-42: o líder de setor entra só na aba Hora extra (a tela
                   esconde as outras e as portas do banco recusam) */}
                 <Route path="/configuracoes/tempo" element={<ControleTempo />} />
-              </Route>
 
-              {/* só admin */}
-              <Route element={<RotaProtegida nivel="admin" />}>
                 <Route path="/configuracoes/estoque" element={<AdminEstoque />} />
                 {/* SESSAO-32 (D-138): móvel, insumo e peça — o tipo de cada produto */}
                 <Route path="/configuracoes/produtos" element={<ClassificacaoProdutos />} />
@@ -303,10 +291,7 @@ export function App() {
                 {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
                 <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
                 <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />
-              </Route>
 
-              {/* SESSAO-27 (D-100): o Painel SUPER ADMIN — só o dono, por enquanto */}
-              <Route element={<RotaProtegida nivel="super" />}>
                 <Route path="/super-admin/automacoes" element={<Automacoes />} />
                 {/* SESSAO-29 (D-95) → SESSAO-27: a auditoria passou ao super admin */}
                 <Route path="/super-admin/auditoria" element={<Auditoria />} />

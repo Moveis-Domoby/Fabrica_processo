@@ -28,6 +28,7 @@ import {
 import { formatarQuantidade, idadeDaLeitura } from '@/logistica/estoque'
 import { ReservasPresasTiny } from '@/logistica/componentes/ReservasPresasTiny'
 import { useAoVivo } from '@/lib/aoVivo'
+import { pode } from '@/permissoes/motor'
 
 /**
  * Painel admin → Estoque (Ajuste Estoque 2 — D-83/D-87; rodada do dono 30/09):
@@ -316,7 +317,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
  */
 function CartaoTiny() {
   const { perfil } = useSessao()
-  const souAdmin = perfil?.papel === 'admin'
+  const podeLigarTiny = pode(perfil, 'configuracoes.estoque.gerir')
   const agora = useAgora()
   const [aberto, setAberto] = useState(true)
   const [confirmando, setConfirmando] = useState<'ligar' | 'desligar' | null>(null)
@@ -460,7 +461,7 @@ function CartaoTiny() {
       {aberto && <ReservasPresasTiny ativo agora={agora} />}
 
       {aberto &&
-        souAdmin &&
+        podeLigarTiny &&
         (confirmando ? (
           <div className="flex max-w-xl flex-col gap-2 rounded-dm-lg border border-atencao-borda bg-atencao-fundo p-3">
             <p className="text-sm text-atencao-texto">

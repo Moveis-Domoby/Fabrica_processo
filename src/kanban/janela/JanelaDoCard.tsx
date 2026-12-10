@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehNivelLogistica } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '@/chat/componentes/AvatarChat'
 import { ROTULO_DESTINO_FINAL } from '@/logistica/devolucao'
@@ -60,7 +60,7 @@ import { recuperarPecaCancelada } from '../apiCancelamento'
 import { useReguaTempo } from '../useReguaTempo'
 import { abrirJanela } from './api'
 import type { JanelaDoCard as DadosJanela } from './api'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import type { AlvoSaidaPedido } from '../componentes/ModalSaidaPedido'
 
 // SESSAO-50 (frente 4): o modal de Cancelar/Ocultar só baixa no clique (pedaço próprio).
@@ -253,7 +253,7 @@ function LadoDoCard({
   // SESSAO-50 (frente 4): "Cancelar pedido" e "Ocultar do PCP" em todo pedido do PCP —
   // também na janela do card do pedido (a demanda: quadro, aba Stand-by e a janela).
   const [saida, setSaida] = useState<AlvoSaidaPedido | null>(null)
-  const { tenhoAcesso: acessoLogistica } = useAcessoLogistica()
+  const { tenhoAcesso: acessoLogistica } = useAcesso('producao.card.trocar_pecas')
   const podeSairDoPcp =
     card.tipo === 'pedido' &&
     !tablet &&
@@ -270,7 +270,7 @@ function LadoDoCard({
   >(null)
   // SESSAO-39 (D-173): o botão Mover — líder (de qualquer setor) e admin; no tablet, o PIN antes.
   const [movendo, setMovendo] = useState<{ operadorId?: string } | null>(null)
-  const { perfil, ehLider } = useSessao()
+  const { perfil } = useSessao()
 
   const releituras = async () => {
     await Promise.all([
@@ -401,8 +401,7 @@ function LadoDoCard({
     vivo,
     papelDoSetor: dados.setor?.papel_no_fluxo,
     tablet,
-    ehLider,
-    nivelLogistica: ehNivelLogistica(perfil),
+    liberado: pode(perfil, 'producao.card.mover_para_fila'),
   })
   const hoje = hojeIso(agora)
   // SESSAO-38 (D-150): no card de pedido as datas vêm do Tiny (início = a data
@@ -423,7 +422,7 @@ function LadoDoCard({
   // ela saiu da produção; depois que a limpeza a tirou da coluna, só o admin a
   // recupera (ela volta para a fila do setor, sem dono).
   const cancelada = pecaCancelada(card) ? card.cancelada_em : null
-  const podeRecuperar = Boolean(cancelada) && Boolean(dados.arquivado_em) && !tablet && perfil?.papel === 'admin'
+  const podeRecuperar = Boolean(cancelada) && Boolean(dados.arquivado_em) && !tablet && pode(perfil, 'producao.card.recuperar')
   // SESSAO-51 (bloco B · D-330): "Mover para o PCP" — admin, fora do tablet, peça viva em setor de produção
   const [voltandoPcp, setVoltandoPcp] = useState(false)
   const podeVoltarPcp = mostraVoltarPcp({
@@ -431,7 +430,7 @@ function LadoDoCard({
     vivo,
     papelDoSetor: dados.setor?.papel_no_fluxo,
     tablet,
-    souAdmin: perfil?.papel === 'admin',
+    liberado: pode(perfil, 'producao.card.voltar_pcp'),
     cancelada: Boolean(card.cancelada_em),
     ajuste: Boolean(card.ajuste_destino),
     destinoPendente: Boolean(card.destino_pendente_em),

@@ -17,7 +17,7 @@ const api = vi.hoisted(() => ({
   excluir: vi.fn(),
   apagar: vi.fn(),
 }))
-vi.mock('@/autenticacao/sessao-contexto', () => ({ useSessao: () => ({ perfil: { id: 'eu', papel: 'operador' } }) }))
+vi.mock('@/autenticacao/sessao-contexto', () => ({ useSessao: () => ({ perfil: { id: 'eu', nivel: 'operador', permissoes: [] } }) }))
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
   dadosDaConversa: async () => api.dados,

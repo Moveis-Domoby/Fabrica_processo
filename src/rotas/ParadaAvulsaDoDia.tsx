@@ -15,6 +15,7 @@ import {
   lugarDaAvulsa,
   podeEditarParada,
 } from './paradasAvulsas'
+import { Pode } from '@/permissoes/Pode'
 
 function horaCurta(iso: string | null): string {
   return iso
@@ -152,24 +153,28 @@ export function CartaoParadaDoDia({
             <BotoesParada parada={lugarDaAvulsa(parada)} />
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Botao
-              tamanho="lg"
-              icone={<CircleCheck />}
-              carregando={concluir.isPending && concluir.variables?.feita === true}
-              disabled={concluir.isPending}
-              onClick={() => concluir.mutate({ feita: true })}
-            >
-              Feita
-            </Botao>
-            <Botao
-              tamanho="lg"
-              variante="secundaria"
-              icone={<CircleX />}
-              disabled={concluir.isPending}
-              onClick={() => setNaoFeita(true)}
-            >
-              Não feita
-            </Botao>
+            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+              <Botao
+                tamanho="lg"
+                icone={<CircleCheck />}
+                carregando={concluir.isPending && concluir.variables?.feita === true}
+                disabled={concluir.isPending}
+                onClick={() => concluir.mutate({ feita: true })}
+              >
+                Feita
+              </Botao>
+            </Pode>
+            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+              <Botao
+                tamanho="lg"
+                variante="secundaria"
+                icone={<CircleX />}
+                disabled={concluir.isPending}
+                onClick={() => setNaoFeita(true)}
+              >
+                Não feita
+              </Botao>
+            </Pode>
           </div>
         </>
       )}
@@ -182,14 +187,16 @@ export function CartaoParadaDoDia({
             </Botao>
           )}
           {!pendente && (
-            <Botao
-              variante="fantasma"
-              icone={<Undo2 />}
-              carregando={concluir.isPending && concluir.variables?.feita === null}
-              onClick={() => concluir.mutate({ feita: null })}
-            >
-              Desfazer
-            </Botao>
+            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+              <Botao
+                variante="fantasma"
+                icone={<Undo2 />}
+                carregando={concluir.isPending && concluir.variables?.feita === null}
+                onClick={() => concluir.mutate({ feita: null })}
+              >
+                Desfazer
+              </Botao>
+            </Pode>
           )}
           {minhaPendente && (
             <Botao variante="secundaria" icone={<ListOrdered />} onClick={aoMudarMomento}>
@@ -197,14 +204,16 @@ export function CartaoParadaDoDia({
             </Botao>
           )}
           {(minhaPendente || souLogistica) && (
-            <Botao
-              variante="fantasma"
-              icone={<X />}
-              carregando={remover.isPending}
-              onClick={() => remover.mutate()}
-            >
-              Tirar da rota
-            </Botao>
+            <Pode permissao={['rotas.parada.remover', 'rotas.entrega.confirmar_minhas']}>
+              <Botao
+                variante="fantasma"
+                icone={<X />}
+                carregando={remover.isPending}
+                onClick={() => remover.mutate()}
+              >
+                Tirar da rota
+              </Botao>
+            </Pode>
           )}
         </div>
       )}

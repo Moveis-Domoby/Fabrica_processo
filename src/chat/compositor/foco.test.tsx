@@ -15,7 +15,7 @@ import { ProvedorNotificacao } from '@/componentes/ui'
 function montar() {
   const cliente = new QueryClient()
   const Envolve = ({ children }: { children: ReactNode }) => (
-    <ContextoSessao.Provider value={{ perfil: { id: 'u68', nome: 'Eu', papel: 'operador' } } as unknown as EstadoSessao}>
+    <ContextoSessao.Provider value={{ perfil: { id: 'u68', nome: 'Eu', nivel: 'operador', permissoes: [] } } as unknown as EstadoSessao}>
       <QueryClientProvider client={cliente}>
         <ProvedorNotificacao>{children}</ProvedorNotificacao>
       </QueryClientProvider>

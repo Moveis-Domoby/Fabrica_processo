@@ -27,6 +27,7 @@ import { Heroi } from '@/dashboards/componentes/Heroi'
 import { Visualizacoes } from '@/dashboards/componentes/Visualizacoes'
 import { FiltroPill, FiltroSetor } from '@/dashboards/componentes/Filtros'
 import { OPCOES_PERIODO } from '@/dashboards/opcoes'
+import { pode } from '@/permissoes/motor'
 
 // Tempo de parada: em minutos inteiros (menos de 1 min = "0min" — o "45s" não diz nada aqui).
 const tempo = (segundos: number | null | undefined) =>
@@ -60,10 +61,11 @@ interface Aberto {
  * traz as ocorrências (Lei §3), por cursor. Quem vê: D-32 (o banco decide).
  */
 export function Motivos() {
-  const { perfil, ehLider, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
   const { config, periodo, visualizacoes, selecionada, mudar, aplicarVisualizacao } =
     usePainelDash('motivos')
-  const souAdmin = perfil?.papel === 'admin'
+  const veTela = pode(perfil, 'dashboards.motivos.ver')
+  const todosOsSetores = pode(perfil, 'producao.setor.qualquer')
   const [aberto, setAberto] = useState<Aberto | null>(null)
 
   const { data: setores = [] } = useQuery({
@@ -80,7 +82,7 @@ export function Motivos() {
 
   if (carregando) return null
   if (!perfil) return null
-  if (!souAdmin && !ehLider) return <Navigate to="/" replace />
+  if (!veTela) return <Navigate to="/" replace />
 
   const rotuloPeriodo =
     OPCOES_PERIODO.find((o) => o.valor === String(config.periodoDias))?.rotulo ??
@@ -111,7 +113,7 @@ export function Motivos() {
             Por que a produção para, por que o pedido fica segurado e por que a entrega não
             acontece — do maior problema para o menor. Toque num motivo para ver cada vez que ele
             aconteceu.
-            {!souAdmin && ' Você vê os setores em que é líder.'}
+            {!todosOsSetores && ' Você vê os setores em que é gestor.'}
           </>
         }
       />

@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-10-18
 status: provisoria
 revisa: []
-revisada_por: ["[[D-189 - O TABLET NAO CAI cada aparelho com a sua sessao quem sai|D-189]]"]
+revisada_por: ["[[D-189 - O TABLET NAO CAI cada aparelho com a sua sessao quem sai|D-189]]", "[[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]]"]
 complementa: []
 area: [tablet-tv]
 tags: [decisao, area/tablet-tv, provisoria]
 ---
 # D-146 · ⏳ PROVISÓRIA (confirmar com o dono) — Tablet 2.0: as 13 respostas provisórias da SESSAO-36 + as escolhas extras do Claude (18/10/2026)
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 **Contexto:** sessão em MODO AUTÔNOMO (ordem do dono, 18/10 — ele está fora e não responde). A demanda [[SESSAO-36 - Tablet 2.0 - Login por Setor Auxiliares e Tempos por Pessoa]] mandou adotar as respostas provisórias do §3 dela sem perguntar e registrá-las aqui. **Nada disto está confirmado pelo dono** — ele confirma (ou corrige) quando voltar, pelo handoff.
 

@@ -25,7 +25,7 @@ vi.mock('../api', async (original) => ({
   liberarNoPcp,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: 'operador' } }),
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'operador', permissoes: [] } }),
 }))
 
 const janela: JanelaLiberacao = {

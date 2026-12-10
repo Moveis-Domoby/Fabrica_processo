@@ -5,7 +5,7 @@ import { Archive, ArrowLeft, AtSign, BellOff, Compass, EllipsisVertical, FolderX
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { useQueryClient } from '@tanstack/react-query'
 import { quandoExcluiu } from '../grupos/exclusao'
 import { estaSilenciada, rotuloContagem } from '../cache'
@@ -55,7 +55,7 @@ export function ListaConversas({
   /** SESSAO-71 (revisão r1): a conversa aberta à direita foi apagada da lista pelo menu — fecha */
   aoFecharConversa?: () => void
 }) {
-  const { perfil, ehLider } = useSessao()
+  const { perfil } = useSessao()
   const chat = useChat()
   const eu = perfil?.id ?? ''
   const [filtro, setFiltro] = useState<FiltroConversas>('todas')
@@ -74,9 +74,9 @@ export function ListaConversas({
   const [explorarAberto, setExplorarAberto] = useState(false)
   const [novoAviso, setNovoAviso] = useState(false)
   const notificar = useNotificacao()
-  const souAdmin = perfil?.papel === 'admin'
+  const podeCanalDeAvisos = pode(perfil, 'chat.canal_avisos.criar')
   // SESSAO-71 (o dono, 03/12): os grupos vazios ficam numa pasta à parte, só dele
-  const souSuperAdmin = ehSuperAdmin(perfil)
+  const veExcluidos = pode(perfil, 'chat.grupos_excluidos.ver')
   const clienteQuery = useQueryClient()
   // abrir pela pasta (lista filtrada): o resumo já está aqui — a conversa não relê
   function escolher(c: ConversaResumo) {
@@ -87,7 +87,7 @@ export function ListaConversas({
   // P2: quem cria grupo sai da configuração (líder e admin sempre; os
   // demais só se o admin liberou) — a pergunta só vai ao servidor no clique
   async function pedirNovoGrupo() {
-    if (ehLider) return setNovoCanal(true)
+    if (pode(perfil, 'chat.grupo.criar_sempre')) return setNovoCanal(true)
     try {
       const cfg = await lerConfigChat()
       if (cfg.pode_criar_grupo) setNovoCanal(true)
@@ -322,7 +322,7 @@ export function ListaConversas({
           </li>
         )}
         {/* SESSAO-71: a pasta dos grupos vazios — só o super admin (o banco confere de novo) */}
-        {filtro === 'todas' && !buscaFeita && souSuperAdmin && !conversas.isPending && (
+        {filtro === 'todas' && !buscaFeita && veExcluidos && !conversas.isPending && (
           <li>
             <button
               type="button"
@@ -382,7 +382,7 @@ export function ListaConversas({
         itens={[
           { rotulo: 'Novo grupo', icone: <Hash />, aoEscolher: () => void pedirNovoGrupo() },
           { rotulo: 'Explorar grupos e canais', icone: <Compass />, aoEscolher: () => setExplorarAberto(true) },
-          ...(souAdmin ? [{ rotulo: 'Novo canal de avisos', icone: <Megaphone />, aoEscolher: () => setNovoAviso(true) }] : []),
+          ...(podeCanalDeAvisos ? [{ rotulo: 'Novo canal de avisos', icone: <Megaphone />, aoEscolher: () => setNovoAviso(true) }] : []),
         ]}
         aoFechar={() => setMenuMais(null)}
       />

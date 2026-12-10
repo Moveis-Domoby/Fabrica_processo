@@ -34,7 +34,7 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { MaisAoRolar } from '@/componentes/MaisAoRolar'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { useAoVivo } from '@/lib/aoVivo'
 import { buscarCardsPedidoPcp, buscarSetores, reposicoesResumo, tirarDoStandby } from '@/kanban/api'
 import type { ReposicaoResumo } from '@/kanban/api'
@@ -98,6 +98,7 @@ import { definirPrioridade, prioridadeDe, useOrdemDaFila } from '@/kanban/priori
 import { useFiltroDoQuadro } from '@/kanban/filtroQuadro'
 import { FiltroDoQuadro, NadaBateComOFiltro } from '@/kanban/componentes/FiltroDoQuadro'
 import type { Prioridade } from '@/kanban/prioridade'
+import { Pode } from '@/permissoes/Pode'
 
 /**
  * O quadro do PCP (D-01): um card por PEDIDO. O PCP enxerga o pedido inteiro,
@@ -116,19 +117,18 @@ import type { Prioridade } from '@/kanban/prioridade'
  * pelo PCP se arrastam (a etapa com nome de setor manda o card para ele).
  */
 export function PCP() {
-  const { perfil, vinculos, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
   const abrirCard = useAbrirCard()
 
-  const souAdmin = perfil?.papel === 'admin'
-  const souDoPcp = vinculos.some((v) => v.setor.codigo === 'pcp')
+  const veOPcp = pode(perfil, 'pcp.quadro.ver')
   // SESSAO-30 (D-117): o super admin marca pedidos ("aguardando liberação") e
   // muda a situação deles na plataforma ou arquiva — nada vai ao Tiny.
   // Marcados: pedido_id → número (para a confirmação). ↪️ 14/10 (D-134): "Todos
   // os pedidos" foi para a área Pedidos — com a mesma barra.
-  const souSuperAdmin = ehSuperAdmin(perfil)
+  const ajustaEmMassa = pode(perfil, 'pcp.pedido.ajustar')
   const [selecionando, setSelecionando] = useState(false)
   const [selecionados, setSelecionados] = useState<Map<number, number>>(() => new Map())
   function alternarSelecao(pedidoId: number, numero: number) {
@@ -159,7 +159,8 @@ export function PCP() {
   // 14/10 o link levava para Pedidos → Cancelados; a história inteira segue lá).
   // ↪️ SESSAO-50: ela vira duas — "Cancelados" (?aba=cancelados) e "Pedidos ocultos" (?aba=ocultos).
   // ↪️ SESSAO-51 (frente 3): + "Entregas parciais" (?aba=parciais — o revogar da decisão).
-  const aba: 'solicitacoes' | 'quadro' | 'standby' | 'cancelados' | 'ocultos' | 'parciais' | 'lancamento' =
+  const aba:
+    'solicitacoes' | 'quadro' | 'standby' | 'cancelados' | 'ocultos' | 'parciais' | 'lancamento' =
     abaParam === 'solicitacoes'
       ? 'solicitacoes'
       : abaParam === 'lancamento'
@@ -426,13 +427,14 @@ export function PCP() {
   )
   // SESSAO-50 (frente 5): da janela "Liberar unidades" para "Cancelar pedido" / "Ocultar do PCP".
   function trocarLiberarPorSaida(card: Card, modo: AlvoSaidaPedido['modo']) {
-    const numero = card.pedido_id !== null ? (pedidosPorId.get(card.pedido_id)?.numero ?? null) : null
+    const numero =
+      card.pedido_id !== null ? (pedidosPorId.get(card.pedido_id)?.numero ?? null) : null
     setCardParaLiberar(null)
     if (idLiberar !== null) limparLiberar()
     setSaida({ cardId: card.id, numero, modo })
   }
 
-  if (!carregando && !souAdmin && !souDoPcp) return <Navigate to="/" replace />
+  if (!carregando && !veOPcp) return <Navigate to="/" replace />
   if (!perfil) return null
   // ↩️ 14/10 (D-134): Todos os pedidos mora na área Pedidos — link antigo segue.
   // ↪️ SESSAO-48 (frente 2): ?aba=cancelados volta a ser do PCP ("Cancelados e removidos").
@@ -498,7 +500,7 @@ export function PCP() {
           }}
           className="mr-auto"
         />
-        {souSuperAdmin && (
+        {ajustaEmMassa && (
           <Botao
             variante={selecionando ? 'primaria' : 'secundaria'}
             icone={<ListChecks />}
@@ -511,9 +513,11 @@ export function PCP() {
             {selecionando ? 'Sair da seleção' : 'Selecionar pedidos'}
           </Botao>
         )}
-        <Botao icone={<Plus />} onClick={() => setModalNovo(true)}>
-          Incluir pedido no PCP
-        </Botao>
+        <Pode permissao="pcp.pedido.incluir">
+          <Botao icone={<Plus />} onClick={() => setModalNovo(true)}>
+            Incluir pedido no PCP
+          </Botao>
+        </Pode>
       </CabecalhoDaTela>
 
       {aba === 'solicitacoes' && (
@@ -661,23 +665,25 @@ export function PCP() {
                   priorizando={priorizar.isPending && priorizar.variables?.cardId === card.id}
                   acoesExtras={
                     // SESSAO-38 (D-169): segurar o pedido — o motivo é obrigatório.
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone={<CirclePause />}
-                      className="min-h-toque-md px-2"
-                      aria-label={`Pôr o pedido ${pedidosPorId.get(card.pedido_id ?? 0)?.numero ?? ''} em stand-by`}
-                      title="Pôr em stand-by"
-                      onClick={() =>
-                        setParaStandby({
-                          cardId: card.id,
-                          numero:
-                            card.pedido_id === null
-                              ? null
-                              : (pedidosPorId.get(card.pedido_id)?.numero ?? null),
-                        })
-                      }
-                    />
+                    <Pode permissao="pcp.pedido.standby">
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        icone={<CirclePause />}
+                        className="min-h-toque-md px-2"
+                        aria-label={`Pôr o pedido ${pedidosPorId.get(card.pedido_id ?? 0)?.numero ?? ''} em stand-by`}
+                        title="Pôr em stand-by"
+                        onClick={() =>
+                          setParaStandby({
+                            cardId: card.id,
+                            numero:
+                              card.pedido_id === null
+                                ? null
+                                : (pedidosPorId.get(card.pedido_id)?.numero ?? null),
+                          })
+                        }
+                      />
+                    </Pode>
                   }
                 />
               ))}
@@ -805,7 +811,7 @@ export function PCP() {
 
       <ModalStandby pedido={paraStandby} aoFechar={() => setParaStandby(null)} />
 
-      {souSuperAdmin && selecionando && (
+      {ajustaEmMassa && selecionando && (
         <BarraAjustePedidos
           selecionados={selecionados}
           aoLimpar={() => setSelecionados(new Map())}
@@ -987,9 +993,11 @@ function CartaoReposicaoPcp({
           >
             {liberadas > 0 ? 'Continuar liberação' : 'Liberar unidades'}
           </Botao>
-          <Botao variante="fantasma" icone={<PackageX />} onClick={aoPedirArquivar}>
-            Não produzir
-          </Botao>
+          <Pode permissao="pcp.pedido.cancelar">
+            <Botao variante="fantasma" icone={<PackageX />} onClick={aoPedirArquivar}>
+              Não produzir
+            </Botao>
+          </Pode>
         </div>
       )}
     </li>
@@ -1400,18 +1408,22 @@ function CartaoStandbyPcp({
           </div>
         ) : (
           <>
-            <Botao icone={<Truck />} larguraTotal disabled={ocupado} onClick={aoPedirLancar}>
-              Lançar para as entregas
-            </Botao>
-            <Botao
-              variante="secundaria"
-              icone={<Undo2 />}
-              larguraTotal
-              carregando={ocupado}
-              onClick={aoDevolver}
-            >
-              Devolver para aguardando liberação
-            </Botao>
+            <Pode permissao="rotas.rota.lancar">
+              <Botao icone={<Truck />} larguraTotal disabled={ocupado} onClick={aoPedirLancar}>
+                Lançar para as entregas
+              </Botao>
+            </Pode>
+            <Pode permissao="pcp.pedido.devolver">
+              <Botao
+                variante="secundaria"
+                icone={<Undo2 />}
+                larguraTotal
+                carregando={ocupado}
+                onClick={aoDevolver}
+              >
+                Devolver para aguardando liberação
+              </Botao>
+            </Pode>
             <AcoesSaida numero={resumo?.numero} aoCancelar={aoCancelar} aoOcultar={aoOcultar} />
           </>
         )}
@@ -1471,26 +1483,30 @@ function AcoesSaida({
 }) {
   return (
     <div className="grid grid-cols-2 gap-1">
-      <Botao
-        variante="fantasma"
-        tamanho="sm"
-        icone={<EyeOff />}
-        className="min-h-toque-md justify-center px-2 text-texto-suave"
-        aria-label={`Ocultar do PCP o pedido ${numero ?? ''}`}
-        onClick={aoOcultar}
-      >
-        Ocultar do PCP
-      </Botao>
-      <Botao
-        variante="fantasma"
-        tamanho="sm"
-        icone={<Ban />}
-        className="min-h-toque-md justify-center px-2 text-texto-suave"
-        aria-label={`Cancelar o pedido ${numero ?? ''}`}
-        onClick={aoCancelar}
-      >
-        Cancelar pedido
-      </Botao>
+      <Pode permissao="pcp.pedido.ocultar">
+        <Botao
+          variante="fantasma"
+          tamanho="sm"
+          icone={<EyeOff />}
+          className="min-h-toque-md justify-center px-2 text-texto-suave"
+          aria-label={`Ocultar do PCP o pedido ${numero ?? ''}`}
+          onClick={aoOcultar}
+        >
+          Ocultar do PCP
+        </Botao>
+      </Pode>
+      <Pode permissao="pcp.pedido.cancelar">
+        <Botao
+          variante="fantasma"
+          tamanho="sm"
+          icone={<Ban />}
+          className="min-h-toque-md justify-center px-2 text-texto-suave"
+          aria-label={`Cancelar o pedido ${numero ?? ''}`}
+          onClick={aoCancelar}
+        >
+          Cancelar pedido
+        </Botao>
+      </Pode>
     </div>
   )
 }

@@ -13,9 +13,13 @@ import { Estoque } from './Estoque'
  * `?destino=` do endereço.
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// SESSAO-74: os botões perguntam ao motor — aqui, quem olha pode tudo (o dono)
+vi.mock('@/autenticacao/sessao-contexto', () => ({
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] }, vinculos: [] }),
+}))
 vi.mock('@/logistica/acesso', () => ({
-  useAcessoLogistica: () => ({
-    perfil: { id: 'p1', papel: 'admin' },
+  useAcesso: () => ({
+    perfil: { id: 'p1', nivel: 'super_admin', permissoes: [] },
     souAdmin: true,
     tenhoAcesso: true,
     semAcesso: false,

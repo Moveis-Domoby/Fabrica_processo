@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**490 decisões** · 180 vigentes · 252 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-562.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**509 decisões** · 185 vigentes · 266 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-562.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (39) — [[MOC - Kanban e Producao]]
 
@@ -310,7 +310,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo ⏳
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
 
-### Acesso e Usuários (12) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (31) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -324,6 +324,25 @@ tags: [plataforma, decisoes, produto]
 - [[D-192 - A REVISAO DE SEGURANCA a segunda camada de permissoes a trava|D-192]] · A REVISÃO DE SEGURANÇA: a segunda camada de permissões, a trava geral do PIN de setor e os…
 - [[D-200 - O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA|D-200]] · O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA OS ADMINISTRADORES; a tela de quem…
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta ⏳
+- [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] · Nível, área e cargo: a base nova das permissões
+- [[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]] · Quem mexe em permissões, a hierarquia e o super admin invisível
+- [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
+- [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
+- [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
+- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza ⏳
+- [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão ⏳
+- [[D-547 - O admin cria outro admin como hoje so o super admin cria|D-547]] · O admin cria outro admin, como hoje; só o super admin cria super admin ⏳
+- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin ⏳
+- [[D-549 - O time do gestor|D-549]] · O time do gestor ⏳
+- [[D-550 - O gestor ve so o time dele na Equipe e cadastra com|D-550]] · O gestor vê só o time dele na Equipe e cadastra com cargo pronto ⏳
+- [[D-551 - Alcance diferente vira permissao separada|D-551]] · Alcance diferente vira permissão separada ⏳
+- [[D-552 - A conta Testes continua Admin com a marca de conta de teste|D-552]] · A conta Testes continua Admin, com a marca de conta de teste ⏳
+- [[D-553 - O cargo e generico e os setores sao da pessoa|D-553]] · O cargo é genérico e os setores são da pessoa ⏳
+- [[D-554 - A chamada do sistema passa o visitante sem login nao|D-554]] · A chamada do sistema passa; o visitante sem login não ⏳
+- [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono ⏳
+- [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste ⏳
+- [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção' ⏳
+- [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -535,7 +554,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-110 - O mapa da Programacao mostra tambem a rota JA PROGRAMADA|D-110]] · O mapa da Programação mostra também a rota JÁ PROGRAMADA de cada… → [[D-111 - A Programacao em duas abas Programar e Ja programadas itens|D-111]]
 - [[D-111 - A Programacao em duas abas Programar e Ja programadas itens|D-111]] · A Programação em duas abas — "Programar" e "Já programadas"; itens… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-159 - O mapa da rota So a ida e So a volta o Programar sem espaco|D-159]]
 - [[D-114 - Cancelado ou devolvido com o movel pronto vai SOZINHO para|D-114]] · Cancelado ou devolvido com o móvel pronto vai SOZINHO para o estoque —… → [[D-124 - O marcador Devolvido do Tiny NAO e cancelamento a fabrica|D-124]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
-- [[D-115 - O entregador usuario so de ROTAS a tela das entregas do dia|D-115]] · O entregador: usuário só de ROTAS, a tela das entregas do dia, a… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
+- [[D-115 - O entregador usuario so de ROTAS a tela das entregas do dia|D-115]] · O entregador: usuário só de ROTAS, a tela das entregas do dia, a… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]], [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]]
 - [[D-124 - O marcador Devolvido do Tiny NAO e cancelamento a fabrica|D-124]] · O marcador "Devolvido" do Tiny NÃO é cancelamento — a fábrica ainda… → [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
 - [[D-125 - O card avulso quem cria como termina vinculo etiquetas quem|D-125]] · O card avulso: quem cria, como termina, vínculo, etiquetas, quem vê,… → [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]], [[D-152 - Os RESPONSAVEIS do card por setor|D-152]]
 - [[D-134 - A area PEDIDOS Todos os pedidos sai do PCP e Cancelados sai|D-134]] · A área PEDIDOS: "Todos os pedidos" sai do PCP e "Cancelados" sai da… → [[D-299 - A aba Cancelados e removidos volta para dentro do PCP|D-299]]
@@ -559,7 +578,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

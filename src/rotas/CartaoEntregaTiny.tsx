@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, CirclePause, RefreshCw, Send } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { cn } from '@/lib/cn'
 import { ligarEntregaTiny, reenviarEntregaTiny, situacaoEntregaTiny } from './api'
 
@@ -16,7 +16,7 @@ import { ligarEntregaTiny, reenviarEntregaTiny, situacaoEntregaTiny } from './ap
  */
 export function CartaoEntregaTiny({ pronto = true }: { pronto?: boolean }) {
   const { perfil } = useSessao()
-  const superAdmin = ehSuperAdmin(perfil)
+  const mandaNoTiny = pode(perfil, 'super.tiny')
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const [confirmando, setConfirmando] = useState(false)
@@ -90,7 +90,7 @@ export function CartaoEntregaTiny({ pronto = true }: { pronto?: boolean }) {
               : 'Desligado: a entrega registrada aqui vale só na plataforma. O fluxo do ClickUp continua mudando o Tiny como sempre.'}
           </p>
         </div>
-        {superAdmin &&
+        {mandaNoTiny &&
           (confirmando ? (
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-texto-suave">
@@ -138,7 +138,7 @@ export function CartaoEntregaTiny({ pronto = true }: { pronto?: boolean }) {
                 <span className="font-medium tabular-nums">Pedido {p.numero}</span>
                 <span className="text-texto-suave">→ {p.situacao}</span>
                 <span className="flex-1 text-texto-fraco">{p.erro}</span>
-                {superAdmin && (
+                {mandaNoTiny && (
                   <Botao
                     variante="fantasma"
                     tamanho="sm"

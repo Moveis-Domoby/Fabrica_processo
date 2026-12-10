@@ -17,8 +17,8 @@ import * as kanbanApi from '@/kanban/api'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/aoVivo', () => ({ useAoVivo: () => {} }))
 vi.mock('@/logistica/acesso', () => ({
-  useAcessoLogistica: () => ({
-    perfil: { id: 'u1', papel: 'admin' },
+  useAcesso: () => ({
+    perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] },
     souAdmin: true,
     tenhoAcesso: true,
     semAcesso: false,
@@ -27,7 +27,7 @@ vi.mock('@/logistica/acesso', () => ({
 }))
 vi.mock('@/utilitarios/CamposDoCard', () => ({ CamposDoCard: () => null }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: 'admin' } }),
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] } }),
 }))
 vi.mock('./api', async (original) => {
   const real = await original<typeof import('./api')>()

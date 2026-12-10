@@ -223,6 +223,12 @@ export const ROTULO_ACAO: Record<string, string> = {
   tempo_trello_nome_ligado: 'Ligou um nome do Trello a um modelo de móvel',
   tempo_trello_decisao: 'Decidiu o tempo de uma montagem do histórico do Trello',
   usuario_modo_tv: 'Mudou a permissão Modo TV de uma pessoa',
+  // SESSAO-74: as permissões por nível, área e cargo
+  permissoes_da_pessoa: 'Mudou o cargo, as áreas ou as permissões de uma pessoa',
+  cargo_criado: 'Criou um cargo',
+  cargo_editado: 'Mudou um cargo (o nível, a área ou as permissões)',
+  cargo_arquivado: 'Arquivou um cargo',
+  area_salva: 'Criou ou mudou uma área da empresa',
 }
 
 /** Código sem rótulo vira frase: "algo_novo" → "Algo novo". */
@@ -422,7 +428,7 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
   },
   {
     valor: 'equipe',
-    rotulo: 'Equipe e cadastros',
+    rotulo: 'Equipe, cargos e permissões',
     acoes: [
       'perfil_atualizado',
       'tema_alterado',
@@ -432,6 +438,12 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
       'usuario_excluido',
       // SESSAO-43 (F3): a permissão Modo TV
       'usuario_modo_tv',
+      // SESSAO-74: o cargo e as permissões da pessoa, os cargos e as áreas
+      'permissoes_da_pessoa',
+      'cargo_criado',
+      'cargo_editado',
+      'cargo_arquivado',
+      'area_salva',
     ],
   },
   {

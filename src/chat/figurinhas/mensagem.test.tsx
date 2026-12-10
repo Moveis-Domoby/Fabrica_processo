@@ -37,7 +37,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', nome: 'Pessoa Um', papel: 'operador' }, ehLider: false, vinculos: [] }),
+  useSessao: () => ({ perfil: { id: 'u1', nome: 'Pessoa Um', nivel: 'operador', permissoes: [] }, vinculos: [] }),
 }))
 
 beforeEach(() => {

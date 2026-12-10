@@ -18,7 +18,7 @@ import { Botao, Paginacao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ROTULO_PAPEL } from '@/autenticacao/tipos'
+import { nivelDaTela, pode } from '@/permissoes/motor'
 import { buscarSetores } from '@/kanban/api'
 import { rotaDoSetor } from '@/navegacao/rotas'
 import { formatarDuracaoMs, useAgora } from '@/kanban/tempo'
@@ -72,7 +72,7 @@ export function MeuPainel() {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
-  const souAdmin = perfil?.papel === 'admin'
+  const metasDeTodos = pode(perfil, 'dashboards.metas.ver_todas')
 
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
   const setorPorId = useMemo(() => new Map(setores.map((s) => [s.id, s])), [setores])
@@ -320,7 +320,7 @@ export function MeuPainel() {
         rotuloAjuda="Seus dados"
         ajuda={
           <>
-            {ROTULO_PAPEL[perfil.papel]} · matrícula{' '}
+            {nivelDaTela(perfil)} · matrícula{' '}
             <span className="tabular-nums">{perfil.matricula}</span>
             {meusSetores && <> · {meusSetores}</>}
           </>
@@ -576,7 +576,7 @@ export function MeuPainel() {
                 meta={m}
                 agora={agora}
                 // D-45: quem criou edita/encerra (o liderado só executa); admin tudo.
-                podeMexer={souAdmin || m.criada_por_id === perfil.id}
+                podeMexer={metasDeTodos || m.criada_por_id === perfil.id}
                 aoEditar={() => {
                   setMetaEmEdicao(m)
                   setModalAberta(true)

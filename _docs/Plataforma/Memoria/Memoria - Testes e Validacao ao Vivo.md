@@ -180,3 +180,14 @@ tags: [memoria, aprendizado, tema/testes]
 ### E-407
 
 - [2026-12-09] **E-407** (Claude Code, SESSAO-77) · **A bateria do banco falha entre 00:00 e 00:30 em testes que recuam o relógio e contam "hoje":** "o código vencido sem uso conta" (chat, recua 20 min) e "o tempo não conta à parte" (tempos por pessoa, recua 30 min) caem no dia anterior. *Correção:* não é defeito do produto; rodar de novo depois das 00:30. Teste que recua o relógio precisa de um horário fixo no meio do dia.
+### E-411
+
+- [2026-12-09] **E-411** (Claude Code, SESSAO-74) · **O banco local (PGlite) perde pilha a cada erro:** depois de alguns milhares de recusas seguidas (a matriz de permissões), qualquer comando simples falha com "stack depth limit exceeded". **Correção:** a cada ~1.500 chamadas, copiar o banco (`dumpDataDir`) e reabrir num motor novo (`renovar` em `supabase/testes/permissoes/montar-banco.mjs`).
+
+### E-412
+
+- [2026-12-09] **E-412** (Claude Code, SESSAO-74) · **Os blocos antigos reaplicam a migration DELES no meio da bateria** e trazem de volta portas com a regra velha: a bateria deixava de provar a troca no meio do caminho, e uma abertura antiga lia colunas que a troca fechou. **Correção:** depois de cada migration antiga reaplicada, a ponte reaplica a troca só nas funções que voltaram à versão de onde a troca partiu (a impressão digital), deixando em paz as que o bloco deixou mais antigas de propósito.
+
+### E-415
+
+- [2026-12-09] **E-415** (Claude Code, SESSAO-74; renumerada de E-413 na SESSAO-75, que colidiu com a da SESSAO-78) · **O número de testes de tela do reporte saiu de uma rodada anterior à última mudança:** os rótulos novos da Auditoria (cargo e permissões) entraram depois, sem grupo no filtro, e o teste "toda ação cai em um tipo do filtro" ficou vermelho, mas o reporte dizia "1.366 verdes". Quem pegou foi a revisão. **Correção:** as cinco ações entraram no grupo "Equipe, cargos e permissões"; e a regra: o número que vai no reporte é o da ÚLTIMA rodada inteira, feita depois do último commit de código (rodar `npm test` de novo no fim, nunca copiar de um arquivo de rascunho).

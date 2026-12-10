@@ -13,7 +13,7 @@ import type { JanelaDoCard as Dados } from './api'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/perfil/api', () => ({ urlDaFoto: () => null }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u-1', papel: 'operador', nivel: null }, ehLider: false }),
+  useSessao: () => ({ perfil: { id: 'u-1', nivel: 'operador', permissoes: [] } }),
 }))
 
 // o canal do card: guarda quem ouve para o teste "falar" como o banco

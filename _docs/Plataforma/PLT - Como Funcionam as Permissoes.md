@@ -1,0 +1,56 @@
+---
+titulo: "Como funcionam as permissões (para quem cria tela, botão ou porta)"
+tipo: referencia
+data: 2026-12-09
+atualizado: 2026-12-09
+tags: [plataforma, permissoes, acesso, area/acesso-usuarios]
+---
+
+# 🔐 Como funcionam as permissões
+
+> A base nasceu na [[SESSAO-74 - Permissoes por Nivel Area e Cargo]] ([[D-540 - Nivel area e cargo a base nova das permissoes|D-540]], [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]]). **Toda tela, botão e porta nova nasce no catálogo, com área e nível.**
+
+## O modelo em cinco linhas
+
+1. **Nível** (Super admin › Admin › Gestor › Administrativo › Operador) diz quem está acima de quem. **Área** (Produção, PCP e Pedidos, Logística, Rotas, Loja, Financeiro, Comercial, Administrativo — editável pelo dono) é rótulo e filtro.
+2. **Cargo** = nível + área + a lista de permissões. Toda pessoa tem um. O Admin completo é `*` (tudo, inclusive o que nascer depois, menos o que é só do dono e o que é "explícito"). O Super admin pode tudo, sem lista.
+3. **Ajuste por pessoa:** permissões a mais e a menos; a conta pronta (`permissoes_efetivas`) é recalculada por gatilho.
+4. **Setores são da pessoa:** a ação de produção vale nos setores dela (ou em todos, com `producao.setor.qualquer`); a de gestor, onde ela tem a marca "gestor deste setor".
+5. **Modos de tela:** o cargo de modo (tablet, TV, entregador) prende a conta na tela dela.
+
+## Criar uma tela nova
+
+1. Acrescente a permissão em `src/permissoes/catalogo.ts` (grupo, área, tela, ação em português, nível sugerido, `hoje: ''` porque não existia).
+2. Rode `npm run permissoes:gerar` — grava o espelho no banco (a atualização do catálogo) e reaplica as portas.
+3. Ponha a rota em `src/permissoes/telas.ts` (com `menu` se aparece no menu) e no `App.tsx`. O guarda e o menu saem dessa lista; o teste reprova rota que não esteja nela.
+4. A porta de abertura da tela chama `plt_privado.fn_pode('codigo')` (ou `fn_pode_alguma(array[...])` quando serve a mais de uma tela).
+
+## Criar um botão novo
+
+- Na tela: `<Pode permissao="codigo">…</Pode>` (com `setor={id}` para valer só nos setores da pessoa, `gestorDe={id}` para só onde é gestor) ou `const { pode } = usePermissao()`.
+- No banco: a porta do botão confere a mesma permissão. Quem age é sempre `plt_privado.fn_usuario_atual()` — **nunca** leia `auth.uid()` numa porta nova (é o ponto onde a SESSAO-75 encaixa o modo espião). Pessoa identificada pelo PIN: `fn_usuario_pode(pessoa, 'codigo')`; o aparelho: `fn_aparelho_no_setor(setor)`.
+
+## As perguntas do motor (`plt_privado`)
+
+| Pergunta | Use para |
+|---|---|
+| `fn_pode(c)` / `fn_pode_alguma(array)` | a pessoa logada tem a permissão |
+| `fn_pode_no_setor(c, setor)` | e o setor está no alcance dela |
+| `fn_pode_como_gestor(c, setor)` | e ela é gestora daquele setor |
+| `fn_pode_no_card(c, card)` / `fn_alcanca_card(card)` | e o card está no alcance (todos, os do setor que gere, os avulsos dela) |
+| `fn_pode_na_entrega(c, card)` / `fn_alcanca_entrega(card)` | e a entrega está no alcance (todas, ou as das rotas dela) |
+| `fn_eh_do_meu_time(pessoa)` | a pessoa está abaixo e no time de quem pergunta |
+| `fn_usuario_pode(pessoa, c)` | outra pessoa (a do PIN, o destinatário do aviso) tem |
+| `fn_setores_que_giro(c…)` | os setores em que a pessoa é gestora para aquela tela |
+
+Em política: sempre `(select plt_privado.fn_pode('…'))`. Sem pessoa logada e fora do navegador (gatilho, rotina, n8n, chave de serviço) o motor responde **sim**; o visitante sem login, **não**.
+
+## O que nunca fazer (o guarda reprova)
+
+- Ler `papel`, `super_admin`, `modulos`, `lider_do_setor` ou `pode_auxiliar` numa regra, ou chamar os ajudantes antigos (`fn_eh_admin`, `fn_pode_ver_expedicao`…: são cascas obsoletas).
+- Na tela, perguntar pelo nível (`perfil.nivel === 'admin'`) para liberar algo.
+- Mostrar a palavra "super" para quem está abaixo.
+
+## Onde está a prova
+
+`npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, "ninguém perdeu nada", a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.

@@ -18,6 +18,7 @@ import { usePainelDash } from '@/dashboards/painel'
 import { Visualizacoes } from '@/dashboards/componentes/Visualizacoes'
 import { FiltroPill, FiltroSetor } from '@/dashboards/componentes/Filtros'
 import { OPCOES_PERIODO } from '@/dashboards/opcoes'
+import { pode } from '@/permissoes/motor'
 
 const METAS_POR_PAGINA = 10
 const NENHUMA_PESSOA: TempoPessoa[] = []
@@ -42,15 +43,16 @@ function quando(iso: string | null): string {
  * sem ranking de bonificação (D-04).
  */
 export function Pessoas() {
-  const { perfil, ehLider, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
   const { config, pedido, visualizacoes, selecionada, mudar, aplicarVisualizacao } =
     usePainelDash('pessoas', { comPorta: true })
 
-  const souAdmin = perfil?.papel === 'admin'
-  const podeVer = perfil !== null && (souAdmin || ehLider)
+  const veTela = pode(perfil, 'dashboards.pessoas.ver')
+  const todosOsSetores = pode(perfil, 'producao.setor.qualquer')
+  const podeVer = perfil !== null && veTela
 
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
   // SESSAO-55 (Lei §2): a tela numa requisição — o ranking, a 1ª página das
@@ -131,7 +133,7 @@ export function Pessoas() {
 
   if (carregando) return null
   if (!perfil) return null
-  if (!souAdmin && !ehLider) return <Navigate to="/" replace />
+  if (!veTela) return <Navigate to="/" replace />
 
   return (
     <div className="flex flex-col gap-4">
@@ -142,7 +144,7 @@ export function Pessoas() {
         ajuda={
           <>
             Execução é o tempo que tem dono. Aqui é alavancagem operacional — melhorar cada setor
-            com a contribuição de cada um.{!souAdmin && ' Você vê os setores em que é líder.'}
+            com a contribuição de cada um.{!todosOsSetores && ' Você vê os setores em que é gestor.'}
           </>
         }
       />
@@ -247,7 +249,7 @@ export function Pessoas() {
                   key={m.meta_id}
                   meta={m}
                   agora={agora}
-                  podeMexer={souAdmin || m.criada_por_id === perfil.id}
+                  podeMexer={pode(perfil, 'dashboards.metas.ver_todas') || m.criada_por_id === perfil.id}
                   aoEditar={() => {
                     setMetaEmEdicao(m)
                     setModalAberta(true)

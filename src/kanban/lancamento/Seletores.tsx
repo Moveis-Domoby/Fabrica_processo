@@ -12,6 +12,7 @@ import { CORES_ETIQUETA, ROTULO_COR } from '@/utilitarios/tipos'
 import type { CorEtiqueta } from '@/utilitarios/tipos'
 import { ROTULO_VINCULO, buscarPessoasAtivas, buscarVinculo } from '../avulso'
 import type { OpcaoVinculo, PessoaMini, VinculoTipo } from '../avulso'
+import { pode } from '@/permissoes/motor'
 
 /** Espera a pessoa parar de digitar (300 ms — Lei §9) antes de ir ao servidor. */
 function useDigitado(valor: string, ms = 300): string {
@@ -93,7 +94,7 @@ export function SeletorEtiquetas({
   escolhidas: number[]
   aoMudar: (ids: number[]) => void
 }) {
-  const { ehLider } = useSessao()
+  const { perfil } = useSessao()
   const clienteQuery = useQueryClient()
   const { data: etiquetas = [] } = useEtiquetas()
   const ativas = etiquetas.filter((e) => e.arquivada_em === null)
@@ -139,7 +140,7 @@ export function SeletorEtiquetas({
           </button>
         ))}
       </div>
-      {ehLider && !criando && (
+      {pode(perfil, 'configuracoes.etiquetas.criar') && !criando && (
         <Botao
           variante="fantasma"
           tamanho="sm"

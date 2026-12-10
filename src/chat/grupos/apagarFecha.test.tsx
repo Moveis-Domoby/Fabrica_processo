@@ -13,7 +13,7 @@ import { chaveConversas } from '../consultas'
  * minha não monta o painel normal.
  */
 const api = vi.hoisted(() => ({ apagar: vi.fn(), buscarConversa: vi.fn() }))
-vi.mock('@/autenticacao/sessao-contexto', () => ({ useSessao: () => ({ perfil: { id: 'eu', papel: 'operador' } }) }))
+vi.mock('@/autenticacao/sessao-contexto', () => ({ useSessao: () => ({ perfil: { id: 'eu', nivel: 'operador', permissoes: [] } }) }))
 vi.mock('../contexto', () => ({ useChat: () => ({ pronto: true, definirConversaVisivel: () => undefined, totalNaoLidas: 0 }) }))
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),

@@ -71,6 +71,7 @@ import { podeLigarNaConversa } from '../chamadas/regras'
 import { useRecursosChat } from '../recursos'
 import { useFolgaDoChat } from '@/lib/folgaDoChat'
 import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
+import { pode } from '@/permissoes/motor'
 
 /** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
 function pararAudioApagado(mensagemId: number) {
@@ -145,7 +146,8 @@ function PainelConversaAberta({
 }: PropsPainel & { soLeitura?: boolean }) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
-  const souAdmin = perfil?.papel === 'admin'
+  const podeConfigurarChat = pode(perfil, 'configuracoes.chat.gerir')
+  const veHistorico = pode(perfil, 'chat.mensagem.historico')
   // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
   const chamadasLigadas = useRecursosChat().chamadas
   const folgaDoChat = useFolgaDoChat()
@@ -747,7 +749,7 @@ function PainelConversaAberta({
             {digitando || ''}
           </span>
         </div>
-        {!soLeitura && souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
+        {!soLeitura && podeConfigurarChat && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
           <ChamadasDesligadasAdmin compacto={compacto} />
         )}
         {!soLeitura && <BotoesChamada
@@ -880,7 +882,7 @@ function PainelConversaAberta({
                 minha={m.autor_id === eu}
                 mostrarAutor={!emSequencia && resumo?.tipo !== 'particular'}
                 mostrarAvatar={!emSequencia}
-                souAdmin={souAdmin}
+                souAdmin={veHistorico}
                 minLida={minLida}
                 podeFixar={podeFixar}
                 fixada={idsFixadas.has(m.id)}

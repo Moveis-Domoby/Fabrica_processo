@@ -55,13 +55,13 @@ const sessao = vi.hoisted(() => ({
     nome: 'Dono Teste',
     usuario: 'dono',
     matricula: 'M-1',
-    papel: 'admin',
+    nivel: 'super_admin', permissoes: [],
     super_admin: true,
     modulos: ['fabrica'],
   } as Record<string, unknown>,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ carregando: false, perfil: sessao.perfil, vinculos: [], ehLider: false }),
+  useSessao: () => ({ carregando: false, perfil: sessao.perfil, vinculos: []}),
 }))
 
 const AGORA = '2026-11-18T12:00:00+00:00'
@@ -185,6 +185,11 @@ beforeEach(() => {
       por_tarefa: [],
     },
     plt_fn_equipe_abertura: {
+      areas: [],
+      niveis: ['operador'],
+      posso_dar: [],
+      cargos: [],
+      setores_que_giro: [],
       pessoas: [
         {
           id: 'u-1',
@@ -193,19 +198,21 @@ beforeEach(() => {
           email: 'ana@teste.com',
           telefone: null,
           matricula: 'M-7',
-          papel: 'operador',
           senha_padrao: false,
           ativo: true,
           arquivado_em: null,
-          tema: null,
           foto_caminho: null,
-          modulos: ['fabrica'],
-          super_admin: false,
-          conta_tablet: false,
-          pode_auxiliar: false,
+          conta_teste: false,
+          nivel: 'operador',
+          areas: ['producao'],
+          cargo_id: 1,
+          cargo: 'Operador de Produção',
+          personalizado: false,
+          ultima_atividade: null,
+          pode_mexer: true,
+          setores: [{ setor_id: 6, nome: 'MONTAGEM', gestor: false }],
         },
       ],
-      vinculos: [{ usuario_id: 'u-1', setor_id: 6, lider_do_setor: false, setor: { nome: 'MONTAGEM' } }],
     },
     plt_fn_api_abertura: {
       chaves: [

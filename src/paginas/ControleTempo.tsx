@@ -13,6 +13,7 @@ import { Abas, type Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { EstadoDaLeitura } from './controleTempo/comum'
+import { pode } from '@/permissoes/motor'
 
 type AbaTempo =
   'expediente' | 'calendario' | 'hora-extra' | 'regras' | 'equipe' | 'modelos' | 'recalculo'
@@ -51,9 +52,9 @@ const TODAS: Aba<AbaTempo>[] = [
 export function ControleTempo() {
   const { perfil } = useSessao()
   const [parametros, setParametros] = useSearchParams()
-  const souAdmin = perfil?.papel === 'admin'
-  const abas = souAdmin ? TODAS : TODAS.filter((a) => a.valor === 'hora-extra')
-  const padrao: AbaTempo = souAdmin ? 'expediente' : 'hora-extra'
+  const mudaRegras = pode(perfil, 'configuracoes.tempo.regras')
+  const abas = mudaRegras ? TODAS : TODAS.filter((a) => a.valor === 'hora-extra')
+  const padrao: AbaTempo = mudaRegras ? 'expediente' : 'hora-extra'
   const pedida = parametros.get('aba')
   const aba = abas.find((a) => a.valor === pedida)?.valor ?? padrao
   const Painel = PAINEIS[aba]
@@ -64,7 +65,7 @@ export function ControleTempo() {
         titulo="Controle de tempo"
         rotuloAjuda="Sobre o controle de tempo"
         ajuda={
-          souAdmin
+          mudaRegras
             ? 'Quando o tempo conta, o que entra na média e como os tempos são refeitos. O que já foi registrado nunca muda — estes ajustes valem para o cálculo.'
             : 'A hora extra dos setores que você lidera.'
         }
