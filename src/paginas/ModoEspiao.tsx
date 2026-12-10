@@ -17,30 +17,11 @@ import {
   voltarAoReal,
 } from '@/espiao/api'
 import type { TesteAberto } from '@/espiao/api'
+import { quantosDe } from '@/espiao/nomes'
 
 const CHAVE = ['espiao-testes']
 
-/** O que cada tabela marcada é, em português (para a confirmação do "Encerrar e apagar"). */
-const NOMES: Record<string, string> = {
-  plt_cards: 'cards',
-  plt_eventos: 'movimentos dos cards',
-  plt_anexos: 'anexos',
-  plt_card_mensagens: 'mensagens dos cards',
-  plt_tarefas: 'afazeres',
-  plt_metas: 'metas',
-  plt_metas_eventos: 'histórico das metas',
-  plt_chat_conversas: 'conversas do chat',
-  plt_chat_mensagens: 'mensagens do chat',
-  plt_chat_participantes: 'participantes do chat',
-  plt_notificacoes: 'avisos do sino',
-  plt_logs_atividade: 'registros de atividade',
-  listas_disparo: 'listas de disparo',
-  listas_disparo_membros: 'clientes nas listas',
-  listas_disparo_eventos: 'histórico das listas',
-  plt_sugestoes: 'sugestões',
-  plt_usuarios: 'contas temporárias',
-}
-const nomeDe = (t: string) => NOMES[t] ?? 'outros registros'
+
 
 function quando(iso: string) {
   return new Date(iso).toLocaleString('pt-BR', {
@@ -173,7 +154,7 @@ export function ModoEspiao() {
           encerrar
             ? `Some de verdade: ${
                 Object.entries(encerrar.ocupa)
-                  .map(([k, n]) => `${n} ${nomeDe(k)}`)
+                  .map(([k, n]) => quantosDe(k, n))
                   .join(', ') || 'nada gravado ainda'
               }, os arquivos do teste e os logins das contas temporárias. Quem está dentro volta ao real. O que é real não muda.`
             : undefined
