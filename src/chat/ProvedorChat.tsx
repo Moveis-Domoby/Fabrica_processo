@@ -67,7 +67,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
   const [pronto, setPronto] = useState(false)
 
   const { data: lista } = useConversas(eu, pronto)
-  usePresenca(eu, perfil?.conta_tablet !== true)
+  // SESSAO-75: dentro de um teste do modo espião, ninguém vê a pessoa online
+  usePresenca(eu, perfil?.conta_tablet !== true && !perfil?.espiao)
 
   useEffect(() => {
     const chaveLista = chaveConversas(eu)

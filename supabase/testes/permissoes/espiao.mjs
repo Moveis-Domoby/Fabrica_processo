@@ -354,6 +354,19 @@ conferir(painel.ok ? !/do teste 75/.test(painel.linhas[0].r) : true, 'e os avuls
 const painelDentro = await tentar(DONO, `select (select count(*) from public.plt_fn_dash_danificados_abertos())::int as n`)
 conferir(painelDentro.ok || /permiss/.test(painelDentro.message ?? ''), 'os painéis, mesmo para quem está dentro, leem só o real (gerado: "só o real" nas portas de painel)')
 
+titulo('6e · O DONO INVISÍVEL E O "MARCAR COMO LIDA" NO REAL')
+// (a presença: bloco 6c — trabalhar no card do teste não registra entrada; o "online" não é anunciado de dentro do teste, na tela)
+await bd.exec(`insert into public.plt_chat_mensagens (conversa_id, autor_id, tipo, texto) select ${C.conversa}, '${C.id.opSecc}', 'texto', 'real 75' where false`)
+const ultimaReal = (await um(`select max(id)::int as id from public.plt_chat_mensagens where conversa_id = ${C.conversa}`)).id
+const lidaAntes = await um(`select ultima_lida_id::int as l from public.plt_chat_participantes where conversa_id = ${C.conversa} and usuario_id = '${ids.wallace}'`)
+const marcou = await tentar(DONO, `select public.plt_fn_chat_marcar_lida(${C.conversa}, ${ultimaReal})`)
+const lidaDepois = await um(`select ultima_lida_id::int as l from public.plt_chat_participantes where conversa_id = ${C.conversa} and usuario_id = '${ids.wallace}'`)
+conferir(marcou.ok && lidaAntes.l === lidaDepois.l, 'dentro do teste, abrir uma conversa real não dá erro e não deixa o "visto" do dono para quem está fora', marcou.message ?? JSON.stringify({ lidaAntes, lidaDepois }))
+await bd.exec(`insert into public.plt_notificacoes (destinatario_id, tipo, titulo, corpo) values ('${ids.wallace}', 'prova', 'Aviso real 75', 'x')`)
+const avisoLido = await tentar(DONO, `update public.plt_notificacoes set lida_em = now() where destinatario_id = '${ids.wallace}' and titulo = 'Aviso real 75'`)
+const avisoDepois = await um(`select lida_em from public.plt_notificacoes where titulo = 'Aviso real 75'`)
+conferir(avisoLido.ok && avisoDepois.lida_em === null, 'marcar como lido um aviso real de dentro do teste: sem erro e sem gravar', avisoLido.message)
+
 titulo('7 · ENCERRAR E APAGAR')
 // a trava dos eventos e logs continua para linha marcada fora da limpeza
 const apagaFora = await tentar('', `delete from public.plt_eventos where espiao = '${T1}'`, '')

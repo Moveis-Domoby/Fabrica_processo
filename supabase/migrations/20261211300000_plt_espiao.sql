@@ -98,6 +98,10 @@ begin
       return new;
     end if;
     if coalesce(v_tem_pai, false) and v_pai is distinct from v_teste then
+      -- ouvir um áudio ou dar ciência no real (é leitura): dentro do teste, não grava nada e não dá erro
+      if tg_table_name in ('plt_chat_ouvidos', 'plt_chat_ciencias') then
+        return null;
+      end if;
       raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.'
         using errcode = 'insufficient_privilege';
     end if;
@@ -120,6 +124,11 @@ begin
 
   -- dentro do teste: o real é só para olhar
   if old.espiao is distinct from v_teste then
+    -- marcar como lida uma conversa ou um aviso real (é leitura): não grava nada e não dá erro
+    -- (quem está fora também não vê o "visto" de quem está no teste)
+    if tg_op = 'UPDATE' and tg_table_name in ('plt_chat_participantes', 'plt_notificacoes') then
+      return null;
+    end if;
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.'
       using errcode = 'insufficient_privilege';
   end if;
