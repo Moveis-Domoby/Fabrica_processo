@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPinPlus, Pencil, Route, Truck, X } from 'lucide-react'
 import { Botao, Dica, useNotificacao } from '@/componentes/ui'
@@ -20,7 +21,7 @@ import type { DadosParadaAvulsa, PedidoProgramacao } from './api'
 import { CartaoParadaAvulsa, NumeroParadaAvulsa } from './CartaoParadaAvulsa'
 import { CartaoPedido } from './CartaoPedido'
 import { FiltrosProgramar } from './FiltrosProgramar'
-import { SEM_FILTROS, filtrosDoServidor, marcadosVivos, temFiltro } from './filtrosProgramacao'
+import { escolhaInicial, filtrosDoServidor, marcadosVivos, temFiltro } from './filtrosProgramacao'
 import type { EscolhaDosFiltros } from './filtrosProgramacao'
 import { ListaArrastavel } from './ListaArrastavel'
 import { MapaProgramacao } from './MapaProgramacao'
@@ -135,7 +136,12 @@ export function AbaProgramar({
   // SEMPRE uma lista guardada. A sugestão só propõe o lugar de quem entra;
   // tirar um pedido só o tira da lista — os outros não mudam de lugar.
   const [rascunho, setRascunho] = useState<number[]>([])
-  const [escolha, setEscolha] = useState<EscolhaDosFiltros>(SEM_FILTROS)
+  // SESSAO-79: o aviso "Pedidos prontos esperando programação" abre a lista já
+  // no filtro de atrasados (?previsao=atrasados) — só a escolha inicial
+  const [parametros] = useSearchParams()
+  const [escolha, setEscolha] = useState<EscolhaDosFiltros>(() =>
+    escolhaInicial(parametros.get('previsao')),
+  )
   const [confirmando, setConfirmando] = useState(false)
   const [caminhaoId, setCaminhaoId] = useState('')
   const [trajeto, setTrajeto] = useState<Trajeto>('inteira')

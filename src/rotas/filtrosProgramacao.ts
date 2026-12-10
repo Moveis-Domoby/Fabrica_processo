@@ -61,6 +61,16 @@ export const SEM_FILTROS: EscolhaDosFiltros = {
   ordem: 'entrega',
 }
 
+/**
+ * SESSAO-79: a escolha com que a aba abre — o aviso "Pedidos prontos esperando
+ * programação" leva a `?previsao=atrasados`; valor desconhecido vira "sem filtro".
+ */
+export function escolhaInicial(previsao: string | null): EscolhaDosFiltros {
+  return previsao !== null && previsao in ROTULO_PREVISAO
+    ? { ...SEM_FILTROS, previsao: previsao as PrevisaoFiltro }
+    : SEM_FILTROS
+}
+
 /** Algum filtro ligado (a ordem não conta — ela não esconde pedido). */
 export function temFiltro(f: EscolhaDosFiltros): boolean {
   return f.busca.trim() !== '' || f.estado !== null || f.cidade !== null || f.bairro !== null || f.previsao !== null

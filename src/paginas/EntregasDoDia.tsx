@@ -484,6 +484,7 @@ export function EntregasDoDia({ embutida = false }: { embutida?: boolean }) {
         key={comMotivo ? `${comMotivo.tipo}-${comMotivo.entrega.card_id}` : 'motivo-fechado'}
         tipo={comMotivo?.tipo ?? 'nao_entregue'}
         pedido={comMotivo?.entrega ?? null}
+        podeProgramar={data?.sou_logistica ?? false}
         aoFechar={() => setComMotivo(null)}
       />
       <ModalEntregaParcial

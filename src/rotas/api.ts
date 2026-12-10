@@ -256,16 +256,26 @@ export async function desfazerEntrega(parametros: {
   if (error) throw new Error(error.message)
 }
 
-/** Não entregue (com motivo): o pedido volta para "Programar"; o Tiny não muda. */
+/**
+ * Não entregue (com motivo): o pedido volta para "Programar"; o Tiny não muda.
+ * ↪️ SESSAO-79: com a data combinada, a data de entrega do pedido muda na
+ * plataforma no mesmo gesto; com `colocarNaRota` (só logística e admin), ele
+ * volta programado para esse dia, no mesmo caminhão e rota, no fim da ordem.
+ */
 export async function marcarNaoEntregue(parametros: {
   cardId: number
   motivoId: number
   observacao?: string
+  /** AAAA-MM-DD, de hoje em diante. */
+  dataCombinada?: string | null
+  colocarNaRota?: boolean
 }): Promise<void> {
   const { error } = await supabase.rpc('plt_fn_entrega_nao_realizada', {
     p_card_id: parametros.cardId,
     p_motivo_id: parametros.motivoId,
     p_observacao: parametros.observacao?.trim() || null,
+    p_data_combinada: parametros.dataCombinada || null,
+    p_colocar_na_rota: !!parametros.dataCombinada && !!parametros.colocarNaRota,
   })
   if (error) throw new Error(error.message)
 }
@@ -428,6 +438,22 @@ export interface PedidoProgramacao extends Prontidao {
   contagem_total: number
   /** SESSAO-53: o pedido já teve uma parte entregue (ausente = não teve, ou o banco de antes). */
   entregue_em_parte?: EntregueEmParte | null
+  /** SESSAO-79: o transportador do Tiny quando não é entrega própria (ausente = entrega própria). */
+  transporte?: string | null
+  /** SESSAO-79: há quantos dias a última peça ficou pronta (só o pronto). */
+  pronto_ha_dias?: number | null
+  /** SESSAO-79: a última volta de rota, enquanto o pedido está fora da rota. */
+  nao_entregue?: VoltaDeRota | null
+}
+
+/** SESSAO-79: o último "não entregue" do pedido (o selo da lista "sem programação"). */
+export interface VoltaDeRota {
+  /** O dia da rota de onde ele voltou (AAAA-MM-DD). */
+  dia: string
+  motivo: string
+  observacao?: string
+  /** O dia combinado com o cliente (AAAA-MM-DD), quando foi dito. */
+  combinado?: string
 }
 
 /**

@@ -400,6 +400,7 @@ export function Rotas() {
               key={comMotivo ? `${comMotivo.tipo}-${comMotivo.entrega.card_id}` : 'motivo-fechado'}
               tipo={comMotivo?.tipo ?? 'nao_entregue'}
               pedido={comMotivo?.entrega ?? null}
+              podeProgramar={tenhoAcesso}
               aoFechar={() => setComMotivo(null)}
             />
             <ModalDevolvido
