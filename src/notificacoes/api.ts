@@ -53,6 +53,9 @@ export function destinoDoAviso(
   // SESSAO-56 (ajustes — resposta do dono, 23/11): a busca de endereço fora há
   // 1 hora ou mais abre Rotas (é lá que se marca o ponto à mão).
   if (aviso.tipo === 'busca_endereco_fora') return '/fabrica/rotas/programacao'
+  // SESSAO-79: o resumo diário dos pedidos prontos esperando programação abre a
+  // Programação de caminhão já no filtro de atrasados.
+  if (aviso.tipo === 'prontos_sem_programacao') return '/fabrica/rotas/programacao?previsao=atrasados'
   // SESSAO-31 (§3): responsável e menção abrem a janela do card, ali mesmo.
   // SESSAO-42: "Móvel pulou a montagem" (saiu do setor sem ninguém iniciar) também.
   if (
