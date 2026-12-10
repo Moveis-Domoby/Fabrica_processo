@@ -374,6 +374,8 @@ conferir(!apagaFora.ok && /append-only/.test(apagaFora.message ?? ''), 'apagar e
 const apagaLog = await tentar('', `delete from public.plt_logs_atividade where espiao = '${T1}'`, '')
 conferir(!apagaLog.ok, 'apagar registro de atividade do teste fora da limpeza: recusado')
 conferir(!(await tentar(DONO, `select public.plt_fn_espiao_encerrar('${T1}')`)).ok, 'o navegador não encerra (só a função do servidor, que apaga também os logins e os arquivos)')
+// um arquivo que a conta temporária mandou (o armário guarda quem mandou)
+await bd.exec(`alter table storage.objects add column if not exists owner uuid; insert into storage.objects (bucket_id, name, owner) values ('plt-chat', 'qualquer/temp75.png', '${loginTemp}')`)
 const fim1 = await tentar('', `select public.plt_fn_espiao_encerrar('${T1}', '${ids.wallace}') as r`, 'service_role')
 conferir(fim1.ok, 'encerrar o teste 1', fim1.message)
 const r1 = fim1.linhas?.[0]?.r
@@ -381,6 +383,7 @@ console.log(`     antes: ${JSON.stringify(r1?.antes)}\n     depois: ${JSON.strin
 conferir(r1 && Object.keys(r1.depois).length === 0, 'zero linha marcada do teste 1 em todas as tabelas', JSON.stringify(r1?.depois))
 conferir(r1 && r1.logins.includes(loginTemp), 'o login da conta temporária vai para a função do servidor apagar')
 conferir(r1 && r1.arquivos.includes(`espiao/${T1}/`), 'e a pasta dos arquivos do teste (por prefixo)')
+conferir(r1 && r1.arquivos_das_contas?.includes('plt-chat:qualquer/temp75.png'), 'e todo arquivo que a conta temporária mandou, em qualquer armário', JSON.stringify(r1?.arquivos_das_contas))
 conferir(r1 && !r1.arquivos.includes(`${C.peca.montagem}/real75.jpg`), 'o arquivo do real, que a cópia só apontava, não entra na lista do que se apaga')
 conferir((await um(`select count(*)::int as n from public.plt_anexos where caminho = '${C.peca.montagem}/real75.jpg' and espiao is null`)).n === 1, 'e o anexo real continua lá')
 conferir((await um(`select count(*)::int as n from public.plt_usuarios where espiao = $1`, [T1])).n === 0, 'zero conta temporária')

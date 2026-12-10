@@ -551,6 +551,7 @@ declare
   v_antes jsonb := plt_privado.fn_espiao_contagem(p_teste);
   v_logins uuid[];
   v_arquivos text[];
+  v_das_contas text[] := '{}';
   v_temp  uuid[];
   v_n     bigint;
   v_volta integer := 0;
@@ -568,6 +569,13 @@ begin
        and not exists (select 1 from public.plt_anexos ar where ar.miniatura = a.miniatura and ar.espiao is null)
     union all select c.caminho from public.plt_chat_arquivos c where c.espiao = p_teste
     union all select 'espiao/' || p_teste::text || '/') z;
+
+  -- os arquivos que as contas temporárias mandaram (qualquer armário, registrados ou não)
+  if cardinality(v_logins) > 0 and exists (select 1 from information_schema.columns c
+       where c.table_schema = 'storage' and c.table_name = 'objects' and c.column_name = 'owner') then
+    execute 'select coalesce(array_agg(o.bucket_id || '':'' || o.name), ''{}'') from storage.objects o where o.owner = any ($1)'
+      into v_das_contas using v_logins;
+  end if;
 
   perform set_config('plt.espiao_limpeza', 'on', true);
   -- 1 · tira os convidados de dentro (voltam ao real sozinhos)
@@ -624,7 +632,8 @@ begin
             jsonb_build_object('teste', p_teste, 'antes', v_antes, 'depois', plt_privado.fn_espiao_contagem(p_teste)));
   end if;
   return jsonb_build_object('antes', v_antes, 'depois', plt_privado.fn_espiao_contagem(p_teste),
-                            'logins', to_jsonb(v_logins), 'arquivos', to_jsonb(v_arquivos), 'voltas', v_volta);
+                            'logins', to_jsonb(v_logins), 'arquivos', to_jsonb(v_arquivos),
+                            'arquivos_das_contas', to_jsonb(v_das_contas), 'voltas', v_volta);
 end $$;
 
 -- A Equipe: a conta temporária não aparece para quem está fora; a "última atividade"

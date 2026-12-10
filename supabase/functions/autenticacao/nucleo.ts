@@ -1635,7 +1635,7 @@ async function espiaoEncerrar(req: Request, corpo: Json): Promise<Response> {
   if (!/^[0-9a-f-]{36}$/.test(teste)) return erro(400, 'Diga qual teste.')
   const { data, error } = await servidor.rpc('plt_fn_espiao_encerrar', { p_teste: teste, p_quem: quem.id })
   if (error) throw new Indisponivel('plt_fn_espiao_encerrar', String(error.code ?? ''), error.message)
-  const r = data as { antes: Record<string, number>; depois: Record<string, number>; logins: string[]; arquivos: string[] }
+  const r = data as { antes: Record<string, number>; depois: Record<string, number>; logins: string[]; arquivos: string[]; arquivos_das_contas?: string[] }
   // os logins das contas temporárias (o cadastro já saiu no banco)
   for (const id of r.logins ?? []) await servidor.auth.admin.deleteUser(id)
   // os arquivos: os que o banco listou e a pasta do teste (espiao/<id>/) em cada armário
@@ -1645,6 +1645,11 @@ async function espiaoEncerrar(req: Request, corpo: Json): Promise<Response> {
     const { data: lista } = await servidor.storage.from(armario).list(`espiao/${teste}`, { limit: 1000 })
     const daPasta = (lista ?? []).map((x: { name: string }) => `espiao/${teste}/${x.name}`)
     if (daPasta.length) await servidor.storage.from(armario).remove(daPasta)
+  }
+  // tudo o que as contas temporárias mandaram, em qualquer armário ("armário:caminho")
+  for (const item of r.arquivos_das_contas ?? []) {
+    const i = item.indexOf(':')
+    if (i > 0) await servidor.storage.from(item.slice(0, i)).remove([item.slice(i + 1)])
   }
   return resposta(200, { antes: r.antes, depois: r.depois })
 }
