@@ -27,7 +27,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (19)
+## Decisões vigentes (22)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -48,8 +48,11 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
 - [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
 - [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
+- [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
+- [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
+- [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (15)
+## Provisórias ⏳ — valem até o dono dizer o contrário (21)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
 - [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza
@@ -62,10 +65,16 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-552 - A conta Testes continua Admin com a marca de conta de teste|D-552]] · A conta Testes continua Admin, com a marca de conta de teste
 - [[D-553 - O cargo e generico e os setores sao da pessoa|D-553]] · O cargo é genérico e os setores são da pessoa
 - [[D-554 - A chamada do sistema passa o visitante sem login nao|D-554]] · A chamada do sistema passa; o visitante sem login não
-- [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
-- [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
 - [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção'
-- [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
+- [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] · 'Voltar ao real' sai do teste sem apagar; só 'Encerrar e apagar' apaga
+- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação
+- [[D-564 - A copia do real aponta para os anexos do real|D-564]] · A cópia do real aponta para os anexos do real, sem copiar arquivo
+- [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · As automações não rodam dentro do teste
+- [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · O convite para pessoa real chega só pelo sino dela
+- [[D-567 - O dono pode ter varios testes abertos cada pessoa num so|D-567]] · O dono pode ter vários testes abertos; cada pessoa está em um só por vez
+- [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads
+- [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor
+- [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova
 
 ## Revisadas por outra (1) — só para a história
 

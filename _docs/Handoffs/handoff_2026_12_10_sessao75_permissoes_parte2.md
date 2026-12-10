@@ -68,7 +68,23 @@ Prints (vitrine, dados de mentira) em `_docs/Handoffs/imagens/sessao75/`: 01 o M
 
 - Requisições: Modo espião = 1 ao abrir; convidar e conta temporária = 1 cada, só no clique; a faixa não pede nada (vem no perfil da abertura). Nenhum relógio buscando dado.
 - JS inicial: **240,2 KB** (teto 250); a tela do Modo espião é um pedaço próprio.
-- Banco ×100 (local): ver a tabela no reporte da fila e no diário ([[SESSAO-75]]). Para quem está fora, a regra do espião é um `InitPlan` avaliado uma vez por leitura e o guarda é um gatilho por linha gravada.
+- Banco ×100 (local, PGlite, mediana de 15 chamadas; `node supabase/testes/permissoes/desempenho.mjs --espiao`): "antes" = tudo menos o espião; "depois" = com o espião, a pessoa fora de teste; a última coluna = a mesma pessoa **dentro** de um teste.
+
+| Porta · quem chama | Antes (ms) | Depois (ms) | Diferença | Dentro de um teste (ms) |
+|---|---|---|---|---|
+| o quadro do setor · admin | 63.0 | 63.7 | 1% | 164.9 |
+| o quadro do setor · operador | 61.9 | 62.8 | 1% | 145.2 |
+| o PCP · admin | 28.5 | 31.3 | 10% | 133.3 |
+| o PCP · operador | 1.2 | 1.3 | 6% | 4.4 |
+| a programação · admin | 181.6 | 203.1 | 12% | 826.4 |
+| a programação · operador | 1.1 | 1.8 | 60% | 4.6 |
+| o chat (a lista) · admin | 6.7 | 6.6 | -2% | 24.5 |
+| o chat (a lista) · operador | 5.8 | 6.2 | 7% | 19.3 |
+| a abertura · admin | 15.5 | 14.8 | -5% | 43.4 |
+| a abertura · operador | 12.9 | 12.6 | -2% | 39.0 |
+
+- **Para quem está fora:** de −5% a +12% nas portas grandes (a oscilação do banco local é dessa ordem — a 74 viu ±50% entre rodadas); a programação do operador +0,7 ms. A leitura do quadro com a regra: um `InitPlan` só para o espião, 4,6 ms de execução.
+- ⚠️ **Dentro de um teste, as portas ficam 2 a 4 vezes mais lentas** (a programação do admin, 826 ms). Só afeta quem está testando; a causa não foi achada nesta sessão — a conferir na 76 com `EXPLAIN ANALYZE` no banco real (dívida).
 
 ## 8. O cofre
 

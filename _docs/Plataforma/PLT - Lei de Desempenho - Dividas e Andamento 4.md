@@ -139,3 +139,8 @@ Medições ×100 (a mesma bancada da 67) e o pacote: [[SESSAO-68 - Portao de qua
 - **Mídia privada = 1 ida ao armário por desenho**, em lote e em cache, junto da leitura da tela (`criarLinks`, do chat; agora um assinador por armário). Quadro com capas e janela do card: 1 leitura + 1 ida, contado em teste e na vitrine. Nada é pedido de hora em hora: a imagem na tela guarda o link.
 - Biblioteca pesada (pdf.js) só no uso: o JS inicial foi de 239,4 para 239,5 KB.
 - Medido ×100 no banco local (20.000 cards vivos): o quadro do setor tem mediana de 56 ms **sem** as capas e 61 com elas — acima dos 50 ms já antes desta sessão, num volume que a fábrica não tem hoje.
+
+## SESSAO-75 (10/12/2026) — o modo espião
+
+- **Dívida nova — as portas ficam 2 a 4 vezes mais lentas para quem está DENTRO de um teste do modo espião** (×100 local: a programação do admin 203 → 826 ms; o quadro 63 → 165 ms). Para quem está fora, no ruído (−5% a +12%). Só afeta quem testa. **Caminho:** `EXPLAIN ANALYZE` no banco real na SESSAO-76, como admin dentro de um teste; suspeita: o guarda por linha nas gravações que as portas de leitura fazem (registro de atividade, projeções) e o filtro do espião sem índice combinado.
+- **Dívida nova — 204 portas antigas leem tabela marcada sem o filtro do espião** (`supabase/testes/permissoes/espiao-divida.json`): a lista só diminui; porta nova sem o filtro reprova.

@@ -35,6 +35,23 @@ Feita pela fila do Escritório (sem o dono na conversa), na mesa `sessao-75-perm
 5. **Frente 4 · as provas** — `supabase/testes/permissoes/espiao.mjs` (no `test:banco`), 76 conferências; e as provas das permissões com o Comercial, a D-555 e a lista aprovada.
 6. **Frente 5 · o cofre** — esta nota, a demanda, a ordem, o handoff, as decisões, as lições, os blocos do banco, "Como funciona o modo espião", a regra no `CLAUDE.md` e no `regras-revisor.md` (pasta principal, fora do repositório).
 
+## A medição ×100 (local)
+
+| Porta · quem chama | Antes (ms) | Depois (ms) | Diferença | Dentro de um teste (ms) |
+|---|---|---|---|---|
+| o quadro do setor · admin | 63.0 | 63.7 | 1% | 164.9 |
+| o quadro do setor · operador | 61.9 | 62.8 | 1% | 145.2 |
+| o PCP · admin | 28.5 | 31.3 | 10% | 133.3 |
+| o PCP · operador | 1.2 | 1.3 | 6% | 4.4 |
+| a programação · admin | 181.6 | 203.1 | 12% | 826.4 |
+| a programação · operador | 1.1 | 1.8 | 60% | 4.6 |
+| o chat (a lista) · admin | 6.7 | 6.6 | -2% | 24.5 |
+| o chat (a lista) · operador | 5.8 | 6.2 | 7% | 19.3 |
+| a abertura · admin | 15.5 | 14.8 | -5% | 43.4 |
+| a abertura · operador | 12.9 | 12.6 | -2% | 39.0 |
+
+Fora do teste: no ruído (−5% a +12%). Dentro: 2 a 4× mais lento — dívida para a 76 (EXPLAIN no banco real).
+
 ## Erros e como foram resolvidos
 
 - [[Memoria - Git Shell e Windows 2#E-416|E-416]] · o `$$` de uma função virou `$` ao trocar texto por roteiro → substituição como função.
