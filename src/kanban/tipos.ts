@@ -74,6 +74,8 @@ export type MotivoCancelamento = 'cancelada' | 'nao_encontrada'
  */
 export interface Card {
   id: number
+  /** SESSAO-75: o card nasceu num teste do modo espião (só vem para quem está no teste). */
+  espiao?: boolean
   tipo: 'pedido' | 'unidade' | 'reposicao' | 'avulso'
   /** Nulo só na REPOSIÇÃO de estoque e nas unidades dela (SESSAO-25). */
   pedido_id: number | null

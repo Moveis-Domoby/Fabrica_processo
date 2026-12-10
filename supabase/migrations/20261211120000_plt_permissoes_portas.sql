@@ -34,7 +34,7 @@ begin
     ('plt_fn_montar_juntos(bigint[],uuid)', 'b2112230e43f4471b4a652d440c8c51b', '712adfb1a292c334a0d2d6796a551ab9'),
     ('plt_fn_card_esquecido_responder(bigint,boolean,uuid)', '5afbbd10ba5766677a10a672a6bf99c0', '789008fc97785f35cfc32dfadef2eb55'),
     ('plt_fn_card_responsavel_setor(bigint,bigint,uuid,boolean)', '65891ebad6439a7d015a309d3ec3847f', '6b49e3311d3201121de0fda8c7e4c95f'),
-    ('plt_fn_card_janela(bigint)', '94279a4a204ca6d0b91b1c4bea6b88a4', '9223be043dbd1490017ef08028b41a70'),
+    ('plt_fn_card_janela(bigint)', '42a16904f8e7af8292ae1e0537864932', '1d99ef9cde8098f040d7b0aa0d836de3'),
     ('plt_fn_card_editar(bigint,jsonb)', '6c77c59c6baf755a4a3f355d4e280160', '1ddfddb3dfba31dcff142a367fe781f5'),
     ('plt_fn_card_etiqueta(bigint,bigint,boolean)', '377153e3105c1d50abbd634d6d8df63b', 'ec089ca98a4a10215b560cc09ff34586'),
     ('plt_fn_card_responsavel(bigint,uuid,boolean)', 'daafc23bf3d3c109c74b72dc782c09a8', '16ef613646e0f9f6023d901753f5a2f2'),
@@ -84,7 +84,7 @@ begin
     ('plt_fn_pedido_producao(bigint)', '4669c62bf4a6b87f8082f8380cf49de0', 'f97fd5606c038061833810e34492b9cf'),
     ('plt_fn_pedido_unidades(bigint)', 'a833166057278296a4bb0dd16d553240', 'f64ca7ae74ae565bc75c59218490313c'),
     ('plt_fn_pedidos_cancelados(text,integer,timestamp with time zone,bigint)', '932ae378f07b207ec6cc0af785ab9b56', 'e428003e4264d87ef18fad6bf8b8ce63'),
-    ('plt_fn_pedido_data_entrega(bigint,date,boolean)', '58e39250e50bcd7b3d1b009bb269e11a', '6e657eb0310e316cc53a6a4af04cf5dd'),
+    ('plt_fn_pedido_data_entrega(bigint,date,boolean)', '177ec51353469d7e10eb5fbd03977e60', '870850307d4840d6ce224e8945540b61'),
     ('plt_privado.fn_endereco_mudar(bigint,jsonb,double precision,double precision,boolean)', 'b54febb70fd2e5f02d82c9ba1152ecea', 'aeef09fe8a380237537847d521ec9e32'),
     ('plt_fn_pedido_endereco(bigint)', '3f01960b0e466280e3b9bdf27acf4475', '42dc1c93e56a11897c7ff0a7102c788a'),
     ('plt_fn_pedido_voltar_pcp(bigint,text,text)', '913e20f200a60653b41780320809811a', '88d792078cad1e6a2cfe82108db864d8'),
@@ -126,11 +126,11 @@ begin
     ('plt_fn_devolucao_detalhe(bigint)', 'd0b8db097382e491cf5c987768af7b64', 'c82a0f8c49c95a0f637b74e74842a9a5'),
     ('plt_fn_devolucao_realocar_opcoes(bigint)', 'a1e589e773627fe98946322b67246131', 'd72bb967c6688cba2e3ed682103d02fe'),
     ('plt_fn_devolucao_decidir(bigint[],text,jsonb,text)', '69fb538eb6ec086dd3745c4b29f65397', '0df59296860b74453a770bc2676eeb22'),
-    ('plt_fn_programacao(date,integer,integer,boolean)', '985b19078ac25d01c2ca0732cddd8754', 'ae485d4ff39ab45013a683077c76d6e8'),
-    ('plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)', 'e126c5a6b6258d726efd317e78dc69b7', '2ab61938af7b76d7efc4fa54c8b1529d'),
+    ('plt_fn_programacao(date,integer,integer,boolean)', '26ad05a65ae3231d43bb9b2852e0d28a', 'ad53b5184414c528f5aad4c0c1aff15b'),
+    ('plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)', '9e2b4cc9507e623e54d47bc6b87b62a9', 'dfa4de323557483a7c290bfb93ed33ad'),
     ('plt_fn_programacao_detalhe(bigint,text)', '9524925eaf621131871f10d89de2babe', 'ecc22a9472891edf76bf3fa45386a9cc'),
     ('plt_fn_programadas(boolean,date,bigint,integer,integer,text)', '7c15e1ac86bd5ce3520c2056eff2c467', 'c1aa0fc6b23e25781f3c752d2cb715e0'),
-    ('plt_fn_rotas_calendario(date,date,integer,integer)', '26e05ee17a9f59edeffd4c981056864b', 'd6f1212a3751398dbd22db3ec5801b1f'),
+    ('plt_fn_rotas_calendario(date,date,integer,integer)', '7da915a0f584b9526504e07f562c7a5e', '3fcfbb004e602bd6179fc3cdef5c0baf'),
     ('plt_fn_rotas_do_dia(date)', '1cdef4dbc0e5b0076946e4a2d6c7b592', '9642949ad4bcdbe8a42674dd32f67f58'),
     ('plt_fn_paradas_avulsas(date,date)', '46a1fead5d7525f26f21736f4c076e02', '2fbb3deaa51a2e4a9e5b2c4daaf1905c'),
     ('plt_fn_programar_entrega(bigint,date,bigint,integer,jsonb)', '7bdfeb047cf20971595593e762c6f5d5', '51c0fd6ab6b72b1445fb3b851d6e577e'),
@@ -156,7 +156,7 @@ begin
     ('plt_fn_entrega_parcial_previa(bigint)', 'ca5c8fb1cb556761d6267e1d869b712f', 'bf4b29c753bc23e051cd217a7800d614'),
     ('plt_fn_entrega_parcial_revogar(bigint,text)', '53af78285ab53f94aa596d54346d2f41', '5ff4c273e17b172662b5bcd2b6551a66'),
     ('plt_fn_entregas_parciais(text,integer,timestamp with time zone,bigint)', '8193d06f09ecca5fb8c727d60828435e', 'e0b993b540f0ca317ca082c3f3ad5e9f'),
-    ('plt_fn_entrega_nao_realizada(bigint,bigint,text)', 'ede32390e9c3256513cee28d8bed4e4c', '66e3c2ccc9bb7fce7dfdff3f07ca2fac'),
+    ('plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)', '7a68301e1473dd0228231808907b76a1', 'f4c40957850721a65c4f7e82f6c50df3'),
     ('plt_fn_entrega_desfazer(bigint,bigint,text)', '1806a6d61b7eb5e9827af89d5154667c', 'ab1beae2651440eedc00b02088cce66e'),
     ('plt_fn_entrega_corrigir_dia(bigint,date,text)', 'fb98a6ac3db4e9ffe828c88a04dfb53c', 'ada3c00c776e2526d6af77780d7cb8d0'),
     ('fn_clientes_consolidados(integer,text,integer)', '0583fe3ad5e114f217b484977ba2b6a5', '284db809a79690453a76baaffaf6796c'),
@@ -171,7 +171,7 @@ begin
     ('fn_dashboard_transition_clients(integer,timestamp with time zone,timestamp with time zone,integer,integer)', '3e817197306d2bee2bd0bb150e4835ad', '91eaabd3ae9420bd29ae64b862fad69b'),
     ('fn_dashboard_transitions_summary(timestamp with time zone,timestamp with time zone)', '83f7e0c79f769e655671918343622b44', 'e6bdf120262f2172e6270766c1549fd3'),
     ('plt_fn_dash_agora()', '2b078a51e4cfeefc84f0ae21fc3eff96', '9a9350fad1ae8b39404c39443aa45c51'),
-    ('plt_fn_dash_dia(date)', '4e3e23851add229402980600b1a8d77b', '5a3db27161181e71455174adae9d1758'),
+    ('plt_fn_dash_dia(date)', '217a8360838a0895fbd9a7e1f4c7b59d', '6ff31bcf56e03ba31d227d5e4c8e4763'),
     ('plt_fn_dash_pcp_dia(date)', 'f9c4c52fb421f61bb0b5e58696d72443', 'd7ca79a157fd3939bfaba27f9a9c1090'),
     ('plt_fn_dash_producao_hora(date)', '7abb26c6eba1f502afa44ca8411c0695', '8b7de68920b73f5f4b20318cf07aafed'),
     ('plt_fn_dash_fim_de_linha(date)', '8184727bcc4c2537fc3f0046016dec9e', 'a36295773d4c6f4618e2a07a5f284dff'),
@@ -1865,7 +1865,8 @@ begin
     'criado_em', v_card.criado_em,
     'setor', (select jsonb_build_object('id', s.id, 'nome', s.nome, 'codigo', s.codigo, 'papel_no_fluxo', s.papel_no_fluxo)
                 from public.plt_setores s where s.id = v_card.setor_atual_id),
-    'etapa', (select jsonb_build_object('id', e.id, 'nome', e.nome, 'eh_fila', e.eh_fila)
+    -- SESSAO-79: + ativa (a etapa desativada mostra o aviso "mova a peça para a etapa certa")
+    'etapa', (select jsonb_build_object('id', e.id, 'nome', e.nome, 'eh_fila', e.eh_fila, 'ativa', e.ativa)
                 from public.plt_etapas e where e.id = v_card.etapa_atual_id),
     'execucao', (select jsonb_build_object('usuario_id', v.usuario_inicio_id, 'iniciou_em', v.iniciou_em)
                    from public.plt_vw_execucoes v where v.card_id = p_card_id and v.em_andamento
@@ -5810,69 +5811,13 @@ CREATE OR REPLACE FUNCTION public.plt_fn_pedido_data_entrega(p_pedido_id bigint,
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 declare
-  v_eu     uuid := plt_privado.fn_usuario_atual();
-  v_p      public.pedidos%rowtype;
-  v_card   bigint;
-  v_antes  date;
-  v_nova   date;
-  v_s      bigint;
+  v_eu uuid := plt_privado.fn_usuario_atual();
 begin
   if v_eu is null or not plt_privado.fn_pode('pedidos.entrega.mudar_data') then
     raise exception 'Mudar a data de entrega é gesto da logística, do PCP ou de admin.' using errcode = 'insufficient_privilege';
   end if;
-  select * into v_p from public.pedidos where id = p_pedido_id;
-  if v_p.id is null then
-    raise exception 'Pedido não encontrado.' using errcode = 'no_data_found';
-  end if;
-  if not coalesce(p_remover, false) and p_data is null then
-    raise exception 'Escolha a nova data (ou remova a data).' using errcode = 'check_violation';
-  end if;
-  if not coalesce(p_remover, false) and (p_data < current_date - 365 or p_data > current_date + 730) then
-    raise exception 'Essa data está longe demais — confira o dia, o mês e o ano.' using errcode = 'check_violation';
-  end if;
-  -- a linha que o Tiny já venceu (ele mudou a data depois) não vale mais: sai
-  delete from public.plt_pedido_datas where pedido_id = v_p.id and tiny_data is distinct from v_p.data_prevista;
-  v_antes := plt_privado.fn_data_entrega(v_p.id, v_p.data_prevista);
-  v_nova := case when coalesce(p_remover, false) then null else p_data end;
-  if v_nova is not distinct from v_antes then
-    return jsonb_build_object('data', v_nova, 'mudou', false, 'data_tiny', v_p.data_prevista);
-  end if;
-
-  if v_nova is not distinct from v_p.data_prevista then
-    -- voltou à data do Tiny: a da plataforma sai
-    delete from public.plt_pedido_datas where pedido_id = v_p.id;
-  else
-    insert into public.plt_pedido_datas as d (pedido_id, data, tiny_data, definido_por, definido_em)
-      values (v_p.id, v_nova, v_p.data_prevista, v_eu, now())
-      on conflict (pedido_id) do update
-        set data = excluded.data, tiny_data = excluded.tiny_data,
-            definido_por = excluded.definido_por, definido_em = excluded.definido_em;
-  end if;
-
-  select pc.id into v_card from public.plt_cards pc
-   where pc.pedido_id = v_p.id and pc.tipo = 'pedido'
-   order by pc.arquivado_em nulls first, pc.id desc limit 1;
-  if v_card is not null then
-    insert into public.plt_eventos (card_id, tipo, usuario_id, origem, observacao, dados)
-      values (v_card, 'data_entrega_alterada', v_eu, 'interface',
-              case when v_nova is null then 'Data de entrega removida na plataforma (o Tiny não muda).'
-                   else 'Data de entrega mudada na plataforma para ' || to_char(v_nova, 'DD/MM/YYYY') || ' (o Tiny não muda).' end,
-              jsonb_build_object('antes', v_antes, 'depois', v_nova, 'data_tiny', v_p.data_prevista,
-                                 'numero', v_p.numero));
-  end if;
-
-  -- as telas ao vivo: rotas, PCP, painel e o quadro de cada setor com peça do pedido
-  perform plt_privado.fn_avisar('rotas');
-  perform plt_privado.fn_avisar('pcp');
-  perform plt_privado.fn_avisar('painel');
-  for v_s in
-    select distinct u.setor_atual_id from public.plt_cards u
-     where u.pedido_id = v_p.id and u.tipo = 'unidade' and u.arquivado_em is null and u.setor_atual_id is not null
-  loop
-    perform plt_privado.fn_avisar_setor(v_s);
-  end loop;
-
-  return jsonb_build_object('data', v_nova, 'mudou', true, 'data_tiny', v_p.data_prevista);
+  -- SESSAO-79: o miolo mora em plt_privado.fn_mudar_data_entrega (o "não entregue" usa o mesmo)
+  return plt_privado.fn_mudar_data_entrega(p_pedido_id, p_data, p_remover, v_eu, '{}'::jsonb);
 end;
 $function$;
 
@@ -8883,8 +8828,11 @@ AS $function$
           from plt_privado.vw_itens_producao it where it.pedido_id = v.pedido_id
       ) i on true
       left join public.plt_caminhoes cam on cam.id = v.caminhao_id
-     where v.programacao_data is null
-        or (not coalesce(p_so_sem_programacao, false)
+      join public.pedidos p on p.id = v.pedido_id
+     -- SESSAO-79 (frente 1): sem programação, a retirada não entra; a já programada fica
+     where (v.programacao_data is null
+            and not plt_privado.fn_eh_retirada(p.raw ->> 'nome_transportador'))
+        or (v.programacao_data is not null and not coalesce(p_so_sem_programacao, false)
             and (p_data is null or v.programacao_data = p_data))
   )
   select b.card_id, b.pedido_id, b.numero, b.cliente_nome,
@@ -8945,6 +8893,10 @@ AS $function$
            v.estado,
            v.unidades_prontas,
            v.unidades_liberadas,
+           -- SESSAO-79: o transportador do Tiny (o selo quando não é entrega própria)
+           -- e quando a última peça ficou pronta (o selo "Pronto há N dias")
+           plt_privado.fn_transporte_selo(p.raw ->> 'nome_transportador') as transporte,
+           v.ultima_pronta_em,
            -- as chaves dos filtros e da ordem (sem acento, minúscula)
            plt_privado.fn_nome_comparavel(ee.cidade) as cidade_chave,
            plt_privado.fn_nome_comparavel(ee.bairro) as bairro_chave,
@@ -8964,6 +8916,10 @@ AS $function$
           from plt_privado.vw_itens_producao it where it.pedido_id = v.pedido_id
       ) i on true
      where v.programacao_data is null
+       -- SESSAO-79 (frente 1): o pedido que o cliente RETIRA não espera caminhão —
+       -- fora desta lista, das contagens, das cidades e dos bairros (a regra única:
+       -- fn_eh_retirada, lida do pedido a cada chamada — trocou no Tiny, entra/sai)
+       and not plt_privado.fn_eh_retirada(p.raw ->> 'nome_transportador')
        and plt_privado.fn_pode('rotas.programacao.ver')
   ),
   -- o dia de hoje na fábrica (Natal, sem horário de verão); a semana é a do
@@ -9068,6 +9024,28 @@ AS $function$
              -- fábrica (a chave só nasce quando há — E-237)
              || case when ep.card_id is null then '{}'::jsonb
                      else jsonb_build_object('entregue_em_parte', ep.selo) end
+             -- SESSAO-79: o transporte que não é entrega própria (a chave só nasce quando há — E-237)
+             || case when pg.transporte is null then '{}'::jsonb
+                     else jsonb_build_object('transporte', pg.transporte) end
+             -- SESSAO-79: "Pronto há N dias" (só o pronto; os dias contam pelo calendário de Natal)
+             || case when pg.estado = 'pronto' and pg.ultima_pronta_em is not null
+                     then jsonb_build_object('pronto_ha_dias',
+                            (now() at time zone 'America/Fortaleza')::date
+                            - (pg.ultima_pronta_em at time zone 'America/Fortaleza')::date)
+                     else '{}'::jsonb end
+             -- SESSAO-79 (frente 3): a última volta de rota ("Não entregue em …"), enquanto
+             -- o pedido está fora da rota e não foi entregue (é o que esta lista é)
+             || case when ne.id is null then '{}'::jsonb
+                     else jsonb_build_object('nao_entregue', jsonb_strip_nulls(jsonb_build_object(
+                            'dia', coalesce((ne.dados ->> 'data_entrega')::date,
+                                            (ne.ocorrido_em at time zone 'America/Fortaleza')::date),
+                            'motivo', coalesce(ne.dados ->> 'motivo', ne.observacao),
+                            'observacao', coalesce(
+                              nullif(btrim(ne.dados ->> 'observacao'), ''),
+                              case when ne.dados ->> 'motivo' is not null
+                                    and ne.observacao like (ne.dados ->> 'motivo') || ' — %'
+                                   then nullif(btrim(substr(ne.observacao, length(ne.dados ->> 'motivo') + 4)), '') end),
+                            'combinado', (ne.dados ->> 'data_combinada')::date))) end
              order by pg.posicao)
         from pagina pg
         left join public.plt_geocache g
@@ -9077,6 +9055,14 @@ AS $function$
         left join public.plt_pedido_enderecos pe on pe.pedido_id = pg.pedido_id
         -- SESSAO-53: a regra do selo, pela chave primária do card do pedido (só as linhas da página)
         left join plt_privado.vw_entregue_em_parte ep on ep.card_id = pg.card_id
+        -- SESSAO-79: o último "não entregue" do pedido (índice parcial por card — só as linhas da página)
+        left join lateral (
+          select e.id, e.dados, e.observacao, e.ocorrido_em
+            from public.plt_eventos e
+           where e.card_id = pg.card_id and e.tipo = 'entrega_nao_realizada'
+           order by e.ocorrido_em desc, e.id desc
+           limit 1
+        ) ne on true
     ), '[]'::jsonb),
     'total', (select count(*) from filtrados),
     'total_geral', (select count(*) from base),
@@ -9398,6 +9384,9 @@ begin
       left join plt_privado.vw_endereco_entrega ee on ee.pedido_id = v.pedido_id
      where v.programacao_data is null
        and v.devolucao_evento_id is null
+       -- SESSAO-79 (frente 1): a retirada sem programação não espera caminhão
+       and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                             from public.pedidos px where px.id = v.pedido_id))
        -- ↪️ SESSAO-47 (ensaio ×100): saiu daqui o pré-filtro "o pedido está entre os do período
        -- ou entre os de data mudada na plataforma" (`v.pedido_id in (...)`). Ele não tirava
        -- linha nenhuma — quem passa na data que vale, logo abaixo, já está num dos dois —
@@ -9461,6 +9450,9 @@ begin
      where v.programacao_data is null
        and v.devolucao_evento_id is null
        and pc.standby_desde is null
+       -- SESSAO-79 (frente 1): a retirada sem programação não espera caminhão
+       and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                             from public.pedidos px where px.id = v.pedido_id))
        -- só os que contam (o filtro desce até os pedidos)
        and v.pedido_id in (select px.id from public.pedidos px where px.data_prevista < v_hoje or px.data_prevista is null
                            union all select d.pedido_id from public.plt_pedido_datas d)
@@ -11284,18 +11276,23 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.plt_fn_entrega_nao_realizada(p_card_id bigint, p_motivo_id bigint, p_observacao text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.plt_fn_entrega_nao_realizada(p_card_id bigint, p_motivo_id bigint, p_observacao text DEFAULT NULL::text, p_data_combinada date DEFAULT NULL::date, p_colocar_na_rota boolean DEFAULT false)
  RETURNS bigint
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 declare
-  v_usuario uuid;
-  v_card    public.plt_cards%rowtype;
-  v_motivo  text;
-  v_prog    public.plt_programacoes%rowtype;
-  v_evento  bigint;
+  v_usuario  uuid;
+  v_card     public.plt_cards%rowtype;
+  v_motivo   text;
+  v_regra    text;
+  v_prog     public.plt_programacoes%rowtype;
+  v_evento   bigint;
+  v_hoje     date := (now() at time zone 'America/Fortaleza')::date;
+  v_colocar  boolean := coalesce(p_colocar_na_rota, false);
+  v_marca    text;
+  v_fim      integer;
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode_na_entrega('rotas.entrega.nao_realizada', p_card_id) then
@@ -11307,6 +11304,28 @@ begin
   if v_motivo is null then
     raise exception 'Escolha o motivo de não ter entregue.' using errcode = 'check_violation';
   end if;
+  -- SESSAO-79 (provisória): a data combinada — obrigatória na entrega reagendada,
+  -- fora no pedido cancelado, de hoje em diante
+  v_regra := plt_privado.fn_motivo_pede_data(v_motivo);
+  if v_regra = 'obrigatoria' and p_data_combinada is null then
+    raise exception 'Diga para quando ficou combinada a entrega.' using errcode = 'check_violation';
+  end if;
+  if v_regra = 'escondida' and p_data_combinada is not null then
+    raise exception 'O pedido cancelado não tem data combinada — tire a data.' using errcode = 'check_violation';
+  end if;
+  if p_data_combinada is not null and p_data_combinada < v_hoje then
+    raise exception 'A data combinada é de hoje em diante.' using errcode = 'check_violation';
+  end if;
+  if p_data_combinada is not null and p_data_combinada > v_hoje + 730 then
+    raise exception 'Essa data está longe demais — confira o dia, o mês e o ano.' using errcode = 'check_violation';
+  end if;
+  if v_colocar and p_data_combinada is null then
+    raise exception 'Para já colocar na rota, diga para quando ficou combinado.' using errcode = 'check_violation';
+  end if;
+  -- SESSAO-79 (provisória): "Já colocar na rota" é de quem programa (logística e admin)
+  if v_colocar and not plt_privado.fn_pode('rotas.entrega.nao_realizada') then
+    raise exception 'Colocar o pedido na rota é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+  end if;
   select * into v_card from public.plt_cards where id = p_card_id and tipo = 'pedido' for update;
   -- SESSAO-38 (D-156): vale para o programado, lançado ou não.
   if not found or (v_card.lancado_rotas_em is null
@@ -11317,15 +11336,51 @@ begin
     raise exception 'Este pedido está como entregue — desfaça a entrega antes.' using errcode = 'check_violation';
   end if;
   select * into v_prog from public.plt_programacoes where card_id = v_card.id;
+  if v_colocar and v_prog.card_id is null then
+    raise exception 'Este pedido não estava numa rota — programe pela Programação de caminhão.' using errcode = 'check_violation';
+  end if;
 
   insert into public.plt_eventos (card_id, tipo, usuario_id, origem, observacao, dados)
     values (v_card.id, 'entrega_nao_realizada', v_usuario, 'interface',
             v_motivo || coalesce(' — ' || nullif(btrim(p_observacao), ''), ''),
-            jsonb_build_object('motivo_id', p_motivo_id, 'motivo', v_motivo,
-                               'data_entrega', v_prog.data_entrega, 'caminhao_id', v_prog.caminhao_id))
+            jsonb_strip_nulls(jsonb_build_object(
+              'motivo_id', p_motivo_id, 'motivo', v_motivo,
+              'data_entrega', v_prog.data_entrega, 'caminhao_id', v_prog.caminhao_id,
+              -- SESSAO-79: a rota de onde saiu, o detalhe solto, o dia combinado e o "já na rota"
+              'rota', v_prog.rota,
+              'observacao', nullif(btrim(p_observacao), ''),
+              'data_combinada', p_data_combinada,
+              'colocado_na_rota', case when v_colocar then true end)))
     returning id into v_evento;
   -- Volta para "Programar" (a remoção vai à trilha pelo gatilho da programação).
   delete from public.plt_programacoes where card_id = v_card.id;
+
+  -- SESSAO-79: a data combinada vira a data de entrega do pedido na plataforma
+  -- (a MESMA regra e o MESMO fato de "mudar a data de entrega"; o Tiny não muda)
+  if p_data_combinada is not null then
+    perform plt_privado.fn_mudar_data_entrega(v_card.pedido_id, p_data_combinada, false, v_usuario,
+                                              jsonb_build_object('nao_entregue_evento_id', v_evento));
+  end if;
+
+  -- SESSAO-79: "Já colocar na rota de dd/mm" — o mesmo caminhão e a mesma rota,
+  -- no dia combinado, no FIM da ordem (a montagem desliga o "lugar mais perto")
+  if v_colocar then
+    v_marca := coalesce(current_setting('plt.rota_montagem', true), '');
+    perform set_config('plt.rota_montagem', 'on', true);
+    perform public.plt_fn_programar_entrega(v_card.id, p_data_combinada, v_prog.caminhao_id, v_prog.rota::int, null);
+    perform set_config('plt.rota_montagem', v_marca, true);
+    select greatest(
+             (select max(pr.ordem) from public.plt_programacoes pr
+               where pr.data_entrega = p_data_combinada and pr.caminhao_id = v_prog.caminhao_id
+                 and pr.rota = v_prog.rota and pr.card_id <> v_card.id),
+             (select max(pa.ordem) from public.plt_paradas_avulsas pa
+               where pa.data_entrega = p_data_combinada and pa.caminhao_id = v_prog.caminhao_id
+                 and pa.rota = v_prog.rota and pa.removida_em is null))
+      into v_fim;
+    update public.plt_programacoes
+       set ordem = coalesce(v_fim, 0) + 1
+     where card_id = v_card.id;
+  end if;
   return v_evento;
 end;
 $function$;
@@ -12241,7 +12296,10 @@ AS $function$
     (select count(*)::int
        from plt_privado.vw_pedidos_para_rota v
       where v.pronto
-        and v.programacao_data is null)
+        and v.programacao_data is null
+        -- SESSAO-79: a mesma regra da lista "sem programação" — a retirada não espera rota
+        and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                              from public.pedidos px where px.id = v.pedido_id)))
                                                    as aguardando_lancamento
    where exists (select 1 from terminais_ok);
 $function$;

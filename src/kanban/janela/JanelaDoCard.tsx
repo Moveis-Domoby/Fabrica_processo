@@ -809,7 +809,8 @@ function LadoDoCard({
       )}
 
       {/* SESSAO-75: dentro do modo espião, o real é só para olhar — para testar, copie */}
-      {perfil?.espiao && !tablet && !(card.titulo ?? '').startsWith('Cópia do teste') && (
+      {perfil?.espiao && !tablet && !card.espiao && (pode(perfil, 'producao.quadro.ver') || pode(perfil, 'producao.quadro.ver_todos')) && (
+        // (a mesma permissão de ver o quadro; o banco confere de novo que a pessoa vê este card)
         <CopiarParaOTeste cardId={card.id} pedido={card.tipo === 'pedido'} />
       )}
 

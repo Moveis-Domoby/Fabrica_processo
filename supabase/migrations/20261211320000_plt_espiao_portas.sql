@@ -3,7 +3,7 @@
 -- GERADO por scripts/permissoes/espiao-filtro.mjs. NÃO EDITE À MÃO.
 -- Só o corpo muda: cada leitura de tabela marcada passa a ver o real e o teste de
 -- quem pergunta (nos painéis e contagens, só o real). Assinatura, dono e quem
--- executa ficam como estão. 177 funções.
+-- executa ficam como estão. 178 funções.
 -- ============================================================================
 
 do $trava$
@@ -65,7 +65,7 @@ begin
     ('plt_privado.fn_pcp_tempo_do_pedido(bigint)', 'd027ec118adb87541d1d1d68a6d91c1c', '0c7256a77a9aacf599d14fae8c7f5c0c'),
     ('plt_privado.fn_pedido_cancelado(bigint)', '424495dc8369ffa9688dcdc0eaaf4290', '5c30b190d4b70be3a73895289feb4d78'),
     ('plt_privado.fn_pedidos_sem_producao()', '41e359af41eda2b8995f182adb7a1663', 'f726f4b4d2ddc42ae4dd6d19129cf8c8'),
-    ('plt_privado.fn_quadro_cards(bigint[])', '71f36b2533feb10a2c1832df1b855611', 'c1a641576007e2d6e35170e007a2c7a8'),
+    ('plt_privado.fn_quadro_cards(bigint[])', '71f36b2533feb10a2c1832df1b855611', '5d4cafb52190ca71b32309ab1f9c94e2'),
     ('plt_privado.fn_quadro_filtrados(bigint,text)', 'b816c84aa514e9a0af139c6a849eb4bc', '4bed3e9304e0f19539456b3493f164d0'),
     ('plt_privado.fn_quadro_junto(bigint[])', 'f388e1895079898b5930a22569b21491', 'b45a89d8ed923c73935716a432d8f23e'),
     ('plt_privado.fn_quadro_pagina(bigint,bigint,timestamp with time zone,bigint,integer,text,bigint[])', '42050d88907ae35ae4460e865ebeb5c9', 'c5b9d7b1c8cffd7a45335b9a1bb0cd3c'),
@@ -94,7 +94,7 @@ begin
     ('plt_fn_avisos(uuid)', 'b503aae5b2bbdda17427729635dd4c6f', '5727bb67f7a81195d883dbaf63effc19'),
     ('plt_fn_avulsos(text,text,bigint,integer)', '9f05bbb603b33dc2aa8cffea439801dd', '9e0053161147320cc8ded8af6e8d4165'),
     ('plt_fn_busca_cards(text,bigint,integer)', '34a7ff1c6d72cf43b97a9eb17874db6b', '259a1cc95874bed6fa9a278ccd33adf7'),
-    ('plt_fn_card_janela(bigint)', '9223be043dbd1490017ef08028b41a70', '265ab24108978884da6f56cf9e46b5ed'),
+    ('plt_fn_card_janela(bigint)', '1d99ef9cde8098f040d7b0aa0d836de3', '8c392afe26153cbbf9c7f935de02792e'),
     ('plt_fn_card_mensagem_versoes(bigint)', 'f6fdf7186a3e265d4ea602e4f096b5cd', 'a1ecbdf2558ebcaabed0c9b8512d54cc'),
     ('plt_fn_card_mensagens(bigint,bigint,integer,boolean)', 'fbe1d401c3dbcff9444db71b6ed6026b', 'b2cd8e205223aa186ca44db859d045a3'),
     ('plt_fn_cards_pedido_pcp(integer,integer,text)', 'e5cec815acb782a4b2a88aa4ed0ef791', 'd7abc18626f1fd5f609b217b8deb231b'),
@@ -124,7 +124,7 @@ begin
     ('plt_fn_danificados(boolean,text,integer,integer)', 'ac516d0bbad39a62b99a41debd31e7c1', 'b11c8c9256c6d36fea96d6121a4a0152'),
     ('plt_fn_dash_agora()', '9a9350fad1ae8b39404c39443aa45c51', '26b8b977f71c17c7c7bbe00c53496e5b'),
     ('plt_fn_dash_danificados_abertos()', 'db0154867d8df746048d5467916fe450', '5e1ebee0c71cb43148ea0481339891f3'),
-    ('plt_fn_dash_dia(date)', '5a3db27161181e71455174adae9d1758', '4d2767a642a2eeafd129d519c71d85df'),
+    ('plt_fn_dash_dia(date)', '6ff31bcf56e03ba31d227d5e4c8e4763', '86aa850ac78fcb3bbdc9e387aa0b4c28'),
     ('plt_fn_dash_estoque()', 'de36ba976fcba9d94cf4bd51eb20c2d7', 'c0d447ace301d2a8b1c159eb1441ac5f'),
     ('plt_fn_dash_execucoes(timestamp with time zone,timestamp with time zone,bigint,uuid,integer,integer)', 'd13b8128e8c0aaff727b84017d858ada', '6d76767eb50548cc52760dccf564f13d'),
     ('plt_fn_dash_fim_de_linha(date)', 'a36295773d4c6f4618e2a07a5f284dff', 'c5a43ebc5265d1afa35b628580ea2679'),
@@ -174,12 +174,13 @@ begin
     ('plt_fn_pedidos_lista(text,integer,integer,boolean)', '40078d8bf4e1432b1a1bbb78df9db007', '4a571eea669f660bd0476ff8a1e266c6'),
     ('plt_fn_pedidos_pagina(text,integer,integer,boolean)', '55f5acad62a0eaddaaaa05f0a2818dc1', 'fe4fdb5839b3ae72483da09e7105f1a5'),
     ('plt_fn_produtos_reservados(text,integer,integer)', '1e4dd582e3f94b98596724485e316c18', '885848d010dac0fa18a72d9009be79f6'),
+    ('plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)', 'dfa4de323557483a7c290bfb93ed33ad', 'a248a2b4865b452f14adfa6251a79ac0'),
     ('plt_fn_programadas(boolean,date,bigint,integer,integer,text)', 'c1aa0fc6b23e25781f3c752d2cb715e0', '213ae173a8be9f21600faa2fbe29fb0a'),
-    ('plt_fn_quadro_setor(bigint,integer,text,text)', 'fa0f203e466649b150713078947a3f0a', '7dc97dec4088c5e29d69d0ae1e804965'),
+    ('plt_fn_quadro_setor(bigint,integer,text,text)', 'dc34753893a0428b1a2e49433249aa4a', 'db7cef1e4b938e32a8a40ab544c79a26'),
     ('plt_fn_reposicao_unidades(bigint)', '3b232a406d614c58180521b29f2c46d8', 'bdd1fc1a491be5f3ec9eaf4aed56f4dd'),
     ('plt_fn_reposicoes_resumo(bigint[])', 'c8fd0b35d4332722783fcce9f95432ba', '79f84d3b150e365b77450c7189324d8e'),
     ('plt_fn_rotas(text,text,integer,integer)', 'ccb90f85785112f700320f1765a93747', '134f9cafc292e81691cc21c0f19bb8b9'),
-    ('plt_fn_rotas_calendario(date,date,integer,integer)', 'd6f1212a3751398dbd22db3ec5801b1f', '751a9f86df3029496c93cbeb01da26ba'),
+    ('plt_fn_rotas_calendario(date,date,integer,integer)', '3fcfbb004e602bd6179fc3cdef5c0baf', '336963dcaf5975547c98598975f0b8f5'),
     ('plt_fn_rotas_do_dia(date)', '9642949ad4bcdbe8a42674dd32f67f58', '349855a1edcb9308816f423ccd1f3d9e'),
     ('plt_fn_sugestao_detalhe(bigint)', '0c6034f784489c45aa55d6257cc5861e', 'e97bf8dab68705468450e03a81752a72'),
     ('plt_fn_sugestoes_alocacao(bigint)', '86a13c8f03b547ee1a0c99be07302b79', '52a75bb7b17894fdf2a3adf2981da590'),
@@ -1706,7 +1707,7 @@ CREATE OR REPLACE FUNCTION plt_privado.fn_quadro_cards(p_ids bigint[])
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   select coalesce(jsonb_agg(jsonb_build_object(
-           'id', c.id, 'tipo', c.tipo, 'pedido_id', c.pedido_id, 'card_pai_id', c.card_pai_id,
+           'id', c.id, 'espiao', c.espiao is not null, 'tipo', c.tipo, 'pedido_id', c.pedido_id, 'card_pai_id', c.card_pai_id,
            'item_seq', c.item_seq, 'item_codigo', c.item_codigo, 'item_descricao', c.item_descricao,
            'indice_unidade', c.indice_unidade, 'total_unidades', c.total_unidades,
            'setor_atual_id', c.setor_atual_id, 'etapa_atual_id', c.etapa_atual_id, 'desde', c.desde,
@@ -3410,7 +3411,8 @@ begin
     'criado_em', v_card.criado_em,
     'setor', (select jsonb_build_object('id', s.id, 'nome', s.nome, 'codigo', s.codigo, 'papel_no_fluxo', s.papel_no_fluxo)
                 from public.plt_setores s where s.id = v_card.setor_atual_id),
-    'etapa', (select jsonb_build_object('id', e.id, 'nome', e.nome, 'eh_fila', e.eh_fila)
+    -- SESSAO-79: + ativa (a etapa desativada mostra o aviso "mova a peça para a etapa certa")
+    'etapa', (select jsonb_build_object('id', e.id, 'nome', e.nome, 'eh_fila', e.eh_fila, 'ativa', e.ativa)
                 from public.plt_etapas e where e.id = v_card.etapa_atual_id),
     'execucao', (select jsonb_build_object('usuario_id', v.usuario_inicio_id, 'iniciou_em', v.iniciou_em)
                    from public.plt_vw_execucoes v where v.card_id = p_card_id and v.em_andamento
@@ -5050,7 +5052,10 @@ AS $function$
     (select count(*)::int
        from plt_privado.vw_pedidos_para_rota v
       where v.pronto
-        and v.programacao_data is null)
+        and v.programacao_data is null
+        -- SESSAO-79: a mesma regra da lista "sem programação" — a retirada não espera rota
+        and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                              from public.pedidos px where px.id = v.pedido_id)))
                                                    as aguardando_lancamento
    where exists (select 1 from terminais_ok);
 $function$;
@@ -9038,6 +9043,251 @@ AS $function$
   offset greatest(coalesce(p_deslocamento, 0), 0);
 $function$;
 
+CREATE OR REPLACE FUNCTION public.plt_fn_programacao_candidatos(p_busca text DEFAULT NULL::text, p_estado text DEFAULT NULL::text, p_cidade text DEFAULT NULL::text, p_bairro text DEFAULT NULL::text, p_previsao text DEFAULT NULL::text, p_ordem text DEFAULT NULL::text, p_limite integer DEFAULT 200)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  with base as (
+    -- o MESMO conjunto de plt_fn_programacao(…, p_so_sem_programacao => true)
+    select v.card_id,
+           v.pedido_id,
+           v.numero,
+           coalesce(c.nome, '')         as cliente_nome,
+           ee.endereco,
+           ee.numero                     as numero_endereco,
+           ee.complemento,
+           ee.bairro,
+           ee.cidade,
+           ee.uf,
+           ee.cep,
+           plt_privado.fn_endereco_geocodificavel(
+             ee.endereco, ee.numero, ee.bairro, ee.cidade, ee.uf, ee.cep) as endereco_geocodificavel,
+           v.total_unidades,
+           coalesce(i.itens, '[]'::jsonb) as itens,
+           i.descricoes,
+           v.data_prevista,
+           p.data_pedido,
+           v.lancado_rotas_em            as lancado_em,
+           v.estado,
+           v.unidades_prontas,
+           v.unidades_liberadas,
+           -- SESSAO-79: o transportador do Tiny (o selo quando não é entrega própria)
+           -- e quando a última peça ficou pronta (o selo "Pronto há N dias")
+           plt_privado.fn_transporte_selo(p.raw ->> 'nome_transportador') as transporte,
+           v.ultima_pronta_em,
+           -- as chaves dos filtros e da ordem (sem acento, minúscula)
+           plt_privado.fn_nome_comparavel(ee.cidade) as cidade_chave,
+           plt_privado.fn_nome_comparavel(ee.bairro) as bairro_chave,
+           lower(translate(coalesce(c.nome, ''),
+                           'ÁÀÂÃÄÅáàâãäåÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ',
+                           'AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn')) as cliente_ordem
+      from plt_privado.vw_pedidos_para_rota v
+      join public.pedidos p on p.id = v.pedido_id
+      left join public.clientes c on c.id = v.cliente_id
+      left join plt_privado.vw_endereco_entrega ee on ee.pedido_id = v.pedido_id
+      left join lateral (
+        -- D-63: frete não conta nem aparece; os móveis com a quantidade.
+        select jsonb_agg(jsonb_build_object('descricao', coalesce(nullif(btrim(it.descricao), ''), 'Item sem descrição'),
+                                            'quantidade', it.unidades) order by it.seq)
+                 filter (where not it.eh_frete and it.unidades > 0) as itens,
+               string_agg(it.descricao, '|') filter (where not it.eh_frete and it.unidades > 0) as descricoes
+          from plt_privado.vw_itens_producao it where it.pedido_id = v.pedido_id
+      ) i on true
+     where v.programacao_data is null
+       -- SESSAO-79 (frente 1): o pedido que o cliente RETIRA não espera caminhão —
+       -- fora desta lista, das contagens, das cidades e dos bairros (a regra única:
+       -- fn_eh_retirada, lida do pedido a cada chamada — trocou no Tiny, entra/sai)
+       and not plt_privado.fn_eh_retirada(p.raw ->> 'nome_transportador')
+       and plt_privado.fn_pode('rotas.programacao.ver')
+  ),
+  -- o dia de hoje na fábrica (Natal, sem horário de verão); a semana é a do
+  -- calendário da Programação: domingo a sábado
+  dia as (
+    select d.hoje,
+           d.hoje - extract(dow from d.hoje)::int as domingo
+      from (select (now() at time zone 'America/Fortaleza')::date as hoje) d
+  ),
+  -- o texto da busca como nos quadros (SESSAO-40): só dígitos (ou "pedido N",
+  -- "#N") = o número que começa com; senão o nome que contém, sem acento
+  f as (select * from plt_privado.fn_filtro_do_quadro(p_busca)),
+  filtro as (
+    select nullif(plt_privado.fn_nome_comparavel(p_cidade), '') as cidade,
+           nullif(plt_privado.fn_nome_comparavel(p_bairro), '') as bairro
+  ),
+  filtrados as (
+    select b.*
+      from base b, dia, f, filtro fl
+     where (p_estado is null or b.estado = p_estado)
+       and (fl.cidade is null or b.cidade_chave = fl.cidade)
+       and (fl.bairro is null or b.bairro_chave = fl.bairro)
+       and (case p_previsao
+              when 'atrasados' then b.data_prevista < dia.hoje
+              when 'hoje'      then b.data_prevista = dia.hoje
+              when 'semana'    then b.data_prevista between dia.domingo and dia.domingo + 6
+              when 'quinze'    then b.data_prevista between dia.hoje and dia.hoje + 14
+              when 'sem'       then b.data_prevista is null
+              else true
+            end)
+       and (not f.ativo
+            or (f.numero is not null and b.numero::text like f.numero || '%')
+            or (f.nome is not null
+                and plt_privado.fn_nome_comparavel(
+                      concat_ws('|', b.cliente_nome, b.endereco, b.bairro, b.cidade, b.descricoes))
+                    like '%' || f.nome || '%'))
+  ),
+  pagina as (
+    select x.*, row_number() over (order by
+             -- cliente de A a Z / de Z a A (o pedido sem cliente vai para o fim)
+             case when p_ordem in ('cliente_az', 'cliente_za') then x.cliente_ordem = '' end,
+             case when p_ordem = 'cliente_az' then x.cliente_ordem end asc,
+             case when p_ordem = 'cliente_za' then x.cliente_ordem end desc,
+             -- mais peças primeiro
+             case when p_ordem = 'pecas' then x.total_unidades end desc,
+             -- pela data do pedido (sem data, no fim)
+             case when p_ordem = 'mais_novo' then x.data_pedido end desc nulls last,
+             case when p_ordem = 'mais_novo' then x.numero end desc,
+             case when p_ordem = 'mais_antigo' then x.data_pedido end asc nulls last,
+             case when p_ordem = 'numero' then x.numero end asc,
+             -- o de sempre (e o desempate): o dia de entrega mais perto
+             x.data_prevista asc nulls last,
+             x.numero) as posicao
+      from filtrados x
+     order by posicao
+     limit least(greatest(coalesce(p_limite, 200), 1), 200)
+  )
+  select jsonb_build_object(
+    'itens', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'card_id', pg.card_id,
+               'pedido_id', pg.pedido_id,
+               'numero', pg.numero,
+               'cliente_nome', pg.cliente_nome,
+               'endereco', pg.endereco,
+               'numero_endereco', pg.numero_endereco,
+               'complemento', pg.complemento,
+               'bairro', pg.bairro,
+               'cidade', pg.cidade,
+               'uf', pg.uf,
+               'endereco_geocodificavel', pg.endereco_geocodificavel,
+               'geo_chave', case when pg.endereco_geocodificavel is null then null
+                                 else md5(lower(pg.endereco_geocodificavel)) end,
+               'latitude', g.latitude,
+               'longitude', g.longitude,
+               'geo_resolvido', g.resolvido,
+               'geo_consultado_em', g.consultado_em,
+               -- ajuste 24/11: o CEP, o ponto marcado à mão e o ponto aproximado
+               -- (pelo bairro ou pela cidade) — a mesma regra de "Já programadas"
+               'cep', pg.cep,
+               'geo_manual', coalesce(g.fonte = 'manual', false),
+               'geo_aproximado', case when left(g.fonte, 6) = 'aprox_' then substr(g.fonte, 7) end,
+               'total_unidades', pg.total_unidades,
+               'itens', pg.itens,
+               'data_prevista', pg.data_prevista,
+               'data_pedido', pg.data_pedido,
+               'lancado_em', pg.lancado_em,
+               'programacao_data', null,
+               'caminhao_id', null,
+               'caminhao_nome', null,
+               'ordem', null,
+               'estado', pg.estado,
+               'unidades_prontas', pg.unidades_prontas,
+               'unidades_liberadas', pg.unidades_liberadas
+             )
+             -- SESSAO-50 (bloco C): o endereço alterado na plataforma — o selo do cartão,
+             -- com o original do Tiny ao lado (a chave só nasce quando há — E-237)
+             || case when pe.pedido_id is null then '{}'::jsonb
+                     else jsonb_build_object('endereco_plataforma', jsonb_build_object(
+                            'original', pe.tiny_original, 'tiny_confirmado_em', pe.tiny_confirmado_em)) end
+             -- SESSAO-53: o pedido entregue em parte — "Entregue em parte (N de M)" e quantos seguem na
+             -- fábrica (a chave só nasce quando há — E-237)
+             || case when ep.card_id is null then '{}'::jsonb
+                     else jsonb_build_object('entregue_em_parte', ep.selo) end
+             -- SESSAO-79: o transporte que não é entrega própria (a chave só nasce quando há — E-237)
+             || case when pg.transporte is null then '{}'::jsonb
+                     else jsonb_build_object('transporte', pg.transporte) end
+             -- SESSAO-79: "Pronto há N dias" (só o pronto; os dias contam pelo calendário de Natal)
+             || case when pg.estado = 'pronto' and pg.ultima_pronta_em is not null
+                     then jsonb_build_object('pronto_ha_dias',
+                            (now() at time zone 'America/Fortaleza')::date
+                            - (pg.ultima_pronta_em at time zone 'America/Fortaleza')::date)
+                     else '{}'::jsonb end
+             -- SESSAO-79 (frente 3): a última volta de rota ("Não entregue em …"), enquanto
+             -- o pedido está fora da rota e não foi entregue (é o que esta lista é)
+             || case when ne.id is null then '{}'::jsonb
+                     else jsonb_build_object('nao_entregue', jsonb_strip_nulls(jsonb_build_object(
+                            'dia', coalesce((ne.dados ->> 'data_entrega')::date,
+                                            (ne.ocorrido_em at time zone 'America/Fortaleza')::date),
+                            'motivo', coalesce(ne.dados ->> 'motivo', ne.observacao),
+                            'observacao', coalesce(
+                              nullif(btrim(ne.dados ->> 'observacao'), ''),
+                              case when ne.dados ->> 'motivo' is not null
+                                    and ne.observacao like (ne.dados ->> 'motivo') || ' — %'
+                                   then nullif(btrim(substr(ne.observacao, length(ne.dados ->> 'motivo') + 4)), '') end),
+                            'combinado', (ne.dados ->> 'data_combinada')::date))) end
+             order by pg.posicao)
+        from pagina pg
+        left join public.plt_geocache g
+               on pg.endereco_geocodificavel is not null
+              and g.chave = md5(lower(pg.endereco_geocodificavel))
+        -- SESSAO-50 (bloco C): só as linhas da página (até 200), pela chave
+        left join public.plt_pedido_enderecos pe on pe.pedido_id = pg.pedido_id
+        -- SESSAO-53: a regra do selo, pela chave primária do card do pedido (só as linhas da página)
+        left join plt_privado.vw_entregue_em_parte ep on ep.card_id = pg.card_id
+        -- SESSAO-79: o último "não entregue" do pedido (índice parcial por card — só as linhas da página)
+        left join lateral (
+          select e.id, e.dados, e.observacao, e.ocorrido_em
+            from (select * from public.plt_eventos where (plt_eventos.espiao is null or plt_eventos.espiao = plt_privado.fn_espiao_atual())) e
+           where e.card_id = pg.card_id and e.tipo = 'entrega_nao_realizada'
+           order by e.ocorrido_em desc, e.id desc
+           limit 1
+        ) ne on true
+    ), '[]'::jsonb),
+    'total', (select count(*) from filtrados),
+    'total_geral', (select count(*) from base),
+    -- quantos há de cada (sobre TODOS os sem programação — as opções não somem)
+    'contagens', (
+      select jsonb_build_object(
+               'pronto',      count(*) filter (where b.estado = 'pronto'),
+               'em_producao', count(*) filter (where b.estado = 'em_producao'),
+               'no_pcp',      count(*) filter (where b.estado = 'no_pcp'),
+               'atrasados',   count(*) filter (where b.data_prevista < dia.hoje),
+               'hoje',        count(*) filter (where b.data_prevista = dia.hoje),
+               'semana',      count(*) filter (where b.data_prevista between dia.domingo and dia.domingo + 6),
+               'quinze',      count(*) filter (where b.data_prevista between dia.hoje and dia.hoje + 14),
+               'sem',         count(*) filter (where b.data_prevista is null))
+        from base b, dia
+    ),
+    -- as cidades dos pedidos (a grafia mais comum de cada uma)
+    'cidades', coalesce((
+      select jsonb_agg(jsonb_build_object('cidade', c.cidade, 'uf', c.uf, 'n', c.n)
+                       order by c.n desc, c.cidade)
+        from (select mode() within group (order by b.cidade) as cidade,
+                     mode() within group (order by b.uf) as uf,
+                     count(*) as n
+                from base b
+               where b.cidade_chave <> ''
+               group by b.cidade_chave) c
+    ), '[]'::jsonb),
+    -- os bairros (da cidade escolhida, ou de todas — cada um com a sua cidade)
+    'bairros', coalesce((
+      select jsonb_agg(jsonb_build_object('bairro', x.bairro, 'cidade', x.cidade, 'n', x.n)
+                       order by x.bairro_ordem, x.cidade)
+        from (select mode() within group (order by b.bairro) as bairro,
+                     mode() within group (order by b.cidade) as cidade,
+                     min(b.bairro_chave) as bairro_ordem,
+                     count(*) as n
+                from base b, filtro fl
+               where b.bairro_chave <> ''
+                 and (fl.cidade is null or b.cidade_chave = fl.cidade)
+               group by b.cidade_chave, b.bairro_chave
+               order by min(b.bairro_chave)
+               limit 300) x
+    ), '[]'::jsonb)
+  );
+$function$;
+
 CREATE OR REPLACE FUNCTION public.plt_fn_programadas(p_entregues boolean DEFAULT false, p_data date DEFAULT NULL::date, p_caminhao_id bigint DEFAULT NULL::bigint, p_limite integer DEFAULT 50, p_deslocamento integer DEFAULT 0, p_busca text DEFAULT NULL::text)
  RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, geo_chave text, latitude double precision, longitude double precision, geo_resolvido boolean, endereco_geocodificavel text, geo_consultado_em timestamp with time zone, cep text, geo_manual boolean, geo_aproximado text, total_unidades integer, itens jsonb, data_prevista date, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, rota integer, ordem integer, entregue_em timestamp with time zone, detalhe text, equipe text[], estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint, entregue_em_parte jsonb)
  LANGUAGE sql
@@ -9197,7 +9447,11 @@ begin
   for r in
     select null::bigint as etapa_id, -1 as ordem, 0::bigint as id
     union all
-    select e.id, e.ordem, e.id from public.plt_etapas e where e.setor_id = p_setor_id and e.ativa
+    select e.id, e.ordem, e.id from public.plt_etapas e where e.setor_id = p_setor_id and (e.ativa
+             -- SESSAO-79: a etapa desativada com peça dentro continua no quadro (a peça não some)
+             or exists (select 1 from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c
+                         where c.setor_atual_id = p_setor_id and c.etapa_atual_id = e.id
+                           and c.arquivado_em is null and c.tipo in ('unidade', 'avulso')))
     order by 2, 3
   loop
     v_pagina := plt_privado.fn_quadro_pagina(p_setor_id, r.etapa_id, null, null, v_n, v_ordem, v_so);
@@ -9225,7 +9479,11 @@ begin
                                                        'cancela_dias', e.cancela_dias)
                                else '{}'::jsonb end
                        order by e.ordem, e.id)
-        from public.plt_etapas e where e.setor_id = p_setor_id and e.ativa), '[]'::jsonb),
+        from public.plt_etapas e where e.setor_id = p_setor_id and (e.ativa
+             -- SESSAO-79: a etapa desativada com peça dentro continua no quadro (a peça não some)
+             or exists (select 1 from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c
+                         where c.setor_atual_id = p_setor_id and c.etapa_atual_id = e.id
+                           and c.arquivado_em is null and c.tipo in ('unidade', 'avulso')))), '[]'::jsonb),
     'colunas', v_colunas,
     'etiquetas', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'nome', t.nome, 'cor', t.cor,
                                                                'arquivada_em', t.arquivada_em) order by t.nome)
@@ -9541,6 +9799,9 @@ begin
       left join plt_privado.vw_endereco_entrega ee on ee.pedido_id = v.pedido_id
      where v.programacao_data is null
        and v.devolucao_evento_id is null
+       -- SESSAO-79 (frente 1): a retirada sem programação não espera caminhão
+       and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                             from public.pedidos px where px.id = v.pedido_id))
        -- ↪️ SESSAO-47 (ensaio ×100): saiu daqui o pré-filtro "o pedido está entre os do período
        -- ou entre os de data mudada na plataforma" (`v.pedido_id in (...)`). Ele não tirava
        -- linha nenhuma — quem passa na data que vale, logo abaixo, já está num dos dois —
@@ -9604,6 +9865,9 @@ begin
      where v.programacao_data is null
        and v.devolucao_evento_id is null
        and pc.standby_desde is null
+       -- SESSAO-79 (frente 1): a retirada sem programação não espera caminhão
+       and not plt_privado.fn_eh_retirada((select px.raw ->> 'nome_transportador'
+                                             from public.pedidos px where px.id = v.pedido_id))
        -- só os que contam (o filtro desce até os pedidos)
        and v.pedido_id in (select px.id from public.pedidos px where px.data_prevista < v_hoje or px.data_prevista is null
                            union all select d.pedido_id from public.plt_pedido_datas d)

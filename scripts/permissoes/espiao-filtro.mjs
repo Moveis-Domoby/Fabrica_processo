@@ -37,6 +37,15 @@ const LEITURA_VOLATIL = new Set(['plt_fn_abertura'])
 /** Nunca: as do próprio espião, o motor e os gatilhos (a máquina enxerga tudo). */
 const FORA = /^(fn_espiao_|plt_fn_espiao_|plt_espiao_|fn_pode|fn_usuario|fn_eh_|fn_catalogo|fn_permissoes|fn_aviso_publico_de|fn_alcanca)/
 
+/**
+ * As trocas a mais, por porta (texto exato que TEM que casar com a versão viva):
+ * o card leva a marca do teste para a tela (o botão "Copiar para o teste" se
+ * esconde pela marca, não pelo título).
+ */
+const TROCAS_A_MAIS = {
+  fn_quadro_cards: [["'id', c.id, 'tipo', c.tipo,", "'id', c.id, 'espiao', c.espiao is not null, 'tipo', c.tipo,"]],
+}
+
 const NAO_E_ALIAS = new Set(['on', 'where', 'join', 'left', 'right', 'inner', 'outer', 'cross', 'full', 'natural', 'group', 'order', 'limit', 'offset',
   'for', 'union', 'except', 'intersect', 'using', 'lateral', 'window', 'having', 'returning', 'set', 'values', 'into', 'then', 'else', 'end', 'and', 'or', 'loop', 'when'])
 
@@ -73,7 +82,12 @@ async function gerar() {
     if (f.vol === 'v' && !LEITURA_VOLATIL.has(f.nome)) continue
     if (/fn_espiao_atual/.test(f.corpo)) continue
     const corpo = f.corpo.replace(/\r/g, '')
-    const { novo, trocas } = filtrar(corpo, tabelas, SO_O_REAL.test(f.nome))
+    let { novo, trocas } = filtrar(corpo, tabelas, SO_O_REAL.test(f.nome))
+    for (const [de, para] of TROCAS_A_MAIS[f.nome] ?? []) {
+      if (!novo.includes(de)) throw new Error(`${f.nome}: a troca a mais não casou com a versão viva → ${de}`)
+      novo = novo.replace(de, () => para)
+      trocas += 1
+    }
     if (!trocas) continue
     const def = f.def.replace(/\r/g, '').replace(corpo, () => novo)
     saida.push(`${def.trim()};`)

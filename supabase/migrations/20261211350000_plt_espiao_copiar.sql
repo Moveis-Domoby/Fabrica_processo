@@ -37,6 +37,12 @@ begin
   if v_orig.espiao is not null then
     raise exception 'Este card já é do teste.' using errcode = 'check_violation';
   end if;
+  -- a mesma regra que abre a janela do card: só copia quem vê o card (o setor dele,
+  -- os responsáveis, a logística), e com a permissão de ver o quadro (o motor)
+  if not plt_privado.fn_pode_alguma(array['producao.quadro.ver', 'producao.quadro.ver_todos'])
+     or not plt_privado.fn_pode_anexar(p_card_id) then
+    raise exception 'Você não vê este card.' using errcode = 'insufficient_privilege';
+  end if;
   select s.id into v_pcp from public.plt_setores s where s.papel_no_fluxo = 'entrada' and s.ativo order by s.ordem, s.id limit 1;
   select p.numero into v_num from public.pedidos p where p.id = v_orig.pedido_id;
 
