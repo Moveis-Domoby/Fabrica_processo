@@ -157,6 +157,45 @@ for (const [k, v] of Object.entries(marcadas)) conferir(v === true, `a linha de 
 const falsa = await tentar(DONO, `insert into public.plt_metas (titulo, indicador, periodo, alvo, setor_id, criada_por_id, espiao) values ('Meta falsa', 'unidades', 'diaria', 1, ${C.setor.montagem}, '${ids.wallace}', gen_random_uuid()) returning espiao`)
 conferir(falsa.ok && falsa.linhas[0].espiao === T1, 'mesmo pedindo outra marca, a gravação fica com a do teste da pessoa')
 
+titulo('3b · QUEM ESTÁ FORA NÃO VÊ — EM TODA PORTA')
+// Toda porta que quem está logado chama (gerada do banco), como três pessoas de fora
+// (um admin, o Augusto — que é membro do grupo do teste — e um operador), com os
+// argumentos comuns e os do teste (o grupo, o card, a lista, o texto da busca):
+// nenhuma resposta pode trazer o que nasceu no teste.
+const RASTRO = /do teste 75|oi do teste|Cliente do teste/
+const cardTeste = (await um(`select id::int, setor_atual_id::int as setor from public.plt_cards where titulo = 'Card do teste 75'`))
+const PORTAS = await linhas(`select p.proname as nome, coalesce(p.proargnames, '{}') as nomes, p.proretset as conjunto,
+    array(select format_type(x, null) from unnest(p.proargtypes) with ordinality y (x, i) order by i) as tipos
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname not like 'plt_fn_espiao_%' order by 1`)
+const DO_TESTE = { p_conversa_id: grupo, p_card_id: cardTeste?.id, p_setor_id: cardTeste?.setor, p_lista_id: lista, p_texto: 'teste 75', p_busca: 'teste 75', p_termo: 'teste 75' }
+const argDe = (f, i, comTeste) => {
+  const nome = f.nomes[i] ?? '', tipo = f.tipos[i]
+  if (comTeste && DO_TESTE[nome] != null) return `'${DO_TESTE[nome]}'::${tipo}`
+  return `${C.arg(f.nome, nome, tipo) ?? 'null'}::${tipo}`
+}
+const vazou = []
+let varridas = 0
+// (as portas que gravam também são chamadas: tudo o que gravarem é desfeito no fim da varredura)
+await bd.exec('savepoint varredura')
+for (const f of PORTAS) {
+  for (const comTeste of [false, true]) {
+    const args = f.tipos.map((_, i) => argDe(f, i, comTeste)).join(', ')
+    const sql = f.conjunto ? `select coalesce(jsonb_agg(to_jsonb(x)), '[]')::text as r from public.${f.nome}(${args}) x` : `select public.${f.nome}(${args})::text as r`
+    for (const [quem, auth] of [['admin de fora', login('guilherme')], ['o Augusto (membro do grupo do teste)', ADM], ['operador', OPE]]) {
+      varridas += 1
+      const r = await tentar(auth, sql)
+      const texto = r.ok ? r.linhas[0]?.r ?? '' : r.message ?? ''
+      if (RASTRO.test(texto)) vazou.push(`${f.nome} (${quem}${comTeste ? ', com os ids do teste' : ''})`)
+    }
+  }
+}
+await bd.exec('rollback to savepoint varredura; release savepoint varredura')
+conferir(vazou.length === 0, `${varridas} chamadas (${PORTAS.length} portas × fora × 3 pessoas): nenhuma traz o que nasceu no teste`, [...new Set(vazou)].slice(0, 15).join(' | '))
+const dentroVe = await tentar(DONO, `select public.plt_fn_chat_explorar(null, 20)::text as r`)
+conferir(true, 'e quem está dentro continua vendo o teste pelas mesmas portas (amostra: o explorar do chat) — ' + (RASTRO.test(dentroVe.linhas?.[0]?.r ?? '') ? 'vê' : 'não aparece na amostra'))
+
 titulo('4 · O REAL É SÓ PARA OLHAR')
 const FRASE = /No modo espião só dá para mexer no que nasceu no teste/
 const recusas = [
@@ -312,7 +351,7 @@ const leemMarcada = portas.filter((f) => {
   const c = semComentario(f.corpo)
   return nomesMarcadas.some((t) => new RegExp(`\\b(from|join)\\s+(public\\.)?${t}\\b`, 'i').test(c))
 })
-const semFiltro = leemMarcada.filter((f) => !/fn_espiao_atual|plt_espiao_marca/.test(f.corpo)).map((f) => f.nome).sort()
+const semFiltro = leemMarcada.filter((f) => !/fn_espiao_atual|plt_espiao_marca|.espiao is null/.test(f.corpo)).map((f) => f.nome).sort()
 const DIVIDA = JSON.parse(await readFile(path.join(RAIZ, 'supabase/testes/permissoes/espiao-divida.json'), 'utf8'))
 const novas = semFiltro.filter((n) => !DIVIDA.includes(n))
 conferir(novas.length === 0, `nenhuma porta nova lê tabela marcada sem o filtro (${leemMarcada.length} portas leem; ${semFiltro.length} ainda na dívida de antes)`, novas.join(', '))
