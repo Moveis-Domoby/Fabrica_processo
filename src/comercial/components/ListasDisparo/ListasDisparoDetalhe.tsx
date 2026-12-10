@@ -25,6 +25,7 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela';
 import { useNotificacao } from '@/componentes/ui';
 import { ModalConfirmacao } from '../ModalConfirmacao';
 import { usePermissao } from '@/permissoes/usePermissao';
+import { FRASE_NAO_SAI, useNoTeste } from '@/espiao/useNoTeste';
 
 // SESSAO-54 (DT-D24): as quatro confirmações desta tela — antes eram
 // a pergunta nativa do navegador; agora a janela da casa, com o mesmo texto
@@ -64,6 +65,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const notificar = useNotificacao();
   // SESSAO-75: cada botão das listas pergunta ao motor (o banco confere de novo)
   const { pode } = usePermissao();
+  // SESSAO-75: dentro de um teste do modo espião, nada sai do sistema
+  const noTeste = useNoTeste();
   // o aviso de erro da casa (antes: o alerta nativo com "Erro…: mensagem")
   const avisarErro = (titulo: string, e: any) =>
     notificar({ titulo, descricao: e?.message ?? String(e), tom: 'danificado' });
@@ -456,6 +459,12 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         </div>
       )}
 
+      {noTeste && (
+        <p role="status" className="rounded-xl border border-espiao-borda bg-card p-3 text-sm text-texto">
+          {FRASE_NAO_SAI}: dentro do modo espião, “Enviar” e “Disparar” ficam desligados.
+        </p>
+      )}
+
       {/* SESSAO-78: o aviso dos clientes sem nome de pessoa ou sem os dados do pedido */}
       {avisos.length > 0 && (
         <div
@@ -545,8 +554,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                       <button
                         id="btn-disparar-lista"
                         onClick={() => (temModelo ? setIsDispararOpen(true) : setFaltaModelo(true))}
-                        disabled={!DISPARO_LIBERADO}
-                        title={DISPARO_LIBERADO ? undefined : MOTIVO_DISPARO_TRAVADO}
+                        disabled={!DISPARO_LIBERADO || noTeste}
+                        title={noTeste ? FRASE_NAO_SAI : DISPARO_LIBERADO ? undefined : MOTIVO_DISPARO_TRAVADO}
                         className="flex items-center gap-2 text-sm bg-primary text-primary-foreground px-3 py-1.5 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary"
                       >
                         <Send size={16} /> Disparar
@@ -694,8 +703,8 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                         {m.status === 'aguardando_envio' && pode('comercial.listas.enviar_membro') && (
                           <button
                             onClick={() => handleRegistrarEnvio(m)}
-                            disabled={!DISPARO_LIBERADO || enviandoId !== null}
-                            title={DISPARO_LIBERADO ? 'Enviar agora' : MOTIVO_DISPARO_TRAVADO}
+                            disabled={!DISPARO_LIBERADO || enviandoId !== null || noTeste}
+                            title={noTeste ? FRASE_NAO_SAI : DISPARO_LIBERADO ? 'Enviar agora' : MOTIVO_DISPARO_TRAVADO}
                             className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {enviandoId === m.id ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}{' '}

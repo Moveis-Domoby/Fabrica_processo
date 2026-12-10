@@ -81,7 +81,9 @@ Deno.serve(async (_req: Request) => {
   const { data: listas, error: listasError } = await supabase
     .from("listas_disparo")
     .select("*")
-    .eq("status", "disparando");
+    .eq("status", "disparando")
+    // SESSAO-75: a lista do modo espião (marcada) nunca sai do sistema
+    .is("espiao", null);
 
   if (listasError) {
     return new Response(JSON.stringify({ error: listasError.message }), { status: 500 });
@@ -105,6 +107,7 @@ Deno.serve(async (_req: Request) => {
       .select("*")
       .eq("lista_id", lista.id)
       .eq("status", "aguardando_envio")
+      .is("espiao", null)
       .order("criado_em", { ascending: true })
       .order("id", { ascending: true })
       .limit(1)

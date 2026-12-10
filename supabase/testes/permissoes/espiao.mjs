@@ -232,6 +232,39 @@ conferir(testes.ok && t1info && t1info.dentro.length >= 3 && t1info.ocupa.plt_me
   'a lista dos testes mostra quem está dentro, desde quando e quanto ocupa', JSON.stringify(t1info ?? testes.message).slice(0, 300))
 conferir(!(await tentar(ADM, `select public.plt_fn_espiao_testes()`)).ok, 'só o dono vê a lista dos testes')
 
+titulo('6b · NADA SAI DO SISTEMA')
+// (o dono está no teste 1)
+const NAO_SAI = /No teste, isto não sai do sistema/
+const membroTeste = (await um(`select id from public.listas_disparo_membros where lista_id = $1`, [lista]))?.id
+const disparar = await tentar(DONO, `update public.listas_disparo set status = 'disparando' where id = '${lista}'`, '')
+conferir(!disparar.ok && NAO_SAI.test(disparar.message ?? ''), 'iniciar o disparo de uma lista do teste: recusado ("No teste, isto não sai do sistema")', disparar.message)
+await bd.exec('grant select, update on public.listas_disparo, public.listas_disparo_membros to service_role')
+const envio = await tentar('', `update public.listas_disparo_membros set status = 'aguardando_resposta', data_envio = now() where id = '${membroTeste}'`, 'service_role')
+conferir(!envio.ok && NAO_SAI.test(envio.message ?? ''), 'a função do envio (chave de serviço) não consegue dar o cliente do teste como enviado', envio.message)
+const filaDisparo = await um(`select count(*)::int as n from public.listas_disparo where espiao is not null and status = 'disparando'`)
+conferir(filaDisparo.n === 0, 'a fila do disparo (as listas "disparando") não tem nada do teste')
+// os avisos para outros sistemas: um aviso ligado para "card criado"
+await bd.exec(`insert into public.plt_webhooks (nome, url, eventos) values ('Prova 75', 'https://exemplo.teste/75', array['card_criado'])`)
+const filaWebAntes = (await um(`select count(*)::int as n from public.plt_webhook_entregas`)).n
+await tentar(DONO, `select public.plt_fn_avulso_criar('Card que não avisa ninguém')`)
+conferir((await um(`select count(*)::int as n from public.plt_webhook_entregas`)).n === filaWebAntes, 'card criado no teste: a fila dos avisos para outros sistemas continua igual')
+const FORA = login('guilherme')
+await bd.exec('savepoint controle')
+await tentar(FORA, `select public.plt_fn_avulso_criar('Card real que avisa')`)
+conferir((await um(`select count(*)::int as n from public.plt_webhook_entregas`)).n === filaWebAntes + 1, 'e o mesmo gesto, fora do teste, entra na fila (a prova da prova)')
+await bd.exec('rollback to savepoint controle; release savepoint controle')
+await bd.exec(`delete from public.plt_webhooks where nome = 'Prova 75'`)
+const sai = await tentar(DONO, `select plt_privado.fn_chat_push_chamar('{}'::jsonb) as push,
+    plt_privado.fn_tiny_pedido_enfileirar((select min(id) from public.pedidos), 'Entregue', 'prova') as tiny,
+    plt_privado.fn_tiny_estoque_enfileirar(974, true, 'prova') as estoque,
+    plt_privado.fn_automacoes_disparar('card_entrou', null, null, null, '{}'::jsonb, 0) as automacoes`, '')
+conferir(sai.ok && sai.linhas[0].push === 'teste' && sai.linhas[0].tiny === 'teste' && sai.linhas[0].estoque === false && sai.linhas[0].automacoes === 0,
+  'dentro do teste, o push do chat, a fila do Tiny (pedido e estoque) e as automações respondem "não sai"', JSON.stringify(sai.linhas?.[0] ?? sai.message))
+const filaTiny = await um(`select (select count(*) from public.plt_tiny_pedido_fila)::int as pedido, (select count(*) from public.plt_tiny_estoque_fila)::int as estoque`)
+conferir(filaTiny.pedido === 0 && filaTiny.estoque === 0, 'as filas do Tiny ficaram vazias', JSON.stringify(filaTiny))
+const fora = await tentar(FORA, `select plt_privado.fn_chat_push_chamar('{}'::jsonb) as push, plt_privado.fn_tiny_pedido_enfileirar((select min(id) from public.pedidos), 'Entregue', 'prova') as tiny`, '')
+conferir(fora.ok && fora.linhas[0].push !== 'teste' && fora.linhas[0].tiny !== 'teste', 'fora do teste, as mesmas portas seguem o caminho de sempre', JSON.stringify(fora.linhas?.[0] ?? fora.message))
+
 titulo('7 · ENCERRAR E APAGAR')
 // a trava dos eventos e logs continua para linha marcada fora da limpeza
 const apagaFora = await tentar('', `delete from public.plt_eventos where espiao = '${T1}'`, '')

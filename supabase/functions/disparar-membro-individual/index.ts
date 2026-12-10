@@ -118,6 +118,11 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "membro_nao_encontrado" }, 404);
   }
 
+  // SESSAO-75: o que nasceu num teste do modo espião nunca sai do sistema
+  if (membro.espiao) {
+    return jsonResponse({ error: "espiao", mensagem: "No teste, isto não sai do sistema." }, 409);
+  }
+
   if (membro.status !== "aguardando_envio") {
     return jsonResponse(
       { error: `status_invalido: membro está em "${membro.status}", não em "aguardando_envio"` },
@@ -128,12 +133,16 @@ Deno.serve(async (req: Request) => {
   // 2) Buscar a lista: a janela de resposta, o modelo e o atendimento
   const { data: lista, error: listaError } = await supabase
     .from("listas_disparo")
-    .select("id, janela_resposta_dias, modelo, atendimento")
+    .select("id, janela_resposta_dias, modelo, atendimento, espiao")
     .eq("id", membro.lista_id)
     .single();
 
   if (listaError || !lista) {
     return jsonResponse({ error: "lista_nao_encontrada" }, 404);
+  }
+
+  if (lista.espiao) {
+    return jsonResponse({ error: "espiao", mensagem: "No teste, isto não sai do sistema." }, 409);
   }
 
   // 3) [DT-D7] Reivindicar o membro ATOMICAMENTE antes de chamar o CRM

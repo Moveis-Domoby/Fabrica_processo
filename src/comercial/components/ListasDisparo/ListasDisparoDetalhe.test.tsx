@@ -442,3 +442,28 @@ describe('ListasDisparoDetalhe — SESSAO-75: cada botão pergunta ao motor das 
     expect(screen.getByText('Membros da Lista')).toBeInTheDocument();
   });
 });
+
+describe('ListasDisparoDetalhe — SESSAO-75: dentro do modo espião, nada sai', () => {
+  it('"Enviar" e "Disparar" ficam desligados com o aviso; nada é chamado', async () => {
+    banco.modelo = null;
+    banco.membros = null;
+    vi.clearAllMocks();
+    const { ContextoSessao } = await import('@/autenticacao/sessao-contexto');
+    const { perfilDeTeste } = await import('@/permissoes/perfisDeTeste');
+    render(
+      <ContextoSessao.Provider value={{ carregando: false, sessao: null, vinculos: [], recarregarPerfil: async () => {}, sair: async () => {},
+        perfil: perfilDeTeste({ espiao: '75757575-0000-4000-8000-000000000075' }) }}>
+        <QueryClientProvider client={new QueryClient()}>
+          <ProvedorNotificacao>
+            <ListasDisparoDetalhe listaId="lista-1" onBack={aoVoltar} />
+          </ProvedorNotificacao>
+        </QueryClientProvider>
+      </ContextoSessao.Provider>,
+    );
+    await screen.findByText('Membros da Lista');
+    expect(screen.getByText(/No teste, isto não sai do sistema/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Disparar$/ })).toBeDisabled();
+    for (const b of screen.getAllByRole('button', { name: /^Enviar$/ })) expect(b).toBeDisabled();
+    expect(banco.invocar).not.toHaveBeenCalled();
+  });
+});
