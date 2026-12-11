@@ -42,3 +42,17 @@ O servidor de mentira roda as funções de VERDADE da Interleads, da mensagem da
 
 - O shell da fila come as barras invertidas dos roteiros escritos por heredoc (`\\b` virou um caractere de controle num regex; `\\s` virou `s`): roteiro com barra invertida vai pela ferramenta de arquivo ([[Memoria - Git Shell e Windows 2#E-429|E-429]]).
 - A matriz de teste esperava coisas contra as decisões (o dono na Equipe, o "ver como" do Gestor, o grupo que deixava todos editarem): o juiz segue a decisão e o catálogo, e conserta a matriz ([[Memoria - Testes e Validacao ao Vivo#A-323|A-323]]).
+
+## 7 · Os testes de novo no navegador (o ambiente local)
+
+- As recusas e os "pode" pelo mesmo cliente das telas (roteiro `.teste-permissoes/agente/juiz.js`, fora do git): 50 casos, todos certos (A-043, A-082 a A-084, B-004 a B-077, B-082). B-X13 (o envio ao cliente real de dentro do teste: recusado, nada nas "saídas") e B-X16 (a conta temporária que entrou: o teste encerra) pela tela, com print.
+- As telas: arquivar e trazer de volta, a caixa de comentar, o novo card avulso, a parada no celular do entregador, as entregas parciais em Rotas, o "Novo grupo", os setores do Gestor, o cadastro pelo Gestor, o dono como Admin, os avisos sem "super", a exportação escondida, as mensagens de entrega.
+- As 31 linhas antes puladas, por um agente com o dado novo: 29 certas, 1 defeito real achado e consertado (A-003: espiar com o PIN não abria o quadro), 1 impossível no ambiente (B-033, os segredos do n8n).
+- Matrizes finais: A ✅ 110 · ❌ 0 · ⏭️ 2 (reservadas) · B ✅ 106 (com a linha nova das mensagens de entrega) · ❌ 0 · ⏭️ 2 (reservada e a gravação).
+
+## 8 · Baterias e desempenho
+
+- A bateria antiga conferia as frases antigas: o gerador grava a lista "frase antiga → frase nova" (`--frases`) e `supabase/testes/permissoes/frases-na-bateria.mjs` faz as 152 conferências aceitarem também a nova; as conferências que contrariam decisões novas (o entregador e a parada, a leitura principal que recusa) foram reescritas.
+- `test:banco` completo, **duas rodadas seguidas verdes** (TUDO VERDE; permissões 201 conferências e 6049 chamadas; espião 109; varredura de escrita 36). tsc, lint, vitest (194 arquivos, 1622) e build verdes duas vezes.
+- ×100 (antes da troca × depois, mesmo banco): quadro 60→62 ms, PCP admin 26→25 ms (o operador agora recebe a frase), programação admin 206→208 ms (já acima do orçamento antes — dívida antiga), chat 5,8→5,9 ms, abertura 11,6→12,8 ms. Sem piora relevante.
+- O plano de volta testado de novo com a versão final: igual ao antes; religado igual.

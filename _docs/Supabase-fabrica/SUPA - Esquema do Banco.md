@@ -39,7 +39,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Setores Etapas e Execucao]] (13.4 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
-- [[Banco - Usuarios Acesso e Logs]] (27.2 KB)
+- [[Banco - Usuarios Acesso e Logs]] (28.8 KB)
 
 ## Tabela → nota (124 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
@@ -62,15 +62,15 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_avisos_entrega` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_avisos_entrega_config` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_avisos_entrega_eventos` → [[Banco - Logistica ROTAS e Entregas 3]]
-- `plt_caminhoes` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Usuarios Acesso e Logs]]
+- `plt_caminhoes` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Logistica ROTAS e Entregas 1]]
 - `plt_campos` → [[Banco - Cards e Eventos do Kanban]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_card_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_cards` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Cards e Eventos do Kanban]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Setores Etapas e Execucao]] e mais 11
 - `plt_cargos` → [[Banco - Usuarios Acesso e Logs]]
 - `plt_chat_arquivos` → [[Banco - Chat 2.0]]
-- `plt_chat_chamada_participantes` → [[Banco - Chat 2.0]]
-- `plt_chat_chamadas` → [[Banco - Chat 2.0]]
+- `plt_chat_chamada_participantes` → [[Banco - Chat 2.0]] · também em [[Banco - Usuarios Acesso e Logs]]
+- `plt_chat_chamadas` → [[Banco - Chat 2.0]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_chat_ciencias` → [[Banco - Chat 2.0]]
 - `plt_chat_config` → [[Banco - Chat 2.0]]
 - `plt_chat_conversas` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
@@ -79,9 +79,9 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_figurinha_pacotes` → [[Banco - Chat 2.0]]
 - `plt_chat_figurinhas` → [[Banco - Chat 2.0]]
 - `plt_chat_fixadas` → [[Banco - Chat 2.0]]
-- `plt_chat_gravacao_codigos` → [[Banco - Chat 2.0]]
+- `plt_chat_gravacao_codigos` → [[Banco - Chat 2.0]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_chat_gravacao_config` → [[Banco - Chat 2.0]]
-- `plt_chat_gravacoes` → [[Banco - Chat 2.0]]
+- `plt_chat_gravacoes` → [[Banco - Chat 2.0]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_chat_mensagens` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_chat_minhas_figurinhas` → [[Banco - Chat 2.0]]
 - `plt_chat_ouvidos` → [[Banco - Chat 2.0]]
@@ -91,26 +91,26 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_reacoes` → [[Banco - Chat 2.0]]
 - `plt_chat_versoes` → [[Banco - Chat 2.0]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_chat_votos` → [[Banco - Chat 2.0]]
-- `plt_chaves_api` → [[Banco - Filas e Integracoes Tiny e n8n 1]] · também em [[Banco - Usuarios Acesso e Logs]]
+- `plt_chaves_api` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]]
 - `plt_comercial_clientes` → [[Banco - Comercial]]
 - `plt_comercial_itens_mes` → [[Banco - Comercial]]
 - `plt_comercial_mes` → [[Banco - Comercial]]
 - `plt_comercial_pendentes` → [[Banco - Comercial]]
 - `plt_comercial_vendas` → [[Banco - Comercial]]
 - `plt_estoque_numeros` → [[Banco - Estoque e Reposicao]] · também em [[Banco - Expedicao Devolucao e Cancelamento]], [[Banco - Usuarios Acesso e Logs]]
-- `plt_etapas` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Expedicao Devolucao e Cancelamento]], [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Plataforma - Visao Geral das Tabelas plt]] e mais 1
+- `plt_etapas` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Expedicao Devolucao e Cancelamento]], [[Banco - Usuarios Acesso e Logs]], [[Banco - Filas e Integracoes Tiny e n8n 1]] e mais 1
 - `plt_etiquetas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_eventos` → [[Banco - Tempos e Paineis]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Usuarios Acesso e Logs]], [[Banco - Cards e Eventos do Kanban]] e mais 9
 - `plt_geocache` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_horarios_funcionamento` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Tempos e Paineis]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_interleads_config` → [[Banco - Comercial]]
 - `plt_itens_observacao` → [[Banco - PCP e Liberacao 2]]
-- `plt_logs_atividade` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Expedicao Devolucao e Cancelamento]] e mais 4
+- `plt_logs_atividade` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Estoque e Reposicao]], [[Banco - Expedicao Devolucao e Cancelamento]] e mais 4
 - `plt_medicoes_web` → [[Banco - Usuarios Acesso e Logs]]
-- `plt_metas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 1]]
+- `plt_metas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas_eventos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_motivos` → [[Banco - Tempos e Paineis]] · também em [[Banco - Expedicao Devolucao e Cancelamento]], [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Logistica ROTAS e Entregas 2]] e mais 3
-- `plt_notificacoes` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Usuarios Acesso e Logs]]
+- `plt_notificacoes` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_paradas_avulsas` → [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_pausas_tempo` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_pedido_datas` → [[Banco - Logistica ROTAS e Entregas 2]]
@@ -130,10 +130,10 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_rotas_saida` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_senha_pedidos` → [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_setor_pins` → [[Banco - Tablet e TV]] · também em [[Banco - Usuarios Acesso e Logs]]
-- `plt_setores` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Estoque e Reposicao]], [[Banco - Logistica ROTAS e Entregas 2]], [[Banco - Usuarios Acesso e Logs]] e mais 4
+- `plt_setores` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Logistica ROTAS e Entregas 2]] e mais 4
 - `plt_sugestao_fatos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_sugestoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
-- `plt_tarefas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]], [[Banco - Usuarios Acesso e Logs]]
+- `plt_tarefas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_tempo_config` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Tempos e Paineis]]
 - `plt_tempo_equipe` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Tempos e Paineis]]
 - `plt_tempo_excecoes` → [[Banco - Tempos e Paineis]]
