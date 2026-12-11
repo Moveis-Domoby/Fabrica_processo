@@ -3369,6 +3369,12 @@
    "recriar": false
   },
   {
+   "assinatura": "plt_privado.fn_tarefa_mudar_recusa()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
    "assinatura": "plt_privado.fn_tarefa_para_outros()",
    "nasce": true,
    "some": false,
@@ -4142,6 +4148,10 @@
   },
   {
    "chave": "public.plt_tarefas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_mudar_recusa",
    "nasce": true
   },
   {

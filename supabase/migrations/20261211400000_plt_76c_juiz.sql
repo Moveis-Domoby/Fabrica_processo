@@ -234,26 +234,37 @@ end $$;
 create or replace function plt_privado.fn_tarefa_para_outros() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_eu uuid := plt_privado.fn_usuario_atual();
+  v_eu    uuid := plt_privado.fn_usuario_atual();
+  v_mae   record;
+  v_setor bigint := new.setor_id;
 begin
-  -- a máquina (o sistema, a automação) e a subtarefa (herda da mãe) seguem a regra delas
-  if v_eu is null or new.origem is distinct from 'pessoa' or new.tarefa_mae_id is not null then
+  -- a máquina (o sistema, a automação) segue a regra dela
+  if v_eu is null or new.origem is distinct from 'pessoa' then
     return new;
   end if;
   if tg_op = 'UPDATE' and new.responsavel_id is not distinct from old.responsavel_id
      and new.setor_id is not distinct from old.setor_id then
     return new;
   end if;
+  -- a subtarefa: a herança normal (o responsável vazio ou o mesmo da mãe) segue a regra dela;
+  -- com OUTRO responsável, a mesma régua da tarefa comum, no setor da mãe (r2 da revisão)
+  if new.tarefa_mae_id is not null then
+    select t.responsavel_id, t.setor_id into v_mae from public.plt_tarefas t where t.id = new.tarefa_mae_id;
+    if new.responsavel_id is null or new.responsavel_id is not distinct from v_mae.responsavel_id then
+      return new;
+    end if;
+    v_setor := v_mae.setor_id;
+  end if;
   -- para mim mesma, sem setor ou num setor meu: é afazer meu
   if (new.responsavel_id is null or new.responsavel_id = v_eu)
-     and (new.setor_id is null or new.setor_id in (select plt_privado.fn_setores_do_usuario())) then
+     and (v_setor is null or v_setor in (select plt_privado.fn_setores_do_usuario())) then
     return new;
   end if;
   if plt_privado.fn_pode('inicio.afazeres.todos') then
     return new;
   end if;
   if plt_privado.fn_pode('inicio.afazeres.time')
-     and (new.setor_id is null or new.setor_id in (select plt_privado.fn_setores_que_giro('inicio.afazeres.time')))
+     and (v_setor is null or v_setor in (select plt_privado.fn_setores_que_giro('inicio.afazeres.time')))
      -- o time: quem está num setor que a pessoa gere (a mesma régua das metas)
      and (new.responsavel_id is null or new.responsavel_id = v_eu
           or exists (select 1 from public.plt_usuario_setores us
@@ -270,6 +281,41 @@ comment on function plt_privado.fn_tarefa_para_outros() is
 drop trigger if exists plt_tarefas_para_outros on public.plt_tarefas;
 create trigger plt_tarefas_para_outros before insert or update of responsavel_id, setor_id on public.plt_tarefas
   for each row execute function plt_privado.fn_tarefa_para_outros();
+
+-- 4b · mudar a tarefa (r2 da revisão): quem ENXERGA a tarefa (inclusive quem a criou para
+-- outra pessoa) e não pode mudá-la recebe a frase — nunca "ok, 0 linhas" calado. A regra de
+-- mudar é a mesma de antes (o responsável; a pública, para quem cuida de todas ou do time do
+-- setor); a regra da tabela passa a deixar a linha visível chegar a este gatilho.
+create or replace function plt_privado.fn_tarefa_mudar_recusa() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  -- só a gravação direta do navegador (as portas e a máquina têm a regra delas)
+  if current_user <> 'authenticated' then
+    return new;
+  end if;
+  if old.responsavel_id is not distinct from plt_privado.fn_usuario_atual()
+     or (not old.privada and (plt_privado.fn_pode('inicio.afazeres.todos')
+                              or old.setor_id in (select plt_privado.fn_setores_que_giro('inicio.afazeres.time')))) then
+    return new;
+  end if;
+  raise exception 'Você não tem a permissão de mudar esta tarefa (ela é de outra pessoa).' using errcode = 'insufficient_privilege';
+end $$;
+revoke all on function plt_privado.fn_tarefa_mudar_recusa() from public, anon;
+grant execute on function plt_privado.fn_tarefa_mudar_recusa() to authenticated;
+comment on function plt_privado.fn_tarefa_mudar_recusa() is
+  'SESSAO-76c r2: mudar uma tarefa que a pessoa enxerga mas não pode mudar (ex.: a que ela criou para outra pessoa) recusa com a frase, em vez de "0 linhas" calado. A mesma régua da regra de mudar de antes.';
+drop trigger if exists plt_tarefas_mudar_recusa on public.plt_tarefas;
+create trigger plt_tarefas_mudar_recusa before update on public.plt_tarefas
+  for each row execute function plt_privado.fn_tarefa_mudar_recusa();
+drop policy if exists plt_tarefas_atualizacao on public.plt_tarefas;
+create policy plt_tarefas_atualizacao on public.plt_tarefas for update to authenticated
+  using (responsavel_id = (select plt_privado.fn_usuario_atual())
+         or criada_por_id = (select plt_privado.fn_usuario_atual())
+         or (not privada and ((select plt_privado.fn_pode('inicio.afazeres.todos'))
+                              or setor_id = any (array(select plt_privado.fn_setores_do_usuario())))))
+  with check (responsavel_id = (select plt_privado.fn_usuario_atual())
+              or (not privada and ((select plt_privado.fn_pode('inicio.afazeres.todos'))
+                                   or setor_id = any (array(select plt_privado.fn_setores_que_giro('inicio.afazeres.time'))))));
 
 -- ------------------------------------- 5 · a leitura das listas, com a frase
 create or replace function plt_privado.fn_ler_ou_recusar(p_codigos text[], p_frase text) returns boolean

@@ -475,6 +475,19 @@ await alcance('o gestor edita etapa do setor dele', X.gestorMontagem, `update pu
 // SESSAO-76c: a etapa de outro setor recusa com a frase em português (antes: "0 linhas", calada)
 const etapaDeOutro = await tentar(X.gestorMontagem, `update public.plt_etapas set nome = nome where setor_id = ${C.setor.secc}`)
 conferir(!etapaDeOutro.ok && /Você não tem a permissão de editar as etapas/.test(etapaDeOutro.message ?? ''), 'e a etapa de outro setor recusa com a frase (nunca "0 linhas" calado)', etapaDeOutro.message)
+// SESSAO-76c r2 (B-040/B-041): a subtarefa não é atalho para tarefa de outra pessoa, e mudar a
+// tarefa que a pessoa enxerga mas não pode mudar recusa com a frase (nunca "0 linhas" calado)
+const MAE_R2 = 760761, TAREFA_R2 = 760762
+const maeR2 = `insert into public.plt_tarefas (id, titulo, responsavel_id, criada_por_id, origem) overriding system value values (${MAE_R2}, 'mãe r2', '${C.id.opMontagem}', '${C.id.opMontagem}', 'pessoa')`
+const subOutra = await tentar(X.opMontagem, `insert into public.plt_tarefas (titulo, tarefa_mae_id, responsavel_id, criada_por_id) values ('sub para outra', ${MAE_R2}, '${C.id.opSecc}', '${C.id.opMontagem}')`, 'authenticated', maeR2)
+conferir(!subOutra.ok && /Você não tem a permissão de criar tarefa para outra pessoa/.test(subOutra.message ?? ''), 'a subtarefa com OUTRO responsável segue a régua da tarefa comum (o operador é recusado com a frase)', subOutra.message ?? 'passou')
+const subHerda = await tentar(X.opMontagem, `insert into public.plt_tarefas (titulo, tarefa_mae_id, criada_por_id) values ('sub que herda', ${MAE_R2}, '${C.id.opMontagem}')`, 'authenticated', maeR2)
+conferir(subHerda.ok, 'a subtarefa que herda o responsável da mãe passa (a herança normal)', subHerda.message)
+const delegada = `insert into public.plt_tarefas (id, titulo, responsavel_id, criada_por_id, origem) overriding system value values (${TAREFA_R2}, 'delegada r2', '${C.id.opMontagem}', '${C.id.gestorMontagem}', 'pessoa')`
+const mudaQuemCriou = await tentar(X.gestorMontagem, `update public.plt_tarefas set titulo = 'mudada' where id = ${TAREFA_R2}`, 'authenticated', delegada)
+conferir(!mudaQuemCriou.ok && /Você não tem a permissão de mudar esta tarefa/.test(mudaQuemCriou.message ?? ''), 'quem criou a tarefa para outra pessoa (sem setor) e tenta mudá-la recebe a frase — nunca "0 linhas" calado', mudaQuemCriou.message ?? `passou (${mudaQuemCriou.n} linha)`)
+const mudaResponsavel = await tentar(X.opMontagem, `update public.plt_tarefas set titulo = 'mudada' where id = ${TAREFA_R2}`, 'authenticated', delegada)
+conferir(mudaResponsavel.ok && mudaResponsavel.n === 1, 'o responsável muda a tarefa dele (a prova da prova)', mudaResponsavel.message ?? String(mudaResponsavel.n))
 
 titulo('6b · OS MODOS DE TELA')
 const modos = Object.fromEntries((await linhas(`select usuario, plt_privado.fn_modo_da_pessoa(id) as m from public.plt_usuarios where usuario in ('tablet-s2', 'wallace', 'guilherme', 'joaopedro', 'cen.entregador', 'cen.tv')`)).map((x) => [x.usuario, x.m]))
