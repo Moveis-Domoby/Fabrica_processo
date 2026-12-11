@@ -42,8 +42,10 @@ const PEDIDO: PedidoDoMembro = {
 describe('as opções novas da variável', () => {
   it('a tela oferece as seis do pedido, além do nome e do texto fixo', () => {
     expect(FONTES.map((f) => f.rotulo)).toEqual([
-      'Primeiro nome do cliente',
-      'Nome completo',
+      'Primeiro nome no sistema',
+      'Nome completo no sistema',
+      'Primeiro nome na Interleads',
+      'Nome completo na Interleads',
       'Número do último pedido',
       'Situação do último pedido',
       'Data do último pedido',

@@ -6,6 +6,8 @@
 //   POST { acao: 'estado' }             → { chave, chave_ok, respostas_ligadas, ligado_em } (admin)
 //   POST { acao: 'ligar_respostas' }    → cadastra (ou atualiza) UM webhook nosso (admin)
 //   POST { acao: 'desligar_respostas' } → apaga só o nosso (admin)
+//   POST { acao: 'nome_contato', telefone } → { existe, nome } — o nome do contato na
+//                                         Interleads, só para a prévia (SESSAO-80; Comercial)
 //
 // Nunca envia mensagem. Nunca devolve a chave nem o segredo. Nunca toca nos
 // webhooks dos outros: "nosso" é só o que aponta para a nossa função.
@@ -14,6 +16,8 @@ import { ErroInterleads, mensagemDoErro } from '../_shared/interleads.ts'
 import type { Interleads, WebhookInterleads } from '../_shared/interleads.ts'
 import { casarVendedor, catalogoDeModelos } from '../_shared/interleads-puro.ts'
 import type { Banco } from '../_shared/enviar-modelo.ts'
+import { acharContato } from '../_shared/enviar-modelo.ts'
+import { telefoneValido } from '../_shared/interleads-puro.ts'
 
 export interface AmbienteInterleads {
   /** O token da pessoa → o id dela no login; null = não vale. */
@@ -64,18 +68,21 @@ export async function tratarPedido(
     if (!authId) return erro(401, 'Entre de novo na plataforma.')
 
     let acao: unknown
+    let telefone: unknown
     try {
-      acao = (JSON.parse(corpo) as { acao?: unknown } | null)?.acao
+      const pedido = JSON.parse(corpo) as { acao?: unknown; telefone?: unknown } | null
+      acao = pedido?.acao
+      telefone = pedido?.telefone
     } catch {
       return erro(400, 'Pedido inválido.')
     }
-    if (acao !== 'catalogo' && acao !== 'estado' && acao !== 'ligar_respostas' && acao !== 'desligar_respostas') {
+    if (acao !== 'catalogo' && acao !== 'nome_contato' && acao !== 'estado' && acao !== 'ligar_respostas' && acao !== 'desligar_respostas') {
       return erro(400, 'Pedido inválido.')
     }
     // SESSAO-75: a pergunta é ao motor das permissões, com o login de quem chamou
     // (o catálogo é de quem escolhe a mensagem; o estado e a ligação, de Configurações › Interleads)
     const codigos =
-      acao === 'catalogo'
+      acao === 'catalogo' || acao === 'nome_contato'
         ? ['comercial.listas.mensagem']
         : acao === 'estado'
           ? ['configuracoes.interleads.ver', 'configuracoes.interleads.ligar']
@@ -83,11 +90,17 @@ export async function tratarPedido(
     const { data: pessoaId, error } = await amb.banco.rpc('plt_fn_servidor_pode', { p_auth: authId, p_codigos: codigos })
     if (error) throw new Error(error.message)
     if (!pessoaId) {
-      return acao === 'catalogo'
+      return acao === 'catalogo' || acao === 'nome_contato'
         ? erro(403, 'Você não tem acesso ao Comercial.')
         : erro(403, 'Só um administrador mexe na ligação com a Interleads.')
     }
     if (acao === 'catalogo') return { status: 200, corpo: await catalogo(amb.api) }
+    // SESSAO-80 (trazida na 76c): o nome do contato na Interleads, para a prévia — a mesma permissão do catálogo
+    if (acao === 'nome_contato') {
+      if (typeof telefone !== 'string' || !telefoneValido(telefone)) return erro(400, 'Telefone inválido.')
+      const contato = await acharContato(amb.api, telefone)
+      return { status: 200, corpo: { existe: contato !== null, nome: contato?.name ?? null } }
+    }
     if (acao === 'ligar_respostas') await ligar(amb, pessoaId as string)
     if (acao === 'desligar_respostas') await desligar(amb, pessoaId as string)
     return { status: 200, corpo: await estado(amb) }

@@ -6,6 +6,8 @@
 //   · o cliente respondeu a um disparo → o membro vira "respondeu", e a conversa
 //     vai para quem a lista escolheu;
 //   · a mensagem do disparo não foi entregue → o membro é encerrado com o motivo.
+// SESSAO-80: e a mensagem da véspera — o toque num botão do aviso de entrega é do
+// aviso (nunca do disparo); o texto digitado vai para o envio mais recente dos dois.
 // O resto é ignorado sem gravar nada. O mesmo evento duas vezes não muda nada: a
 // troca de situação do membro é atômica, e tudo vem depois dela.
 // ============================================================================
@@ -14,6 +16,9 @@ import type { Interleads } from '../_shared/interleads.ts'
 import { porEtiquetas } from '../_shared/enviar-modelo.ts'
 import type { Banco } from '../_shared/enviar-modelo.ts'
 import { casarVendedor, decidirEvento, formasDoTelefone, lerAtendimento } from '../_shared/interleads-puro.ts'
+import { acharAviso, dadosDaEntrada, responderAoAviso } from '../_shared/aviso-entrega.ts'
+import type { AvisoAchado } from '../_shared/aviso-entrega.ts'
+import { botoesDoAviso, classificarResposta, lerConfigAviso } from '../_shared/aviso-entrega-puro.ts'
 import type { AtendimentoDaLista, DecisaoWebhook } from '../_shared/interleads-puro.ts'
 
 export interface AmbienteWebhook {
@@ -23,6 +28,8 @@ export interface AmbienteWebhook {
   lerSegredo: () => Promise<string | null>
   registro?: (linha: string) => void
   agora?: () => Date
+  /** SESSAO-80: trata também a resposta à mensagem da véspera (ligado na função publicada). */
+  avisoEntrega?: boolean
 }
 
 export interface RespostaWebhook {
@@ -112,7 +119,40 @@ export function criarWebhook(amb: AmbienteWebhook) {
       processado_em: agora().toISOString(),
     })
 
+  /**
+   * SESSAO-80: a mensagem é da véspera? O toque num botão do aviso é do aviso; o
+   * texto digitado vai para o envio mais recente (o aviso ou o disparo).
+   */
+  async function talvezDoAviso(r: Resposta, evento: unknown): Promise<RespostaWebhook | null> {
+    const entrada = dadosDaEntrada(evento)
+    const aviso: AvisoAchado | null = await acharAviso(banco, r.conversaId, r.telefone, entrada.respondida)
+    if (!aviso) return null
+    const cfg = lerConfigAviso({ mensagens: aviso.config?.mensagens })
+    const acao = classificarResposta(entrada.texto, botoesDoAviso(aviso.botoes ?? [], cfg.mensagens.outro_assunto))
+    if (acao === 'texto') {
+      const membro = await acharMembro(r)
+      if (membro && Date.parse(membro.data_envio) > Date.parse(aviso.enviado_em)) return null
+    }
+    await bruto('interleads_aviso_entrega', evento, r.telefone || null)
+    // botão sem ação na Configuração: só fica registrado
+    if (acao === 'nenhuma') return { status: 200, corpo: { ok: true, ignorado: 'botao_sem_acao' } }
+    const { decidido, depois } = await responderAoAviso(
+      banco,
+      api,
+      aviso,
+      acao,
+      { mensagemId: entrada.mensagemId, texto: entrada.texto, conversaId: r.conversaId },
+      registro,
+    )
+    if (decidido.repetido) return { status: 200, corpo: { ok: true, ignorado: 'ja_tratado' } }
+    return { status: 200, corpo: { ok: true, aviso_entrega: true }, depois }
+  }
+
   async function aoResponder(r: Resposta, evento: unknown): Promise<RespostaWebhook> {
+    if (amb.avisoEntrega) {
+      const doAviso = await talvezDoAviso(r, evento)
+      if (doAviso) return doAviso
+    }
     const membro = await acharMembro(r)
     if (!membro) return { status: 200, corpo: { ok: true, ignorado: 'sem_disparo' } }
     const quando = agora()
@@ -204,6 +244,15 @@ export function criarWebhook(amb: AmbienteWebhook) {
   }
 
   async function aoFalhar(mensagemId: number, motivo: string | null, evento: unknown): Promise<RespostaWebhook> {
+    // SESSAO-80: a mensagem da véspera que o WhatsApp não entregou
+    if (amb.avisoEntrega) {
+      const { data, error } = await banco.rpc('plt_fn_aviso_entrega_falha_whatsapp', { p_mensagem_id: mensagemId, p_motivo: motivo })
+      if (error) throw new Error(error.message)
+      if (Number(data) > 0) {
+        await bruto('interleads_aviso_falha_envio', evento, null)
+        return { status: 200, corpo: { ok: true, aviso_entrega: true } }
+      }
+    }
     const perdidos = await exigir<{ id: string; lista_id: string; telefone: string }[]>(
       banco
         .from('listas_disparo_membros')

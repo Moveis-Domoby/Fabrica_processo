@@ -28,6 +28,8 @@ const tratar = criarWebhook({
     return data?.segredo_webhook ?? null
   },
   registro: (linha) => console.error(linha),
+  // SESSAO-80: a resposta à mensagem da véspera
+  avisoEntrega: true,
 })
 
 Deno.serve(async (req) => {
