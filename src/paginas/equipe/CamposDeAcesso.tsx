@@ -33,6 +33,8 @@ export function CamposDeAcesso({
 }) {
   const { pode } = usePermissao()
   const fazGestor = pode('producao.setor.qualquer')
+  // SESSAO-76: pôr e tirar gente dos setores pergunta ao catálogo (o banco confere de novo)
+  const mudaSetores = pode('configuracoes.equipe.vinculos')
   const cargo = tela.cargos.find((c) => c.id === cargoId)
   // só o dono define a área de um admin; o gestor não muda a área de ninguém
   const mudaArea = pode('configuracoes.equipe.editar') && (cargo?.nivel !== 'admin' || tela.niveis.includes('super_admin'))
@@ -88,6 +90,7 @@ export function CamposDeAcesso({
                   className="w-auto flex-1 basis-40"
                   rotulo={setor.nome}
                   marcada={marcado}
+                  desabilitado={!mudaSetores}
                   aoMudar={(v) => mudarSetor(setor.id, v ? false : null)}
                 />
                 {fazGestor && marcado && (
@@ -95,6 +98,7 @@ export function CamposDeAcesso({
                     className="w-auto"
                     rotulo="gestor deste setor"
                     marcada={vinculos.get(setor.id) ?? false}
+                    desabilitado={!mudaSetores}
                     aoMudar={(v) => mudarSetor(setor.id, v)}
                   />
                 )}

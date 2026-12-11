@@ -88,6 +88,9 @@ export function ListaConversas({
   // demais só se o admin liberou) — a pergunta só vai ao servidor no clique
   async function pedirNovoGrupo() {
     if (pode(perfil, 'chat.grupo.criar_sempre')) return setNovoCanal(true)
+    // SESSAO-76: sem a permissão de criar grupo, nem pergunta à configuração
+    if (!pode(perfil, 'chat.grupo.criar'))
+      return notificar({ titulo: 'Você não tem a permissão de criar grupo', descricao: 'Peça a um líder ou ao administrador.', tom: 'atencao' })
     try {
       const cfg = await lerConfigChat()
       if (cfg.pode_criar_grupo) setNovoCanal(true)

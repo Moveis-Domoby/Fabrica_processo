@@ -158,6 +158,9 @@ export function Estrutura() {
               aoExpandir={() => setExpandido(expandido === setor.id ? null : setor.id)}
               podeGerirSetor={editaSetores}
               podeGerirEtapas={podeGerirEtapasDe(setor.id)}
+              podeLimite={pode(perfil, 'configuracoes.setores.limite') && (pode(perfil, 'producao.setor.qualquer') || podeComoGestor(perfil, vinculos, 'configuracoes.setores.limite', setor.id))}
+              podeQualidade={pode(perfil, 'configuracoes.setores.qualidade')}
+              podePin={pode(perfil, 'configuracoes.setores.pin')}
               aoSubir={indice > 0 ? () => trocarOrdemSetor(indice, -1) : undefined}
               aoDescer={indice < setores.length - 1 ? () => trocarOrdemSetor(indice, 1) : undefined}
               aoRenomear={() => {
@@ -298,6 +301,10 @@ function SecaoSetor(props: {
   aoExpandir: () => void
   podeGerirSetor: boolean
   podeGerirEtapas: boolean
+  /** SESSAO-76: cada bloco pergunta a sua permissão (o banco confere de novo). */
+  podeLimite: boolean
+  podeQualidade: boolean
+  podePin: boolean
   aoSubir?: () => void
   aoDescer?: () => void
   aoRenomear: () => void
@@ -309,10 +316,10 @@ function SecaoSetor(props: {
 }) {
   const { setor, expandido, podeGerirEtapas } = props
   const producao = setor.papel_no_fluxo === 'producao'
-  const mostraLimite = props.podeGerirSetor || podeGerirEtapas
+  const mostraLimite = props.podeLimite
   const mostraDelegacao = props.podeGerirSetor
-  const mostraEstado = props.podeGerirSetor && producao
-  const mostraPin = props.podeGerirSetor && producao && setor.ativo
+  const mostraEstado = props.podeQualidade && producao
+  const mostraPin = props.podePin && producao && setor.ativo
 
   return (
     <section

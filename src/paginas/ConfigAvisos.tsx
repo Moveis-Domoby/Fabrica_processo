@@ -6,6 +6,7 @@ import { Selecao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
+import { pode } from '@/permissoes/motor'
 import { buscarTelaAvisos, definirAviso } from '@/notificacoes/preferencias'
 import type { EscolhaAviso, TelaAvisos } from '@/notificacoes/preferencias'
 
@@ -83,7 +84,8 @@ export function ConfigAvisos() {
         ajuda="Escolha o que chega no sino."
       />
 
-      {pessoas && pessoas.length > 0 && (
+      {/* SESSAO-76: escolher os avisos dos outros pergunta ao catálogo (o banco confere de novo) */}
+      {pessoas && pessoas.length > 0 && pode(perfil, 'configuracoes.avisos.dos_outros') && (
         <Selecao
           className="sm:max-w-sm"
           rotulo="De quem"

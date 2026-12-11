@@ -5,6 +5,7 @@ import { Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
 import { useSessao } from '@/autenticacao/sessao-contexto'
+import { Pode } from '@/permissoes/Pode'
 import { supabase } from '@/lib/supabase'
 import {
   abrirTeste,
@@ -132,9 +133,11 @@ export function ModoEspiao() {
                     <LogIn aria-hidden className="size-4" /> Entrar
                   </Botao>
                 )}
-                <Botao variante="secundaria" onClick={() => setConvidarEm(t.id)}>
-                  <UserPlus aria-hidden className="size-4" /> Convidar pessoa
-                </Botao>
+                <Pode permissao="super.convidados">
+                  <Botao variante="secundaria" onClick={() => setConvidarEm(t.id)}>
+                    <UserPlus aria-hidden className="size-4" /> Convidar pessoa
+                  </Botao>
+                </Pode>
                 <Botao variante="secundaria" onClick={() => setContaEm(t.id)}>
                   <KeyRound aria-hidden className="size-4" /> Conta temporária
                 </Botao>

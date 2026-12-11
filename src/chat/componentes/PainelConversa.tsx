@@ -148,6 +148,9 @@ function PainelConversaAberta({
   const eu = perfil?.id ?? ''
   const podeConfigurarChat = pode(perfil, 'configuracoes.chat.gerir')
   const veHistorico = pode(perfil, 'chat.mensagem.historico')
+  // SESSAO-76: os gestos do chat perguntam ao catálogo (o banco confere de novo)
+  const fixaMensagem = pode(perfil, 'chat.mensagem.fixar')
+  const mencionaTodos = pode(perfil, 'chat.mencionar_todos')
   // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
   const chamadasLigadas = useRecursosChat().chamadas
   const folgaDoChat = useFolgaDoChat()
@@ -690,7 +693,7 @@ function PainelConversaAberta({
   // SESSAO-65: grupo e canal de avisos têm o painel "Dados do grupo/canal"
   const mostraPessoas = resumo && (resumo.tipo === 'canal' || resumo.tipo === 'avisos')
   const rotuloDados = resumo?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'
-  const podeFixar = !resumo
+  const podeFixar = !resumo || !fixaMensagem
     ? false
     : resumo.tipo === 'particular'
       ? true
@@ -947,9 +950,10 @@ function PainelConversaAberta({
           }
           tipoConversa={resumo?.tipo}
           podeMencionarTodos={
-            resumo?.tipo === 'avisos'
+            mencionaTodos &&
+            (resumo?.tipo === 'avisos'
               ? Boolean(resumo.pode_escrever)
-              : resumo?.tipo === 'canal' && (resumo.membros <= 10 || resumo.administra)
+              : resumo?.tipo === 'canal' && (resumo.membros <= 10 || resumo.administra))
           }
           podePedirCiencia={resumo?.tipo === 'avisos' && Boolean(resumo.pode_escrever)}
           enviarDoEncaixe={(envio: EnvioDoEncaixe) =>

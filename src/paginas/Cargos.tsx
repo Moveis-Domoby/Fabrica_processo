@@ -152,7 +152,9 @@ function EditarCargo({ cargo, tela, aoFechar }: { cargo: Cargo | null; tela: Tel
   const notificar = useNotificacao()
   const cliente = useQueryClient()
   const podeEditar = cargo ? cargo.pode_editar && !cargo.arquivado_em : true
-  const niveis = tela.niveis.filter((n) => n !== 'super_admin' && (n !== 'admin' || tela.niveis.includes('super_admin')))
+  // SESSAO-76: o nível Admin só aparece para quem tem a permissão dos cargos de Admin (o banco confere de novo)
+  const { pode } = usePermissao()
+  const niveis = tela.niveis.filter((n) => n !== 'super_admin' && (n !== 'admin' || (tela.niveis.includes('super_admin') && pode('super.cargos_admin'))))
   const [nome, setNome] = useState(cargo?.nome ?? '')
   const [nivel, setNivel] = useState<Nivel>(cargo?.nivel ?? 'operador')
   const [area, setArea] = useState(cargo?.area ?? '')

@@ -7,6 +7,7 @@ import { aprovarSugestao, buscarFicha, linksDosArquivos, moverSugestao } from '.
 import type { FichaSugestao } from './api'
 import { useAbrirSugestao } from './abrirSugestao'
 import { ModalSugerir } from './ModalSugerir'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { IconeArquivo } from './IconeArquivo'
 import { SeloColuna, SeloNivel, SeloTipo, SeloTeste } from './Selos'
 import { COLUNAS, ROTULO_TIPO, TITULO_COLUNA, tamanhoLegivel, tipoDoArquivo } from './regras'
@@ -71,6 +72,8 @@ export function JanelaSugestao({ sugestaoId, aoFechar }: { sugestaoId: number; a
   const aoErro = (titulo: string) => (excecao: unknown) =>
     notificar({ titulo, descricao: excecao instanceof Error ? excecao.message : undefined, tom: 'danificado' })
 
+  // SESSAO-76: mover pergunta ao catálogo também (o banco confere de novo)
+  const { pode } = usePermissao()
   const mover = useMutation({
     mutationFn: ({ para, motivo: m }: { para: ColunaSugestao; motivo?: string }) => moverSugestao(sugestaoId, para, m),
     onSuccess: async (_r, v) => {
@@ -270,7 +273,7 @@ export function JanelaSugestao({ sugestaoId, aoFechar }: { sugestaoId: number; a
           </section>
 
           {/* ---------- mover (só o super admin — D-261) ---------- */}
-          {dados.eu_movo && (
+          {dados.eu_movo && pode('inicio.sugestoes.mover') && (
             <section aria-label="Mover a sugestão" className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold text-texto-suave">Mover para</h3>
               <div className="flex flex-wrap gap-2">
