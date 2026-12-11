@@ -460,6 +460,8 @@ export function Layout({ children }: { children: ReactNode }) {
                           { para: '/configuracoes/chamadas', rotulo: 'Chamadas' },
                           // SESSAO-77: a ligação do disparo com o WhatsApp oficial
                           { para: '/configuracoes/interleads', rotulo: 'Interleads' },
+                          // SESSAO-80: a mensagem da véspera para o cliente da rota
+                          { para: '/configuracoes/mensagens-entrega', rotulo: 'Mensagens de entrega' },
                           { para: '/configuracoes/utilitarios', rotulo: 'Utilitários' },
                           // SESSAO-61 (P19): o espaço dos arquivos, com alerta em 80%
                           { para: '/configuracoes/espaco', rotulo: 'Espaço dos arquivos' },

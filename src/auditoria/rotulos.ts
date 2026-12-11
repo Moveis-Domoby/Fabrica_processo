@@ -218,6 +218,12 @@ export const ROTULO_ACAO: Record<string, string> = {
   // SESSAO-77: o retorno das respostas dos disparos (Configurações → Interleads)
   interleads_respostas_ligadas: 'Ligou as respostas da Interleads',
   interleads_respostas_desligadas: 'Desligou as respostas da Interleads',
+  // SESSAO-80: a mensagem da véspera (Configurações → Mensagens de entrega e a rota)
+  mensagens_entrega_configuradas: 'Mudou as mensagens de entrega',
+  mensagens_entrega_teste_agora: 'Enviou o teste da mensagem de entrega',
+  rota_sai_as: 'Mudou o horário de saída da rota',
+  aviso_entrega_nao_avisar: 'Marcou um pedido para não avisar o cliente',
+  aviso_entrega_avisar: 'Voltou a avisar o cliente de um pedido',
   // SESSAO-43: o histórico do Trello, a conferência dele e a permissão Modo TV
   tempo_trello_carregado: 'Carregou o histórico de montagens do Trello',
   tempo_trello_nome_ligado: 'Ligou um nome do Trello a um modelo de móvel',
@@ -403,6 +409,10 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('caminhao_') ||
         [
           'entrega_programada',
+          // SESSAO-80: o "Sai às" da rota e o "Não avisar" do pedido
+          'rota_sai_as',
+          'aviso_entrega_nao_avisar',
+          'aviso_entrega_avisar',
           'entrega_reprogramada',
           'programacao_removida',
           'rota_ordem_salva',
@@ -449,7 +459,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('etiqueta_') ||
         a.startsWith('campo_') ||
         a.startsWith('tiny_') ||
-        a.startsWith('interleads_'),
+        a.startsWith('interleads_') ||
+        a.startsWith('mensagens_entrega_'),
     ),
   },
   {
@@ -507,6 +518,7 @@ const TELAS: Record<string, string> = {
   '/configuracoes/caminhoes': 'Configurações · Caminhões',
   '/configuracoes/chamadas': 'Configurações · Chamadas',
   '/configuracoes/interleads': 'Configurações · Interleads',
+  '/configuracoes/mensagens-entrega': 'Configurações · Mensagens de entrega',
   '/configuracoes/utilitarios': 'Configurações · Utilitários',
   '/configuracoes/espaco': 'Configurações · Espaço dos arquivos',
   '/super-admin/automacoes': 'Super admin · Automações',

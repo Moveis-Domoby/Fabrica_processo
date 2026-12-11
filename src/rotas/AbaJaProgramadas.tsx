@@ -92,6 +92,9 @@ import { resumoDoTrajeto, trechosDaRota } from './trechos'
 import type { Trajeto } from './trechos'
 import { useRotaPelasRuas, useRotasPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
+import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
+import { AvisosDaRota, BotaoSaiAs, SeloAvisoEntrega } from './avisoEntrega/AvisosDaRota'
+import { lembreteDoAvisado } from './avisoEntrega/api'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -219,6 +222,9 @@ export function AbaJaProgramadas({
     variasRotas: boolean
   } | null>(null)
   const [detalheDe, setDetalheDe] = useState<PedidoProgramado | null>(null)
+  // SESSAO-80: tirar ou reprogramar quem já recebeu a mensagem da véspera pede confirmação
+  const [avisadoDe, setAvisadoDe] = useState<{ p: PedidoProgramado; gesto: 'tirar' | 'reprogramar' } | null>(null)
+  const hoje = hojeNaFabrica()
   // SESSAO-41 (D-196): a janela da parada avulsa (a rota e a chave do gesto)
   const [janelaParada, setJanelaParada] = useState<{ grupo: Grupo; chave: string } | null>(null)
   // SESSAO-45: a janela de marcar/acertar o ponto do endereço no mapa
@@ -750,6 +756,16 @@ export function AbaJaProgramadas({
                 {p.detalhe}
               </span>
             )}
+            {/* SESSAO-80: a mensagem da véspera (o selo, a conversa e o "Não avisar") */}
+            {!entregues && (
+              <SeloAvisoEntrega
+                cardId={p.card_id}
+                aviso={p.aviso}
+                naoAvisar={p.nao_avisar}
+                dia={p.programacao_data}
+                hoje={hoje}
+              />
+            )}
           </span>
         </div>
         {entregues ? (
@@ -761,13 +777,16 @@ export function AbaJaProgramadas({
             <Botao variante="secundaria" icone={<NotebookPen />} onClick={() => setDetalheDe(p)}>
               Detalhe
             </Botao>
-            <Botao variante="secundaria" onClick={() => setReprogramando(p)}>
+            <Botao
+              variante="secundaria"
+              onClick={() => (lembreteDoAvisado(p.aviso) ? setAvisadoDe({ p, gesto: 'reprogramar' }) : setReprogramando(p))}
+            >
               Reprogramar
             </Botao>
             <Botao
               variante="fantasma"
               icone={<X />}
-              onClick={() => tirar.mutate(p)}
+              onClick={() => (lembreteDoAvisado(p.aviso) ? setAvisadoDe({ p, gesto: 'tirar' }) : tirar.mutate(p))}
               carregando={tirar.isPending && tirar.variables?.card_id === p.card_id}
             >
               Tirar
@@ -922,6 +941,17 @@ export function AbaJaProgramadas({
                 const nItens = g.pedidos.length + g.avulsas.length
                 // SESSAO-37 (pedido do dono, 19/10): a equipe da rota no card.
                 const equipeDoGrupo = g.pedidos[0]?.equipe ?? []
+                // SESSAO-80: o "Sai às" e os avisos da mensagem da véspera desta rota
+                const rotaAviso = g.pedidos[0]?.rota_aviso ?? null
+                const botaoSaiAs = (grupo: typeof g) => (
+                  <BotaoSaiAs
+                    dia={grupo.dia}
+                    caminhaoId={grupo.caminhaoId}
+                    rota={grupo.rota}
+                    rotaAviso={rotaAviso}
+                    nomeDaRota={nomeDoGrupo(grupo)}
+                  />
+                )
                 const botaoEquipe = (grupo: typeof g) => (
                   <Botao
                     variante="secundaria"
@@ -1026,9 +1056,11 @@ export function AbaJaProgramadas({
                             Ver no mapa
                           </Botao>
                           {!entregues && botaoEquipe(g)}
+                          {!entregues && botaoSaiAs(g)}
                         </span>
                       )}
                     </div>
+                    {!entregues && <AvisosDaRota rotaAviso={rotaAviso} />}
                     {/* SESSAO-39 (D-174): a rota como está na tela (com o rascunho), no
                         Google Maps — numa linha própria, para o cabeçalho não espremer.
                         SESSAO-41 (D-196): + pôr parada avulsa nesta rota. */}
@@ -1070,6 +1102,7 @@ export function AbaJaProgramadas({
                           </Botao>
                         )}
                         {!entregues && botaoEquipe(g)}
+                        {!entregues && botaoSaiAs(g)}
                       </div>
                     )}
                     {ativo && !entregues ? (
@@ -1108,6 +1141,20 @@ export function AbaJaProgramadas({
           )}
         </section>
 
+        <ModalConfirmacao
+          aberto={avisadoDe !== null}
+          titulo={avisadoDe?.gesto === 'tirar' ? `Tirar o pedido ${avisadoDe.p.numero} da rota?` : `Reprogramar o pedido ${avisadoDe?.p.numero ?? ''}?`}
+          descricao={lembreteDoAvisado(avisadoDe?.p.aviso) ?? undefined}
+          rotuloConfirmar={avisadoDe?.gesto === 'tirar' ? 'Tirar da rota' : 'Reprogramar'}
+          aoConfirmar={() => {
+            const a = avisadoDe
+            setAvisadoDe(null)
+            if (!a) return
+            if (a.gesto === 'tirar') tirar.mutate(a.p)
+            else setReprogramando(a.p)
+          }}
+          aoCancelar={() => setAvisadoDe(null)}
+        />
         <ModalEquipe
           key={
             equipeDe ? `${equipeDe.dia}-${equipeDe.caminhaoId}-${equipeDe.rota}` : 'equipe-fechada'

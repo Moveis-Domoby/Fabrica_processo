@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- os falsos da Interleads e do banco do teste */
 // @vitest-environment node
 // SESSAO-80: a mensagem da véspera, sem Deno e sem rede — a Interleads (fetch
 // falso) e o banco (as portas em memória). Nenhuma chamada sai daqui.

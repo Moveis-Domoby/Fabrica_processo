@@ -67,6 +67,7 @@ const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
 // SESSAO-61 (P19): o espaço dos arquivos (chat, anexos, fotos) contra o plano
 const EspacoArquivos = pagina(() => import('@/paginas/EspacoArquivos'), 'EspacoArquivos')
 const ConfigInterleads = pagina(() => import('@/paginas/ConfigInterleads'), 'ConfigInterleads')
+const ConfigMensagensEntrega = pagina(() => import('@/paginas/ConfigMensagensEntrega'), 'ConfigMensagensEntrega')
 const ConfigChamadas = pagina(() => import('@/paginas/ConfigChamadas'), 'ConfigChamadas')
 const ProducaoSetor = pagina(() => import('@/navegacao/ProducaoSetor'), 'ProducaoSetor')
 const RedirecionarSetorAntigo = pagina(
@@ -300,6 +301,8 @@ export function App() {
                 <Route path="/configuracoes/chamadas" element={<ConfigChamadas />} />
                 {/* SESSAO-77: a ligação com a Interleads (o disparo do Comercial) */}
                 <Route path="/configuracoes/interleads" element={<ConfigInterleads />} />
+                {/* SESSAO-80: a mensagem da véspera (janela de chegada e a resposta do cliente) */}
+                <Route path="/configuracoes/mensagens-entrega" element={<ConfigMensagensEntrega />} />
                 {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
                 <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
                 <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />
