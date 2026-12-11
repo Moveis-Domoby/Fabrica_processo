@@ -84,6 +84,7 @@ describe('modelo', () => {
       categoria: 'UTILITY',
       texto,
       variaveis: ['1', '2', '3'],
+      botoes: [],
       suportado: true,
     });
     const modelo = lerModelo({

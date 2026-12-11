@@ -92,6 +92,8 @@ export function mensagemDoErro(e: unknown): string {
 
 export interface ContatoInterleads {
   id: number
+  /** SESSAO-80: o nome do contato na Interleads (a variável "nome na Interleads"). */
+  name?: string | null
   phone_number?: string | null
   last_activity_at?: number | string | null
   custom_attributes?: Record<string, unknown> | null

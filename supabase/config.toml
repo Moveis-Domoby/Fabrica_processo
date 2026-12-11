@@ -37,3 +37,10 @@ verify_jwt = false
 # SESSAO-77: quem chama é a Interleads, sem token da Supabase; a porta é o
 # segredo do endereço (?k=), conferido na função em tempo constante. Sem ele: 401.
 verify_jwt = false
+
+[functions.aviso-entrega]
+# SESSAO-80: quem chama é o relógio do banco (pg_cron + pg_net), sem token da
+# Supabase, com o X-Segredo da configuração (conferido na função em tempo
+# constante); a tela manda o token do admin, conferido DENTRO da função com as
+# chaves públicas do projeto. Sem um nem outro: 401.
+verify_jwt = false

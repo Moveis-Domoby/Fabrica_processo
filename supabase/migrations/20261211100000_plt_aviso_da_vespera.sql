@@ -1187,7 +1187,10 @@ as $$
            'cliente_nome', c.cliente_nome, 'janela_inicio', to_char(c.janela_inicio, 'HH24:MI'),
            'janela_fim', to_char(c.janela_fim, 'HH24:MI'), 'conversa_id', c.conversa_id, 'contato_id', c.contato_id,
            'botoes', c.botoes, 'enviado_em', c.enviado_em, 'resposta', c.resposta, 'lembrete_em', c.lembrete_em,
-           'agente_off_posta', c.agente_off_posta, 'agente_off_tirada_em', c.agente_off_tirada_em)
+           'agente_off_posta', c.agente_off_posta, 'agente_off_tirada_em', c.agente_off_tirada_em,
+           -- o que o servidor precisa para responder (os textos e a conversa da Configuração)
+           'config', (select jsonb_build_object('mensagens', k.mensagens, 'conversa', k.conversa)
+                        from public.plt_avisos_entrega_config k where k.id = 1))
     from candidato c
    order by c.prio
    limit 1;

@@ -20,10 +20,12 @@ import {
   motivoNaoSuportado,
   nomeLegivel,
   normalizarTelefone,
+  resolverNomeInterleads,
   somarEtiquetas,
   telefoneE164,
   telefoneValido,
   textoFinal,
+  usaNomeInterleads,
   usaPedido,
   valoresDasVariaveis,
 } from './interleads-puro.ts'
@@ -53,7 +55,12 @@ export interface Envio {
   contato_id: number
   conversa_id: number | null
   mensagem_id: number | null
+  /** SESSAO-80: o modelo usava o nome na Interleads e caiu no do sistema — o porquê (para o histórico). */
+  nome_reserva?: string
 }
+
+/** SESSAO-80: o que o envio precisa saber do modelo (o do disparo e o da véspera). */
+export type ModeloParaEnviar = Pick<ModeloDaLista, 'nome' | 'idioma' | 'categoria' | 'texto'>
 
 export interface MembroDoDisparo {
   id: string
@@ -68,7 +75,7 @@ const instante = (v: number | string | null | undefined) => {
 }
 
 /** Confere na caixa que o modelo escolhido ainda existe, aprovado e igual. */
-async function conferirModelo(api: Interleads, modelo: ModeloDaLista): Promise<void> {
+export async function conferirModelo(api: Interleads, modelo: ModeloParaEnviar): Promise<void> {
   const achar = async (fresco: boolean) =>
     (await api.modelos(fresco)).find((m) => m.name === modelo.nome && m.language === modelo.idioma)
   const serve = (m: Awaited<ReturnType<typeof achar>>) =>
@@ -81,7 +88,11 @@ async function conferirModelo(api: Interleads, modelo: ModeloDaLista): Promise<v
   )
 }
 
-async function acharOuCriarContato(api: Interleads, nome: string, telefone: string) {
+/**
+ * SESSAO-80: o contato pelo telefone (as duas formas do 9º dígito), SEM criar —
+ * o que está na caixa primeiro, depois o de atividade mais recente.
+ */
+export async function acharContato(api: Interleads, telefone: string): Promise<ContatoInterleads | null> {
   const formas = formasDoTelefone(telefone)
   const achados = new Map<number, ContatoInterleads>()
   for (const f of formas) {
@@ -89,14 +100,22 @@ async function acharOuCriarContato(api: Interleads, nome: string, telefone: stri
       if (formas.includes(normalizarTelefone(c.phone_number))) achados.set(c.id, c)
     }
   }
-  const naCaixa = (c: ContatoInterleads) => c.contact_inboxes?.find((ci) => ci.inbox?.id === api.caixaId)?.source_id
   const [contato] = [...achados.values()].sort(
     (a, b) =>
-      Number(!!naCaixa(b)) - Number(!!naCaixa(a)) || instante(b.last_activity_at) - instante(a.last_activity_at),
+      Number(!!naCaixa(api, b)) - Number(!!naCaixa(api, a)) || instante(b.last_activity_at) - instante(a.last_activity_at),
   )
+  return contato ?? null
+}
+
+const naCaixa = (api: Interleads, c: ContatoInterleads) =>
+  c.contact_inboxes?.find((ci) => ci.inbox?.id === api.caixaId)?.source_id
+
+/** `achado`: o contato que já se procurou antes (undefined = procura agora). */
+async function acharOuCriarContato(api: Interleads, nome: string, telefone: string, achado?: ContatoInterleads | null) {
+  const contato = achado === undefined ? await acharContato(api, telefone) : achado
   if (contato) {
     const digitos = `55${normalizarTelefone(contato.phone_number)}`
-    return { id: contato.id, sourceId: naCaixa(contato) ?? (await api.ligarContatoNaCaixa(contato.id, digitos)) }
+    return { id: contato.id, sourceId: naCaixa(api, contato) ?? (await api.ligarContatoNaCaixa(contato.id, digitos)) }
   }
   const novo = await api.criarContato(nome || telefoneE164(telefone), telefoneE164(telefone))
   if (!novo.contato) throw new ErroInterleads('fora_do_ar')
@@ -112,12 +131,46 @@ export async function enviarModelo(
   pedido: PedidoDoMembro | null = null,
 ): Promise<Envio> {
   const telefone = membro.telefone ?? ''
-  const valores = valoresDasVariaveis(modelo, membro.nome_cliente, pedido)
   // problemas DESTE cliente: nem chega a chamar a Interleads
   if (!telefoneValido(telefone)) throw new ErroInterleads('recusado', 'o telefone está incompleto.', true)
+  // SESSAO-80: o nome na Interleads é lido do contato achado pelo telefone (o
+  // mesmo que o envio usa); sem contato ou com nome estranho, vale o do sistema
+  let achado: ContatoInterleads | null | undefined
+  let nomeInterleads: string | undefined
+  let reserva: string | null = null
+  if (usaNomeInterleads(modelo)) {
+    achado = await acharContato(api, telefone)
+    const resolvido = resolverNomeInterleads(achado ? (achado.name ?? '') : null, membro.nome_cliente)
+    nomeInterleads = resolvido.nome
+    reserva = resolvido.reserva
+  }
   // SESSAO-78: a mesma conta do aviso da tela — falta o nome de pessoa ou o dado do pedido
-  const faltas = faltasParaEnviar(modelo, membro.nome_cliente, pedido)
+  const faltas = faltasParaEnviar(modelo, membro.nome_cliente, pedido, nomeInterleads)
   if (faltas.length) throw new ErroInterleads('dado', `${faltas.join('. ')}.`)
+  const valores = valoresDasVariaveis(modelo, membro.nome_cliente, pedido, nomeInterleads)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { conteudo: _conteudo, ...envio } = await mandarModelo(api, modelo, valores, telefone, (membro.nome_cliente ?? '').trim(), {
+    conferirAntes: !!membro.interleads_contato_id,
+    agoraMs,
+    achado,
+  })
+  return reserva ? { ...envio, nome_reserva: reserva } : envio
+}
+
+/**
+ * O envio comum (o disparo do Comercial e a mensagem da véspera): confere o
+ * modelo, acha ou cria o contato, usa a conversa aberta e NUNCA manda duas vezes
+ * (`conferirAntes`: a tentativa anterior caiu no meio — procura a mensagem antes).
+ */
+export async function mandarModelo(
+  api: Interleads,
+  modelo: ModeloParaEnviar,
+  valores: Record<string, string>,
+  telefone: string,
+  nomeParaCriar: string,
+  opcoes: { conferirAntes: boolean; agoraMs?: number; achado?: ContatoInterleads | null },
+): Promise<Envio & { conteudo: string }> {
+  const agoraMs = opcoes.agoraMs ?? Date.now()
   await conferirModelo(api, modelo)
 
   const conteudo = textoFinal(modelo.texto, valores)
@@ -134,15 +187,15 @@ export async function enviarModelo(
     (m.message_type === 1 || m.message_type === 'outgoing' || m.message_type === 3 || m.message_type === 'template') &&
     (m.content?.trim() === conteudo.trim() || m.additional_attributes?.template_params?.name === modelo.nome)
 
-  const contato = await acharOuCriarContato(api, (membro.nome_cliente ?? '').trim(), telefone)
+  const contato = await acharOuCriarContato(api, nomeParaCriar, telefone, opcoes.achado)
   const conversas = (await api.conversasDoContato(contato.id)).filter((c) => c.inbox_id === api.caixaId)
 
   // a tentativa anterior caiu no meio: a mensagem já saiu?
-  if (membro.interleads_contato_id) {
+  if (opcoes.conferirAntes) {
     const desde = agoraMs - 24 * 3600_000
     for (const c of conversas.slice(0, 3)) {
       const saiu = (await api.mensagensDaConversa(c.id)).find((m) => nossa(m) && instante(m.created_at) >= desde)
-      if (saiu) return { contato_id: contato.id, conversa_id: c.id, mensagem_id: saiu.id }
+      if (saiu) return { contato_id: contato.id, conversa_id: c.id, mensagem_id: saiu.id, conteudo }
     }
   }
 
@@ -150,7 +203,7 @@ export async function enviarModelo(
   try {
     if (aberta) {
       const m = await api.mandarNaConversa(aberta.id, mensagem)
-      return { contato_id: contato.id, conversa_id: aberta.id, mensagem_id: m?.id ?? null }
+      return { contato_id: contato.id, conversa_id: aberta.id, mensagem_id: m?.id ?? null, conteudo }
     }
     const nova = await api.abrirConversa(contato.id, contato.sourceId, mensagem)
     let mensagemId = nova?.messages?.find(nossa)?.id ?? null
@@ -160,19 +213,24 @@ export async function enviarModelo(
       const mensagens = await api.mensagensDaConversa(nova.id).catch(() => [])
       mensagemId = mensagens.find(nossa)?.id ?? null
     }
-    return { contato_id: contato.id, conversa_id: nova?.id ?? null, mensagem_id: mensagemId }
+    return { contato_id: contato.id, conversa_id: nova?.id ?? null, mensagem_id: mensagemId, conteudo }
   } catch (e) {
     if (e instanceof ErroInterleads && e.categoria === 'fora_do_ar') e.contatoId = contato.id
     throw e
   }
 }
 
-/** Soma etiquetas às que a conversa já tem (o POST troca a lista inteira). */
-export async function porEtiquetas(api: Interleads, conversaId: number, novas: string[]): Promise<void> {
-  if (!novas.length) return
+/**
+ * Soma etiquetas às que a conversa já tem (o POST troca a lista inteira).
+ * Devolve as que a conversa tinha ANTES (SESSAO-80: a véspera guarda se a
+ * `agente-off` já estava — essa a plataforma nunca tira).
+ */
+export async function porEtiquetas(api: Interleads, conversaId: number, novas: string[]): Promise<string[]> {
+  if (!novas.length) return []
   const atuais = await api.etiquetasDaConversa(conversaId)
   const todas = somarEtiquetas(atuais, novas)
   if (todas.length > atuais.length) await api.trocarEtiquetasDaConversa(conversaId, todas)
+  return atuais
 }
 
 export type Destino = 'parar_fila' | 'perder_membro' | 'tentar_depois'
@@ -296,11 +354,12 @@ export async function dispararPelaInterleads(
   } catch (e) {
     aviso = `As etiquetas não foram postas. ${mensagemDoErro(e)}`
   }
+  const { nome_reserva: reserva, ...numeros } = envio
   await evento({
     membro_id: membro.id,
     tipo_evento: 'envio_registrado',
-    descricao: `Modelo '${nomeLegivel(modelo.nome)}' enviado pela Interleads.${aviso ? ` ${aviso}` : ''}`,
-    payload: envio,
+    descricao: `Modelo '${nomeLegivel(modelo.nome)}' enviado pela Interleads.${reserva ? ` ${reserva}` : ''}${aviso ? ` ${aviso}` : ''}`,
+    payload: numeros,
   })
   return { ok: true, aviso }
 }

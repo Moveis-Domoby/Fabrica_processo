@@ -13,7 +13,9 @@ export type FontePedido =
   | 'pedido_previsao'
   | 'pedido_valor'
   | 'pedido_produtos'
-export type FonteVariavel = 'primeiro_nome' | 'nome_completo' | 'texto' | FontePedido
+/** SESSAO-80: o nome NO SISTEMA (o da lista, que veio das vendas) e o nome NA INTERLEADS (o do contato lá). */
+export type FonteNome = 'primeiro_nome' | 'nome_completo' | 'primeiro_nome_interleads' | 'nome_completo_interleads'
+export type FonteVariavel = FonteNome | 'texto' | FontePedido
 export interface Variavel {
   fonte: FonteVariavel
   valor?: string
@@ -21,8 +23,10 @@ export interface Variavel {
 
 /** As opções da variável, na ordem da tela. */
 export const FONTES: { valor: FonteVariavel; rotulo: string }[] = [
-  { valor: 'primeiro_nome', rotulo: 'Primeiro nome do cliente' },
-  { valor: 'nome_completo', rotulo: 'Nome completo' },
+  { valor: 'primeiro_nome', rotulo: 'Primeiro nome no sistema' },
+  { valor: 'nome_completo', rotulo: 'Nome completo no sistema' },
+  { valor: 'primeiro_nome_interleads', rotulo: 'Primeiro nome na Interleads' },
+  { valor: 'nome_completo_interleads', rotulo: 'Nome completo na Interleads' },
   { valor: 'pedido_numero', rotulo: 'Número do último pedido' },
   { valor: 'pedido_situacao', rotulo: 'Situação do último pedido' },
   { valor: 'pedido_data', rotulo: 'Data do último pedido' },
@@ -105,6 +109,8 @@ export interface ModeloDoCatalogo {
   categoria: string
   texto: string
   variaveis: string[]
+  /** SESSAO-80: os botões de resposta rápida do modelo, na ordem (o título de cada um). */
+  botoes: string[]
   suportado: boolean
   motivo?: string
 }
@@ -252,6 +258,14 @@ export function motivoNaoSuportado(m: ModeloDaMeta): string | null {
   return corpoDoModelo(m).trim() ? null : 'Modelo sem texto ainda não dá para enviar por aqui'
 }
 
+/** SESSAO-80: os títulos dos botões de resposta rápida, na ordem do modelo. */
+export const botoesDeResposta = (m: ModeloDaMeta): string[] =>
+  (m.components ?? [])
+    .filter((c) => c.type?.toUpperCase() === 'BUTTONS')
+    .flatMap((c) => c.buttons ?? [])
+    .filter((b) => b.type?.toUpperCase() === 'QUICK_REPLY' && typeof b.text === 'string' && b.text.trim() !== '')
+    .map((b) => b.text!.trim())
+
 /** Os aprovados, prontos para a tela: os que dá para usar primeiro. */
 export function catalogoDeModelos(modelos: ModeloDaMeta[]): ModeloDoCatalogo[] {
   return modelos
@@ -266,6 +280,7 @@ export function catalogoDeModelos(modelos: ModeloDaMeta[]): ModeloDoCatalogo[] {
         categoria: m.category ?? '',
         texto,
         variaveis: variaveisDoTexto(texto),
+        botoes: botoesDeResposta(m),
         suportado: motivo === null,
         ...(motivo ? { motivo } : {}),
       }
@@ -333,8 +348,31 @@ const escolhaDe = (modelo: Pick<ModeloDaLista, 'variaveis'>, v: string) =>
 const fontesUsadas = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) =>
   variaveisDoTexto(modelo.texto).map((v) => escolhaDe(modelo, v)?.fonte)
 
+/** Usa o nome NO SISTEMA (o da lista). */
 export const usaNome = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) =>
   fontesUsadas(modelo).some((f) => f === 'primeiro_nome' || f === 'nome_completo')
+/** SESSAO-80: usa o nome NA INTERLEADS (lido do contato na hora do envio). */
+export const usaNomeInterleads = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) =>
+  fontesUsadas(modelo).some((f) => f === 'primeiro_nome_interleads' || f === 'nome_completo_interleads')
+export const ehFonteDeNome = (fonte: unknown): fonte is FonteNome =>
+  fonte === 'primeiro_nome' || fonte === 'nome_completo' || fonte === 'primeiro_nome_interleads' || fonte === 'nome_completo_interleads'
+
+/**
+ * SESSAO-80 · o nome na Interleads que vale: o do contato, se parece nome de
+ * pessoa (a regra da 78); senão o do sistema, com o porquê (para o histórico).
+ * `interleads` null = o contato não existe lá.
+ */
+export function resolverNomeInterleads(
+  interleads: string | null | undefined,
+  sistema: string | null | undefined,
+): { nome: string; reserva: string | null } {
+  if (interleads !== null && interleads !== undefined && pareceNomeDePessoa(interleads)) return { nome: umaLinha(interleads), reserva: null }
+  const porque =
+    interleads === null || interleads === undefined
+      ? 'O contato ainda não existe na Interleads'
+      : `O nome na Interleads ("${umaLinha(interleads).slice(0, 40)}") não parece de pessoa`
+  return { nome: umaLinha(sistema), reserva: `${porque}: usado o nome do sistema.` }
+}
 export const usaPedido = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) => fontesUsadas(modelo).some(ehDoPedido)
 
 /** O valor de cada variável para este cliente ('' = falta o dado). */
@@ -342,8 +380,11 @@ export function valoresDasVariaveis(
   modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
   nomeCliente: string | null | undefined,
   pedido?: PedidoDoMembro | null,
+  /** SESSAO-80: o nome na Interleads JÁ resolvido (resolverNomeInterleads); sem ele, vale o do sistema. */
+  nomeInterleads?: string | null,
 ): Record<string, string> {
   const valores: Record<string, string> = {}
+  const naInterleads = nomeInterleads ?? nomeCliente
   for (const v of variaveisDoTexto(modelo.texto)) {
     const escolha = escolhaDe(modelo, v)
     valores[v] =
@@ -351,7 +392,11 @@ export function valoresDasVariaveis(
         ? primeiroNome(nomeCliente)
         : escolha?.fonte === 'nome_completo'
           ? umaLinha(nomeCliente)
-          : ehDoPedido(escolha?.fonte)
+          : escolha?.fonte === 'primeiro_nome_interleads'
+            ? primeiroNome(naInterleads)
+            : escolha?.fonte === 'nome_completo_interleads'
+              ? umaLinha(naInterleads)
+              : ehDoPedido(escolha?.fonte)
             ? valorDoPedido(escolha.fonte, pedido)
             : umaLinha(escolha?.valor)
   }
@@ -380,14 +425,19 @@ export function faltasParaEnviar(
   modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
   nomeCliente: string | null | undefined,
   pedido: PedidoDoMembro | null | undefined,
+  /** SESSAO-80: o nome na Interleads já resolvido (sem ele, o do sistema). */
+  nomeInterleads?: string | null,
 ): string[] {
   const faltas: string[] = []
-  if (usaNome(modelo)) {
-    const motivo = motivoDoNome(nomeCliente)
+  const conferirNome = (nome: string | null | undefined) => {
+    const motivo = motivoDoNome(nome)
     if (motivo) faltas.push(motivo === 'Sem nome' ? 'Cliente sem nome na lista' : motivo)
   }
+  if (usaNome(modelo)) conferirNome(nomeCliente)
+  // nem o da Interleads nem o do sistema servem: não sai (a regra de hoje)
+  if (usaNomeInterleads(modelo) && !(usaNome(modelo) && faltas.length)) conferirNome(nomeInterleads ?? nomeCliente)
   faltas.push(...faltasDoPedido(modelo, pedido))
-  const valores = valoresDasVariaveis(modelo, nomeCliente, pedido)
+  const valores = valoresDasVariaveis(modelo, nomeCliente, pedido, nomeInterleads)
   if (!faltas.length && variaveisDoTexto(modelo.texto).some((v) => !valores[v])) faltas.push('Falta um dado do modelo')
   return faltas
 }
@@ -418,7 +468,7 @@ export function lerModelo(bruto: unknown): ModeloDaLista | null {
     if (!objeto(e)) return null
     if (e.fonte === 'texto') {
       if (typeof e.valor !== 'string' || !e.valor.trim()) return null
-    } else if (e.fonte !== 'primeiro_nome' && e.fonte !== 'nome_completo' && !ehDoPedido(e.fonte)) return null
+    } else if (!ehFonteDeNome(e.fonte) && !ehDoPedido(e.fonte)) return null
   }
   return { nome, idioma, categoria, texto, variaveis: variaveis as Record<string, Variavel> }
 }
