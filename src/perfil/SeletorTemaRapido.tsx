@@ -23,9 +23,9 @@ export function TemasDoMenu() {
   const trocar = useMutation({
     mutationFn: (tema: Tema) => salvarTema(perfil!.id, tema),
     onSuccess: () => void recarregarPerfil(),
-    onError: () => {
+    onError: (e) => {
       aplicarTema(temaAtual)
-      notificar({ titulo: 'Não consegui guardar o tema. Tente de novo.', tom: 'danificado' })
+      notificar({ titulo: e instanceof Error ? e.message : 'Não consegui guardar o tema. Tente de novo.', tom: 'danificado' })
     },
   })
 
