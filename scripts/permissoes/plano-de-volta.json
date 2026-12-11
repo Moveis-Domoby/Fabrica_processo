@@ -2781,6 +2781,12 @@
    "recriar": false
   },
   {
+   "assinatura": "plt_privado.fn_espiao_marca_da_conta()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
    "assinatura": "plt_privado.fn_espiao_so_o_real()",
    "nasce": true,
    "some": false,
@@ -4065,6 +4071,10 @@
    "nasce": true
   },
   {
+   "chave": "public.plt_logs_atividade|plt_espiao_marca_da_conta",
+   "nasce": true
+  },
+  {
    "chave": "public.plt_metas_eventos|plt_espiao_guarda",
    "nasce": true
   },
@@ -4078,6 +4088,10 @@
   },
   {
    "chave": "public.plt_notificacoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_notificacoes|plt_espiao_marca_da_conta",
    "nasce": true
   },
   {

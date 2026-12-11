@@ -348,3 +348,32 @@ AS $function$
     ('webhook_falhou',           'erros',     'Erros de automação e integrações', 64, 'Aviso para uma integração não entregue',  'A plataforma não conseguiu avisar uma integração depois de 5 tentativas.',     'admin',     false, true)
   ) as c(tipo, grupo, grupo_nome, ordem, nome, descricao, publico, obrigatorio, erro);
 $function$;
+
+-- ------------------------------ 7 · o que a conta temporária faz é do teste (B-X16)
+-- A conta temporária só existe dentro do teste, mas a função de login (a chave de
+-- serviço) grava o "entrou" dela SEM a marca — e o registro de atividade não se apaga:
+-- o "Encerrar e apagar" travava. Todo registro e aviso de uma conta temporária nasce
+-- com a marca do teste dela; a limpeza apaga, e nenhum registro real ganha exceção.
+create or replace function plt_privado.fn_espiao_marca_da_conta() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_teste uuid;
+begin
+  if new.espiao is null then
+    select u.espiao into v_teste from public.plt_usuarios u
+     where u.id = (to_jsonb(new) ->> tg_argv[0])::uuid and u.espiao is not null;
+    if v_teste is not null then
+      new.espiao := v_teste;
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function plt_privado.fn_espiao_marca_da_conta() from public, anon, authenticated;
+comment on function plt_privado.fn_espiao_marca_da_conta() is
+  'SESSAO-76c (B-X16): o registro de atividade e o aviso de uma conta temporária do modo espião nascem com a marca do teste dela (mesmo gravados pela chave de serviço), para o "Encerrar e apagar" levar tudo.';
+drop trigger if exists plt_espiao_marca_da_conta on public.plt_logs_atividade;
+create trigger plt_espiao_marca_da_conta before insert on public.plt_logs_atividade
+  for each row execute function plt_privado.fn_espiao_marca_da_conta('usuario_id');
+drop trigger if exists plt_espiao_marca_da_conta on public.plt_notificacoes;
+create trigger plt_espiao_marca_da_conta before insert on public.plt_notificacoes
+  for each row execute function plt_privado.fn_espiao_marca_da_conta('destinatario_id');
