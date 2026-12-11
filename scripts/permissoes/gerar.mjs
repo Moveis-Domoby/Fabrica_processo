@@ -25,7 +25,7 @@ const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.
 
 const ARQ_CATALOGO = 'supabase/migrations/20261211110000_plt_permissoes_catalogo.sql'
 const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
-const PRIMEIRA_DA_TROCA = '20261211100000'
+const PRIMEIRA_DA_TROCA = '20261211100000_plt_permissoes_motor'
 
 const q = (t) => (t == null ? 'null' : `'${String(t).replace(/'/g, "''")}'`)
 const b = (v) => (v ? 'true' : 'false')
@@ -78,8 +78,44 @@ const REGRAS_ANTIGAS =
 export const semComentario = (t) => t.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
 const md5 = (t) => createHash('md5').update(t.replace(/\r/g, '')).digest('hex')
 
+// SESSAO-76c: a recusa por falta de permissão fala de PERMISSÃO, não do papel antigo
+// ("é gesto da logística…", "é de quem vê o card…"): cada raise com o código
+// insufficient_privilege cuja frase cita um papel vira "Você não tem a permissão de …",
+// a partir da ação do catálogo. Frases com % (argumentos) ficam como estão.
+const POR_CODIGO = new Map(CATALOGO.map((p) => [p.codigo, p]))
+const FALA_DE_PAPEL = /(gesto d|é d[aoe]s? |é de quem|são d[aoe]s? |só (o|a|do|da) |somente |administrador|\badmin\b|log[ií]stica|l[ií]der|lideran[cç]a|PCP\/|super admin|entregador|equipe d|quem v[eê] o card|pessoal da produ|só olhando)/i
+export function frasePermissao(codigo) {
+  const p = POR_CODIGO.get(codigo)
+  if (!p) throw new Error(`frase: ${codigo} não está no catálogo`)
+  const a = p.acao.replace(/\s*_?\(reservada.*$/, '').trim()
+  return /^Pode /.test(a)
+    ? `Você não tem a permissão de ${a.slice(5).replace(/^./, (c) => c.toLowerCase())}.`
+    : `Você não tem a permissão: ${a.replace(/^./, (c) => c.toLowerCase())}.`
+}
+export function frasesDePermissao(corpo, codigo) {
+  return corpo.replace(/raise exception(\s+)'((?:[^']|'')*)'([^;]*?insufficient_privilege[^;]*;)/g, (tudo, esp, msg, resto) => {
+    if (msg.includes('%') || !FALA_DE_PAPEL.test(msg)) return tudo
+    return `raise exception${esp}'${frasePermissao(codigo).replace(/'/g, "''")}'${resto}`
+  })
+}
+
+/** A recusa com a frase no começo do corpo: plpgsql depois do 1º begin; sql, um select antes. */
+function exigirNoComeco(corpo, f, codigos) {
+  const chamada = `plt_privado.fn_exigir(array[${codigos.map((c) => `'${c}'`).join(', ')}], '${frasePermissao(codigos[0]).replace(/'/g, "''")}')`
+  const marca = '-- SESSAO-76c: a leitura principal da tela recusa com a frase'
+  if (f.lingua === 'sql') return `
+  ${marca}
+  select ${chamada};${corpo}`
+  const m = /\bbegin\b/i.exec(corpo)
+  if (!m) throw new Error(`${f.nome}: exigir sem begin`)
+  const fim = m.index + m[0].length
+  return `${corpo.slice(0, fim)}
+  ${marca}
+  perform ${chamada};${corpo.slice(fim)}`
+}
+
 function corpoNovo(f, regra) {
-  const { codigo, trocas = [], corpo } = typeof regra === 'object' && !Array.isArray(regra) ? regra : { codigo: regra }
+  const { codigo, trocas = [], corpo, exigir } = typeof regra === 'object' && !Array.isArray(regra) ? regra : { codigo: regra }
   let novo = corpo ?? f.corpo.replace(/\r/g, '')
   for (const [de, para] of trocas) {
     const antes = novo
@@ -94,6 +130,9 @@ function corpoNovo(f, regra) {
       .replace(/plt_privado\.(fn_pode_ver_expedicao|fn_eh_admin|fn_eh_super_admin|fn_chat_eh_lider)\(\)/g, expr)
   }
   for (const [de, para] of FRASES) novo = novo.replace(de, para)
+  if (codigo) novo = frasesDePermissao(novo, [codigo].flat()[0])
+  // SESSAO-76c: a LEITURA PRINCIPAL da tela recusa com a frase (e não volta vazia, calada)
+  if (exigir) novo = exigirNoComeco(novo, f, [codigo].flat())
   // u.nivel = 'super_admin' é linguagem do motor, não a coluna antiga
   const sobra = semComentario(novo).replace(/'super_admin'/g, '').match(REGRAS_ANTIGAS)
   if (sobra) throw new Error(`${f.nome}: sobrou regra antiga → ${sobra[0]}`)
@@ -104,7 +143,7 @@ async function sqlDasPortas() {
   const bd = await montarBanco({ ate: PRIMEIRA_DA_TROCA })
   const { rows } = await bd.query(`
     select n.nspname as esquema, p.proname as nome, p.oid::regprocedure::text as assinatura,
-           p.prosrc as corpo, pg_get_functiondef(p.oid) as def
+           p.prosrc as corpo, pg_get_functiondef(p.oid) as def, (select l.lanname from pg_language l where l.oid = p.prolang) as lingua
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'plt_privado') and p.prokind = 'f'
      order by n.nspname, p.proname, 3`)

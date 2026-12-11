@@ -225,8 +225,9 @@ end;
   plt_fn_card_responsavel: { codigo: 'producao.card.responsavel', trocas: [['fn_pode_editar_card(', "fn_pode_no_card('producao.card.responsavel', "]] },
   plt_fn_pcp_standby: {
     codigo: 'pcp.pedido.standby',
-    // liberar a peça da Expedição também põe o pedido em stand-by
-    trocas: [['not plt_privado.fn_pode_editar_card(p_card_id)', `not (${P}fn_pode_no_card('pcp.pedido.standby', p_card_id) or ${pode('logistica.peca.liberar')})`]],
+    // liberar a peça da Expedição também põe o pedido em stand-by — SÓ por dentro do
+    // "Liberar peça" (a marca plt.standby_tiny_adiante); direto, só quem pode o stand-by (SESSAO-76c, A-043)
+    trocas: [['not plt_privado.fn_pode_editar_card(p_card_id)', `not (${P}fn_pode_no_card('pcp.pedido.standby', p_card_id) or (coalesce(current_setting('plt.standby_tiny_adiante', true), '') = 'on' and ${pode('logistica.peca.liberar')}))`]],
   },
   plt_fn_pcp_standby_sair: { codigo: 'pcp.pedido.standby', trocas: [['fn_pode_editar_card(', "fn_pode_no_card('pcp.pedido.standby', "]] },
   plt_fn_campo_definir: {
@@ -303,6 +304,7 @@ end;
   // -------------------------------------------------------- PCP e pedidos
   plt_fn_pcp_quadro: {
     codigo: 'pcp.quadro.ver',
+    exigir: true,
     trocas: [[/and \(\(select plt_privado\.fn_eh_admin\(\)\)\s+or c\.setor_atual_id in \(select plt_privado\.fn_setores_do_usuario\(\)\)\)/, `and (select ${pode('pcp.quadro.ver')})`]],
   },
   plt_fn_cards_pedido_pcp: {
@@ -349,7 +351,7 @@ end;
   plt_fn_pedido_tiny: 'pedidos.tiny.ver',
 
   // ------------------------------------------------------------ logística
-  plt_fn_expedicao: 'logistica.expedicao.ver',
+  plt_fn_expedicao: { codigo: 'logistica.expedicao.ver', exigir: true },
   plt_fn_expedicao_kanban: 'logistica.expedicao.ver',
   plt_fn_pedidos_aguardo: 'logistica.expedicao.ver',
   plt_fn_aguardo_contagens: 'logistica.expedicao.ver',
@@ -359,7 +361,7 @@ end;
   plt_fn_liberar_peca_destino: 'logistica.peca.liberar',
   plt_fn_destino_decidir: 'logistica.destino.decidir',
   plt_fn_destino_pendentes: 'logistica.destino.decidir',
-  plt_fn_estoque: 'logistica.estoque.ver',
+  plt_fn_estoque: { codigo: 'logistica.estoque.ver', exigir: true },
   plt_fn_estoque_config: 'logistica.estoque.ver',
   plt_fn_estoque_configuracoes: ['logistica.estoque.ver', 'configuracoes.estoque.gerir'],
   plt_fn_estoque_personalizadas: 'logistica.estoque.ver',
@@ -379,18 +381,25 @@ end;
   plt_fn_estoque_definir_top_x: 'logistica.estoque.minimos',
   plt_fn_estoque_definir_cobertura: 'logistica.estoque.cobertura',
   plt_fn_estoque_definir_imagem: 'logistica.estoque.imagem',
-  plt_fn_danificados: 'logistica.danificados.ver',
+  plt_fn_danificados: { codigo: 'logistica.danificados.ver', exigir: true },
   plt_fn_resolver_danificado: 'logistica.danificados.resolver',
-  plt_fn_devolucoes: 'logistica.devolucao.ver',
+  plt_fn_devolucoes: { codigo: 'logistica.devolucao.ver', exigir: true },
   plt_fn_devolucao_detalhe: 'logistica.devolucao.ver',
   plt_fn_devolucao_realocar_opcoes: 'logistica.devolucao.decidir',
   plt_fn_devolucao_decidir: 'logistica.devolucao.decidir',
 
   // ---------------------------------------------------------------- rotas
-  plt_fn_programacao: 'rotas.programacao.ver',
+  plt_fn_programacao: { codigo: 'rotas.programacao.ver', exigir: true },
   plt_fn_programacao_candidatos: 'rotas.programacao.ver',
   plt_fn_programacao_detalhe: 'rotas.programacao.ver',
   plt_fn_programadas: VER_ROTA,
+  // SESSAO-80 (trazida na 76c): o "Sai às", o "Não avisar" e a rota da mensagem da véspera (antes: a logística)
+  plt_fn_rota_sai_as: 'rotas.programacao.programar',
+  plt_fn_programacao_nao_avisar: 'rotas.programacao.programar',
+  // SESSAO-80 (trazida na 76c): Configurações › Mensagens de entrega (antes: só o admin)
+  plt_fn_aviso_entrega_config: 'configuracoes.mensagens_entrega.gerir',
+  plt_fn_aviso_entrega_salvar: 'configuracoes.mensagens_entrega.gerir',
+  plt_fn_aviso_entrega_clientes: 'configuracoes.mensagens_entrega.gerir',
   plt_fn_rotas_calendario: 'rotas.programacao.ver',
   plt_fn_rotas_do_dia: VER_ROTA,
   plt_fn_paradas_avulsas: VER_ROTA,
@@ -403,13 +412,32 @@ end;
   plt_fn_entregadores: { codigo: 'rotas.rota.equipe', trocas: [["and 'entregas' = any (u.modulos)", `and ${uPode('u.id', 'rotas.entregas_do_dia.ver_minhas')}\n     and not ${P}fn_da_administracao(u.id)`]] },
   plt_fn_equipe_definir: { codigo: 'rotas.rota.equipe', trocas: [['plt_privado.fn_eh_entregador(x)', uPode('x', 'rotas.entregas_do_dia.ver_minhas')]] },
   plt_fn_lancar_rotas: ['rotas.rota.lancar', 'pcp.pedido.ajustar'],
-  plt_fn_parada_avulsa_salvar: ['rotas.parada.salvar', 'rotas.rota.montar'],
-  plt_fn_parada_avulsa_concluir: 'rotas.parada.concluir',
-  plt_fn_parada_avulsa_remover: 'rotas.parada.remover',
+  // SESSAO-76c (A-082 a A-084): criar, concluir e tirar parada avulsa exigem a permissão —
+  // estar na equipe da rota não basta; tirar uma parada que não existe responde com erro
+  plt_fn_parada_avulsa_salvar: {
+    codigo: ['rotas.parada.salvar', 'rotas.rota.montar'],
+    trocas: [
+      ['      if not plt_privado.fn_na_equipe_da_rota(p_data, p_caminhao_id, v_rota) then\n        raise exception \'Parada avulsa é da logística ou de quem está na equipe dessa rota.\'',
+        '      if true then  -- SESSAO-76c: estar na equipe da rota não basta\n        raise exception \'Parada avulsa é da logística.\''],
+      ["if not v_logistica and not (v_p.criada_por = v_eu and v_p.situacao = 'pendente') then", 'if not v_logistica then'],
+    ],
+  },
+  plt_fn_parada_avulsa_concluir: {
+    codigo: 'rotas.parada.concluir',
+    trocas: [['(plt_privado.fn_pode_ver_expedicao()\n                          or plt_privado.fn_na_equipe_da_rota(v_p.data_entrega, v_p.caminhao_id, v_p.rota))', 'plt_privado.fn_pode_ver_expedicao()']],
+  },
+  plt_fn_parada_avulsa_remover: {
+    codigo: 'rotas.parada.remover',
+    trocas: [
+      ['  if v_p.id is null then\n    return; -- o toque repetido\n  end if;\n',
+        '  -- SESSAO-76c: a permissão primeiro; a parada que não existe responde com erro (nunca "ok")\n  if v_eu is null or not plt_privado.fn_pode_ver_expedicao() then\n    raise exception \'Só a logística tira a parada da rota.\' using errcode = \'insufficient_privilege\';\n  end if;\n  if v_p.id is null then\n    raise exception \'Esta parada não existe ou já saiu da rota.\' using errcode = \'no_data_found\';\n  end if;\n'],
+      [" or (v_p.criada_por = v_eu and v_p.situacao = 'pendente')", ''],
+    ],
+  },
   // a equipe da rota: estar nela E poder cuidar das entregas das próprias rotas
   fn_na_equipe_da_rota: { codigo: 'rotas.entrega.confirmar_minhas', trocas: [['select exists (', `select ${pode('rotas.entrega.confirmar_minhas')} and exists (`]] },
   plt_fn_geo_marcar: ['rotas.mapa.marcar', 'pedidos.endereco.editar'],
-  plt_fn_rotas: 'rotas.entregas.ver',
+  plt_fn_rotas: { codigo: 'rotas.entregas.ver', exigir: true },
   plt_fn_entregas_do_dia: {
     codigo: ['rotas.entregas_do_dia.ver', 'rotas.entregas_do_dia.ver_minhas'],
     trocas: [['plt_privado.fn_pode_ver_expedicao()', pode('rotas.entregas_do_dia.ver')], ['plt_privado.fn_eh_entregador(v_usuario)', pode('rotas.entregas_do_dia.ver_minhas')]],
@@ -482,7 +510,7 @@ end;
 
   // --------------------------------------------------------------- avisos
   fn_aviso_publico_de: {
-    codigo: ['avisos.admin', 'avisos.lideranca', 'avisos.logistica', 'avisos.pcp'],
+    codigo: ['avisos.admin', 'avisos.lideranca', 'avisos.logistica', 'avisos.pcp', 'avisos.sistema'],
     corpo: `
   select case p_publico
            when 'todos' then exists (select 1 from public.plt_usuarios u where u.id = p_usuario)
@@ -490,6 +518,8 @@ end;
            when 'lideranca' then ${uPode('p_usuario', 'avisos.lideranca')}
            when 'logistica' then ${uPode('p_usuario', 'avisos.logistica')}
            when 'pcp' then ${uPode('p_usuario', 'avisos.pcp')}
+           -- SESSAO-76c (B-082): o que é só do dono (o erro das automações dele)
+           when 'sistema' then ${uPode('p_usuario', 'avisos.sistema')}
            else false
          end;
 `,
@@ -508,7 +538,13 @@ end;
   },
   fn_avisar_logistica: { codigo: 'avisos.logistica', trocas: [["(u.papel = 'admin' or plt_privado.fn_eh_logistica(u.id))", uPode('u.id', 'avisos.logistica')]] },
   fn_aviso_ligado: { codigo: 'avisos.sistema', trocas: [['coalesce(u.super_admin, false)', uPode('u.id', 'avisos.sistema')]] },
-  fn_alertar_erro: { codigo: 'avisos.admin', trocas: [["(u.papel = 'admin' or u.super_admin)", uPode('u.id', 'avisos.admin')]] },
+  // SESSAO-76c (B-082): o erro de uma automação (montada pelo dono) vai só para quem recebe os avisos do sistema
+  fn_alertar_erro: { codigo: ['avisos.admin', 'avisos.sistema'], trocas: [["(u.papel = 'admin' or u.super_admin)", `case when p_tipo = 'automacao_falhou' then ${uPode('u.id', 'avisos.sistema')} else ${uPode('u.id', 'avisos.admin')} end`]] },
+  // SESSAO-76c: a leitura principal das telas dos painéis recusa com a frase (antes voltava vazia)
+  plt_fn_dash_visao_do_dia: { codigo: 'dashboards.visao_do_dia.ver', exigir: true },
+  plt_fn_dash_pessoas_abertura: { codigo: 'dashboards.pessoas.ver', exigir: true },
+  plt_fn_dash_qualidade_abertura: { codigo: 'dashboards.qualidade.ver', exigir: true },
+  plt_fn_meu_desempenho_abertura: { codigo: 'dashboards.meu_desempenho.ver', exigir: true },
   fn_arquivar_pedido_excluido: { codigo: 'avisos.admin', trocas: [avisoAdmin] },
   fn_card_esquecido_disparar: { codigo: 'avisos.admin', trocas: [avisoAdmin] },
   fn_reagir_pedido: { codigo: 'avisos.admin', trocas: [avisoAdmin] },

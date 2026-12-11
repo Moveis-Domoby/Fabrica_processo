@@ -111,6 +111,10 @@ declare
   v_prod   text[] := v_todos || plt_privado.fn_permissoes_da_regra('executor') || plt_privado.fn_permissoes_da_regra('fabrica');
   v_log    text[] := plt_privado.fn_permissoes_da_regra('logistica');
   v_base   text[] := array(select x from unnest(v_todos) x where x like 'chat.%' or x like 'inicio.%');
+  -- SESSAO-76c (B-027…B-042): as contas de modo ficam com o que a tela delas abre — na versão
+  -- de antes, o entregador nunca abriu o chat e o tablet nunca abriu o chat nem as sugestões
+  v_sem_chat text[] := array(select x from unnest(v_todos) x where x not like 'chat.%');
+  v_tablet   text[] := array(select x from unnest(v_todos) x where x not like 'chat.%' and x not like 'inicio.sugestoes.%');
 begin
   for r in
     select * from (values
@@ -131,8 +135,8 @@ begin
                             or x in ('avisos.logistica', 'pedidos.pedido.devolver', 'pedidos.endereco.editar', 'pedidos.tiny.ver',
                                      'pedidos.campos.preencher', 'pedidos.entrega.mudar_data')), null),
       ('entregador', 'Entregador', 'operador', 'rotas',
-        v_todos || plt_privado.fn_permissoes_da_regra('executor') || plt_privado.fn_permissoes_da_regra('entregas'), 'entregador'),
-      ('tablet', 'Tablet do setor', 'operador', 'producao', v_todos || array['modos.tablet.abrir'], 'tablet'),
+        v_sem_chat || plt_privado.fn_permissoes_da_regra('executor') || plt_privado.fn_permissoes_da_regra('entregas'), 'entregador'),
+      ('tablet', 'Tablet do setor', 'operador', 'producao', v_tablet || array['modos.tablet.abrir'], 'tablet'),
       ('tv', 'Modo TV', 'operador', 'producao', array['modos.tv.abrir'], 'tv'),
       ('operador_comercial', 'Operador do Comercial', 'operador', 'comercial', v_base || plt_privado.fn_permissoes_da_regra('comercial'), null),
       ('operador_loja', 'Operador da Loja', 'operador', 'loja', v_base, null),

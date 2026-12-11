@@ -7,6 +7,8 @@
 // na plataforma, ou a resposta de recusa já pronta.
 // ============================================================================
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@6'
+import { respostaDoSair } from './nada-sai.ts'
+export { FRASE_NADA_SAI, respostaDoSair } from './nada-sai.ts'
 
 // deno-lint-ignore no-explicit-any
 type Servidor = { auth: any; rpc: (f: string, p: Record<string, unknown>) => PromiseLike<{ data: any; error: { message: string } | null }> }
@@ -30,14 +32,23 @@ export function criarConferencia(urlSupabase: string, servidor: Servidor) {
     return payload.role === 'authenticated' && typeof payload.sub === 'string' ? payload.sub : null
   }
 
-  /** O id da pessoa que pode (alguma das permissões), ou o status e a frase da recusa. */
+  /**
+   * O id da pessoa que pode (alguma das permissões), ou o status e a frase da recusa.
+   * SESSAO-76c (B-X13): com `sai: true` (a função manda algo para FORA do sistema),
+   * quem está dentro de um teste do modo espião é recusado — nada sai.
+   */
   return async function exigir(
     autorizacao: string | null,
     codigos: string[],
     frase: string,
+    opcoes: { sai?: boolean } = {},
   ): Promise<{ pessoaId: string } | { status: number; mensagem: string }> {
     const authId = await loginDoToken(autorizacao)
     if (!authId) return { status: 401, mensagem: 'Entre de novo na plataforma.' }
+    if (opcoes.sai) {
+      const { data, error } = await servidor.rpc('plt_fn_servidor_pode_sair', { p_auth: authId, p_codigos: codigos })
+      return respostaDoSair(data, error, frase)
+    }
     const { data, error } = await servidor.rpc('plt_fn_servidor_pode', { p_auth: authId, p_codigos: codigos })
     if (error) return { status: 503, mensagem: 'Não deu para conferir a permissão agora. Tente de novo em instantes.' }
     if (!data) return { status: 403, mensagem: frase }

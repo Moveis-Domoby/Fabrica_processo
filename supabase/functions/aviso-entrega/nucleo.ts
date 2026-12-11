@@ -76,21 +76,21 @@ export async function tratarAviso(
       return erro(400, 'Pedido inválido.')
     }
 
-    // 2 · a tela: só o administrador
+    // 2 · a tela: quem cuida das mensagens de entrega (SESSAO-76c: pergunta ao motor das
+    // permissões, e de dentro de um teste do modo espião nada sai — B-X13)
     const authId = await amb.conferirToken((cabecalhos.autorizacao ?? '').replace(/^Bearer\s+/i, ''))
     if (!authId) return erro(401, 'Entre de novo na plataforma.')
-    const { data: pessoa, error } = await amb.banco
-      .from('plt_usuarios')
-      .select('id, papel, ativo')
-      .eq('auth_user_id', authId)
-      .maybeSingle()
+    const { data: quem, error } = await amb.banco.rpc('plt_fn_servidor_pode_sair', {
+      p_auth: authId,
+      p_codigos: ['configuracoes.mensagens_entrega.gerir'],
+    })
     if (error) throw new Error(error.message)
-    if (!(pessoa?.ativo === true && pessoa.papel === 'admin')) {
-      return erro(403, 'Só um administrador mexe nas mensagens de entrega.')
-    }
+    const pessoa = quem as { pessoa_id?: string; no_teste?: boolean } | null
+    if (!pessoa?.pessoa_id) return erro(403, 'Você não tem a permissão de cuidar das mensagens de entrega.')
+    if (pessoa.no_teste) return erro(409, 'No teste, isto não sai do sistema.')
     if (pedido.acao !== 'testar_agora') return erro(400, 'Pedido inválido.')
     const { error: logErro } = await amb.banco.from('plt_logs_atividade').insert({
-      usuario_id: pessoa.id,
+      usuario_id: pessoa.pessoa_id,
       acao: 'mensagens_entrega_teste_agora',
       rota: '/configuracoes/mensagens-entrega',
       contexto: {},

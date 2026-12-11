@@ -3,7 +3,7 @@
 -- GERADO por scripts/permissoes/espiao-filtro.mjs. NÃO EDITE À MÃO.
 -- Só o corpo muda: cada leitura de tabela marcada passa a ver o real e o teste de
 -- quem pergunta (nos painéis e contagens, só o real). Assinatura, dono e quem
--- executa ficam como estão. 178 funções.
+-- executa ficam como estão. 180 funções.
 -- ============================================================================
 
 do $trava$
@@ -15,6 +15,8 @@ begin
     ('plt_privado.fn_anexos_do_card(bigint,boolean,integer)', '7fbc319119f9b13420e0a0eed21e510e', 'cb77904e559599897077ef5706fff9fa'),
     ('plt_privado.fn_automacao_condicao(jsonb,plt_automacao_execucoes)', 'd5d862028dd472654f76069d45787889', '2f4344e39ae4fbd55240751cc102f9f5'),
     ('plt_privado.fn_automacao_texto(text,plt_automacao_execucoes)', '2ea4ae7074ed692b450a0660e87d86c7', '62554f8995c6fe003f6d8fc0e1348962'),
+    ('plt_privado.fn_aviso_entrega_alvos(date)', 'a6ace21d8cb37d63b0a9333956aef405', '63dae61317ab958620e23cb7c40508f1'),
+    ('plt_privado.fn_aviso_entrega_proxima_rota()', 'bb1700f8f40759293b325094f6ba3fd1', 'f3311e858eebd4bb7a2047cda07ab5f7'),
     ('plt_privado.fn_capas_dos_cards(bigint[])', '3e7e9c365bbe89be96f8622d26de7884', '3c6e7b2880f88591f833ffe6340a4bae'),
     ('plt_privado.fn_card_aceita_capa(bigint)', '1415cbf84726580de8381ee6e2b1eaaa', 'e52c6900e1db688e6b54b25a0a0cb840'),
     ('plt_privado.fn_card_esquecido_proximo()', '91d56e87314ac242f27b40060626ce53', 'fddcdff4e72e6ee759a19edbd060017d'),
@@ -91,7 +93,7 @@ begin
     ('plt_fn_abertura(text,boolean,jsonb)', 'e356bea13c9d11a055332c589531df2e', '617163317b5ce25ad07740a425eb5ffa'),
     ('plt_fn_auditoria(integer,timestamp with time zone,bigint,uuid,text[],timestamp with time zone,timestamp with time zone,text,boolean)', 'c500c0cf6c56e83621c03b27f521142a', 'abb8711cb9ea0b53aa1e724773b6a8ee'),
     ('plt_fn_automacao_execucoes(bigint,integer,bigint)', 'e0f5b44cb42acf72988499e2cb01dc0b', '958bacb57871d0eb9eec8309250f98f3'),
-    ('plt_fn_avisos(uuid)', 'b503aae5b2bbdda17427729635dd4c6f', '5727bb67f7a81195d883dbaf63effc19'),
+    ('plt_fn_avisos(uuid)', '71713d198c8922b1527a12d6e84685bd', 'c3ab0b90d7a7a9e892a1bfe28facbe84'),
     ('plt_fn_avulsos(text,text,bigint,integer)', '9f05bbb603b33dc2aa8cffea439801dd', '9e0053161147320cc8ded8af6e8d4165'),
     ('plt_fn_busca_cards(text,bigint,integer)', '34a7ff1c6d72cf43b97a9eb17874db6b', '259a1cc95874bed6fa9a278ccd33adf7'),
     ('plt_fn_card_janela(bigint)', '1d99ef9cde8098f040d7b0aa0d836de3', '8c392afe26153cbbf9c7f935de02792e'),
@@ -121,7 +123,7 @@ begin
     ('plt_fn_chat_vazia_dados(bigint)', '981b2bb0027dc30f7320f749baff0f1a', '63fb1ea07d0c28d280220e688f8de122'),
     ('plt_fn_chat_versoes(bigint)', '3dad98553666f96a6c0a4bdb8c9b0051', 'c0b1f6a20675dfa13ec3be14709071a7'),
     ('plt_fn_chat_votos(bigint,smallint,text,uuid,integer)', '0159237b183e730cabf3b326e7b22237', '0904da0aacb445f74ba042606ffcdee6'),
-    ('plt_fn_danificados(boolean,text,integer,integer)', 'ac516d0bbad39a62b99a41debd31e7c1', 'b11c8c9256c6d36fea96d6121a4a0152'),
+    ('plt_fn_danificados(boolean,text,integer,integer)', '246c1e16da36b89a49491ba6bd3f7525', '614188bf67082b033f5f944feb0569cd'),
     ('plt_fn_dash_agora()', '9a9350fad1ae8b39404c39443aa45c51', '26b8b977f71c17c7c7bbe00c53496e5b'),
     ('plt_fn_dash_danificados_abertos()', 'db0154867d8df746048d5467916fe450', '5e1ebee0c71cb43148ea0481339891f3'),
     ('plt_fn_dash_dia(date)', '6ff31bcf56e03ba31d227d5e4c8e4763', '86aa850ac78fcb3bbdc9e387aa0b4c28'),
@@ -134,19 +136,19 @@ begin
     ('plt_fn_dash_producao_hora(date)', '8b7de68920b73f5f4b20318cf07aafed', 'ef99d8c7310c8493a8540fd145426fe6'),
     ('plt_fn_dash_tempos_item(timestamp with time zone,timestamp with time zone)', '9c3fb35c02dd3fd04dfdea04aeb50f22', '25db9553049feff7c55c31a3d26c0092'),
     ('plt_fn_dash_tendencia_semanas(integer)', 'cff0ba26d69dbcadcd1096a7f0b02e51', 'cd467037c669c090410fc9ee4fa69ffc'),
-    ('plt_fn_destino_pendentes(bigint)', '4e210a10f3dd6ed698442df6a7dc54fe', '55b577606fb456178758ab245d0cc5c9'),
-    ('plt_fn_devolucao_detalhe(bigint)', 'c82a0f8c49c95a0f637b74e74842a9a5', '1d1dd92b9fcdea4b47ecdb72b8bc7875'),
+    ('plt_fn_destino_pendentes(bigint)', '5073b75717365a5dc43e9b1702be7b03', '943e0a964f64f15b826d00927005b799'),
+    ('plt_fn_devolucao_detalhe(bigint)', 'ef2a5da4b9a24dd9c6266e781de16ac4', 'd9f4d0f85c567ee5990ab6b7847debcb'),
     ('plt_fn_devolucao_realocar_opcoes(bigint)', 'd72bb967c6688cba2e3ed682103d02fe', '19eeee5810e8853a0d16cca35a2006cc'),
-    ('plt_fn_devolucoes(bigint,bigint,integer)', 'b14f7b5fc84df8c30be02a3da8b6bbcb', '4a78a5d86edb1e5f065f03e2fc94c4fe'),
+    ('plt_fn_devolucoes(bigint,bigint,integer)', 'b92f7c7a086b7cc25301f83267a9b1a6', 'ac23b20a7f6a0460054a76d364daf1c6'),
     ('plt_fn_disparo_pedidos(uuid,uuid)', '96e91a96c5ffe2d32defc3d7fb5c8e13', '0bb2743fd9e0d07d26b904e7c8661762'),
-    ('plt_fn_entrega_parcial_abrir(bigint)', 'acdb5e376cf7f0d6e6e163d8a6e377f9', 'c4f797de07ec4f86555d4d215277bc95'),
-    ('plt_fn_entrega_pecas(bigint)', 'eb93138e1a4f958bc44db363b4830781', 'a9044c7d0fc9611edd41bed57a029280'),
-    ('plt_fn_entregas_do_dia(date,bigint,integer)', '1ae49ace7353eaf89973641f322d0c8e', '1546ef6b87434a0a0ca7c26719be7005'),
-    ('plt_fn_entregas_parciais(text,integer,timestamp with time zone,bigint)', 'e0b993b540f0ca317ca082c3f3ad5e9f', 'a99bfff3f8e12291c5c104b70bcf1ce7'),
-    ('plt_fn_estoque(text,integer,integer,bigint,text)', '17c8e4310dd3f9c5f6e41b5f02e7cf38', '9f4f81284cc980f0f06c4bd7af3c8146'),
+    ('plt_fn_entrega_parcial_abrir(bigint)', 'dfe4df23981b96274e3ba4a7d5d8af68', 'c9e514fe917041a6a08417ae77d1281b'),
+    ('plt_fn_entrega_pecas(bigint)', '614b944e8f4fb9f14d7368d22f33bc97', '470e16e1e18e3a28e04642c1b550fa2a'),
+    ('plt_fn_entregas_do_dia(date,bigint,integer)', '6b4056d2271e1096c152ecdb7470c56a', '67313ac51a36bf2e6d6a02110b445f44'),
+    ('plt_fn_entregas_parciais(text,integer,timestamp with time zone,bigint)', 'c43314825dc5363df0d22ba2e10f1491', '8fa41d3a6be338d04d57432c77e43435'),
+    ('plt_fn_estoque(text,integer,integer,bigint,text)', '3114527e60ca34b4d41d1e537d74b4dd', 'b2d50e9076558b76827c3463fa1653c9'),
     ('plt_fn_estoque_personalizadas(bigint,integer)', 'd40e6f7c2e8fbf31d574cc1d266ee370', '445803cd4c75c4758c2cf8f704339179'),
     ('plt_fn_estoque_produtos(text,text,text,integer,integer)', '1b0856fcd29fa6fecc62d201a812a6f9', '9cf8bf689f22c4591890f3af1e664b83'),
-    ('plt_fn_expedicao(text,text,integer,integer)', 'e60a2b5dedf4811ddc1f3039e45ebcca', 'd8ad46e95e0bc92e37ac5c3b6b85977e'),
+    ('plt_fn_expedicao(text,text,integer,integer)', '504f816a19142117a73c0e88dbfb7f3a', '2c915055b6b86036607e41f6ee9b8b3d'),
     ('plt_fn_expedicao_kanban(text,integer,integer)', '0f3362e62ae6ff8d1066efe824809b27', '49269ccfb2c0a13b6fda4308568cfe7d'),
     ('plt_fn_fotos_tiny_pendentes(integer)', '36f3e6aa6e4687a2ea9877f6fa6dcafd', '6a63bed9158c73aa0fe67498c7d02304'),
     ('plt_fn_linha_tempo_card(bigint)', '1c904325a0ecf5fd7db70d54449246ad', 'fdaee53734412442dd2b8d6726425367'),
@@ -156,17 +158,17 @@ begin
     ('plt_fn_meu_tempo_tarefas(timestamp with time zone,timestamp with time zone,integer,integer)', '44a0c920dfbafc3cf4bb9a42ece0fd02', 'c89b8e05c9266b5f37fc1cbe8575ce53'),
     ('plt_fn_meu_trabalho(text,boolean)', '7c7349fcabaf08e686718f6f16bed3e5', '27dedf5f621e9485a8220186c599dd06'),
     ('plt_fn_minhas_execucoes()', '62e4452ab8b640897ed4993a416c6ad0', '4577cca03efc141d641400e7937dfb67'),
-    ('plt_fn_paradas_avulsas(date,date)', '2fbb3deaa51a2e4a9e5b2c4daaf1905c', '1c07b9d856d1971913c94a4f0ca75f06'),
-    ('plt_fn_pcp_aviso(bigint)', '595f12d1d45464c3954f9fa5f3f1643c', 'e6ece0b7a458745cef5436748d21b24c'),
+    ('plt_fn_paradas_avulsas(date,date)', '28b41e4ea33232195e5b0d160af2690f', '885536c51613a44afedca7663185df5d'),
+    ('plt_fn_pcp_aviso(bigint)', '3c9b71409dec3e79019d101507091bb5', '3dc08be982253a0ade9878f68e1d773e'),
     ('plt_fn_pcp_cancelados(text,integer,timestamp with time zone,bigint)', '16ce117eaddbe5649fbf5dd6ffa615a0', '976ae53a0454f4679dec96e344040426'),
-    ('plt_fn_pcp_incluir_lista(text,integer,integer)', 'fccfea9c3b2917169ea35bf88ee29d6b', '982916756e14a05f44677eb2f5e157b6'),
-    ('plt_fn_pcp_liberacao(bigint)', 'b0d9802487c415e3e8b671fc5c2e1f46', '214692450d24ec3d3ea51ac3b3b8c2c5'),
-    ('plt_fn_pcp_pedido_detalhe(bigint)', 'aec485d1026a8a52c7f753d906d90865', '784c12ee58d68be5cec8bb4130165c48'),
-    ('plt_fn_pcp_quadro(integer,integer,text,text,text)', '5d9f90abfbd3d8e42a34e430b935b207', '9364b7aec9d3d27d5aa02cc7f45ec446'),
-    ('plt_fn_pcp_saida_previa(bigint)', 'dcb694050835cd502954a5d48280261f', '7628a627ed99b6015b21b85a6e1e9ef3'),
+    ('plt_fn_pcp_incluir_lista(text,integer,integer)', '68903ecaa26fba958c15e304c0dfa1ec', 'a5d4f52f8c8262a330a08a5f56f99f9b'),
+    ('plt_fn_pcp_liberacao(bigint)', '58e49da181ecef05722ed6d678382610', '85fa06eb446b9f3ba62a1e858ee915a6'),
+    ('plt_fn_pcp_pedido_detalhe(bigint)', 'cb2977506ac1a0076a5da3a797ef9e8e', '0c3982149926a082e595ba286a327279'),
+    ('plt_fn_pcp_quadro(integer,integer,text,text,text)', 'f23eb276ab1d23b1b8c96fbf2f8fb980', '52ef21530590ed4dff07f66f152800ec'),
+    ('plt_fn_pcp_saida_previa(bigint)', '07b98da34a13ecd1b682651244af4fc2', 'ae7522754e1949cabbd09a31caa7af2c'),
     ('plt_fn_pcp_todos_pedidos(text,integer,integer)', '5fdf4308650c50d8b8c468da347d5153', 'e589beaaeb8f493facd7876653214377'),
-    ('plt_fn_pedido_endereco(bigint)', '42dc1c93e56a11897c7ff0a7102c788a', 'e01db282a8423da7d6b0927dfff44faf'),
-    ('plt_fn_pedido_producao(bigint)', 'f97fd5606c038061833810e34492b9cf', '441f151e6be768839ba456b26255ca6a'),
+    ('plt_fn_pedido_endereco(bigint)', '85545c95d5c9c678cf30ec2f82576e4b', '2597c3683e840879bf6e86f8ee9a98e3'),
+    ('plt_fn_pedido_producao(bigint)', '453f1a283f2223644c6ea576109839c4', '61fdbc13b4915cef84a60ef599c58289'),
     ('plt_fn_pedido_unidades(bigint)', 'f64ca7ae74ae565bc75c59218490313c', '33aeb0c9325a1af8ec03bfcfdaa793b5'),
     ('plt_fn_pedidos_aguardo(text,integer,integer)', '9772c16e6d0565ac009f4c1c7ddedd72', '687be42a551b79609754961d4da4b06f'),
     ('plt_fn_pedidos_cancelados(text,integer,timestamp with time zone,bigint)', 'e428003e4264d87ef18fad6bf8b8ce63', 'd762d0e133b3050fb97e2a7036bc68ce'),
@@ -174,13 +176,13 @@ begin
     ('plt_fn_pedidos_lista(text,integer,integer,boolean)', '40078d8bf4e1432b1a1bbb78df9db007', '4a571eea669f660bd0476ff8a1e266c6'),
     ('plt_fn_pedidos_pagina(text,integer,integer,boolean)', '55f5acad62a0eaddaaaa05f0a2818dc1', 'fe4fdb5839b3ae72483da09e7105f1a5'),
     ('plt_fn_produtos_reservados(text,integer,integer)', '1e4dd582e3f94b98596724485e316c18', '885848d010dac0fa18a72d9009be79f6'),
-    ('plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)', 'dfa4de323557483a7c290bfb93ed33ad', 'a248a2b4865b452f14adfa6251a79ac0'),
-    ('plt_fn_programadas(boolean,date,bigint,integer,integer,text)', 'c1aa0fc6b23e25781f3c752d2cb715e0', '213ae173a8be9f21600faa2fbe29fb0a'),
+    ('plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)', '015e0b94ebeb4a5a09489ea35732d8cc', '5d432dfbccf7804206198ed632f7e6bc'),
+    ('plt_fn_programadas(boolean,date,bigint,integer,integer,text)', 'c590ee9a0b5f7f947ca426fb93427153', '44f1c44f9bad616f48aa6bc596b9fe88'),
     ('plt_fn_quadro_setor(bigint,integer,text,text)', 'dc34753893a0428b1a2e49433249aa4a', 'db7cef1e4b938e32a8a40ab544c79a26'),
     ('plt_fn_reposicao_unidades(bigint)', '3b232a406d614c58180521b29f2c46d8', 'bdd1fc1a491be5f3ec9eaf4aed56f4dd'),
     ('plt_fn_reposicoes_resumo(bigint[])', 'c8fd0b35d4332722783fcce9f95432ba', '79f84d3b150e365b77450c7189324d8e'),
-    ('plt_fn_rotas(text,text,integer,integer)', 'ccb90f85785112f700320f1765a93747', '134f9cafc292e81691cc21c0f19bb8b9'),
-    ('plt_fn_rotas_calendario(date,date,integer,integer)', '3fcfbb004e602bd6179fc3cdef5c0baf', '336963dcaf5975547c98598975f0b8f5'),
+    ('plt_fn_rotas(text,text,integer,integer)', '6935748b2117e2e04db054cb6142656a', 'be83d1b215b134c21faee7da93e8c524'),
+    ('plt_fn_rotas_calendario(date,date,integer,integer)', 'fc5a45d4e1dcda282340f1a9114fb53c', '236a0da346bb710cef1fd44ce42d1afe'),
     ('plt_fn_rotas_do_dia(date)', '9642949ad4bcdbe8a42674dd32f67f58', '349855a1edcb9308816f423ccd1f3d9e'),
     ('plt_fn_sugestao_detalhe(bigint)', '0c6034f784489c45aa55d6257cc5861e', 'e97bf8dab68705468450e03a81752a72'),
     ('plt_fn_sugestoes_alocacao(bigint)', '86a13c8f03b547ee1a0c99be07302b79', '52a75bb7b17894fdf2a3adf2981da590'),
@@ -321,6 +323,66 @@ begin
            '{etapa}', coalesce(v_etapa, '')),
            '{automacao}', coalesce(p_exec.automacao_nome, '')),
            '{situacao}', coalesce(v_situacao, ''));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION plt_privado.fn_aviso_entrega_alvos(p_dia date)
+ RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, celular text, chave text, caminhao_id bigint, caminhao_nome text, rota integer, ordem integer, nao_avisar boolean, endereco_curto text, inicio time without time zone, fim time without time zone, sai_as time without time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select v.card_id, v.pedido_id, v.numero, coalesce(nullif(btrim(c.nome), ''), ''),
+         cel.celular, plt_privado.fn_celular_chave(cel.celular),
+         v.caminhao_id, cam.nome, v.rota, v.ordem, pr.nao_avisar,
+         nullif(btrim(concat_ws(', ', nullif(btrim(ee.endereco), ''), nullif(btrim(ee.numero), ''))
+                      || coalesce(' · ' || nullif(btrim(ee.bairro), ''), '')), ''),
+         j.inicio, j.fim, rs.sai_as
+    from plt_privado.vw_pedidos_para_rota v
+    join (select * from public.plt_programacoes where (plt_programacoes.espiao is null or plt_programacoes.espiao = plt_privado.fn_espiao_atual())) pr on pr.card_id = v.card_id
+    left join public.clientes c on c.id = v.cliente_id
+    left join public.plt_caminhoes cam on cam.id = v.caminhao_id
+    left join plt_privado.vw_endereco_entrega ee on ee.pedido_id = v.pedido_id
+    left join public.plt_rotas_saida rs
+           on rs.data_entrega = p_dia and rs.caminhao_id = v.caminhao_id and rs.rota = v.rota
+   cross join lateral (select coalesce(plt_privado.fn_celular_valido(c.raw ->> 'celular'),
+                                       plt_privado.fn_celular_valido(c.fone)) as celular) cel
+   cross join lateral plt_privado.fn_aviso_janela(v.rota, rs.sai_as) j
+   where v.programacao_data = p_dia;
+$function$;
+
+CREATE OR REPLACE FUNCTION plt_privado.fn_aviso_entrega_proxima_rota()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_amanha date := (now() at time zone 'America/Fortaleza')::date + 1;
+  v_dia    date;
+  v_saida  jsonb;
+begin
+  select min(pr.data_entrega) into v_dia from (select * from public.plt_programacoes where (plt_programacoes.espiao is null or plt_programacoes.espiao = plt_privado.fn_espiao_atual())) pr where pr.data_entrega >= v_amanha;
+  if v_dia is null then
+    return null;
+  end if;
+  select jsonb_build_object(
+           'dia', v_dia,
+           'amanha', v_dia = v_amanha,
+           'pedidos', count(*),
+           'clientes', count(distinct a.chave) filter (where a.chave is not null and not a.nao_avisar),
+           'sem_celular', count(*) filter (where a.chave is null and not a.nao_avisar),
+           'nao_avisar', count(*) filter (where a.nao_avisar),
+           'exemplo', (select jsonb_build_object('numero', e.numero, 'cliente_nome', e.cliente_nome,
+                                                 'telefone', e.celular, 'endereco_curto', e.endereco_curto,
+                                                 'rota', e.rota, 'janela_inicio', to_char(e.inicio, 'HH24:MI'),
+                                                 'janela_fim', to_char(e.fim, 'HH24:MI'))
+                         from plt_privado.fn_aviso_entrega_alvos(v_dia) e
+                        order by e.caminhao_nome, e.caminhao_id, e.rota, e.ordem nulls last, e.numero
+                        limit 1))
+    into v_saida
+    from plt_privado.fn_aviso_entrega_alvos(v_dia) a;
+  return v_saida;
 end;
 $function$;
 
@@ -3035,7 +3097,7 @@ begin
     raise exception 'Entre na plataforma para escolher os avisos.' using errcode = 'insufficient_privilege';
   end if;
   if p_usuario_id is not null and p_usuario_id <> v_eu and not (v_admin and plt_privado.fn_eh_do_meu_time(p_usuario_id)) then
-    raise exception 'Só um administrador escolhe os avisos de outra pessoa.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de escolher os avisos dos outros.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_alvo from public.plt_usuarios
    where id = coalesce(p_usuario_id, v_eu) and ativo and arquivado_em is null and not conta_tablet;
@@ -4864,6 +4926,8 @@ CREATE OR REPLACE FUNCTION public.plt_fn_danificados(p_arquivados boolean DEFAUL
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  select plt_privado.fn_exigir(array['logistica.danificados.ver'], 'Você não tem a permissão de ver os danificados.');
   select c.id                 as card_id,
          c.pedido_id,
          p.numero,
@@ -5709,7 +5773,7 @@ declare
   v_cands jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('logistica.destino.decidir') then
-    raise exception 'Decidir para onde vão os móveis de pedido cancelado é da logística ou de admin.'
+    raise exception 'Você não tem a permissão de decidir o destino das peças.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id;
@@ -5871,7 +5935,7 @@ declare
   v_d    public.plt_eventos%rowtype;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('logistica.devolucao.ver') then
-    raise exception 'A decisão da devolução é da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver a decisão pós devolução.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id and tipo = 'pedido';
   if not found then
@@ -6003,6 +6067,8 @@ CREATE OR REPLACE FUNCTION public.plt_fn_devolucoes(p_produto_tiny_id bigint DEF
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  select plt_privado.fn_exigir(array['logistica.devolucao.ver'], 'Você não tem a permissão de ver a decisão pós devolução.');
   with lim as (select least(greatest(coalesce(p_limite, 20), 1), 100) as n),
   abertas as (
     select pc.id as card_id, pc.pedido_id, d.id as evento_id, d.ocorrido_em, d.usuario_id, d.dados
@@ -6093,7 +6159,7 @@ declare
   v_recusa  text;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_na_entrega('rotas.entrega.parcial', p_card_id) then
-    raise exception 'Ver as peças da entrega é da logística, do entregador do caminhão ou de admin.'
+    raise exception 'Você não tem a permissão de fazer entrega parcial.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id and tipo = 'pedido';
@@ -6146,7 +6212,7 @@ declare
   v_pedido bigint;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_alcanca_entrega(p_card_id) then
-    raise exception 'Ver as peças da entrega é da logística, do entregador do caminhão ou de admin.'
+    raise exception 'Você não tem a permissão de confirmar entrega (todas).'
       using errcode = 'insufficient_privilege';
   end if;
   select pc.pedido_id into v_pedido from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) pc where pc.id = p_card_id and pc.tipo = 'pedido';
@@ -6192,7 +6258,7 @@ begin
   end if;
   v_logistica := plt_privado.fn_pode('rotas.entregas_do_dia.ver');
   if not v_logistica and not plt_privado.fn_pode('rotas.entregas_do_dia.ver_minhas') then
-    raise exception 'As entregas do dia são do entregador e da logística.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver as entregas do dia (todas).' using errcode = 'insufficient_privilege';
   end if;
   v_data := coalesce(p_data, (now() at time zone 'America/Fortaleza')::date);
 
@@ -6368,7 +6434,7 @@ declare
   r       record;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('rotas.entrega.parcial_ver') then
-    raise exception 'As entregas parciais são da logística, do PCP e do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver as entregas parciais.' using errcode = 'insufficient_privilege';
   end if;
   select f.ativo, f.numero, f.nome into v_ativo, v_num, v_nome from plt_privado.fn_filtro_do_quadro(p_busca) f;
   v_ativo := coalesce(v_ativo, false);
@@ -6406,6 +6472,8 @@ CREATE OR REPLACE FUNCTION public.plt_fn_estoque(p_busca text DEFAULT NULL::text
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  select plt_privado.fn_exigir(array['logistica.estoque.ver'], 'Você não tem a permissão de ver o estoque.');
   with alvo as (
     select pr.tiny_id, pr.codigo from public.produtos pr where pr.tiny_id = p_produto_tiny_id
   )
@@ -6621,8 +6689,10 @@ declare
   v_desloc integer := greatest(coalesce(p_deslocamento, 0), 0);
   v_saida  jsonb;
 begin
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  perform plt_privado.fn_exigir(array['logistica.expedicao.ver'], 'Você não tem a permissão de ver a expedição.');
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('logistica.expedicao.ver') then
-    raise exception 'A Expedição é da logística (PCP/terminais) e do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver a expedição.' using errcode = 'insufficient_privilege';
   end if;
   if v_filtro not in ('todos', 'com_rota', 'sem_rota', 'prontos', 'em_producao', 'saiu_do_pcp') then
     raise exception 'Filtro da Expedição desconhecido: %.', v_filtro using errcode = 'check_violation';
@@ -7191,7 +7261,7 @@ CREATE OR REPLACE FUNCTION public.plt_fn_paradas_avulsas(p_de date, p_ate date)
 AS $function$
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['rotas.programacao.ver', 'rotas.entregas.ver', 'rotas.entregas_do_dia.ver']) then
-    raise exception 'As paradas da rota são da logística.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver a programação.' using errcode = 'insufficient_privilege';
   end if;
   if p_ate - p_de > 62 then
     raise exception 'Até dois meses por vez.' using errcode = 'check_violation';
@@ -7224,7 +7294,7 @@ declare
   v_por      text;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pcp.avisos.resolver', 'pcp.quadro.ver']) then
-    raise exception 'O aviso da peça cancelada é do PCP, da logística ou do admin.'
+    raise exception 'Você não tem a permissão de resolver os avisos do PCP.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id;
@@ -7574,7 +7644,7 @@ declare
   v_sem     jsonb := '[]'::jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('pcp.pedido.incluir') then
-    raise exception 'Incluir pedido no PCP é do PCP, da logística ou do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de fazer lançamento manual.' using errcode = 'insufficient_privilege';
   end if;
   -- só dígitos, sem zero na frente: o "número que começa com" vira faixas
   v_num := case when v_busca ~ '^[1-9][0-9]{0,8}$' then v_busca::bigint end;
@@ -7680,7 +7750,7 @@ declare
   v_mesma jsonb := '[]'::jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pcp.quadro.ver', 'pcp.pedido.liberar']) then
-    raise exception 'Liberar é gesto do PCP/logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver o PCP.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c
    where c.id = p_card_id and c.tipo in ('pedido', 'reposicao');
@@ -7764,7 +7834,7 @@ declare
   v_pro  integer;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pedidos.todos.ver', 'pcp.quadro.ver', 'logistica.expedicao.ver', 'rotas.entregas.ver', 'rotas.programacao.ver']) then
-    raise exception 'O detalhe do pedido é da logística (PCP/terminais) ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver todos os pedidos.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_p from public.pedidos where id = p_pedido_id;
   if not found then
@@ -7953,6 +8023,8 @@ CREATE OR REPLACE FUNCTION public.plt_fn_pcp_quadro(p_limite integer DEFAULT 10,
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  select plt_privado.fn_exigir(array['pcp.quadro.ver'], 'Você não tem a permissão de ver o PCP.');
   with m as (select plt_privado.fn_ordem_do_quadro(p_ordem) as modo),
   f as (select * from plt_privado.fn_filtro_do_quadro(p_filtro)),
   base as (
@@ -8111,7 +8183,7 @@ declare
   v_p    public.pedidos%rowtype;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pcp.pedido.ocultar', 'pcp.pedido.cancelar', 'pcp.pedido.remover']) then
-    raise exception 'Cancelar e ocultar pedido é do PCP, da logística ou do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ocultar do PCP.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id;
   if v_card.id is null or v_card.tipo <> 'pedido' then
@@ -8240,7 +8312,7 @@ declare
   v_motivo text;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('pedidos.endereco.editar') then
-    raise exception 'O endereço de entrega é da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar o endereço.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_p from public.pedidos where id = p_pedido_id;
   if v_p.id is null then
@@ -8309,7 +8381,7 @@ declare
   v_resultado   jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pedidos.todos.ver', 'pcp.quadro.ver', 'logistica.expedicao.ver', 'rotas.entregas.ver', 'rotas.programacao.ver']) then
-    raise exception 'A produção do pedido é da logística (PCP, fins de linha) e do admin.'
+    raise exception 'Você não tem a permissão de ver todos os pedidos.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -9226,6 +9298,15 @@ AS $function$
                                     and ne.observacao like (ne.dados ->> 'motivo') || ' — %'
                                    then nullif(btrim(substr(ne.observacao, length(ne.dados ->> 'motivo') + 4)), '') end),
                             'combinado', (ne.dados ->> 'data_combinada')::date))) end
+             -- SESSAO-80: o cliente que saiu da rota por não confirmar a mensagem da véspera — até ser
+             -- programado de novo ou entregue (a chave só nasce quando há — E-237)
+             || coalesce((select jsonb_build_object('aviso_cliente', jsonb_strip_nulls(jsonb_build_object(
+                                   'dia', a.dia_entrega, 'respondido_em', a.removido_da_rota_em,
+                                   'conversa_id', a.conversa_id)))
+                            from public.plt_avisos_entrega a
+                           where a.card_ids @> array[pg.card_id] and a.removido_da_rota_em is not null
+                             and a.reprogramado_em is null and a.modo <> 'amostra'
+                           order by a.removido_da_rota_em desc limit 1), '{}'::jsonb)
              order by pg.posicao)
         from pagina pg
         left join public.plt_geocache g
@@ -9289,7 +9370,7 @@ AS $function$
 $function$;
 
 CREATE OR REPLACE FUNCTION public.plt_fn_programadas(p_entregues boolean DEFAULT false, p_data date DEFAULT NULL::date, p_caminhao_id bigint DEFAULT NULL::bigint, p_limite integer DEFAULT 50, p_deslocamento integer DEFAULT 0, p_busca text DEFAULT NULL::text)
- RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, geo_chave text, latitude double precision, longitude double precision, geo_resolvido boolean, endereco_geocodificavel text, geo_consultado_em timestamp with time zone, cep text, geo_manual boolean, geo_aproximado text, total_unidades integer, itens jsonb, data_prevista date, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, rota integer, ordem integer, entregue_em timestamp with time zone, detalhe text, equipe text[], estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint, entregue_em_parte jsonb)
+ RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, geo_chave text, latitude double precision, longitude double precision, geo_resolvido boolean, endereco_geocodificavel text, geo_consultado_em timestamp with time zone, cep text, geo_manual boolean, geo_aproximado text, total_unidades integer, itens jsonb, data_prevista date, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, rota integer, ordem integer, entregue_em timestamp with time zone, detalhe text, equipe text[], estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint, entregue_em_parte jsonb, nao_avisar boolean, aviso jsonb, rota_aviso jsonb)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
@@ -9325,7 +9406,9 @@ AS $function$
            pp.unidades_prontas,
            pp.unidades_liberadas,
            -- SESSAO-53: a marca da entrega parcial (a conta só é feita para quem tem)
-           pc.parcial_evento_id
+           pc.parcial_evento_id,
+           -- SESSAO-80: o "Não avisar" do pedido
+           pr.nao_avisar
       from (select * from public.plt_programacoes where (plt_programacoes.espiao is null or plt_programacoes.espiao = plt_privado.fn_espiao_atual())) pr
       join (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) pc on pc.id = pr.card_id
       join public.pedidos p on p.id = pc.pedido_id
@@ -9406,7 +9489,14 @@ AS $function$
          -- Subconsulta na lista de saída: o banco só a calcula para as linhas que SAEM (depois
          -- da ordem e do limite), e só para o pedido que tem entrega parcial.
          case when b.parcial_evento_id is not null
-              then (select ep.selo from plt_privado.vw_entregue_em_parte ep where ep.card_id = b.card_id) end as entregue_em_parte
+              then (select ep.selo from plt_privado.vw_entregue_em_parte ep where ep.card_id = b.card_id) end as entregue_em_parte,
+         -- SESSAO-80: o "Não avisar", o selo da mensagem da véspera e a rota (o "Sai às",
+         -- a janela, os removidos) — só para as linhas que SAEM, pelos índices novos
+         b.nao_avisar,
+         case when not coalesce(p_entregues, false)
+              then plt_privado.fn_aviso_selo(b.card_id, b.programacao_data, b.nao_avisar) end as aviso,
+         case when not coalesce(p_entregues, false)
+              then plt_privado.fn_aviso_rota(b.programacao_data, b.caminhao_id, b.rota) end as rota_aviso
     from base b
     left join public.plt_geocache g
            on b.endereco_geocodificavel is not null
@@ -9579,6 +9669,8 @@ CREATE OR REPLACE FUNCTION public.plt_fn_rotas(p_situacao text DEFAULT NULL::tex
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- SESSAO-76c: a leitura principal da tela recusa com a frase
+  select plt_privado.fn_exigir(array['rotas.entregas.ver'], 'Você não tem a permissão de ver as entregas.');
   with rotas as (
     select s.id from public.plt_setores s where s.codigo = 'rotas'
   ),
@@ -9690,7 +9782,7 @@ declare
   v_resumo  jsonb;
 begin
   if not plt_privado.fn_pode('rotas.programacao.ver') then
-    raise exception 'O calendário das rotas é da logística.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ver a programação.' using errcode = 'insufficient_privilege';
   end if;
   if p_de is null or p_ate is null or p_ate < p_de then
     raise exception 'Diga o período do calendário (do dia … ao dia …).' using errcode = 'check_violation';

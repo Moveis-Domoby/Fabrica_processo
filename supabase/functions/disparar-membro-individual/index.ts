@@ -97,9 +97,14 @@ Deno.serve(async (req: Request) => {
     req.headers.get("Authorization"),
     ["comercial.listas.enviar_membro"],
     "Você não tem a permissão de enviar para um cliente da lista.",
+    // SESSAO-76c (B-X13): de dentro de um teste do modo espião, nada sai — nem para o cliente real
+    { sai: true },
   );
   if ("status" in permissao) {
-    return jsonResponse({ error: "sem_permissao", mensagem: permissao.mensagem }, permissao.status);
+    return jsonResponse(
+      { error: permissao.status === 409 ? "espiao" : "sem_permissao", mensagem: permissao.mensagem },
+      permissao.status,
+    );
   }
 
   const { membro_id } = body;

@@ -46,7 +46,7 @@ const QUERY = `select n.nspname as esquema, p.proname as nome, p.oid::regprocedu
   has_function_privilege('authenticated', p.oid, 'execute') as logado, p.prorettype = 'trigger'::regtype as gatilho
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname in ('public', 'plt_privado') and p.prokind = 'f' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')`
-const antes = await montarBanco({ ate: '20261211100000' })
+const antes = await montarBanco({ ate: '20261211100000_plt_permissoes_motor' })
 const A = new Map((await antes.query(QUERY)).rows.map((r) => [r.assinatura, r]))
 const polA = new Map((await antes.query(`select schemaname||'.'||tablename||' · '||policyname as nome, cmd, coalesce(qual,'')||' '||coalesce(with_check,'') as corpo from pg_policies`)).rows.map((r) => [r.nome, r]))
 await antes.close()

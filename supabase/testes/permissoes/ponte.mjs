@@ -82,7 +82,7 @@ export async function reaplicaDepoisDeMigrationAntiga(bd, pasta) {
     await query("select set_config('request.jwt.claim.sub', $1, false)", [c.sub ?? ''])
     if (c.papel && c.papel !== 'none') await exec('set role ' + c.papel)
   }
-  const antigas = textos.filter(([a, t]) => a < '20261211100000' && t.length > 200).map(([, t]) => t.slice(0, 3000))
+  const antigas = textos.filter(([a, t]) => a < '20261211100000_plt_permissoes_motor' && t.length > 200).map(([, t]) => t.slice(0, 3000))
   bd.exec = async (sql, ...r) => {
     if (sql.length > 1000) {
       const s = sql.replace(/\r/g, '')

@@ -5,7 +5,7 @@
 -- quem pergunta (de fora, a linha do teste não existe para a porta); as portas
 -- que mexem no que não tem marca (cadastro, configuração, a pessoa real) recusam
 -- de dentro de um teste, com a frase de sempre. Assinatura, dono e quem executa
--- ficam como estão. 167 funções (77 com a recusa, o "não grava" ou a troca).
+-- ficam como estão. 170 funções (79 com a recusa, o "não grava" ou a troca).
 -- ============================================================================
 
 do $trava$
@@ -14,39 +14,40 @@ declare
   v_hoje text;
 begin
   for v_f in select * from (values
-    ('plt_fn_ajuste_abrir(bigint,bigint,text,text)', '68e233b7182f10b3384df51cdea4ca5b', 'e616a4bf3f1d5877a80ed0f5cb09d570'),
-    ('plt_fn_alocar_peca(bigint,integer,integer,bigint)', '983b9adae0573c0523df406cf5ab044e', 'b7d4bb89f01165ba5c2d9c7eacc891c8'),
+    ('plt_fn_ajuste_abrir(bigint,bigint,text,text)', 'cc3b62f73ee88d6f2624149239b63e9a', '79f635f7926ac35a8e3d070c09bc873e'),
+    ('plt_fn_alocar_peca(bigint,integer,integer,bigint)', 'da8f7559f9d20ede0b384a9d9a7007ae', 'f8dd51fc6dafa1deec785634a957fe95'),
     ('plt_fn_anexo_miniatura(bigint,text,text,integer,integer)', '2eada4e2f2a676b7de35d2de27815690', '8521e8dec1b93c80d06a01db8c7573a6'),
-    ('plt_fn_anexo_registrar(bigint,text,text,text,integer,text,integer,uuid,text,text,integer,integer)', 'd8e52447c6fa088b8141c168b4395f20', 'bffbb6fc8336503ae10e08f3180f7ffc'),
-    ('plt_fn_anexo_remover(bigint,uuid)', '03df4936ebfda2154596a03db9b96ee8', 'b7d58faa8c0728453c644aa792d977ac'),
+    ('plt_fn_anexo_registrar(bigint,text,text,text,integer,text,integer,uuid,text,text,integer,integer)', 'f4d6ee1b6c31ba6bf668aaba85459a23', '647740e64f2a8f128f7dc477c3c66c0a'),
+    ('plt_fn_anexo_remover(bigint,uuid)', '4cb351922487c79480001586427b8ac5', 'a474d02ca9583e4351e3b3d91a4ebf69'),
     ('plt_fn_area_salvar(bigint,text,boolean)', '8c78f91d57232982d421b97d27197247', 'bcc6f955c08a1d628663819c1949996f'),
     ('plt_fn_arquivar_card(bigint,text)', '704bf1066464fd1d97ba7721108ebc2a', '661c83ec5ff8b13440b59f402a6ba8f6'),
-    ('plt_fn_arquivar_usuario(uuid)', 'ed42665823405d9f469628327cf66139', '3a4232437dfaa4deca6727a6a86757c7'),
+    ('plt_fn_arquivar_usuario(uuid)', '6b5082a975f98bd91b4a33d70a88f045', 'bfea4de29c06c6158b6a50165fc69eae'),
     ('plt_fn_automacao_arquivar(bigint,boolean)', '35518e2cb026110544b02bbb7353cf60', '6e9f5f66cdfd25940a36a9ce8ffc6ddd'),
     ('plt_fn_automacao_excluir(bigint)', '8c4e856fb88469a4efd17b9f53d338c7', '264213014456dda3f5fdb1998f200b53'),
     ('plt_fn_automacao_ligar(bigint,boolean)', '3d87fa3d8c6b9e424547226506e55780', '6042fb5081e3f91b527e24e75cbdaca3'),
     ('plt_fn_automacao_salvar(bigint,text,text,jsonb,jsonb,jsonb)', 'd0ab7d2796b3cb4d60da7faaff8a18c5', '29ccc31e12528cf3d22cc9af3522141c'),
-    ('plt_fn_aviso_definir(text,boolean,uuid)', '7947b5e205001ec0fd8e688c7ed35a2a', '5000b5a3929c2cd02e07d4c325c330ef'),
-    ('plt_fn_avulso_concluir(bigint,text,uuid)', 'c1a43cac16bfa6d4b7173742f58134bf', 'f1e95d43ded500c8ee1118ef69a46d1f'),
+    ('plt_fn_aviso_definir(text,boolean,uuid)', '765a71c8a09beb694d36a9e8fa4c3dd8', 'f5c3f4888aac67d24b11fb0e778cace2'),
+    ('plt_fn_aviso_entrega_salvar(jsonb)', '27eada393b995e712d23d323b330d8eb', 'b4c8e920cb0fe8b98b18dd5e82457ef8'),
+    ('plt_fn_avulso_concluir(bigint,text,uuid)', '3a9a88a889858854abfc1f688fa638d4', '2d9810d10f188fdf622d3e283489cc43'),
     ('plt_fn_avulso_criar(text,text,date,date,uuid[],bigint[],text,bigint,bigint,uuid,text)', 'ba277e8564be542c928e1b3f65111dfe', '31483d7798d99f8da59caa144aa94243'),
-    ('plt_fn_campo_arquivar(bigint,boolean)', 'bca568b11c641f50b1a24af06aeb6996', '55bf02f9d74c06b226c835376e4b3fb6'),
-    ('plt_fn_campo_excluir(bigint)', '617af40ba7bc2ac7f66c863d7412f2b5', 'ea57e96f712d16c3fa11db29c9f3c663'),
-    ('plt_fn_campo_salvar(bigint,text,text,text[],boolean,boolean,boolean)', 'ecb71a0e71c3fb04be5af52e3f7d3977', '8f40fd683f60565800ad7d662f3cbcf3'),
+    ('plt_fn_campo_arquivar(bigint,boolean)', 'c5ebdd86f0aa22de03305486f12c5a44', '515d65ccd0132b08d2f0e9c34dba1518'),
+    ('plt_fn_campo_excluir(bigint)', '3834f362794a709acca7bbb4db295e5f', '2466af8be06678a51d621a506ce25f8d'),
+    ('plt_fn_campo_salvar(bigint,text,text,text[],boolean,boolean,boolean)', '80e26a71b315ea0cd038bcc826a6d013', '89c08bd29778e7a7d973c1e77dfd230c'),
     ('plt_fn_card_capa(bigint,bigint,uuid)', '0313599e342a196adab1f90610ad9047', '53b9ad761aa1c7b5263ff23e5b8a365f'),
-    ('plt_fn_card_comentar(bigint,text,uuid[],uuid,uuid)', 'adcf29bc20827fdca692309e49e4380c', 'c63bdf8c44e939d3993e9f76a2351e95'),
-    ('plt_fn_card_editar(bigint,jsonb)', '1ddfddb3dfba31dcff142a367fe781f5', '99f64c5f67b912782a4493c9023b5758'),
-    ('plt_fn_card_esquecido_responder(bigint,boolean,uuid)', '789008fc97785f35cfc32dfadef2eb55', '175a12be5aaf2f50c7580c857053a511'),
-    ('plt_fn_card_etiqueta(bigint,bigint,boolean)', 'ec089ca98a4a10215b560cc09ff34586', '343f48d514404247dbb7b859ab46b68d'),
-    ('plt_fn_card_mensagem_apagar(bigint)', 'ba67eeafeee643b8770b248fdf643a56', '45771d6fe50fc1ef45386520086c3884'),
-    ('plt_fn_card_mensagem_editar(bigint,text)', 'a09c64fd7ba3588140ec21fc0c52b85c', '5ce289bae38459ba5127f6953dafd7ee'),
-    ('plt_fn_card_mover_para_fila(bigint,bigint,bigint,text,text,uuid)', 'cf33fb5e99cb429b8af664021ea76d72', '12ee0f875128037d7ed14496a8b46992'),
+    ('plt_fn_card_comentar(bigint,text,uuid[],uuid,uuid)', '9c2be90c42232cfb285898ccb5854d7f', '16d28e418dce74308fd794468a1a9cd8'),
+    ('plt_fn_card_editar(bigint,jsonb)', '7b061c1d4a18d4060b0e54fce3de7d71', 'dc6634eb10f103527faf426f71bce33c'),
+    ('plt_fn_card_esquecido_responder(bigint,boolean,uuid)', 'ef2d5a14be0e986153a0119239a8512e', '2dd56d432fb44812b53b44453f57691e'),
+    ('plt_fn_card_etiqueta(bigint,bigint,boolean)', '5d0dadd79f128fee6545c168499e1761', '2317ab676df0648abbe7170dbb630f44'),
+    ('plt_fn_card_mensagem_apagar(bigint)', '1205ce11d30fad5939461496a05da051', 'c72504a9b55832c8086a67fa04527d9c'),
+    ('plt_fn_card_mensagem_editar(bigint,text)', '8163def2a451c495eae92b9508c61a1a', 'dea0e43240eb88c173fe85345842094f'),
+    ('plt_fn_card_mover_para_fila(bigint,bigint,bigint,text,text,uuid)', '07d2193e8a267fdd0629b495bdf1387b', '0e9f103b411d3c803f08cac3c15b5d7e'),
     ('plt_fn_card_parar(bigint,bigint,bigint,text,uuid)', '208907b9a4cedf623a5e490ba72df01f', '8a32b04eced23b673bedb22b9ced994d'),
     ('plt_fn_card_pausar(bigint,bigint,text,uuid)', 'c0dece6a0caf278f8e469bf5cbfbdcc3', 'eac562bb843ba3ce7f6bbf1769b51674'),
     ('plt_fn_card_prioridade(bigint,text)', '1b4683e30580c052e2399f25d9382657', 'a6482f5c135bfc9c037988228696d47d'),
-    ('plt_fn_card_responsavel(bigint,uuid,boolean)', '16ef613646e0f9f6023d901753f5a2f2', '115f02fd8b1b3c78827f2861c291c5c3'),
-    ('plt_fn_card_responsavel_setor(bigint,bigint,uuid,boolean)', '6b49e3311d3201121de0fda8c7e4c95f', '54827c5334746df32e38a225cfc0c554'),
+    ('plt_fn_card_responsavel(bigint,uuid,boolean)', '94c0497ab1f33af3e99fb22c85e6e4fe', 'a5b3202f21c3df191113674ba41f1cdd'),
+    ('plt_fn_card_responsavel_setor(bigint,bigint,uuid,boolean)', 'daa12e4555dc782018fc2e43a62cef5e', 'c59a766796b13e8cbd4ac0a3190d7180'),
     ('plt_fn_card_retomar(bigint,uuid)', '5bdbcc3d6bf7d145a95cf4d5f4e0f840', '3724317764884d8f7dedfec71c095831'),
-    ('plt_fn_card_voltar_pcp(bigint,text,bigint,text,text)', '445ee9810f685681c7f9b3ee7fabed95', '408c0f23f03d0f2d05dcf48edcd8e703'),
+    ('plt_fn_card_voltar_pcp(bigint,text,bigint,text,text)', 'ba756353faeea973ca6c9028c71b554d', 'ce590bae10f52a78884f389076d65aba'),
     ('plt_fn_cargo_arquivar(bigint,bigint)', 'd2fd185d4a396a490d8aed3b619abfdd', 'ad237f239e3dff2f5009e98f52c024de'),
     ('plt_fn_cargo_salvar(bigint,text,text,text,text[],text)', 'ceff5ad0d657886f3bd30c0dacba7952', '8995fc73c6c8c9600089a179f5d589ce'),
     ('plt_fn_chat_abrir_particular(uuid)', '9cc723bbccdb18784941e02710959d68', '56fa8d26a98f0a1b4e3d630a43ba17f3'),
@@ -54,10 +55,10 @@ begin
     ('plt_fn_chat_apagar_v2(bigint)', '1ef11ea2fabe2ec7ba6cc68c1d08a113', '07e61d24f59f00ca983143f80567ffb3'),
     ('plt_fn_chat_cancelar_evento(bigint)', 'e69e23337e4a6259d057fb8ad9acb770', 'bc62e01d9c449bcf3d63006d7c0d91a8'),
     ('plt_fn_chat_ciente(bigint)', '3776e486f6903bb2cb9779e84298a95f', '01aae30edaa7f5fc206c5eda237d5601'),
-    ('plt_fn_chat_definir_config(text)', '408e32cd226dd2688de59445969bc94b', '55a08acaa933ec4315f4911658f57ef8'),
+    ('plt_fn_chat_definir_config(text)', '6271750bf1117c8c4b0fe578bca23653', '9830b4a0d7a1f7aa0bfff978ef0c102f'),
     ('plt_fn_chat_definir_papel(bigint,uuid,text)', '9ec46e6e92f86b74de60e4633a0a038a', 'fbd885070e7b7634b1056ac3f02fabfc'),
     ('plt_fn_chat_editar(bigint,text)', '4a8111eaa61122984b1ac3691cf1e5d4', '49aff33cdcd54d3c57da2b504542e5cf'),
-    ('plt_fn_chat_editar_conversa(bigint,jsonb)', '79228d9e655066fe5841545ca0f5edcc', 'b8ef7f3254506e33fff944eac1be6773'),
+    ('plt_fn_chat_editar_conversa(bigint,jsonb)', '986ef8a02d7946db8c6316242e44576a', '1d400f71ffb419128cecbcedd324244e'),
     ('plt_fn_chat_editar_evento(bigint,text,jsonb)', '99c2775fab26f488f35969646a11bf25', 'ca7c621a61608f181cdc8c8aaef2d353'),
     ('plt_fn_chat_encaminhar(bigint,bigint[],uuid)', 'c1b84779aa0210c077bfff3e1a4f30f2', 'd1eae999768e4c0b306f456c830c9b04'),
     ('plt_fn_chat_encerrar_enquete(bigint)', '7856463b19b297f213f52f018b55584f', '920ee6856f586b14f7623fabf99581ae'),
@@ -65,11 +66,11 @@ begin
     ('plt_fn_chat_enviar_v2(bigint,text,text,jsonb,bigint,uuid,boolean)', '21e30759989588bd82e1774bcedf3b38', '2e706d5dfab4efa87a66483835eeb2a6'),
     ('plt_fn_chat_excluir_grupo(bigint)', '4c879b229e7681f6a69d83a4243ba3d6', '52eea92b441b707157747f0990e7ea16'),
     ('plt_fn_chat_favoritar(bigint,boolean)', '6dea1b1615dd1e765b82501dca133cca', '671b6ed8ac12ff12aa6f949a9329bd5a'),
-    ('plt_fn_chat_figurinha_acao(bigint,text,bigint,bigint)', '4ea0f43a77a4dce2bbe5ce436fac167f', '743ed01fcb895cf71d00430f63045894'),
+    ('plt_fn_chat_figurinha_acao(bigint,text,bigint,bigint)', '726d82d19cfe05c81b27d14696fa5a0f', '65f6423b5b2947da5b67191667765c93'),
     ('plt_fn_chat_figurinha_importar(text,boolean,integer,integer,integer,bigint)', 'a66282aaec1246d249624d08265374e3', '54e57f70ead2cd1f92d1db5070bb6863'),
-    ('plt_fn_chat_figurinha_pacote(text,bigint,text,boolean,bigint[])', '36816d0053ba79d4eda0e1674bc9a4e6', 'b1fd08648f502226d24dda60d6bcb4ff'),
+    ('plt_fn_chat_figurinha_pacote(text,bigint,text,boolean,bigint[])', 'e6097bc3f3f2a7f68be526737aa5c0ec', '5d65105f1b46cbf897fd6a61458a51e4'),
     ('plt_fn_chat_fixar_mensagem(bigint,boolean)', '482fa2c46266a17573c1f1fec08005e4', 'd92aeb6224fa1e18bf5bab12b6944aad'),
-    ('plt_fn_chat_gravacao_config_salvar(text,boolean)', 'd4c7af06ccacea7bcf2ca0ca7f32d835', '8d8454ff83be97b0bec24be6936b2388'),
+    ('plt_fn_chat_gravacao_config_salvar(text,boolean)', 'b1d2381f00e7f2271eb8c3a6ee0cfa6a', '244cac7d95865a1aaa63116b4678f68c'),
     ('plt_fn_chat_lembrar_ciencia(bigint)', '60c0aca5c63c7eaa9c9ea1a11ad5f135', '129a167cb0bc4ca3303c5f702dbb9046'),
     ('plt_fn_chat_marcar_lida(bigint,bigint)', '159eec9e26c8bf79cab644cee5dbb527', 'c4625fd2205281de2c070289d1075bd7'),
     ('plt_fn_chat_marcar_ouvido(bigint)', '6393019e805980d27faa6bd796e885df', '252e5fccef4c6eae4e159c3461bdcafc'),
@@ -77,65 +78,65 @@ begin
     ('plt_fn_chat_push_assinar(text,text,text,text)', '59c9ccb406a5bb373434d51adf9d2796', 'fe22b6d67fd16c23891192d544c15b2b'),
     ('plt_fn_chat_push_cancelar(text,bigint)', '12ae2a5dd6fcf9d09ac2b3f90594cf27', 'dfffad34d1b99ff26874489d4bb90704'),
     ('plt_fn_chat_reagir(bigint,text)', '6f9183842f72d13f464224f83f3a0403', '7666a52b3c3c7e168084e1a9b971b001'),
-    ('plt_fn_chat_recurso_desligar(text)', '5a56b38fd208ef935c84f9667de97e94', '70dafd9e92da76e8e44e906abf162e57'),
+    ('plt_fn_chat_recurso_desligar(text)', '7e515ceca2848adc31aa5b2748291f9e', '84c1da08bf3a61f98d7f939573982840'),
     ('plt_fn_chat_remover_membro(bigint,uuid)', '0e1fa8b6dda178a0515156c7ab3967d2', 'e52256bff955b3743c1020a37aa82828'),
     ('plt_fn_chat_renomear_canal(bigint,text)', 'f94b8efcf7b92eb384367bbadb2b6fa6', 'b4c6f46b9f38c7729fa44c65a7db7582'),
     ('plt_fn_chat_responder_evento(bigint,smallint)', 'be81f700c5f0125d3bc837afbf491478', '2638c86fb0ac9627f0ebd5a66135519f'),
     ('plt_fn_chat_sair(bigint)', '25fd96c51ff31d43738120ce1dd78845', '0e49f899e3000cfa27f16c392fd2b0a2'),
     ('plt_fn_chat_votar(bigint,smallint[])', 'cadaca37f7589677ed5a702c1be78ddd', '88d2824cd02017444760c0b45971e6c4'),
     ('plt_fn_concluir_producao(bigint,text,text,uuid)', '1c051ae477bfc62f6ef2114d0fa5cfec', '882aa63e4a3106d10672394929c3b81e'),
-    ('plt_fn_definir_id_producao(bigint,text)', '6ff28de8acd8544e2888c8ec006ae88d', 'bde728d1f39924bc106e5d42bb7c9c70'),
-    ('plt_fn_definir_limite_execucoes(bigint,integer)', '4c18ce51cb31e66053ff433da868a26d', '7570813fc557deeac912de9d224c0424'),
-    ('plt_fn_definir_nascimento(uuid,date)', '68ca6e90c74fff662af2d83fc0b75852', '0af7a2a0e7d8e779eb860ede63ed17f4'),
-    ('plt_fn_desarquivar_card(bigint,text)', '0114b295aa65f9ac21388a41b0774c9b', 'a1b30aa98f4aaf9f1cee77898ec61ae5'),
-    ('plt_fn_desarquivar_usuario(uuid)', '82cb40b2a457e7c969fd50aab90a53f6', 'd74a0496acc7b01658c0036b2be79f0b'),
-    ('plt_fn_destino_decidir(bigint,jsonb)', '245c7e98dc4342b67929ad6f520c89af', 'fd487d1bcb736e871b19a723cbe9972f'),
-    ('plt_fn_devolucao_decidir(bigint[],text,jsonb,text)', '0df59296860b74453a770bc2676eeb22', '9825c3e3aade7cbaa8835a10ae55319f'),
+    ('plt_fn_definir_id_producao(bigint,text)', 'fcf932ab9bcbc9823bedfffd1ea88ac5', '860206bf0d882c4bb6898ca820986c5e'),
+    ('plt_fn_definir_limite_execucoes(bigint,integer)', 'b02d6c4c13a98515afd8876a3d1d3e03', '41ec9aec21543755977a66a6bed91ed7'),
+    ('plt_fn_definir_nascimento(uuid,date)', '2c10f9a02c837652cf47afaa1367ecae', 'bd848c393727c64b54f30a77eae16dce'),
+    ('plt_fn_desarquivar_card(bigint,text)', '8e95102633a9646e1302201ac36ee563', '19cdbe5e639a0885b7af33d05be45b5e'),
+    ('plt_fn_desarquivar_usuario(uuid)', '724904e2e0ea69a4daa355765a0ac621', 'd82cbcf4692c517114b4da6f07a1c9ac'),
+    ('plt_fn_destino_decidir(bigint,jsonb)', 'd579cc65b8e51bd9c384a3239faec98d', 'ebcd2f3c52bcb2cccf12c8a7647ad044'),
+    ('plt_fn_devolucao_decidir(bigint[],text,jsonb,text)', '71e7b6a683c8903f3dfe3765b210c295', '62177562d4e4d081b8f25091786e76dc'),
     ('plt_fn_disparo_corrigir_nome(uuid,text)', '5a19144610eb31da8f0fe0bc4e554205', 'b490a7e1fc3edc335e3b8bd63659786f'),
-    ('plt_fn_entrega_corrigir_dia(bigint,date,text)', 'ada3c00c776e2526d6af77780d7cb8d0', '72504b0b3b0be0c93b39231e9698d310'),
-    ('plt_fn_entrega_desfazer(bigint,bigint,text)', 'ab1beae2651440eedc00b02088cce66e', '3de58c8f680ea3a4a7e6242c68a945e6'),
-    ('plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)', 'f4c40957850721a65c4f7e82f6c50df3', '09bc210b749a950ebef688e17af947d0'),
-    ('plt_fn_entrega_parcial(bigint,bigint[],bigint,text,boolean,text)', 'f6f71cbbb6a75c9f6580c89622e2ca65', 'b44b302ca0f2f93e0c3e65d7c5270488'),
-    ('plt_fn_entrega_parcial_revogar(bigint,text)', '5ff4c273e17b172662b5bcd2b6551a66', '325fcde84106d5301166fc4527306b6e'),
-    ('plt_fn_equipe_definir(date,bigint,uuid[],integer)', '945f5c400141a28d0347900b18f37791', 'e96e78802e7687117882c454ee82a0d8'),
-    ('plt_fn_estoque_baixar_personalizada(bigint,text)', '245a71a1715c0434d8164156bb4f018c', 'f86a9bc4c6691985ce445c82ce6b8dd3'),
-    ('plt_fn_estoque_definir_cobertura(integer)', '9b78af85c7018b91cac86b4d2ff9b52b', '10fe24fa8bac5b35d904ee6dc5a92dfc'),
-    ('plt_fn_estoque_definir_corte(integer)', '111a3c5f67515da78315e6502aa37f1d', '486534bb187c29d84ec9c79ee1770b52'),
-    ('plt_fn_estoque_definir_imagem(bigint,text)', '6f2e803a017841fe7cb1d8796887e34a', 'd3943f8498289e953450b1949bf7dcf6'),
-    ('plt_fn_estoque_definir_minimo(bigint,numeric)', '3953bf5e38eb1a0c463f946585fd004a', '739ada7d14d8ea3b4ab7acc00d30da32'),
-    ('plt_fn_estoque_definir_top_x(integer)', 'b1fdf8f983d20276391fdf9068cf8a3e', '3f3b39e745bdf84bd0cba8234428f099'),
-    ('plt_fn_estoque_lancar_reposicao(bigint,integer,uuid)', 'bff98e132810b13d22d80abe287d2267', '74d20fdc4bc6c103c6bc0323d2d2d5ee'),
-    ('plt_fn_estoque_minimo_automatico(bigint)', 'a3848b6dfe390871abae0b1c15cc7698', '529b9084ecda38dacbcedfc0d5ca79f1'),
-    ('plt_fn_estoque_movimentar(bigint,text,integer,text)', 'c2c298d7c6d6bf3524bd05e6cd27508a', '586f87a19160b8dcb64d20e406837f35'),
+    ('plt_fn_entrega_corrigir_dia(bigint,date,text)', 'c45c839d2da0e8e3d1bfeca12f65c740', 'c7e908f58533ad784110f0ee1cc11ef6'),
+    ('plt_fn_entrega_desfazer(bigint,bigint,text)', 'dc5acbc2eb7c4ffbc34808d7d9f6bf7e', 'c069e2d33bbfaf401a86e7c2a4879ce6'),
+    ('plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)', 'b063ea774c56f112727dd80db5de0c18', '3832bcca29c95db670c7ee8ccecc1d19'),
+    ('plt_fn_entrega_parcial(bigint,bigint[],bigint,text,boolean,text)', 'a231e7668a92f36a96c4e0d79f90b841', 'b7527327bf5c8eaffe4b44526fb1adf0'),
+    ('plt_fn_entrega_parcial_revogar(bigint,text)', '28c80e779da7e016277a88761e07a68f', '7e3a2d852fe34237b474ddd0a00bdf09'),
+    ('plt_fn_equipe_definir(date,bigint,uuid[],integer)', '184f744859375d3848a7507bf3558912', 'ee033e7e83cc970ecaaa82c7ea818740'),
+    ('plt_fn_estoque_baixar_personalizada(bigint,text)', 'c0c679f57a08751be14305393fe8b37f', 'bc29508cdb1ef0f0d9fc690aa8cd7b84'),
+    ('plt_fn_estoque_definir_cobertura(integer)', 'bf489ea0dafced7c160a39fe00b7c04d', '26c82ff69f414a67df633be79ebc07fd'),
+    ('plt_fn_estoque_definir_corte(integer)', 'a5ce6c9eb7b3a2b1d4cc8e147a4c07fc', '7ffd6657a2697bdd3aaff7a36ee02cef'),
+    ('plt_fn_estoque_definir_imagem(bigint,text)', '44295fa3eb9f6ddef455d4b92d77c724', '0f250183770cd362336e4073cfc85871'),
+    ('plt_fn_estoque_definir_minimo(bigint,numeric)', '24f0635ed75a3c154b7b7d81da12d076', '43728630c880d6c0680efb226ca33689'),
+    ('plt_fn_estoque_definir_top_x(integer)', 'b6beb44bb88d49b4a1d2c7e92de56c21', '428d9f62857e1218a5aeca781131fbaf'),
+    ('plt_fn_estoque_lancar_reposicao(bigint,integer,uuid)', '178d2e253ffd59190214e00d6335c0e1', '8b95088e26c1415c5f0ccf45b46fab18'),
+    ('plt_fn_estoque_minimo_automatico(bigint)', '5612e19c55e44a7e537e7b6414f41e6e', 'd88ab188a5d32f9462bb6e6d57adc359'),
+    ('plt_fn_estoque_movimentar(bigint,text,integer,text)', '253b618c8783eac7136aa0f1bd77622d', 'df460e2476229db2c3cddc9bc8e9b8c3'),
     ('plt_fn_estornar_evento(bigint,text)', '1c73756f5b99e9384d4951b648340b19', '9566c26bdf66bf4f5d441544bab822d9'),
-    ('plt_fn_etiqueta_arquivar(bigint,boolean)', 'e96228553d6059c2d1d82e530ef2460e', '7783c8a9544bf1990234d9791c578bca'),
-    ('plt_fn_etiqueta_excluir(bigint)', 'eb02e0eee766fa13d8d650b36390407b', '129762ced6522d1fc2351109fe746e0c'),
-    ('plt_fn_etiqueta_salvar(bigint,text,text)', '080adefdc3c3d52cb45eaf2ff6576e08', '85ba232807eb16ca0e8f671c1e2495b0'),
-    ('plt_fn_excluir_usuario(uuid)', '41f88c397da387a880ca16533fd18787', '397378278cf1a15c0d58f6447c994c6c'),
-    ('plt_fn_geo_marcar(text,text,double precision,double precision)', '42129f0006b1a5939e179583164f2db6', '13957bcb101d200609a198c91aeaa14a'),
-    ('plt_fn_lancar_rotas(bigint)', '236b6e9b8c8cb0d7a7329bdaaf0eae8c', '78f7d3218bce3a8fb27766d967fb244b'),
-    ('plt_fn_liberar_peca(bigint,integer,text,boolean,text,text)', '0ab29504184478b71b0fb78d38bea545', 'bb17280c41d17a32fc8aaa4fc0dd23ba'),
+    ('plt_fn_etiqueta_arquivar(bigint,boolean)', '90f6e0c083008fd0a446e9f90d416494', '901295decf0f77e4a8e9bdc55989bf64'),
+    ('plt_fn_etiqueta_excluir(bigint)', 'cc307e2374ff7ef3f749de3b7e3a0c5d', 'd84eff7fe0514835ff6067f9df2c4307'),
+    ('plt_fn_etiqueta_salvar(bigint,text,text)', '7c3fd5d1d76a2a6db2eb72faf90ca580', '98a5899c76494ce691b33dc7463066bf'),
+    ('plt_fn_excluir_usuario(uuid)', '6a6b9b55e409ce0a5411161f21772fd3', '9ae6cdef8c273803801bbf3c885771db'),
+    ('plt_fn_geo_marcar(text,text,double precision,double precision)', '113baa725a6cf4977d43cea0d92904b6', 'e38b9582370f9e70aea007f55927ca70'),
+    ('plt_fn_lancar_rotas(bigint)', 'bd7126adcd0b6cdf6ef9a479397ff63d', '0b8464bbe2ea2a632f0af91428a31261'),
+    ('plt_fn_liberar_peca(bigint,integer,text,boolean,text,text)', '6fa8cf0a538c5c1bfc4526661ab4bd30', '26e577019026002a9690675f54ce6289'),
     ('plt_fn_lote_soltar(bigint,bigint,text,text,uuid)', '5dd8b8c7b0eb361a6b7d1dd6d91894d8', 'e7de919c1dfc24d79cc93c8cb4c06e36'),
     ('plt_fn_medir_tela(uuid,text,text,boolean,integer,integer,numeric,integer,integer,integer,text,text)', '43fbce2328406d36f48d86e19c2eeb25', '2b53ef5dce2f549bb2341ea48c844bca'),
     ('plt_fn_montar_juntos(bigint[],uuid)', '712adfb1a292c334a0d2d6796a551ab9', '7e289dfc7b695bc5029e7c04a1807e2b'),
-    ('plt_fn_motivo_salvar(bigint,text,text,integer,boolean,boolean)', '4f6ef1e82b32fe30ad3db95298a1b950', '71d9241a8dd4ef39c04cddd840309d93'),
+    ('plt_fn_motivo_salvar(bigint,text,text,integer,boolean,boolean)', 'aa796e83468ba3ee193bbfe65ecda449', 'f49cf3d7a3bfbaf4a25c3778b1721b89'),
     ('plt_fn_mover_card(bigint,bigint,bigint,text,text,uuid)', '3417bde28b89e75ad20ce6d26df5785c', 'b6864890ab4861d5739a75acf5eb5c2f'),
-    ('plt_fn_ordenar_rota(date,bigint,bigint[],integer)', '2828027dd323adff995b995897693222', '0f4e938dc7a3648f54cb71cb328003ba'),
-    ('plt_fn_parada_avulsa_concluir(bigint,boolean,text)', 'c0d1ac780ee31b28b22099165cec457e', 'bfffd060a9b19babd62feaccbb5eb347'),
-    ('plt_fn_parada_avulsa_remover(bigint,jsonb)', 'be3538b5095d6b99d22fcb1ee41540b7', 'f8e054638c97c22885834bd150f8ed40'),
-    ('plt_fn_parada_avulsa_salvar(bigint,date,bigint,integer,text,text,double precision,double precision,text,jsonb,uuid)', '4807e453ec7761eee0ccf76c7f82f103', '9e562178cdce997dea151aa1e070c96c'),
+    ('plt_fn_ordenar_rota(date,bigint,bigint[],integer)', '042c408947c278340eb28cd4df01face', 'b369f104e55c8329749aec763020e71c'),
+    ('plt_fn_parada_avulsa_concluir(bigint,boolean,text)', '98eb35e1d74a67622ef1aed6e1234962', 'cd0d64f3b8f601f3b9e7eadd7713255d'),
+    ('plt_fn_parada_avulsa_remover(bigint,jsonb)', 'c1fa0819d42c92d596d359b11844c2aa', '10cc2ca39b55b5dd7bd4e8e1cdfdc935'),
+    ('plt_fn_parada_avulsa_salvar(bigint,date,bigint,integer,text,text,double precision,double precision,text,jsonb,uuid)', '0d123b695c3acbd322975fd924f8cdc9', '8604bfef14fa34429703fb7c6a5a62d3'),
     ('plt_fn_pcp_ajustar_pedidos(bigint[],text,text)', 'e599c8527ba1a2b150f3a69b6e67366f', '383a87a4a5ed54f950a52eb771b47350'),
-    ('plt_fn_pcp_aviso_resolver(bigint)', 'd71a2b6d61421db5c3b804369cbbefb6', 'd18182e9c33fb11577d22e277448e358'),
-    ('plt_fn_pcp_cancelar(bigint,text)', 'fb41136d090407e673f94743542cbee5', 'ad69eee0bc99c573b4f74fad59fc4c8a'),
-    ('plt_fn_pcp_devolver(bigint)', 'ec6d5f465880205b542c0759c2c69b7b', '3ce94d369063fb61bfd7cb03a5c4030c'),
-    ('plt_fn_pcp_liberar(bigint,jsonb)', '545a381f829e0c76ca3641140a1e3137', '30c3156b220bdd4b3e5126a1f4c982a6'),
-    ('plt_fn_pcp_ocultar(bigint,boolean,text)', '831d5a2421e10bcac6c447592cbb42ff', '5b6e802c7e1c6ae60bec8cd993d80d2a'),
-    ('plt_fn_pcp_ocultos_dias(integer)', '53b542d7775d17593ba790a9c3734b6f', '08f8531632fd5b0f8984664dc39f3ce9'),
-    ('plt_fn_pcp_standby(bigint,bigint,text)', '3fa474175520a230f5fa69e45e4c1588', '44aed7ec8597aaf3479514f4704a414a'),
-    ('plt_fn_pcp_standby_sair(bigint,text,text)', 'c6b05986f82a6fe2d4fb7633cebc2836', '1673a30139b82403b97894449d88dff6'),
-    ('plt_fn_peca_cancelada_recuperar(bigint)', '937bccfdefa2ec1638f84379cb3d0c78', 'ba8704bacb8787bbbebc59a8b30a360f'),
-    ('plt_fn_pedido_data_entrega(bigint,date,boolean)', '870850307d4840d6ce224e8945540b61', 'fc70587fcdd0246bf89781f7e4a89dec'),
-    ('plt_fn_pedido_devolver(bigint,bigint,text,bigint[])', 'ce71fd661be5a81294ef9de13a1c659a', '42fc7ef3f23241990e76c3600d45d85a'),
+    ('plt_fn_pcp_aviso_resolver(bigint)', 'ee99d783510f0c2d0256f694e8e80053', '57004e59b3190b902c7e712d3b1506b4'),
+    ('plt_fn_pcp_cancelar(bigint,text)', '9cf6bc389702a22f47daaf516591d74b', '5d066d086fea1046eabfee752996fdf5'),
+    ('plt_fn_pcp_devolver(bigint)', 'f6b7b6f6721a915f1d9fdc838fdae776', '392074b9eebef2ed3b2a6e90471f0019'),
+    ('plt_fn_pcp_liberar(bigint,jsonb)', 'a1453d9e8ca44e52e0e90ece744e81c6', 'ab0ba0c10f3af4fffe1dc22599af3aee'),
+    ('plt_fn_pcp_ocultar(bigint,boolean,text)', '7c1370d25969b34849909e6798e2f5a6', 'd3299ba90c00540903e6bd66ffa325be'),
+    ('plt_fn_pcp_ocultos_dias(integer)', '8855b12c9bc29aa39efa1623568242c5', '44df033b4cf275363ef3dd806e20ec08'),
+    ('plt_fn_pcp_standby(bigint,bigint,text)', 'cb10b0c159725a794055d8fd548fc697', '03664e94544d875fffc923dbc4147954'),
+    ('plt_fn_pcp_standby_sair(bigint,text,text)', '38039c018d42e78fa697690c9bc85b97', '5e2cebcdb788c562eb9e0a66a99c88f1'),
+    ('plt_fn_peca_cancelada_recuperar(bigint)', 'f404f1f7f7377289ae6efdd20574758a', 'f5872a17e589675005cb9a1c6bfe7ea9'),
+    ('plt_fn_pedido_data_entrega(bigint,date,boolean)', '56aa77eeb07b32ecfc23a18e179f40c0', 'f95e58a03cdcad1ef75ef46da1babb10'),
+    ('plt_fn_pedido_devolver(bigint,bigint,text,bigint[])', 'ab6043dddc1b7a5725e4c902b51eb37f', '0a3c77ee4eeea3d3ed40881c8d9dce22'),
     ('plt_fn_pedido_endereco_restaurar(bigint,boolean)', 'a257e1436ee0aab44747d73cb7b7baba', '42c8047a967fe55d0263b01da6b59a92'),
     ('plt_fn_pedido_endereco_salvar(bigint,jsonb,double precision,double precision,boolean)', 'f8b70c2dca253fd536916ee4bb3cd798', 'ce5c305c138a2682a23a1f244379d7d2'),
     ('plt_fn_pessoa_ajustar(uuid,text[],text[])', '06c9f66b90b6b2bcd5bc427bf69ac31c', 'cba4e883ac851107f75d16cc6b4043f2'),
@@ -143,23 +144,25 @@ begin
     ('plt_fn_pessoa_entrar(bigint,uuid)', '73f01bba342bf3cd01037bfb162a403f', 'd53d773711203e9b86e66c8e0d061c39'),
     ('plt_fn_pessoa_pausar(bigint,text,uuid)', '8f66f28a2412d018ca00a62eb7dd4b6c', 'ae5a5751b1c7355f4b13e6eb7aaa7673'),
     ('plt_fn_pessoa_sair(bigint,text,uuid)', '8b113255bae5c0ac78c25bfc796ba5af', '8f8ae51d2617156ece3e1cbb92d68e3d'),
-    ('plt_fn_produto_definir_tipo(bigint,text)', '1d5acd62d04c0271d3160bd8e99c1c69', 'aada28a54b3d7305282816561bd4003a'),
-    ('plt_fn_programar_entrega(bigint,date,bigint,integer,jsonb)', '51c0fd6ab6b72b1445fb3b851d6e577e', 'd37e2b5ca7fb664d6625c31819bf431d'),
-    ('plt_fn_programar_rota_paradas(date,bigint,integer,bigint[],jsonb,jsonb)', '47d23c82acd5505cc74ca637c284c1e3', '1689aa0242d4d085e6f2cd6434d8cc4a'),
-    ('plt_fn_registrar_entrega(bigint,text,boolean,date)', '950c99504bec172c3abb74aecc396932', '96d2a9b9485b0a9620fd02642b881309'),
+    ('plt_fn_produto_definir_tipo(bigint,text)', 'a6e301a7c0b72b5cc9471c177b07ec8e', '7336b22c8470712c9be28f5041aacd6b'),
+    ('plt_fn_programacao_nao_avisar(bigint,boolean)', '558861c7318c41c15454f3668992c200', 'bb6fc665e51b99930246b376af36990d'),
+    ('plt_fn_programar_entrega(bigint,date,bigint,integer,jsonb)', 'cc4dd5c68f94d503d0273334a8a557a6', '7c59d2aee930d5a5d22c191a1732a20e'),
+    ('plt_fn_programar_rota_paradas(date,bigint,integer,bigint[],jsonb,jsonb)', '99f317a8f9d80e35ebf1ce3004e594fb', 'cdf772398c52587e9ae6893632a32892'),
+    ('plt_fn_registrar_entrega(bigint,text,boolean,date)', '936a88f391011dc6e577b5708ead34bf', '43f840d8c08d578ab2ebf0e95781da8a'),
     ('plt_fn_registrar_log(text,text,jsonb)', '7752a09b26f4096be603feca9da22b21', '5c46654b659353d0a10de771826ad3ae'),
-    ('plt_fn_registrar_parecer(bigint,text,text,uuid)', 'c066abeea9e10cf685c350239e979518', 'c12c2d14d3ffaa6f2ba2a0df63cb8712'),
-    ('plt_fn_resolver_danificado(bigint,bigint,bigint,text,text)', '7bcb691116c900e374aa118b716d1384', '4bcb59691fe957e0418902987287443c'),
-    ('plt_fn_senha_decidir(bigint,boolean)', '8ac27a3eff5bbb8a717fbcbe4a7da801', '82cdd0153dbc4b32ce592c5bc2ff6c09'),
+    ('plt_fn_registrar_parecer(bigint,text,text,uuid)', '88e16f2327b75c3cb19b55c4c40f056a', 'd3cbd3cac85f1b054330b3536f464b67'),
+    ('plt_fn_resolver_danificado(bigint,bigint,bigint,text,text)', '25ef0c03df88f3865e50263c10c368c5', 'eebd060b781cc86813199bce8043aac8'),
+    ('plt_fn_rota_sai_as(date,bigint,integer,time without time zone)', '10afd1374bb9567e20f3510eb9d28e2f', '9a6c700b69056e9f57a85934f88e2181'),
+    ('plt_fn_senha_decidir(bigint,boolean)', 'a654fcaac6e23046fb54829021c55d99', 'f5700f026cd90134e8a9a7d63f0c20c5'),
     ('plt_fn_setor_auxiliar_todos(bigint,uuid)', 'e7d6da131d97662fcbaac89615738d1f', '3e4a05439c3f65f66b39dc3759b5af57'),
-    ('plt_fn_setor_qualidade_definir(bigint,text[],text[])', 'b19b46eb2c3cd46c186412a254ef0b50', 'a73816d345b02ee6b9a172988cc45909'),
+    ('plt_fn_setor_qualidade_definir(bigint,text[],text[])', '86daddb3c75b9856b29cdf2c5d377a51', '15ab98a5bae0b28e92bd8b5ac30aa318'),
     ('plt_fn_soltar_card(bigint,bigint,text,text,uuid)', '6e09be3eb2d09b5182471343a4a4a7db', 'f93a1024592280df8d018688e73d39d0'),
     ('plt_fn_sugestao_aprovar(bigint)', 'ceeb93d039c66c2f462e07074da1a5d5', '15e4c523b4e24916429cf1d8580400c6'),
     ('plt_fn_sugestao_criar(text,text,integer,jsonb,bigint,text)', 'b2ee73c9455ed4da650785c77d3fa7fc', '860f472ed9923241f5adde4dd7e5e4be'),
-    ('plt_fn_sugestao_mover(bigint,text,text)', '5c3c81b90fc0d3e2223c9699708b4828', 'ef6f1dc5c8f29b2c610129b5cfa1fe62'),
-    ('plt_fn_tarefa_pausar(bigint)', '293597ee9a58361906b3ca361a7e481d', 'ce72dbf622ebf12ed0a18c1ecae448b8'),
+    ('plt_fn_sugestao_mover(bigint,text,text)', 'e189a7b45cef707b8b135c275587ea38', '23cfd425af3aa4a0131c27d7fd9d8d8a'),
+    ('plt_fn_tarefa_pausar(bigint)', '4955610aa9b92a60cbbbabe7e3598bba', 'e62cc8b994f8aaad1a2a2e72478fcfbd'),
     ('plt_fn_tempo_config_salvar(date)', 'dfb255895c07a0d04e973e31fbd5ffe2', '0e6f537e5c8721e2de15ad064167b5cf'),
-    ('plt_fn_tempo_decidir(bigint,text,text)', 'e358b5479e7b3315d7b9e6cdcc59ce7d', '816af3f800773f4d6666c5e08e80a6ce'),
+    ('plt_fn_tempo_decidir(bigint,text,text)', '8b34952c73bc6626f78aebf678c2273f', '45dfd33bb258a119e65b6a6f23a9e7aa'),
     ('plt_fn_tempo_equipe_salvar(bigint,uuid,text,text)', 'dcf82a92b31dbcb1bec0194a7840a21e', 'aeb11cafbdeaebd2b30b17beed56fb9f'),
     ('plt_fn_tempo_excecao_remover(bigint)', '9338bcf3d83b2297bbade0e222e819ec', '956e17af76f193149dcab8e443544125'),
     ('plt_fn_tempo_excecao_salvar(bigint,bigint,date,text,text,jsonb)', '85085df6486cfba6f3ca0d22215fddbb', '438f5b49d0126617caa06b6eadebd908'),
@@ -171,16 +174,16 @@ begin
     ('plt_fn_tempo_modelo_separar(text,text)', '38fd24379a89a7195a9924198dac743b', '2a736a49ba4ca8036c27dd30a859fc85'),
     ('plt_fn_tempo_recalcular(date,date,bigint)', 'a57f100d6bd9f8e8b189422fd1139ca0', 'a392094c2e59850195380f29dc508cc0'),
     ('plt_fn_tempo_regras_salvar(bigint,jsonb)', 'd89a748219a171190df962408d81c2be', '495c0c11b508ef0c3e3a882d0e585337'),
-    ('plt_fn_tempo_trello_decidir(bigint,text,text)', 'dce45f19a2ae76ecddaeb7ed140cebb3', 'f6cae3135add63b9c8e7784a7f39e832'),
+    ('plt_fn_tempo_trello_decidir(bigint,text,text)', '6f752a87f9bb36a55edc9e15b0e9f2a2', '2423cf3520dc394c46b59a51af5adbc9'),
     ('plt_fn_tempo_trello_ligar(text,bigint,text)', 'bff78b74c14da640a14c9ac0caae248a', '17b9b05055a2566954d4a798b1f91b6d'),
     ('plt_fn_tempos_painel_salvar(jsonb,jsonb)', '4beb6be8a4b08cfe1028a6adfec162f0', 'c3f328a75101b08b2bd29f02a0fdb01f'),
-    ('plt_fn_tiny_carga(text)', 'ce2838ce456259f2cfb39f665225ac70', '12f7926f8a0244e6d1e1f0c9bb3a174e'),
-    ('plt_fn_tiny_entrega_ligar(boolean)', '0b28d8e75e82d92b55366b307648171f', '980d515a354c39c9848c138624737210'),
-    ('plt_fn_tiny_entrega_reenviar(bigint)', 'ba1fe5a600f8a6ad747b9d15a7e9043f', '0073bf52a761f9005c1bc76b662e2526'),
-    ('plt_fn_tiny_estoque_desligar()', '283d123b7ced3f03b266557e7a0465c7', '23ecfc15b773aebba08d03c44caf0a36'),
-    ('plt_fn_tiny_estoque_ligar()', 'c485adf90056e5d2745b0be3d0a15879', '4a5140b09ac4da6041bb7fe7a93de509'),
-    ('plt_fn_tiny_mudancas_ligar(boolean)', '32dd51c6a06c4cb6cc1cde26b8ea9065', 'e18e48831bb21d829ff64c7729e3b39e'),
-    ('plt_fn_trocar_pecas(bigint,bigint,text,text,text,integer,integer)', '83f92bf3204ba9bab56d88c1650dafba', '7cd2b1a044abbe7cf27150799ec24d3e')
+    ('plt_fn_tiny_carga(text)', '42951219489aa0f2d2bf13a4eaff0ce3', '19aa3c37a1a40f9e92610286170d1503'),
+    ('plt_fn_tiny_entrega_ligar(boolean)', '45d7cf2decabff1e4be77613f32a0461', 'dc491f8e2ef6341765fe54e341e06684'),
+    ('plt_fn_tiny_entrega_reenviar(bigint)', 'd5901cc0379f34e8ecb352498602d95a', '2d1fcb72448dc8d2bc695899336e85f1'),
+    ('plt_fn_tiny_estoque_desligar()', 'beb1fbc9bdd1415b2f8a2173eae9d8c9', '2364070a7fddab16055de548b19b1a66'),
+    ('plt_fn_tiny_estoque_ligar()', 'f6a9874ac2e0e24ba103653b67de3579', '3e9df062abf3d57a7ab221a070d813cb'),
+    ('plt_fn_tiny_mudancas_ligar(boolean)', 'fff0645ce799f5fceff1dcbfcf6744d6', '425d370ce86996bdb772a44d00cbf156'),
+    ('plt_fn_trocar_pecas(bigint,bigint,text,text,text,integer,integer)', '33eae480d3fac907d1800b8784b71ae7', 'd202eda07c11c989563b65fa43b36154')
   ) as t (assinatura, antes, depois) loop
     select md5(replace(p.prosrc, chr(13), '')) into v_hoje from pg_proc p where p.oid = to_regprocedure(v_f.assinatura);
     if v_hoje is null or v_hoje not in (v_f.antes, v_f.depois) then
@@ -207,7 +210,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode_alguma(array['pcp.ajuste.abrir', 'logistica.devolucao.decidir']) then
-    raise exception 'Abrir ajuste de peça é gesto do PCP/logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de abrir ajuste de peça.' using errcode = 'insufficient_privilege';
   end if;
   if p_destino_final not in ('estoque', 'pedido', 'terceirizado', 'loja', 'danificados') then
     raise exception 'Escolha o destino final do ajuste.' using errcode = 'check_violation';
@@ -299,7 +302,7 @@ begin
     raise exception 'Só usuário ativo da plataforma usa peça do estoque.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode_alguma(array['logistica.peca.alocar', 'pcp.pedido.liberar', 'logistica.devolucao.decidir']) then
-    raise exception 'Usar peça do estoque num pedido é gesto do PCP/logística ou de admin.'
+    raise exception 'Você não tem a permissão de dar uma peça a um pedido.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -439,7 +442,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_usuario_pode(coalesce(p_operador_id, v_usuario), 'producao.anexo.enviar') or not plt_privado.fn_pode_anexar(p_card_id) then
-    raise exception 'Anexar neste card é de quem vê o card (o setor, os responsáveis, a logística) — ou do entregador do caminhão.'
+    raise exception 'Você não tem a permissão de anexar.'
       using errcode = 'insufficient_privilege';
   end if;
   -- Tablet (D-06): o gesto sai no nome de quem digitou o PIN.
@@ -519,7 +522,7 @@ begin
   end if;
   if v_eu is null or not plt_privado.fn_usuario_pode(v_eu, 'producao.anexo.tirar')
      or not (v_anexo.enviado_por = v_eu or plt_privado.fn_alcanca_card(v_anexo.card_id)) then
-    raise exception 'Tirar o anexo é de quem enviou, de quem edita o card ou do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de tirar anexo.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_anexos set removido_em = now(), removido_por = v_eu where id = p_anexo_id;
   insert into public.plt_eventos (card_id, tipo, usuario_id, origem, observacao, dados)
@@ -628,7 +631,7 @@ begin
   end if;
   v_autor := plt_privado.fn_usuario_atual();
   if v_autor is null or not plt_privado.fn_pode('configuracoes.equipe.arquivar') then
-    raise exception 'Arquivar usuário é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de arquivar e reativar.' using errcode = 'insufficient_privilege';
   end if;
 
   select * into v_alvo from public.plt_usuarios where id = p_usuario_id;
@@ -940,7 +943,7 @@ begin
     raise exception 'Entre na plataforma para escolher os avisos.' using errcode = 'insufficient_privilege';
   end if;
   if p_usuario_id is not null and p_usuario_id <> v_eu and not (plt_privado.fn_pode('configuracoes.avisos.dos_outros') and plt_privado.fn_eh_do_meu_time(p_usuario_id)) then
-    raise exception 'Só um administrador escolhe os avisos de outra pessoa.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de escolher os avisos dos outros.' using errcode = 'insufficient_privilege';
   end if;
   if p_ligado is null then
     raise exception 'Diga se liga ou desliga.' using errcode = 'check_violation';
@@ -981,6 +984,115 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.plt_fn_aviso_entrega_salvar(p_config jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_eu        uuid := plt_privado.fn_usuario_atual();
+  v_antes     public.plt_avisos_entrega_config%rowtype;
+  v_situacao  text := coalesce(p_config ->> 'situacao', 'desligada');
+  v_horario   time;
+  v_modelo    jsonb := p_config -> 'modelo';
+  v_contatos  jsonb := coalesce(p_config -> 'contatos_teste', '[]'::jsonb);
+  v_mudou     text[] := '{}';
+  v_botao     jsonb;
+  v_contato   jsonb;
+begin
+  -- SESSAO-76: muda a configuração da fábrica — de dentro de um teste do modo espião, recusa
+  if plt_privado.fn_espiao_atual() is not null then
+    raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
+  end if;
+  if v_eu is null or not plt_privado.fn_pode('configuracoes.mensagens_entrega.gerir') then
+    raise exception 'Você não tem a permissão de cuidar das mensagens de entrega.' using errcode = 'insufficient_privilege';
+  end if;
+  if v_situacao not in ('desligada', 'teste', 'producao') then
+    raise exception 'Situação desconhecida.' using errcode = 'check_violation';
+  end if;
+  begin
+    v_horario := (p_config ->> 'horario')::time;
+  exception when others then
+    raise exception 'O horário do envio precisa ser como 18:15.' using errcode = 'check_violation';
+  end;
+  if v_horario is null then
+    raise exception 'Diga o horário do envio.' using errcode = 'check_violation';
+  end if;
+  if jsonb_typeof(v_contatos) <> 'array' or jsonb_array_length(v_contatos) > 3 then
+    raise exception 'O teste aceita até 3 contatos.' using errcode = 'check_violation';
+  end if;
+  for v_contato in select * from jsonb_array_elements(v_contatos) loop
+    if plt_privado.fn_celular_valido(v_contato ->> 'telefone') is null then
+      raise exception 'O número % não é de celular (DDD + número).', coalesce(v_contato ->> 'telefone', '')
+        using errcode = 'check_violation';
+    end if;
+  end loop;
+  -- o WhatsApp corta botão de conversa em 20 letras (o lembrete repete os botões do modelo)
+  if v_modelo is not null and jsonb_typeof(v_modelo) = 'object' then
+    for v_botao in select * from jsonb_array_elements(coalesce(v_modelo -> 'botoes', '[]'::jsonb)) loop
+      if char_length(coalesce(v_botao ->> 'titulo', '')) > 20 then
+        raise exception 'O botão "%" passa de 20 letras: o WhatsApp não aceita.', v_botao ->> 'titulo'
+          using errcode = 'check_violation';
+      end if;
+    end loop;
+  end if;
+  if char_length(coalesce(p_config #>> '{mensagens,outro_assunto,botao_loja}', '')) > 20
+     or char_length(coalesce(p_config #>> '{mensagens,outro_assunto,botao_logistica}', '')) > 20 then
+    raise exception 'O nome de cada botão tem no máximo 20 letras.' using errcode = 'check_violation';
+  end if;
+  if v_situacao <> 'desligada' then
+    if v_modelo is null or jsonb_typeof(v_modelo) <> 'object' or coalesce(v_modelo ->> 'nome', '') = '' then
+      raise exception 'Escolha o modelo antes de ligar.' using errcode = 'check_violation';
+    end if;
+    if not exists (select 1 from jsonb_array_elements(coalesce(v_modelo -> 'botoes', '[]'::jsonb)) b
+                    where b ->> 'acao' in ('confirma', 'nao_confirma', 'outro_assunto')) then
+      raise exception 'O modelo precisa de um botão de resposta rápida com uma ação.' using errcode = 'check_violation';
+    end if;
+    if not exists (select 1 from public.plt_interleads_config i
+                    where i.id = 1 and i.segredo_webhook is not null and i.webhook_id is not null) then
+      raise exception 'Ligue as respostas da Interleads (Configurações › Interleads) antes: sem elas os botões não funcionam.'
+        using errcode = 'check_violation';
+    end if;
+  end if;
+  if v_situacao = 'teste' and jsonb_array_length(v_contatos) = 0 then
+    raise exception 'Escolha pelo menos um contato para o teste.' using errcode = 'check_violation';
+  end if;
+
+  select * into v_antes from public.plt_avisos_entrega_config where id = 1 for update;
+  if v_antes.situacao is distinct from v_situacao then v_mudou := array_append(v_mudou, 'situacao'); end if;
+  if v_antes.horario is distinct from v_horario then v_mudou := array_append(v_mudou, 'horario'); end if;
+  if v_antes.modelo is distinct from v_modelo then v_mudou := array_append(v_mudou, 'modelo'); end if;
+  if v_antes.mensagens is distinct from coalesce(p_config -> 'mensagens', '{}'::jsonb) then v_mudou := array_append(v_mudou, 'mensagens'); end if;
+  if v_antes.janelas is distinct from coalesce(p_config -> 'janelas', v_antes.janelas) then v_mudou := array_append(v_mudou, 'janelas'); end if;
+  if v_antes.conversa is distinct from coalesce(p_config -> 'conversa', v_antes.conversa) then v_mudou := array_append(v_mudou, 'conversa'); end if;
+  if v_antes.contatos_teste is distinct from v_contatos then v_mudou := array_append(v_mudou, 'contatos_teste'); end if;
+
+  update public.plt_avisos_entrega_config
+     set situacao = v_situacao,
+         horario = v_horario,
+         modelo = v_modelo,
+         mensagens = coalesce(p_config -> 'mensagens', '{}'::jsonb),
+         janelas = coalesce(p_config -> 'janelas', janelas),
+         conversa = coalesce(p_config -> 'conversa', conversa),
+         contatos_teste = v_contatos,
+         atualizado_em = now(),
+         atualizado_por = v_eu
+   where id = 1;
+
+  if 'horario' = any(v_mudou) then
+    perform plt_privado.fn_aviso_entrega_agendar();
+  end if;
+  if cardinality(v_mudou) > 0 then
+    insert into public.plt_logs_atividade (usuario_id, acao, rota, contexto)
+    values (v_eu, 'mensagens_entrega_configuradas', '/configuracoes/mensagens-entrega',
+            jsonb_build_object('mudou', to_jsonb(v_mudou), 'situacao_antes', v_antes.situacao,
+                               'situacao', v_situacao, 'horario', to_char(v_horario, 'HH24:MI')));
+  end if;
+  return public.plt_fn_aviso_entrega_config();
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.plt_fn_avulso_concluir(p_card_id bigint, p_observacao text DEFAULT NULL::text, p_operador_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1003,7 +1115,7 @@ begin
     v_usuario := plt_privado.fn_autor_do_gesto(v_card.setor_atual_id, p_operador_id);
   end if;
   if not plt_privado.fn_usuario_pode(v_usuario, 'producao.avulso.concluir') then
-    raise exception 'Você não tem a permissão de concluir card avulso.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de concluir avulso.' using errcode = 'insufficient_privilege';
   end if;
   return plt_privado.fn_avulso_concluir(p_card_id, v_usuario, p_observacao);
 end;
@@ -1122,7 +1234,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.campos.gerir') then
-    raise exception 'Campos customizados são cadastrados pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de cuidar dos campos.' using errcode = 'insufficient_privilege';
   end if;
   select nome into v_nome from public.plt_campos where id = p_id;
   if v_nome is null then
@@ -1156,7 +1268,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.campos.gerir') then
-    raise exception 'Campos customizados são cadastrados pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de cuidar dos campos.' using errcode = 'insufficient_privilege';
   end if;
   select nome into v_nome from public.plt_campos where id = p_id;
   if v_nome is null then
@@ -1194,7 +1306,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.campos.gerir') then
-    raise exception 'Campos customizados são cadastrados pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de cuidar dos campos.' using errcode = 'insufficient_privilege';
   end if;
   if not (coalesce(p_em_pecas, false) or coalesce(p_em_pedidos, false) or coalesce(p_em_avulsos, false)) then
     raise exception 'Diga onde o campo vale: nas peças, nos pedidos ou nos cards avulsos.' using errcode = 'check_violation';
@@ -1338,7 +1450,7 @@ declare
   v_msg     bigint;
 begin
   if v_usuario is null or not plt_privado.fn_usuario_pode(coalesce(p_operador_id, v_usuario), 'producao.card.comentar') or not plt_privado.fn_pode_anexar(p_card_id) then
-    raise exception 'Conversar neste card é de quem vê o card (o setor, os responsáveis, a logística) — ou do entregador do caminhão.'
+    raise exception 'Você não tem a permissão de comentar.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id;
@@ -1422,7 +1534,7 @@ begin
     raise exception 'Card % não existe.', p_card_id using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_no_card('producao.card.editar', p_card_id) then
-    raise exception 'Editar este card é de quem pode editá-lo.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar o card.' using errcode = 'insufficient_privilege';
   end if;
   if exists (select 1 from jsonb_object_keys(v_m) k where k not in ('titulo', 'descricao', 'inicio_em', 'vence_em', 'vinculo')) then
     raise exception 'Só nome, descrição, datas e vínculo se editam por aqui.' using errcode = 'check_violation';
@@ -1530,7 +1642,7 @@ begin
      and v_usuario is distinct from v_card.executor_atual_id
      and not exists (select 1 from (select * from public.plt_auxilios where (plt_auxilios.espiao is null or plt_auxilios.espiao = plt_privado.fn_espiao_atual())) a
                       where a.card_id = p_card_id and a.usuario_id = v_usuario and a.encerrado_em is null) then
-    raise exception 'Responder é de quem está no card, do líder do setor ou de um administrador.'
+    raise exception 'Você não tem a permissão de pausar e retomar o trabalho dos outros.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -1596,7 +1708,7 @@ begin
     raise exception 'Card % não existe.', p_card_id using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_no_card('producao.card.etiquetar', p_card_id) then
-    raise exception 'Pôr e tirar etiqueta é de quem pode editar este card.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de pôr e tirar etiquetas.' using errcode = 'insufficient_privilege';
   end if;
   -- O mesmo toque duas vezes = um efeito só (Lei §10).
   if coalesce(p_por, true) = (p_etiqueta_id = any (v_card.etiquetas)) then
@@ -1628,7 +1740,7 @@ begin
     raise exception 'Mensagem não encontrada.' using errcode = 'no_data_found';
   end if;
   if v_msg.autor_id is distinct from v_eu or not plt_privado.fn_pode('producao.card.mensagem_propria') then
-    raise exception 'Cada um apaga só a própria mensagem.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar e apagar a própria mensagem.' using errcode = 'insufficient_privilege';
   end if;
   if v_msg.apagada_em is not null then
     return;
@@ -1658,7 +1770,7 @@ begin
     raise exception 'Mensagem não encontrada.' using errcode = 'no_data_found';
   end if;
   if v_msg.autor_id is distinct from v_eu or not plt_privado.fn_pode('producao.card.mensagem_propria') then
-    raise exception 'Cada um edita só a própria mensagem.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar e apagar a própria mensagem.' using errcode = 'insufficient_privilege';
   end if;
   if v_msg.apagada_em is not null then
     raise exception 'Mensagem apagada não se edita.' using errcode = 'check_violation';
@@ -1721,7 +1833,7 @@ begin
     v_autor := v_sessao;
   else
     if not plt_privado.fn_aparelho_no_setor(v_card.setor_atual_id) then
-      raise exception 'Este aparelho não é do setor deste card.' using errcode = 'insufficient_privilege';
+      raise exception 'Você não tem a permissão de mover para a fila de outro setor.' using errcode = 'insufficient_privilege';
     end if;
     if not exists (select 1 from public.plt_usuarios u where u.id = p_operador_id and u.ativo) then
       raise exception 'Operador não encontrado ou inativo — confira a identificação.'
@@ -1730,7 +1842,7 @@ begin
     v_autor := p_operador_id;
   end if;
   if not plt_privado.fn_pode_mover_para_fila(v_autor) then
-    raise exception 'Mover o card para a fila de outro setor é gesto de líder ou de admin.'
+    raise exception 'Você não tem a permissão de mover para a fila de outro setor.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -1945,7 +2057,7 @@ begin
     raise exception 'Card % não existe.', p_card_id using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_no_card('producao.card.responsavel', p_card_id) then
-    raise exception 'Mudar os responsáveis é de quem pode editar este card.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de definir o responsável do setor.' using errcode = 'insufficient_privilege';
   end if;
   if not exists (select 1 from public.plt_usuarios u where u.id = p_usuario_id and u.ativo) then
     raise exception 'Esta pessoa não está ativa na plataforma.' using errcode = 'check_violation';
@@ -2009,7 +2121,7 @@ begin
           and (plt_privado.fn_pode('producao.card.editar_todos')
                or (v_card.setor_atual_id is not null and plt_privado.fn_pode_como_gestor('producao.card.responsavel', v_card.setor_atual_id))
                or plt_privado.fn_pode_como_gestor('producao.card.responsavel', p_setor_id))) then
-    raise exception 'Definir o responsável de um setor é da liderança, do PCP e do admin.'
+    raise exception 'Você não tem a permissão de definir o responsável do setor.'
       using errcode = 'insufficient_privilege';
   end if;
   -- O que já foi executado ninguém muda.
@@ -2112,7 +2224,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('producao.card.voltar_pcp') then
-    raise exception 'Mover a peça para o PCP é gesto do administrador.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de mover a peça para o PCP.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
   if v_card.id is null then
@@ -2582,7 +2694,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.chat.gerir') then
-    raise exception 'Só o administrador muda as configurações do chat.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o chat.' using errcode = 'insufficient_privilege';
   end if;
   if p_criar_grupos not in ('lideres', 'todos') then
     raise exception 'Escolha quem pode criar grupos.' using errcode = 'check_violation';
@@ -2772,7 +2884,7 @@ begin
           raise exception 'Esta regra só existe nos canais de avisos.' using errcode = 'check_violation';
         end if;
         if not plt_privado.fn_pode('chat.canal_avisos.criar') then
-          raise exception 'Só o administrador muda o público e a obrigação de um canal de avisos.' using errcode = 'insufficient_privilege';
+          raise exception 'Você não tem a permissão de criar canal de avisos.' using errcode = 'insufficient_privilege';
         end if;
         if v_c.id = plt_privado.fn_chat_avisos_id() then
           raise exception 'Os Avisos gerais são sempre da empresa toda e obrigatórios.' using errcode = 'check_violation';
@@ -3352,7 +3464,7 @@ begin
       raise exception 'Pacote de figurinhas não encontrado.' using errcode = 'no_data_found';
     end if;
     if v_pac.dono_id is null and not plt_privado.fn_pode('chat.figurinhas.empresa') then
-      raise exception 'Só o admin mexe no pacote da empresa.' using errcode = 'insufficient_privilege';
+      raise exception 'Você não tem a permissão de cuidar das figurinhas da empresa.' using errcode = 'insufficient_privilege';
     end if;
   end if;
   if v_acao = 'mover' then
@@ -3536,7 +3648,7 @@ begin
   if v_acao = 'criar' then
     if coalesce(p_empresa, false) then
       if not plt_privado.fn_pode('chat.figurinhas.empresa') then
-        raise exception 'Só o admin cria o pacote da empresa.' using errcode = 'insufficient_privilege';
+        raise exception 'Você não tem a permissão de cuidar das figurinhas da empresa.' using errcode = 'insufficient_privilege';
       end if;
       select count(*)::int into v_qtd from public.plt_chat_figurinha_pacotes p where p.dono_id is null;
       if v_qtd >= 10 then
@@ -3557,7 +3669,7 @@ begin
       raise exception 'Pacote de figurinhas não encontrado.' using errcode = 'no_data_found';
     end if;
     if v_pac.dono_id is null and not plt_privado.fn_pode('chat.figurinhas.empresa') then
-      raise exception 'Só o admin mexe no pacote da empresa.' using errcode = 'insufficient_privilege';
+      raise exception 'Você não tem a permissão de cuidar das figurinhas da empresa.' using errcode = 'insufficient_privilege';
     end if;
     if v_acao = 'renomear' then
       update public.plt_chat_figurinha_pacotes p set nome = v_nome where p.id = v_pac.id returning * into v_pac;
@@ -3665,7 +3777,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.chat.gerir') then
-    raise exception 'Só o administrador muda a gravação das chamadas.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o chat.' using errcode = 'insufficient_privilege';
   end if;
   if p_permitir_externo is null then
     raise exception 'Diga se pode enviar para e-mail de fora da empresa.' using errcode = 'check_violation';
@@ -4031,7 +4143,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.chat.gerir') then
-    raise exception 'Só o administrador desliga as chaves do chat.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o chat.' using errcode = 'insufficient_privilege';
   end if;
   case p_recurso
     when 'chamadas' then
@@ -4344,7 +4456,7 @@ begin
     raise exception 'Só usuário ativo da plataforma define o ID de produção.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('pcp.producao.definir_id') then
-    raise exception 'Definir o ID de produção é gesto da logística (PCP/terminais) ou de admin.'
+    raise exception 'Você não tem a permissão de definir o número de produção.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -4397,7 +4509,7 @@ begin
       using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode_como_gestor('configuracoes.setores.limite', p_setor_id) then
-    raise exception 'Alterar o limite de execuções é gesto do líder do setor ou de admin.'
+    raise exception 'Você não tem a permissão de mudar o limite de trabalhos por pessoa.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_limite is not null and p_limite < 1 then
@@ -4434,7 +4546,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or (v_alvo <> v_eu and not (plt_privado.fn_pode('configuracoes.equipe.nascimento') and plt_privado.fn_eh_do_meu_time(v_alvo))) then
-    raise exception 'Só a própria pessoa ou o admin muda a data de nascimento.'
+    raise exception 'Você não tem a permissão de ver e mudar a data de nascimento.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_data is not null
@@ -4465,7 +4577,7 @@ declare
   v_id   bigint;
 begin
   if v_eu is null or not plt_privado.fn_pode('producao.card.desarquivar') then
-    raise exception 'Trazer de volta um card arquivado é gesto do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de desarquivar.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id;
   if not found then
@@ -4495,7 +4607,7 @@ begin
   end if;
   v_autor := plt_privado.fn_usuario_atual();
   if v_autor is null or not plt_privado.fn_pode('configuracoes.equipe.arquivar') then
-    raise exception 'Reativar usuário é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de arquivar e reativar.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_alvo from public.plt_usuarios where id = p_usuario_id;
   if not found then
@@ -4550,7 +4662,7 @@ declare
   v_puladas  jsonb := '[]'::jsonb;
 begin
   if v_eu is null or not plt_privado.fn_pode('logistica.destino.decidir') then
-    raise exception 'Decidir para onde vão os móveis de pedido cancelado é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de decidir o destino das peças.'
       using errcode = 'insufficient_privilege';
   end if;
   if jsonb_typeof(p_decisoes) is distinct from 'array' or jsonb_array_length(p_decisoes) = 0 then
@@ -4738,7 +4850,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.devolucao.decidir') then
-    raise exception 'Decidir a devolução é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de decidir a devolução.' using errcode = 'insufficient_privilege';
   end if;
   if p_decisao not in ('reenviar', 'estoque', 'realocar', 'danificados', 'loja', 'ajuste') then
     raise exception 'Decisão desconhecida.' using errcode = 'check_violation';
@@ -4937,7 +5049,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('rotas.entrega.corrigir_dia') then
-    raise exception 'Alterar a data da entrega é gesto do administrador.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de corrigir o dia da entrega.' using errcode = 'insufficient_privilege';
   end if;
   if char_length(coalesce(v_motivo, '')) > 300 then
     raise exception 'O motivo ficou comprido demais — resuma em até 300 letras.' using errcode = 'check_violation';
@@ -4999,7 +5111,7 @@ begin
   v_usuario := plt_privado.fn_usuario_atual();
   v_admin := plt_privado.fn_pode('rotas.entrega.desfazer_antiga');
   if v_usuario is null or not (v_admin or plt_privado.fn_pode_na_entrega('rotas.entrega.desfazer', p_card_id)) then
-    raise exception 'Desfazer a entrega é gesto do entregador do caminhão, da logística ou de admin.'
+    raise exception 'Você não tem a permissão de desfazer entrega.'
       using errcode = 'insufficient_privilege';
   end if;
   select m.texto into v_motivo from public.plt_motivos m
@@ -5104,7 +5216,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode_na_entrega('rotas.entrega.nao_realizada', p_card_id) then
-    raise exception 'Marcar "não entregue" é gesto do entregador do caminhão, da logística ou de admin.'
+    raise exception 'Você não tem a permissão de marcar entrega não realizada.'
       using errcode = 'insufficient_privilege';
   end if;
   select m.texto into v_motivo from public.plt_motivos m
@@ -5132,7 +5244,7 @@ begin
   end if;
   -- SESSAO-79 (provisória): "Já colocar na rota" é de quem programa (logística e admin)
   if v_colocar and not plt_privado.fn_pode('rotas.entrega.nao_realizada') then
-    raise exception 'Colocar o pedido na rota é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de marcar entrega não realizada.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id and tipo = 'pedido' for update;
   -- SESSAO-38 (D-156): vale para o programado, lançado ou não.
@@ -5247,7 +5359,7 @@ begin
                               'repetido', true);
   end if;
   if not plt_privado.fn_pode_na_entrega('rotas.entrega.parcial', p_card_id) then
-    raise exception 'Registrar entrega é gesto da logística (PCP/terminais), do entregador do caminhão ou de admin.'
+    raise exception 'Você não tem a permissão de fazer entrega parcial.'
       using errcode = 'insufficient_privilege';
   end if;
   if v_fabrica not in ('manter', 'limpar') then
@@ -5326,7 +5438,7 @@ begin
     raise exception 'Todas as peças foram marcadas como entregues — use "Entregue".' using errcode = 'check_violation';
   end if;
   if v_tem and v_fabrica = 'limpar' and not plt_privado.fn_pode('rotas.entrega.confirmar') then
-    raise exception 'Tirar da produção o que ainda está na fábrica é decisão da logística, do PCP ou do admin. Escolha "Deixar em produção" — a logística pode revogar depois.'
+    raise exception 'Você não tem a permissão de fazer entrega parcial.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -5502,7 +5614,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('rotas.entrega.parcial_revogar') then
-    raise exception 'Revogar a decisão da entrega parcial é da logística, do PCP e do admin.'
+    raise exception 'Você não tem a permissão de revogar entrega parcial.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id and tipo = 'pedido' for update;
@@ -5639,7 +5751,7 @@ declare
 begin
   v_quem := plt_privado.fn_usuario_atual();
   if v_quem is null or not plt_privado.fn_pode('rotas.rota.equipe') then
-    raise exception 'Escolher a equipe do caminhão é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de escolher a equipe do caminhão.' using errcode = 'insufficient_privilege';
   end if;
   if p_data is null or p_caminhao_id is null then
     raise exception 'Escolha o dia e o caminhão.' using errcode = 'check_violation';
@@ -5694,7 +5806,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.estoque.movimentar') then
-    raise exception 'Dar baixa no estoque é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de movimentar o estoque.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c where c.id = p_card_id for update;
   if not found or v_card.tipo <> 'unidade' or v_card.pedido_id is not null or v_card.arquivado_em is not null
@@ -5736,7 +5848,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.estoque.cobertura') then
-    raise exception 'Alterar a cobertura é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de definir a cobertura.' using errcode = 'insufficient_privilege';
   end if;
   if p_semanas is null or p_semanas < 1 or p_semanas > 8 then
     raise exception 'A cobertura precisa ser de 1 a 8 semanas.' using errcode = 'check_violation';
@@ -5770,7 +5882,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('configuracoes.estoque.gerir') then
-    raise exception 'Alterar o corte de pedido fora do comum é gesto de admin (Painel admin).' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o estoque.' using errcode = 'insufficient_privilege';
   end if;
   if p_quantidade is null or p_quantidade < 1 or p_quantidade > 100000 then
     raise exception 'O corte precisa ser um número de 1 a 100000.' using errcode = 'check_violation';
@@ -5806,7 +5918,7 @@ begin
     raise exception 'Só usuário ativo da plataforma troca a foto.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('logistica.estoque.imagem') then
-    raise exception 'Cadastrar a foto do produto é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de trocar a foto do produto.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_caminho is not null
@@ -5849,7 +5961,7 @@ begin
     raise exception 'Só usuário ativo da plataforma altera o mínimo.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('logistica.estoque.minimos') then
-    raise exception 'Alterar o mínimo do estoque é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de definir os mínimos.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_minimo is null then
@@ -5895,7 +6007,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.estoque.minimos') then
-    raise exception 'Alterar o Top X é gesto da logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de definir os mínimos.' using errcode = 'insufficient_privilege';
   end if;
   if p_top_x is null or p_top_x < 1 or p_top_x > 50 then
     raise exception 'O Top X precisa ser um número de 1 a 50.' using errcode = 'check_violation';
@@ -5926,7 +6038,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.estoque.repor') then
-    raise exception 'Lançar reposição para produção é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de lançar reposição.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_quantidade is null or p_quantidade < 1 or p_quantidade > 500 then
@@ -6020,7 +6132,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('logistica.estoque.minimos') then
-    raise exception 'Alterar o mínimo do estoque é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de definir os mínimos.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -6073,7 +6185,7 @@ begin
       using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('logistica.estoque.movimentar') then
-    raise exception 'Movimentar o estoque é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de movimentar o estoque.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_operacao is null or p_operacao not in ('entrada', 'baixa', 'contagem') then
@@ -6216,7 +6328,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.etiquetas.gerir') then
-    raise exception 'Etiquetas são cadastradas pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar e apagar etiquetas.' using errcode = 'insufficient_privilege';
   end if;
   select nome into v_nome from public.plt_etiquetas where id = p_id;
   if v_nome is null then
@@ -6250,7 +6362,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.etiquetas.gerir') then
-    raise exception 'Etiquetas são cadastradas pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de editar e apagar etiquetas.' using errcode = 'insufficient_privilege';
   end if;
   select nome into v_nome from public.plt_etiquetas where id = p_id;
   if v_nome is null then
@@ -6293,10 +6405,10 @@ begin
     raise exception 'Entre na plataforma para cadastrar etiquetas.' using errcode = 'insufficient_privilege';
   end if;
   if p_id is null and not plt_privado.fn_pode('configuracoes.etiquetas.criar') then
-    raise exception 'Etiqueta nova é criada pelo líder ou pelo admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de criar etiqueta.' using errcode = 'insufficient_privilege';
   end if;
   if p_id is not null and not plt_privado.fn_pode('configuracoes.etiquetas.gerir') then
-    raise exception 'Alterar uma etiqueta é do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de criar etiqueta.' using errcode = 'insufficient_privilege';
   end if;
   if char_length(btrim(coalesce(p_nome, ''))) = 0 then
     raise exception 'Diga o nome da etiqueta.' using errcode = 'check_violation';
@@ -6346,7 +6458,7 @@ begin
   end if;
   v_autor := plt_privado.fn_usuario_atual();
   if v_autor is null or not plt_privado.fn_pode('configuracoes.equipe.excluir') then
-    raise exception 'Excluir usuário é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de excluir.' using errcode = 'insufficient_privilege';
   end if;
 
   select * into v_alvo from public.plt_usuarios where id = p_usuario_id;
@@ -6433,7 +6545,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode_alguma(array['rotas.mapa.marcar', 'pedidos.endereco.editar']) then
-    raise exception 'Marcar o ponto no mapa é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de marcar o ponto no mapa.'
       using errcode = 'insufficient_privilege';
   end if;
   -- a chave é a do endereço do pedido (md5 do endereço normalizado — a mesma das portas)
@@ -6502,7 +6614,7 @@ begin
     raise exception 'Só usuário ativo da plataforma lança pedidos para ROTAS.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode_alguma(array['rotas.rota.lancar', 'pcp.pedido.ajustar']) then
-    raise exception 'Lançar para ROTAS é gesto da logística (PCP/terminais) ou de admin.'
+    raise exception 'Você não tem a permissão de lançar rotas.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -6610,7 +6722,7 @@ declare
   v_volta     jsonb;
 begin
   if v_eu is null or not plt_privado.fn_pode('logistica.peca.liberar') then
-    raise exception 'Liberar peça para outro pedido é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de liberar peça.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_chave is null or length(p_chave) < 8 or length(p_chave) > 80 then
@@ -6951,7 +7063,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('configuracoes.motivos.gerir') then
-    raise exception 'Cadastrar motivo é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de cuidar dos motivos.' using errcode = 'insufficient_privilege';
   end if;
   -- SESSAO-38 (D-169): + os motivos de stand-by; SESSAO-39 (D-173): + os do Mover
   -- SESSAO-43: + os motivos de conferência (Considerar / Descartar um tempo)
@@ -7116,7 +7228,7 @@ begin
     raise exception 'Só usuário ativo da plataforma mexe na programação.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('rotas.rota.montar') then
-    raise exception 'Mexer na programação é gesto da logística (PCP/terminais) ou de admin.'
+    raise exception 'Você não tem a permissão de montar e ordenar a rota.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_data is null or p_caminhao_id is null then
@@ -7197,9 +7309,8 @@ begin
   if v_p.id is null then
     raise exception 'Parada não encontrada.' using errcode = 'no_data_found';
   end if;
-  if v_eu is null or not (plt_privado.fn_pode('rotas.parada.concluir')
-                          or plt_privado.fn_na_equipe_da_rota(v_p.data_entrega, v_p.caminhao_id, v_p.rota)) then
-    raise exception 'Marcar a parada é da equipe da rota ou da logística.' using errcode = 'insufficient_privilege';
+  if v_eu is null or not plt_privado.fn_pode('rotas.parada.concluir') then
+    raise exception 'Você não tem a permissão de concluir parada avulsa.' using errcode = 'insufficient_privilege';
   end if;
   if p_feita is null then
     -- desfazer: volta a pendente
@@ -7232,11 +7343,15 @@ declare
   v_p  public.plt_paradas_avulsas%rowtype;
 begin
   select * into v_p from (select * from public.plt_paradas_avulsas where (plt_paradas_avulsas.espiao is null or plt_paradas_avulsas.espiao = plt_privado.fn_espiao_atual())) plt_paradas_avulsas where id = p_id and removida_em is null for update;
-  if v_p.id is null then
-    return; -- o toque repetido
+  -- SESSAO-76c: a permissão primeiro; a parada que não existe responde com erro (nunca "ok")
+  if v_eu is null or not plt_privado.fn_pode('rotas.parada.remover') then
+    raise exception 'Você não tem a permissão de tirar parada avulsa.' using errcode = 'insufficient_privilege';
   end if;
-  if v_eu is null or not (plt_privado.fn_pode('rotas.parada.remover') or (v_p.criada_por = v_eu and v_p.situacao = 'pendente')) then
-    raise exception 'Só a logística (ou quem pôs a parada, antes de fazê-la) a tira da rota.' using errcode = 'insufficient_privilege';
+  if v_p.id is null then
+    raise exception 'Esta parada não existe ou já saiu da rota.' using errcode = 'no_data_found';
+  end if;
+  if v_eu is null or not (plt_privado.fn_pode('rotas.parada.remover')) then
+    raise exception 'Você não tem a permissão de tirar parada avulsa.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_paradas_avulsas set removida_por = v_eu, removida_em = now() where id = p_id;
   insert into public.plt_logs_atividade (usuario_id, acao, contexto)
@@ -7278,8 +7393,8 @@ begin
       end if;
     end if;
     if not v_logistica then
-      if not plt_privado.fn_na_equipe_da_rota(p_data, p_caminhao_id, v_rota) then
-        raise exception 'Parada avulsa é da logística ou de quem está na equipe dessa rota.' using errcode = 'insufficient_privilege';
+      if true then  -- SESSAO-76c: estar na equipe da rota não basta
+        raise exception 'Você não tem a permissão de criar e editar parada avulsa.' using errcode = 'insufficient_privilege';
       end if;
       if p_data <> (now() at time zone 'America/Fortaleza')::date then
         raise exception 'O entregador põe parada só na rota de hoje.' using errcode = 'check_violation';
@@ -7318,8 +7433,8 @@ begin
     if v_p.id is null then
       raise exception 'Parada não encontrada.' using errcode = 'no_data_found';
     end if;
-    if not v_logistica and not (v_p.criada_por = v_eu and v_p.situacao = 'pendente') then
-      raise exception 'Só a logística (ou quem pôs a parada, antes de fazê-la) edita a parada.' using errcode = 'insufficient_privilege';
+    if not v_logistica then
+      raise exception 'Você não tem a permissão de criar e editar parada avulsa.' using errcode = 'insufficient_privilege';
     end if;
     -- SESSAO-50 (bloco C · provisória): a parada já marcada (feita ou não feita) não se
     -- edita — nem pela logística; "Desfazer" a devolve a pendente
@@ -7496,7 +7611,7 @@ declare
   v_m      text;
 begin
   if v_eu is null or not plt_privado.fn_pode('pcp.avisos.resolver') then
-    raise exception 'Resolver o aviso é gesto do PCP, da logística ou do admin.'
+    raise exception 'Você não tem a permissão de resolver os avisos do PCP.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
@@ -7546,7 +7661,7 @@ declare
   r        record;
 begin
   if v_eu is null or not plt_privado.fn_pode('pcp.pedido.cancelar') then
-    raise exception 'Cancelar o pedido é gesto do PCP, da logística ou do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de cancelar a fabricação.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
   if v_card.id is null or v_card.tipo <> 'pedido' then
@@ -7635,7 +7750,7 @@ declare
   v_m      text;
 begin
   if v_eu is null or not plt_privado.fn_pode('pcp.pedido.devolver') then
-    raise exception 'Devolver ao PCP é gesto do PCP, da logística ou do admin.'
+    raise exception 'Você não tem a permissão de devolver ao PCP o que foi tirado.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
@@ -7703,7 +7818,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode_alguma(array['pcp.pedido.liberar', 'pcp.pedido.liberar_parcial']) then
-    raise exception 'Liberar é gesto do PCP/logística ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de liberar pedido.' using errcode = 'insufficient_privilege';
   end if;
   if jsonb_typeof(p_unidades) is distinct from 'array' or jsonb_array_length(p_unidades) = 0 then
     raise exception 'Selecione pelo menos uma unidade para liberar.' using errcode = 'check_violation';
@@ -7880,7 +7995,7 @@ begin
   -- Sobrou vaga no pedido: é liberação parcial, uma permissão à parte.
   if v_card.tipo = 'pedido' and not plt_privado.fn_pode('pcp.pedido.liberar_parcial')
      and (select c.liberado_completo_em is null from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c where c.id = v_card.id) then
-    raise exception 'Você não tem a permissão de liberar só uma parte do pedido.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de liberar pedido.' using errcode = 'insufficient_privilege';
   end if;
 
   return jsonb_build_object('alocadas', v_alocadas, 'liberadas', v_liberadas, 'vinculadas', v_vinculadas,
@@ -7912,7 +8027,7 @@ declare
   r           record;
 begin
   if v_eu is null or not plt_privado.fn_pode_alguma(array['pcp.pedido.ocultar', 'pcp.pedido.remover']) then
-    raise exception 'Ocultar do PCP é gesto do PCP, da logística ou do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de ocultar do PCP.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
   if v_card.id is null or v_card.tipo <> 'pedido' then
@@ -8042,7 +8157,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.pcp.prazo_ocultos') then
-    raise exception 'Mudar quantos dias o pedido oculto fica na lista é gesto do admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de mudar o prazo dos pedidos ocultos.' using errcode = 'insufficient_privilege';
   end if;
   if p_dias is null or p_dias < 1 or p_dias > 365 then
     raise exception 'Escolha de 1 a 365 dias.' using errcode = 'check_violation';
@@ -8081,8 +8196,8 @@ begin
     raise exception 'Só o card do pedido vai para stand-by.' using errcode = 'check_violation';
   end if;
   -- D-125 item 7: o card de pedido é do PCP/logística, do líder e do admin.
-  if not (plt_privado.fn_pode_no_card('pcp.pedido.standby', p_card_id) or plt_privado.fn_pode('logistica.peca.liberar')) then
-    raise exception 'Pôr em stand-by é gesto do PCP/logística, do líder ou do admin.'
+  if not (plt_privado.fn_pode_no_card('pcp.pedido.standby', p_card_id) or (coalesce(current_setting('plt.standby_tiny_adiante', true), '') = 'on' and plt_privado.fn_pode('logistica.peca.liberar'))) then
+    raise exception 'Você não tem a permissão de pôr em standby.'
       using errcode = 'insufficient_privilege';
   end if;
   if v_card.standby_desde is not null then
@@ -8159,7 +8274,7 @@ begin
     raise exception 'Card de pedido % não existe.', p_card_id using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_no_card('pcp.pedido.standby', p_card_id) then
-    raise exception 'Tirar do stand-by é gesto do PCP/logística, do líder ou do admin.'
+    raise exception 'Você não tem a permissão de pôr em standby.'
       using errcode = 'insufficient_privilege';
   end if;
   if v_card.standby_desde is null then
@@ -8224,7 +8339,7 @@ begin
     raise exception 'Entre na plataforma para recuperar a peça.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('producao.card.recuperar') then
-    raise exception 'Só o administrador recupera uma peça que saiu da coluna de cancelados.'
+    raise exception 'Você não tem a permissão de recuperar peça cancelada.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id for update;
@@ -8278,7 +8393,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('pedidos.entrega.mudar_data') then
-    raise exception 'Mudar a data de entrega é gesto da logística, do PCP ou de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de mudar a data da entrega.' using errcode = 'insufficient_privilege';
   end if;
   -- SESSAO-79: o miolo mora em plt_privado.fn_mudar_data_entrega (o "não entregue" usa o mesmo)
   return plt_privado.fn_mudar_data_entrega(p_pedido_id, p_data, p_remover, v_eu, '{}'::jsonb);
@@ -8307,7 +8422,7 @@ declare
 begin
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('pedidos.pedido.devolver') then
-    raise exception 'Marcar "pedido devolvido" é gesto da logística ou de admin.'
+    raise exception 'Você não tem a permissão de devolver o pedido.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = p_card_id and tipo = 'pedido' for update;
@@ -8663,7 +8778,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode('configuracoes.produtos.gerir') then
-    raise exception 'Só o admin muda o tipo do produto.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de classificar os produtos.' using errcode = 'insufficient_privilege';
   end if;
   if p_tipo is not null and p_tipo not in ('movel', 'insumo', 'peca') then
     raise exception 'O tipo é móvel, insumo ou peça.' using errcode = 'check_violation';
@@ -8682,6 +8797,33 @@ begin
     perform plt_privado.fn_estoque_vendas_atualizar();
   end if;
   return v_depois;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.plt_fn_programacao_nao_avisar(p_card_id bigint, p_nao_avisar boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_eu   uuid := plt_privado.fn_usuario_atual();
+  v_prog public.plt_programacoes%rowtype;
+begin
+  if v_eu is null or not plt_privado.fn_pode('rotas.programacao.programar') then
+    raise exception 'Você não tem a permissão de programar um pedido.' using errcode = 'insufficient_privilege';
+  end if;
+  select * into v_prog from (select * from public.plt_programacoes where (plt_programacoes.espiao is null or plt_programacoes.espiao = plt_privado.fn_espiao_atual())) plt_programacoes where card_id = p_card_id for update;
+  if v_prog.card_id is null then
+    raise exception 'Este pedido não está programado.' using errcode = 'no_data_found';
+  end if;
+  if v_prog.nao_avisar is distinct from coalesce(p_nao_avisar, false) then
+    update public.plt_programacoes set nao_avisar = coalesce(p_nao_avisar, false) where card_id = p_card_id;
+    insert into public.plt_logs_atividade (usuario_id, acao, rota, contexto)
+    values (v_eu, case when coalesce(p_nao_avisar, false) then 'aviso_entrega_nao_avisar' else 'aviso_entrega_avisar' end,
+            '/fabrica/rotas/programacao',
+            jsonb_build_object('card_id', p_card_id, 'data', v_prog.data_entrega));
+  end if;
 end;
 $function$;
 
@@ -8706,7 +8848,7 @@ begin
     raise exception 'Só usuário ativo da plataforma programa entregas.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode_alguma(array['rotas.programacao.programar', 'rotas.rota.montar']) then
-    raise exception 'Programar entrega é gesto da logística (PCP/terminais) ou de admin.'
+    raise exception 'Você não tem a permissão de programar um pedido.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_data is null then
@@ -8815,7 +8957,7 @@ declare
   v_marca  text;
 begin
   if v_eu is null or not plt_privado.fn_pode('rotas.rota.montar') then
-    raise exception 'Programar a rota é da logística.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de montar e ordenar a rota.' using errcode = 'insufficient_privilege';
   end if;
   -- SESSAO-56 (ajustes): a MONTAGEM não usa o "lugar mais perto" — as paradas
   -- novas entram sem ele e a ordem da tela (ou o fim) decide (provisória)
@@ -8877,7 +9019,7 @@ begin
     raise exception 'Só usuário ativo da plataforma registra entrega.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_alcanca_entrega(p_card_id) then
-    raise exception 'Registrar entrega é gesto da logística (PCP/terminais), do entregador do caminhão ou de admin.'
+    raise exception 'Você não tem a permissão de confirmar entrega (todas).'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -9009,11 +9151,11 @@ begin
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) plt_cards where id = v_ref.card_id;
 
   if not plt_privado.fn_usuario_pode(coalesce(p_operador_id, v_sessao), 'producao.qualidade.parecer') then
-    raise exception 'Você não tem a permissão de dar o parecer da qualidade.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de marcar a qualidade e dar o parecer.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_aparelho_no_setor(v_card.setor_atual_id) then
     -- D-09: o parecer é do setor recebedor.
-    raise exception 'O parecer é do setor que recebe a peça — você não trabalha nele.'
+    raise exception 'Você não tem a permissão de marcar a qualidade e dar o parecer.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -9067,7 +9209,7 @@ begin
     raise exception 'Só usuário ativo da plataforma resolve danificados.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('logistica.danificados.resolver') then
-    raise exception 'Resolver danificado é gesto da logística (PCP/terminais) ou de admin.'
+    raise exception 'Você não tem a permissão de resolver os danificados.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -9134,6 +9276,45 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.plt_fn_rota_sai_as(p_data date, p_caminhao_id bigint, p_rota integer, p_sai_as time without time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_eu    uuid := plt_privado.fn_usuario_atual();
+  v_antes time;
+begin
+  -- SESSAO-76: muda o horário de saída da rota real (e o que a mensagem da véspera diz ao cliente) — de dentro de um teste do modo espião, recusa
+  if plt_privado.fn_espiao_atual() is not null then
+    raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
+  end if;
+  if v_eu is null or not plt_privado.fn_pode('rotas.programacao.programar') then
+    raise exception 'Você não tem a permissão de programar um pedido.' using errcode = 'insufficient_privilege';
+  end if;
+  if p_data is null or p_caminhao_id is null or coalesce(p_rota, 0) not between 1 and 20 then
+    raise exception 'Diga o dia, o caminhão e a rota.' using errcode = 'check_violation';
+  end if;
+  select sai_as into v_antes from public.plt_rotas_saida
+   where data_entrega = p_data and caminhao_id = p_caminhao_id and rota = p_rota;
+  if p_sai_as is null then
+    delete from public.plt_rotas_saida where data_entrega = p_data and caminhao_id = p_caminhao_id and rota = p_rota;
+  else
+    insert into public.plt_rotas_saida (data_entrega, caminhao_id, rota, sai_as, definido_por, definido_em)
+    values (p_data, p_caminhao_id, p_rota, p_sai_as, v_eu, now())
+    on conflict (data_entrega, caminhao_id, rota)
+      do update set sai_as = excluded.sai_as, definido_por = excluded.definido_por, definido_em = excluded.definido_em;
+  end if;
+  if v_antes is distinct from p_sai_as then
+    insert into public.plt_logs_atividade (usuario_id, acao, rota, contexto)
+    values (v_eu, 'rota_sai_as', '/fabrica/rotas/programacao',
+            jsonb_build_object('data', p_data, 'caminhao_id', p_caminhao_id, 'rota', p_rota,
+                               'antes', to_char(v_antes, 'HH24:MI'), 'depois', to_char(p_sai_as, 'HH24:MI')));
+  end if;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.plt_fn_senha_decidir(p_pedido_id bigint, p_liberar boolean)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -9152,7 +9333,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_eu is null or not plt_privado.fn_pode_alguma(array['configuracoes.equipe.resetar_senha', 'avisos.admin']) then
-    raise exception 'Só um administrador decide a troca de senha.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de liberar a troca de senha.' using errcode = 'insufficient_privilege';
   end if;
   if p_liberar is null then
     raise exception 'Diga se libera ou não.' using errcode = 'check_violation';
@@ -9163,7 +9344,7 @@ begin
   end if;
   -- D-202: ninguém libera a própria troca — outro administrador decide
   if v_pedido.usuario_id = v_eu then
-    raise exception 'O seu próprio pedido de troca de senha é decidido por outro administrador.'
+    raise exception 'Você não tem a permissão de liberar a troca de senha.'
       using errcode = 'insufficient_privilege';
   end if;
   if v_pedido.usuario_id is not null and not plt_privado.fn_eh_do_meu_time(v_pedido.usuario_id) then
@@ -9281,7 +9462,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('configuracoes.setores.qualidade') then
-    raise exception 'Ligar e desligar o estado da peça é gesto de admin.'
+    raise exception 'Você não tem a permissão de ligar o estado da peça.'
       using errcode = 'insufficient_privilege';
   end if;
   select * into v_setor from public.plt_setores where id = p_setor_id;
@@ -9589,7 +9770,7 @@ declare
   v_motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
 begin
   if not plt_privado.fn_pode('inicio.sugestoes.mover') then
-    raise exception 'Só o dono do sistema move as sugestões no quadro.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de aprovar e mover as sugestões.' using errcode = 'insufficient_privilege';
   end if;
   if p_para is null or p_para not in ('solicitacoes', 'backlog', 'fazendo', 'finalizada', 'recusada') then
     raise exception 'Coluna desconhecida.' using errcode = 'check_violation';
@@ -9642,7 +9823,7 @@ begin
       using errcode = 'check_violation';
   end if;
   if v_t.responsavel_id is distinct from v_eu and not plt_privado.fn_pode('inicio.afazeres.todos') then
-    raise exception 'Só quem está com a tarefa (ou admin) pausa o tempo dela.'
+    raise exception 'Você não tem a permissão de cuidar dos afazeres de todos.'
       using errcode = 'insufficient_privilege';
   end if;
   if v_t.iniciada_em is null then
@@ -9718,7 +9899,7 @@ begin
     raise exception 'Esta passagem não existe.' using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_como_gestor('configuracoes.tempo.decidir', p.setor_id) then
-    raise exception 'Decidir o tempo é do líder do setor ou de um administrador.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de decidir os tempos duvidosos.' using errcode = 'insufficient_privilege';
   end if;
   if p.saida_em is null then
     raise exception 'O card ainda está no setor — decida depois que ele sair.' using errcode = 'check_violation';
@@ -10261,7 +10442,7 @@ begin
     raise exception 'Esta montagem do histórico não existe.' using errcode = 'no_data_found';
   end if;
   if not plt_privado.fn_pode_como_gestor('configuracoes.tempo.decidir', t.setor_id) then
-    raise exception 'Decidir o tempo é do líder do setor ou de um administrador.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de decidir os tempos duvidosos.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_tempo_trello
      set decisao = case when p_decisao = 'desfazer' then null else p_decisao end,
@@ -10490,7 +10671,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if v_quem is null or not plt_privado.fn_pode('super.tiny') then
-    raise exception 'A carga do Tiny é gesto do dono.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão: integração com o Tiny.' using errcode = 'insufficient_privilege';
   end if;
 
   if p_acao = 'contar' then
@@ -10659,7 +10840,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('super.tiny') then
-    raise exception 'Você não tem a permissão de ligar o "Entregue vai ao Tiny".' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão: integração com o Tiny.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_setores
      set tiny_entrega_desde = case when p_ligar then coalesce(tiny_entrega_desde, now()) end
@@ -10685,7 +10866,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_pode('super.tiny') then
-    raise exception 'Você não tem a permissão de mandar de novo ao Tiny.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão: integração com o Tiny.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_tiny_pedido_fila
      set parado_em = null, tentativas = 0, ultimo_erro = null, proxima_em = now(), versao = versao + 1,
@@ -10713,7 +10894,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('configuracoes.estoque.gerir') then
-    raise exception 'Desligar o sincronismo com o Tiny é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o estoque.' using errcode = 'insufficient_privilege';
   end if;
   update public.plt_setores set tiny_sincronizado_desde = null where codigo = 'estoque';
   insert into public.plt_logs_atividade (usuario_id, acao, contexto)
@@ -10740,7 +10921,7 @@ begin
   end if;
   v_usuario := plt_privado.fn_usuario_atual();
   if v_usuario is null or not plt_privado.fn_pode('configuracoes.estoque.gerir') then
-    raise exception 'Ligar o sincronismo com o Tiny é gesto de admin.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de configurar o estoque.' using errcode = 'insufficient_privilege';
   end if;
   v_desde := plt_privado.fn_tiny_estoque_desde();
   if v_desde is not null then
@@ -10779,7 +10960,7 @@ begin
     raise exception 'No modo espião só dá para mexer no que nasceu no teste. Use ''Copiar para o teste''.' using errcode = 'insufficient_privilege';
   end if;
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('super.tiny') then
-    raise exception 'Ligar a consulta de hora em hora é gesto do dono.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão: integração com o Tiny.' using errcode = 'insufficient_privilege';
   end if;
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     select jobid into v_job from cron.job where jobname = 'plt-tiny-mudancas';
@@ -10832,7 +11013,7 @@ declare
   r        record;
 begin
   if v_eu is null or not plt_privado.fn_pode('producao.card.trocar_pecas') then
-    raise exception 'Trocar peça entre pedidos é gesto da logística, do PCP ou de admin.'
+    raise exception 'Você não tem a permissão de trocar peças entre pedidos.'
       using errcode = 'insufficient_privilege';
   end if;
   if p_chave is null or length(p_chave) < 8 or length(p_chave) > 80 then

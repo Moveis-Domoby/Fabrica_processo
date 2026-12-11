@@ -175,6 +175,9 @@ export const RECUSA_DENTRO = {
   plt_fn_geo_marcar: 'marca no mapa o endereço do pedido real', plt_fn_pedido_data_entrega: 'muda a data de entrega do pedido real',
   plt_fn_entrega_nao_realizada: 'muda a data combinada do pedido real (a entrega do teste não existe: a cópia é card avulso)',
   plt_fn_definir_id_producao: 'muda o número de produção do pedido real',
+  // SESSAO-80 (trazida na 76c): a mensagem da véspera — a configuração e a saída da rota real
+  plt_fn_aviso_entrega_salvar: CONFIG,
+  plt_fn_rota_sai_as: 'muda o horário de saída da rota real (e o que a mensagem da véspera diz ao cliente)',
 }
 
 /** As que, de dentro de um teste, não gravam nada e não dão erro (o que devolvem). */

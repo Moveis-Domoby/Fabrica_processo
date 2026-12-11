@@ -65,6 +65,12 @@ export const ACIDENTES = {
     ['danielfelipe', 'alissonhanyell', 'franklinmarcel', 'franklinildo', 'geovanemarcos', 'joaopedro', 'klebercosta']
       .map((u) => [u, (c) => c === 'modos.tablet.abrir']),
   ),
+  // SESSAO-76c (B-027…B-042): a conta do tablet nunca abriu o chat nem as sugestões (a casa
+  // dela é o /tablet, fora da casca com o balão e o menu): a permissão do banco era acidente
+  ...Object.fromEntries(
+    ['tablet-s2', 'tablet-s3', 'tablet-s4', 'tablet-s5', 'tablet-s6', 'tablet-s7']
+      .map((u) => [u, (c) => c.startsWith('chat.') || c.startsWith('inicio.sugestoes.')]),
+  ),
 }
 
 /** O que a investigação viu cada pessoa USAR: nunca pode virar não, nem com a lista acima. */

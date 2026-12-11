@@ -62,10 +62,13 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
   // SESSAO-78: a porta do último pedido — `tabelas.pedidos_dos_membros` (membro_id → linha)
   const rpc = (funcao: string, p: Record<string, unknown>) => {
     // SESSAO-75: a pergunta ao motor (a pessoa ativa daquele login com alguma das permissões)
-    if (funcao === 'plt_fn_servidor_pode') {
+    if (funcao === 'plt_fn_servidor_pode' || funcao === 'plt_fn_servidor_pode_sair') {
       const quem = (tabelas.plt_usuarios ?? []).find(
         (u) => u.auth_user_id === p.p_auth && u.ativo && (p.p_codigos as string[]).some((c) => (u.permissoes as string[]).includes(c)),
       );
+      // SESSAO-76c: o "sair" devolve também se a pessoa está dentro de um teste do modo espião
+      if (funcao === 'plt_fn_servidor_pode_sair')
+        return Promise.resolve({ data: quem ? { pessoa_id: quem.id, no_teste: !!quem.espiao_sessao } : null, error: null });
       return Promise.resolve({ data: quem?.id ?? null, error: null });
     }
     if (funcao !== 'plt_fn_disparo_pedidos') throw new Error(`porta não prevista no teste: ${funcao}`);
@@ -484,6 +487,19 @@ describe('a porta da tela', () => {
       const { api } = interleadsFalsa({ 'GET /inboxes/187': rota });
       expect((await pedir('adm', 'estado', tabelas(), api)).corpo).toMatchObject({ chave: true, chave_ok: false, chave_problema: problema });
     }
+  });
+
+  it('SESSAO-76c (B-X13): de dentro de um teste do modo espião, ligar e desligar não saem (e nada chega à Interleads)', async () => {
+    const t = tabelas();
+    t.plt_usuarios.push({ id: 'esp', auth_user_id: 'a-esp', permissoes: ['configuracoes.interleads.ligar', 'comercial.listas.mensagem'], ativo: true, espiao_sessao: 'teste-1' });
+    const il = interleadsFalsa({});
+    for (const a of ['ligar_respostas', 'desligar_respostas']) {
+      const r = await pedir('esp', a, t, il.api);
+      expect(r.status).toBe(409);
+      expect(r.corpo.mensagem).toBe('No teste, isto não sai do sistema.');
+    }
+    expect(il.pedidos).toHaveLength(0);
+    expect(t.plt_interleads_config).toHaveLength(0);
   });
 
   it('ligar: cadastra UM webhook, guarda o segredo, registra sem ele e não o devolve', async () => {

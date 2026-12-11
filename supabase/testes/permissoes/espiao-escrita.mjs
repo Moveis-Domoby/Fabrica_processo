@@ -26,7 +26,7 @@ import { RETRATO, login } from './retrato.mjs'
 import { montarCenario } from './cenarios.mjs'
 import { RECUSA_DENTRO, IGNORA_DENTRO, PODE_DENTRO } from '../../../scripts/permissoes/espiao-filtro.mjs'
 
-const PRIMEIRA = '20261211100000'
+const PRIMEIRA = '20261211100000_plt_permissoes_motor'
 const DA_SESSAO_76 = ['20261211360000_plt_espiao_estoque.sql', '20261211370000_plt_espiao_portas_escrita.sql', '20261211380000_plt_espiao_so_o_real.sql']
 const SEM_CORRECAO = process.argv.includes('--sem-correcao')
 let falhas = 0
@@ -386,6 +386,45 @@ const listasSemPorta = [...Object.keys(RECUSA_DENTRO), ...Object.keys(IGNORA_DEN
 conferir(listasSemPorta.length === 0, 'as listas não têm porta que não existe mais', listasSemPorta.join(', '))
 const DIVIDA = JSON.parse(await readFile(path.join(RAIZ, 'supabase/testes/permissoes/espiao-divida.json'), 'utf8'))
 conferir(Array.isArray(DIVIDA) && DIVIDA.length === 0, 'a lista da dívida do espião continua vazia', DIVIDA.join(', '))
+
+titulo('6 · O QUE SAI DO SISTEMA (as funções do servidor): de dentro do teste, nada sai (SESSAO-76c, B-X13)')
+// 6a · a pergunta do banco: a permissão E "não está num teste"
+await tentar(DONO, `select public.plt_fn_espiao_entrar('${T}')`)
+const sairDentro = await tentar('', `select public.plt_fn_servidor_pode_sair('${DONO}', array['comercial.listas.enviar_membro']) as r`, 'service_role')
+conferir(sairDentro.ok && sairDentro.linhas[0].r?.no_teste === true, 'o dono DENTRO do teste: a pergunta "pode sair?" responde que ele está num teste (o envio direto ao cliente real não sai)', JSON.stringify(sairDentro.linhas?.[0] ?? sairDentro.message))
+await tentar(DONO, `select public.plt_fn_espiao_voltar()`)
+const sairFora = await tentar('', `select public.plt_fn_servidor_pode_sair('${DONO}', array['comercial.listas.enviar_membro']) as r`, 'service_role')
+conferir(sairFora.ok && sairFora.linhas[0].r?.no_teste === false && !!sairFora.linhas[0].r?.pessoa_id, 'fora do teste, a mesma pergunta deixa sair (a prova da prova)', JSON.stringify(sairFora.linhas?.[0] ?? sairFora.message))
+const sairLogado = await tentar(DONO, `select public.plt_fn_servidor_pode_sair('${DONO}', array['comercial.listas.enviar_membro'])`)
+conferir(!sairLogado.ok, 'o navegador não chama a pergunta (só a chave de serviço)', sairLogado.message)
+// 6b · as chamadas e a gravação de dentro do teste: nada começa, ninguém entra, nada se grava
+await tentar(DONO, `select public.plt_fn_espiao_entrar('${T}')`)
+const chamadaDentro = await tentar('', `insert into public.plt_chat_chamadas (conversa_id, iniciada_por, video) values (${C.conversa}, '${ids.wallace}', false)`, '')
+conferir(!chamadaDentro.ok && /No teste, isto não sai do sistema/.test(chamadaDentro.message), 'de dentro do teste, nenhuma chamada começa (nem pela máquina, com o login de quem está no teste)', chamadaDentro.message)
+const codigoDentro = await tentar('', `insert into public.plt_chat_gravacao_codigos (usuario_id, email, resumo) values ('${ids.wallace}', 'x@y.z', 'r')`, '')
+conferir(!codigoDentro.ok && /No teste, isto não sai do sistema/.test(codigoDentro.message ?? ''), 'e nenhum código de gravação vai por e-mail', codigoDentro.message)
+await tentar(DONO, `select public.plt_fn_espiao_voltar()`)
+const chamadaFora = await tentar('', `insert into public.plt_chat_chamadas (conversa_id, iniciada_por, video) values (${C.conversa}, '${ids.wallace}', false)`, '')
+conferir(chamadaFora.ok || !/No teste, isto não sai do sistema/.test(chamadaFora.message ?? ''), 'fora do teste, a chamada começa (a prova da prova)', chamadaFora.message)
+// 6c · o guarda estático: toda função do servidor que manda algo para fora pergunta "pode sair?"
+const FUNCOES_QUE_SAEM = {
+  'supabase/functions/disparar-membro-individual/index.ts': /sai: true/,
+  'supabase/functions/interleads/nucleo.ts': /plt_fn_servidor_pode_sair/,
+  'supabase/functions/aviso-entrega/nucleo.ts': /plt_fn_servidor_pode_sair/,
+}
+const semPergunta = []
+for (const [arq, padrao] of Object.entries(FUNCOES_QUE_SAEM)) {
+  const texto = await readFile(path.join(RAIZ, arq), 'utf8').catch(() => '')
+  if (!padrao.test(texto)) semPergunta.push(arq)
+}
+// função do servidor nova que pergunta ao motor com o login de quem chamou TEM que estar na lista acima, ou dizer que não sai
+const QUE_SO_LEEM = new Set(['autenticacao', 'geocodificar', 'calcular-rota', 'fotos-tiny', 'saude', 'api', 'chat-chamada', 'chat-gravacao', 'chat-push',
+  'chat-figurinhas-limpar', 'chat-limpar-orfaos', 'enviar-proximo-disparo', 'tiny-fabrica-token', 'tiny-v3', 'webhook-interleads'])
+const pastas = (await readdir(path.join(RAIZ, 'supabase/functions'))).filter((n) => !n.startsWith('_') && !n.includes('.'))
+const novas = pastas.filter((n) => !QUE_SO_LEEM.has(n) && !Object.keys(FUNCOES_QUE_SAEM).some((a) => a.includes(`/${n}/`)))
+conferir(semPergunta.length === 0 && novas.length === 0,
+  `as ${Object.keys(FUNCOES_QUE_SAEM).length} funções do servidor que mandam algo para fora (o envio ao cliente, o teste da mensagem da véspera, a ligação com a Interleads) perguntam "pode sair?"; as outras ${QUE_SO_LEEM.size} estão classificadas (as chamadas e a gravação: o gatilho do banco recusa)`,
+  [...semPergunta.map((a) => `sem a pergunta: ${a}`), ...novas.map((n) => `função nova sem classificar: ${n}`)].join(' | '))
 
 await bd.exec('rollback')
 await bd.close()

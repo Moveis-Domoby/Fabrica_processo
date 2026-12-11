@@ -735,6 +735,9 @@ begin
       then 'Escolha uma área que exista.'
     -- a área de um admin só o dono define; o gestor não muda a área de ninguém
     when p_areas is not null and not plt_privado.fn_sou_super()
+         -- SESSAO-76c (B-045): ao cadastrar, a área do próprio cargo escolhido não é "mudar a
+         -- área" (a pessoa nasce com ela) — o gestor cadastra no time, com a área dele
+         and not (p_acao = 'cadastrar' and p_areas <@ coalesce((select array[c.area] from public.plt_cargos c where c.id = p_cargo_id), '{}'::text[]))
          and (not plt_privado.fn_pode('configuracoes.equipe.editar')
               or coalesce((select c.nivel = 'admin' from public.plt_cargos c
                             where c.id = coalesce(p_cargo_id, (select a.cargo_id from public.plt_usuarios a where a.id = p_alvo))), false))

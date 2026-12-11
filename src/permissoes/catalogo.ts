@@ -191,7 +191,8 @@ export const CATALOGO: readonly Permissao[] = [
     ['pcp.quadro.ver', 'Pode ver o PCP', 'Abre o PCP: reabastecimento, pedidos aguardando e todos os pedidos.', 'D', 'admin logistica'],
     ['pcp.pedido.liberar', 'Pode liberar pedido', 'Manda o pedido para a produção.', 'D', 'admin logistica'],
     ['pcp.pedido.liberar_parcial', 'Pode fazer liberação parcial', 'Libera só parte das peças do pedido.', 'D', 'admin logistica'],
-    ['pcp.pedido.standby', 'Pode pôr em standby', 'Segura e solta o pedido que ela alcança.', 'D', 'admin logistica lider'],
+    // SESSAO-76c: o líder nunca alcançou o card do pedido (ele mora no PCP) — o "lider" saiu do "hoje"
+    ['pcp.pedido.standby', 'Pode pôr em standby', 'Segura e solta o pedido que ela alcança.', 'D', 'admin logistica'],
     ['pcp.pedido.ocultar', 'Pode ocultar do PCP', 'Tira o pedido da lista sem cancelar.', 'D', 'admin logistica'],
     ['pcp.pedido.remover', 'Pode remover do PCP', 'O jeito antigo de tirar o pedido da lista.', 'D', 'admin logistica'],
     ['pcp.pedido.cancelar', 'Pode cancelar a fabricação', 'Cancela a fabricação do pedido.', 'D', 'admin logistica'],
@@ -383,13 +384,15 @@ export const CATALOGO: readonly Permissao[] = [
     ['configuracoes.api.gerir', 'Pode cuidar da API', 'As chaves e os avisos para outros sistemas.', 'A', 'admin'],
     ['configuracoes.interleads.ver', 'Pode ver a ligação com a Interleads', 'Se a chave está certa e se as respostas estão ligadas.', 'A', 'admin'],
     ['configuracoes.interleads.ligar', 'Pode ligar e desligar as respostas da Interleads', 'As respostas dos clientes voltando para a lista.', 'A', 'admin'],
+    // SESSAO-80 (trazida na 76c): a mensagem da véspera para o cliente da rota — a tela é só de admin
+    ['configuracoes.mensagens_entrega.gerir', 'Pode cuidar das mensagens de entrega', 'A mensagem da véspera para o cliente da rota: o horário, o modelo e o teste.', 'A', 'admin'],
     ['configuracoes.espaco.ver', 'Pode ver o espaço dos arquivos', 'Quanto os arquivos ocupam.', 'A', 'admin'],
   ]),
 
   // ----------------------------------------------------------------- AVISOS
   ...tela('avisos', 'administrativo', 'Receber avisos', [
     ['avisos.pcp', 'Recebe os avisos do PCP', 'O que muda nos pedidos do PCP.', 'D', 'admin pcp'],
-    ['avisos.logistica', 'Recebe os avisos da logística', 'Peça pronta, devolução, entrega.', 'D', 'admin logistica'],
+    ['avisos.logistica', 'Recebe os avisos da logística', 'Devolução, pedido cancelado com móveis e o cliente que respondeu à mensagem da entrega.', 'D', 'admin logistica'],
     ['avisos.lideranca', 'Recebe os avisos da liderança', 'Qualidade e tempo dos setores dela.', 'G', 'admin lider'],
     ['avisos.admin', 'Recebe os avisos de admin', 'Pedidos de senha e o que precisa de decisão.', 'A', 'admin'],
     ['avisos.sistema', 'Recebe os erros das automações sem precisar ligar', 'Já nasce ligado.', 'S', 'super', { soSuper: true }],

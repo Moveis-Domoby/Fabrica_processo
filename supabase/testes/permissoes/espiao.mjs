@@ -19,7 +19,7 @@ import { montarBanco, RAIZ } from './montar-banco.mjs'
 import { RETRATO, login } from './retrato.mjs'
 import { montarCenario } from './cenarios.mjs'
 
-const PRIMEIRA = '20261211100000'
+const PRIMEIRA = '20261211100000_plt_permissoes_motor'
 const DO_ESPIAO = '20261211300000'
 let falhas = 0
 let provas = 0
@@ -218,7 +218,8 @@ for (const [quem, auth] of [['admin', ADM], ['operador', OPE]]) {
   const v = await tentar(auth, `select (select count(*) from public.plt_metas where espiao is not null)::int as metas,
      (select count(*) from public.plt_tarefas where espiao is not null)::int as tarefas,
      (select count(*) from public.plt_chat_conversas where espiao is not null)::int as conversas,
-     (select count(*) from public.listas_disparo where espiao is not null)::int as listas`)
+     -- SESSAO-76c: sem a permissão de ver as listas, a leitura recusa com a frase (B-004) — conta só para quem vê
+     (select case when plt_privado.fn_pode_alguma(array['comercial.listas.ver', 'comercial.dashboard.ver']) then (select count(*) from public.listas_disparo where espiao is not null) else 0 end)::int as listas`)
   conferir(v.ok && Object.values(v.linhas[0]).every((n) => n === 0), `quem está fora (${quem}) não vê nenhuma linha do teste`, JSON.stringify(v.linhas?.[0] ?? v.message))
 }
 const mexeFora = await tentar(ADM, `update public.plt_metas set alvo = 1 where titulo = 'Meta do teste 75'`, '')

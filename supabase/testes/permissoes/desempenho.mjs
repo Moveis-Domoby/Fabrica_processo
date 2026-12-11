@@ -107,7 +107,7 @@ async function medir(ate, dentro = false) {
 }
 // SESSAO-75: --espiao compara antes e depois do modo espião (fora e dentro de um teste)
 const espiao = process.argv.includes('--espiao')
-const CORTE = espiao ? '20261211300000' : '20261211100000'
+const CORTE = espiao ? '20261211300000' : '20261211100000_plt_permissoes_motor'
 const antes = await medir(CORTE)
 console.error('antes:', JSON.stringify(antes.r))
 const depois = await medir(null)

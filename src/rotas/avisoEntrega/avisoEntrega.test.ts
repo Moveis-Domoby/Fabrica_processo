@@ -63,6 +63,15 @@ function bancoFalso(portas: Record<string, (p: any) => unknown>, tabelas: Record
   const chamadas: { nome: string; p: any }[] = []
   const rpc = (nome: string, p: Record<string, unknown>) => {
     chamadas.push({ nome, p })
+    // SESSAO-74/76c: a pergunta ao motor (a pessoa do login com alguma das permissões; o "sair" diz se está num teste)
+    if (nome === 'plt_fn_servidor_pode' || nome === 'plt_fn_servidor_pode_sair') {
+      const quem = (tabelas.plt_usuarios ?? []).find(
+        (u: any) => u.auth_user_id === p.p_auth && u.ativo && (p.p_codigos as string[]).some((c) => (u.permissoes ?? (u.papel === 'admin' ? [c] : [])).includes(c)),
+      )
+      if (nome === 'plt_fn_servidor_pode_sair')
+        return Promise.resolve({ data: quem ? { pessoa_id: quem.id, no_teste: !!quem.espiao_sessao } : null, error: null })
+      return Promise.resolve({ data: quem?.id ?? null, error: null })
+    }
     const f = portas[nome]
     if (!f) return Promise.resolve({ data: null, error: { message: `porta não prevista: ${nome}` } })
     return Promise.resolve({ data: f(p), error: null })
@@ -589,6 +598,19 @@ describe('o fim do fluxo e a porta da função', () => {
     const r = await tratarAviso('POST', { segredo: null, autorizacao: 'Bearer adm' }, '{"acao":"testar_agora"}', amb)
     expect(r.status).toBe(200)
     expect(b.chamadas.find((c) => c.nome === 'plt_fn_aviso_entrega_preparar' && c.p.p_manual)!.p).toEqual({ p_criar: false, p_manual: true })
+  })
+
+  it('SESSAO-76c (B-X13): o "Enviar teste agora" de dentro de um teste do modo espião não sai', async () => {
+    const il = interleadsFalsa({})
+    const b = bancoFalso(preparo([], 'teste'), {
+      plt_usuarios: [{ id: 'u1', auth_user_id: 'adm', papel: 'admin', ativo: true, espiao_sessao: 'teste-1' }],
+      plt_logs_atividade: [],
+    })
+    const amb = { banco: b.banco, api: il.api, conferirToken: async (t: string) => t || null, lerSegredo: async () => 'certo', ...semEspera }
+    const r = await tratarAviso('POST', { segredo: null, autorizacao: 'Bearer adm' }, '{"acao":"testar_agora"}', amb)
+    expect(r.status).toBe(409)
+    expect(JSON.stringify(r.corpo)).toContain('No teste, isto não sai do sistema.')
+    expect(b.chamadas.some((c) => c.nome === 'plt_fn_aviso_entrega_preparar')).toBe(false)
   })
 
   it('o nome do contato na Interleads para a prévia (uma chamada)', async () => {

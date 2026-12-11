@@ -87,8 +87,13 @@ export async function tratarPedido(
         : acao === 'estado'
           ? ['configuracoes.interleads.ver', 'configuracoes.interleads.ligar']
           : ['configuracoes.interleads.ligar']
-    const { data: pessoaId, error } = await amb.banco.rpc('plt_fn_servidor_pode', { p_auth: authId, p_codigos: codigos })
+    // SESSAO-76c (B-X13): ligar e desligar mexem na Interleads (fora do sistema): de dentro
+    // de um teste do modo espião, nada sai. As consultas (catálogo, nome) só leem.
+    const sai = acao === 'ligar_respostas' || acao === 'desligar_respostas'
+    const { data: resposta, error } = await amb.banco.rpc(sai ? 'plt_fn_servidor_pode_sair' : 'plt_fn_servidor_pode', { p_auth: authId, p_codigos: codigos })
     if (error) throw new Error(error.message)
+    const pessoaId = sai ? (resposta as { pessoa_id?: string } | null)?.pessoa_id ?? null : resposta
+    if (sai && pessoaId && (resposta as { no_teste?: boolean }).no_teste) return erro(409, 'No teste, isto não sai do sistema.')
     if (!pessoaId) {
       return acao === 'catalogo' || acao === 'nome_contato'
         ? erro(403, 'Você não tem acesso ao Comercial.')

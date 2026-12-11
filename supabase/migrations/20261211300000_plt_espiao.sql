@@ -555,6 +555,8 @@ declare
   v_temp  uuid[];
   v_n     bigint;
   v_volta integer := 0;
+  v_volta2 integer;
+  v_falhou boolean;
 begin
   if p_teste is null then
     raise exception 'Diga qual teste.' using errcode = 'check_violation';
@@ -620,7 +622,32 @@ begin
   end loop;
   -- 4 · as contas temporárias
   if cardinality(v_temp) > 0 then
+    -- SESSAO-76c (B-X16): o que aponta para a conta temporária e ficou SEM a marca (o
+    -- registro do login dela, gravado pela função do servidor; o aviso que a máquina
+    -- mandou para ela) é do teste — a conta só existe dentro dele. Sai junto, em
+    -- qualquer tabela, marcada ou não. Registro real não aponta para conta temporária.
+    for v_volta2 in 1 .. 4 loop
+      v_falhou := false;
+      for k in
+        select distinct cl.relname as filho, a.attname as coluna
+          from pg_constraint c
+          join pg_class cl on cl.oid = c.conrelid join pg_namespace n on n.oid = cl.relnamespace
+          join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+         where c.contype = 'f' and n.nspname = 'public' and cardinality(c.conkey) = 1
+           and c.confrelid = 'public.plt_usuarios'::regclass
+           and cl.relname <> 'plt_usuarios'
+      loop
+        begin
+          execute format('delete from public.%I where %I = any ($1)', k.filho, k.coluna) using v_temp;
+        exception when foreign_key_violation then
+          v_falhou := true;   -- outra linha ainda aponta para esta: a próxima volta resolve
+        end;
+      end loop;
+      exit when not v_falhou;
+    end loop;
     delete from public.plt_usuario_setores where usuario_id = any (v_temp);
+    -- a própria pessoa temporária que outra conta temporária referencie (criada_por etc.)
+    update public.plt_usuarios set espiao_sessao = null where id = any (v_temp);
     delete from public.plt_usuarios where id = any (v_temp);
   end if;
   perform set_config('plt.espiao_limpeza', '', true);

@@ -102,6 +102,7 @@ export const TELAS: readonly Tela[] = [
   { rota: '/configuracoes/api', permissao: ['configuracoes.api.gerir'], menu: { grupo: 'configuracoes', rotulo: 'API e integrações' } },
   // SESSAO-77: a ligação do disparo com o WhatsApp oficial
   { rota: '/configuracoes/interleads', permissao: ['configuracoes.interleads.ver'], menu: { grupo: 'configuracoes', rotulo: 'Interleads' } },
+  { rota: '/configuracoes/mensagens-entrega', permissao: ['configuracoes.mensagens_entrega.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Mensagens de entrega' } },
   { rota: '/configuracoes/espaco', permissao: ['configuracoes.espaco.ver'], menu: { grupo: 'configuracoes', rotulo: 'Espaço dos arquivos' } },
 
   { rota: '/super-admin/automacoes', permissao: ['super.automacoes'], menu: { grupo: 'super-admin', rotulo: 'Automações' } },

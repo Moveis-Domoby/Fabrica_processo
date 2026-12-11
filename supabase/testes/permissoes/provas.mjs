@@ -23,7 +23,7 @@ import { CENARIOS, montarCenario } from './cenarios.mjs'
 const importar = (p) => import(pathToFileURL(path.join(RAIZ, p)).href)
 const { CATALOGO } = await importar('src/permissoes/catalogo.ts')
 const { EXCECOES } = await importar('supabase/testes/permissoes/excecoes.mjs')
-const PRIMEIRA = '20261211100000'
+const PRIMEIRA = '20261211100000_plt_permissoes_motor'
 const CODIGOS = CATALOGO.map((c) => c.codigo)
 const POR = new Map(CATALOGO.map((c) => [c.codigo, c]))
 
@@ -91,7 +91,10 @@ const depoisDaTroca = JSON.stringify(await linhas(`select id, nivel, cargo_id, a
 
 titulo('1 · O GUARDA: nenhuma regra fora do motor')
 const NUCLEO = new Set(['fn_usuario_gestor_do_setor', 'fn_setores_que_giro', 'fn_lider_do_setor', 'fn_meus_vinculos', 'fn_usuario_alcanca',
-  'fn_usuario_permissoes', 'fn_reserva_chave', 'fn_regras_de_hoje', 'fn_permissoes_de_hoje', 'fn_converter_pela_reserva', 'plt_fn_equipe_abertura'])
+  'fn_usuario_permissoes', 'fn_reserva_chave', 'fn_regras_de_hoje', 'fn_permissoes_de_hoje', 'fn_converter_pela_reserva', 'plt_fn_equipe_abertura',
+  // SESSAO-76c: a recusa em português da gravação direta lê a coluna "gestor do setor" DA LINHA (o vínculo
+  // que se está gravando) para a mesma regra da tabela — não é a regra antiga
+  'fn_recusa_em_portugues'])
 const PROIBIDAS = /\b(fn_eh_admin|fn_eh_super_admin|fn_eh_lider\w*|fn_tem_modulo|fn_eh_logistica|fn_eh_so_tv|fn_eh_entregador|fn_tem_modo_tv|fn_pode_ver_expedicao|fn_pode_editar_card|fn_pode_mexer_entrega|fn_negar_sem_modulo|fn_tempo_so_admin|fn_chat_eh_lider|fn_setores_dashboard|fn_setores_que_lidero)\s*\(|\b(super_admin|modulos|lider_do_setor|pode_auxiliar|papel)\b/g
 export function usosProibidos(corpo) {
   // 'super_admin' entre aspas é o NOME do nível novo (linguagem do motor), não a coluna antiga
@@ -467,7 +470,9 @@ await alcance('o entregador não registra a de outra rota', X.entregador, `selec
 const doDia = await tentar(X.entregador, `select public.plt_fn_entregas_do_dia() as r`)
 conferir(doDia.ok && doDia.linhas[0].r.caminhoes.length === 1, 'nas Entregas do dia, o entregador vê só a rota dele', JSON.stringify(doDia.linhas?.[0]?.r?.caminhoes ?? doDia.message))
 await alcance('o gestor edita etapa do setor dele', X.gestorMontagem, `update public.plt_etapas set nome = nome where setor_id = ${C.setor.montagem}`, true)
-conferir((await tentar(X.gestorMontagem, `update public.plt_etapas set nome = nome where setor_id = ${C.setor.secc}`)).n === 0, 'e nenhuma linha de etapa de outro setor')
+// SESSAO-76c: a etapa de outro setor recusa com a frase em português (antes: "0 linhas", calada)
+const etapaDeOutro = await tentar(X.gestorMontagem, `update public.plt_etapas set nome = nome where setor_id = ${C.setor.secc}`)
+conferir(!etapaDeOutro.ok && /Você não tem a permissão de editar as etapas/.test(etapaDeOutro.message ?? ''), 'e a etapa de outro setor recusa com a frase (nunca "0 linhas" calado)', etapaDeOutro.message)
 
 titulo('6b · OS MODOS DE TELA')
 const modos = Object.fromEntries((await linhas(`select usuario, plt_privado.fn_modo_da_pessoa(id) as m from public.plt_usuarios where usuario in ('tablet-s2', 'wallace', 'guilherme', 'joaopedro', 'cen.entregador', 'cen.tv')`)).map((x) => [x.usuario, x.m]))
