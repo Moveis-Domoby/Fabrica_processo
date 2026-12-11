@@ -157,3 +157,7 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### E-423
 
 - [2026-12-11] **E-423** (Claude Code, SESSAO-76, fila) · **"delete from" contava como leitura** no guarda do filtro do espião: a regra `from|join <tabela marcada>` pegava `delete from public.plt_programacoes`, e a porta de "desprogramar" ficava acusada de ler sem o filtro (sem nada a filtrar). **Correção:** a busca ignora `from` precedido de `delete` (nos dois lados: o gerador e a prova), e a gravação fica com o guarda da tabela.
+
+### E-425
+
+- [2026-12-11] **E-425** (Claude Code, SESSAO-80, fila) · **`texto[] || 'palavra'` no plpgsql quebra em tempo de execução: o literal sem tipo vira `text[]` e o Postgres tenta lê-lo como lista** ("malformed array literal") — a função compilou e só caiu quando a mudança aconteceu. *Correção:* `array_append(v_lista, 'palavra')` (ou `'palavra'::text`). O teste que passou pela linha (o salvar com algo mudado) pegou; o que só confere a recusa não pegaria.

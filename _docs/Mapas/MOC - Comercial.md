@@ -21,6 +21,7 @@ tags: [mapa, moc, area/comercial]
 ## Últimas sessões da área (a mais nova primeiro)
 
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] — 📦 entregue no ramo (09/12)
+- **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] — 📦 no ramo (11/12): os dois nomes no disparo ("no sistema" e "na Interleads", [[D-603 - Os dois nomes no sistema e na Interleads|D-603]]); a resposta à mensagem da véspera passa pelo mesmo retorno da Interleads
 - **77** · [[SESSAO-77 - Disparos Direto pela Interleads]] · [[handoff_2026_12_09_sessao77_disparos_pela_interleads|handoff]] — 📦 entregue no ramo (09/12)
 - **54** · [[SESSAO-54 - Comercial - Janelas da Plataforma e Limpeza da Funcao Antiga]] · [[handoff_2026_11_18_sessao54_comercial_janelas_e_limpeza|handoff]] — ✅ no ar (25/11)
 - **32** · [[SESSAO-32 - Desempenho e Escala - Adequacao de Toda a Plataforma]] · [[handoff_2026_10_16_sessao32_desempenho_escala|handoff]]
@@ -37,7 +38,7 @@ tags: [mapa, moc, area/comercial]
 - [[D-533 - Etiquetas e quem atende se configuram por lista na tela|D-533]] · Etiquetas e quem atende se configuram por lista, na tela
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (12)
+## Provisórias ⏳ — valem até o dono dizer o contrário (28)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -51,6 +52,22 @@ tags: [mapa, moc, area/comercial]
 - [[D-536 - O que cada falha do disparo faz e nunca mandar duas vezes|D-536]] · O que cada falha do disparo faz, e nunca mandar duas vezes
 - [[D-559 - O ultimo pedido do cliente no disparo e o mais recente em qualquer situacao|D-559]] · O último pedido do cliente no disparo é o mais recente, em qualquer situação
 - [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo
+- [[D-590 - A tela Mensagens de entrega e so de admin|D-590]] · A tela "Mensagens de entrega" é só de admin
+- [[D-591 - A mensagem da vespera sai todo dia no horario da tela|D-591]] · A mensagem da véspera sai todo dia no horário da tela
+- [[D-592 - A janela de chegada por rota e o Sai as|D-592]] · A janela de chegada é por rota, com o "Sai às"
+- [[D-593 - Um aviso por cliente por dia juntando os pedidos|D-593]] · Um aviso por cliente por dia, juntando os pedidos
+- [[D-594 - O teste ate 3 contatos amostra e Enviar teste agora|D-594]] · O teste: até 3 contatos, a amostra e o "Enviar teste agora"
+- [[D-595 - Os botoes valem pela ordem|D-595]] · Os botões valem pela ordem (editável)
+- [[D-596 - Texto digitado lembrete e depois a logistica|D-596]] · Texto digitado: um lembrete; depois, a logística
+- [[D-597 - O toque e do aviso o texto vai para o envio mais recente|D-597]] · O toque é do aviso; o texto vai para o envio mais recente
+- [[D-598 - A IA volta no Falar com a loja e no fim do fluxo|D-598]] · A IA volta no "Falar com a loja" e no fim do fluxo
+- [[D-599 - Nao avisar por pedido e os lembretes de quem ja foi avisado|D-599]] · "Não avisar" por pedido e o lembrete de quem já foi avisado
+- [[D-600 - Vale a ultima resposta e o sistema nunca devolve a rota|D-600]] · Vale a última resposta; o sistema nunca devolve o pedido à rota
+- [[D-601 - Os botoes do Outro assunto|D-601]] · Os botões do "Outro assunto": "Falar com a loja" e "Falar com logística"
+- [[D-602 - Falar com a loja volta ao atendimento e Falar com logistica vai ao time|D-602]] · "Falar com a loja" volta ao atendimento; "Falar com logística" vai ao time Logística
+- [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads"
+- [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas
+- [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h
 
 ## Onde mais ler (só o que a demanda tocar)
 

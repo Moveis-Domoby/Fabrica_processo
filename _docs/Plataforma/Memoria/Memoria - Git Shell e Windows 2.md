@@ -96,3 +96,6 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-422
 
 - [2026-12-11] **E-422** (Claude Code, SESSAO-76, fila) · **Matar processo pelo nome derrubou o próprio agente**: para derrubar os servidores do ambiente de teste, rodei um `Stop-Process` em todo `node.exe` cujo comando tinha "sessao-76". O processo do Escritório e o do próprio agente também tinham — o job caiu sem reporte e sem commit (05:53). **Correção, regra para sempre:** nunca derrubar processo pelo nome do programa nem por pedaço do comando (`node`, `vite`, `npm`, o nome da mesa). Quem sobe guarda o **PID** e derruba só ele; o ambiente de teste das permissões grava os seus PIDs em `.teste-permissoes/<porta>.pid` (fora do git) e tem o `npm run teste:permissoes:desligar`, que derruba só esses (com os filhos, `taskkill /PID … /T /F`). E commitar por frente assim que a bateria passa, para a queda não levar o trabalho.
+### E-426
+
+- [2026-12-11] **E-426** (Claude Code, SESSAO-80, fila) · **`cd` de novo (sexta reincidência de [[Memoria - Git Shell e Windows 1#E-74|E-74]]):** um laço de `sed` sobre as decisões começou com `cd` na pasta das decisões "para encurtar" — o app adotou a pasta como a de trabalho. Nenhum estrago (os caminhos do laço já eram absolutos). *Correção:* o laço com o caminho absoluto em cada arquivo; o `cd` não ajuda nem quando os caminhos já são absolutos — é só tirar.
