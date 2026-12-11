@@ -31,9 +31,9 @@ O roteiro do dono:
 3. Em **Configurações › Mensagens de entrega**, "Escolher modelo" → `Entrega amanha janela` → ligar as variáveis (1 Primeiro nome do pedido, 2 Número do pedido, 3 Data da entrega, 4 Início da janela, 5 Fim da janela); conferir as ações dos botões; **Salvar alterações**. Em Configurações › Interleads, as respostas precisam estar **ligadas**.
 4. **Teste** → na caixinha, o seu número (ou busque o seu nome na base) → **Ligar o teste**.
 5. Às 18h15 (ou **Enviar teste agora**, que manda na hora) o WhatsApp chega com a janela.
-6. Toque em cada botão, conferindo que **só a plataforma responde, sem a IA**: "Confirmo" (agradecimento); "Outro assunto" (chegam os dois botões); "Falar com logística" (resposta e a conversa vai para Logística); toque "Outro assunto" de novo e "Falar com a loja" (a etiqueta `agente-off` some da conversa e **a IA volta**, como pedido); escreva um texto qualquer (chega o lembrete com os botões) e outro texto (nada automático; a conversa vai para Logística). O último teste aparece na tela com o que você respondeu.
+6. Confira que **só a plataforma responde, sem a IA**: (a) **antes de tocar**, escreva um texto (chega o lembrete com os botões) e outro (nada automático; a conversa vai para Logística); (b) "Outro assunto" (os dois botões) → "Falar com logística" (resposta; Logística); escrever agora não recebe nada; (c) "Confirmo" (agradecimento); (d) por último "Outro assunto" → "Falar com a loja": a `agente-off` sai, **a IA volta**, e o que você escrever depois é com a loja (a plataforma não responde mais). O último teste aparece na tela.
    - **A prova de que a etiqueta desliga a IA é esta**: com a `agente-off` na conversa, a IA não pode responder nada; depois do "Falar com a loja", ela volta. Se a IA responder com a etiqueta, o ajuste é na configuração da IA na Interleads.
-   - Se você **tiver pedido na rota de amanhã**, a resposta vale de verdade ("Preciso remarcar" tira o pedido da rota). Sem pedido, sai uma amostra que não mexe em nada.
+   - Com **pedido na rota de amanhã**, a resposta vale de verdade ("Preciso remarcar" tira o pedido da rota; numa rota sem ordem salva, os que ficam podem se rearrumar pela sugestão). Sem pedido: amostra.
 7. Em **Rotas › Programação › Já programadas**: o "Sai às" de cada rota, o selo de cada pedido e o "Não avisar".
 
 Prints (vitrine: as telas de verdade sobre um banco local com uma rota de mentira) em `C:\Users\wccau\.escritorio\telas\domoby\sessao-80-aviso-da-vespera\`: 01–06 Configurações (produção, caixinha, teste, modelo recusado, celular, confirmar produção) · 07–11 Já programadas (selos, removido, "Sai às", tirar avisado; celular e tablet) · 12 Programar · 13 o sino.
@@ -103,7 +103,7 @@ Demanda, diário, 16 decisões, [[Memoria - Banco e SQL 2#E-425|E-425]], [[Memor
 ## 10. Ficou pendente
 
 - O teste do dono (§3) — até ele, o formato dos botões dentro da conversa (lista de opções da Interleads) e a ligação "mensagem respondida" são a melhor informação, não fato. O primeiro evento real fica gravado bruto (`webhook_eventos_crm`, tipo `interleads_aviso_entrega`).
-- Ideias para depois (fora do escopo): o aviso de hoje para quem entra na rota no próprio dia; o imprevisto automático; a saída e o "você é o próximo".
+- Revisão r1 (rodada 2): "Falar com a loja" encerra o fluxo do aviso; texto depois de um botão que fechou a conversa só registra (diário).
 
 ### Aguardando decisão do dono
 

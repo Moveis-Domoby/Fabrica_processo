@@ -62,3 +62,11 @@ Demanda: [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]]
 - Verificador (`--gerar` e depois sem nada): **✅ zero erro** (16 avisos, os de notas antigas + o handoff no teto exato). O mapa de Logística passou do teto com as 16 decisões: as que são da conversa na Interleads (D-590, D-597, D-598, D-601…D-604) ficaram na área Comercial.
 - Leitura da demanda: 181,4 KB (meta 150) — a lista de leitura veio do pedido (dois mapas + quatro notas da Interleads + três handoffs).
 - Um `cd` escapou ([[Memoria - Git Shell e Windows 2#E-426|E-426]]).
+
+## Rodada 2 (revisão r1, 11/12)
+
+- **"Falar com a loja" encerra o fluxo:** a porta da resposta grava o fato `fim_do_fluxo` (porque: loja) no mesmo gesto; a busca do aviso (`plt_fn_aviso_entrega_achar`) não acha mais esse aviso pela conversa nem pelo telefone — só pela mensagem com botões respondida (um botão nosso tocado de propósito depois). Assim, a primeira mensagem do cliente à loja não religa a etiqueta nem recebe o lembrete.
+- **Texto depois de um botão que fechou a conversa só registra:** resposta `so_registro` (não muda o selo — a projeção pula) quando o aviso já tem "confirmou", "não confirmou", "logística" ou "texto depois do lembrete"; o servidor não manda nada nem passa a conversa (só confere a etiqueta da pausa). De quebra, o sino de "respondeu por mensagem" sai uma vez só, não a cada texto.
+- Cosmético: a prévia das mensagens do fluxo usa o pedido e o dia da prévia do modelo (print `r2-01-previa-do-fluxo-mesma-data.png`).
+- Handoff: o passo 6 do "Como testar" refeito na ordem certa e a nota da ordem numa rota sem ordem salva.
+- Provas: 2 casos novos no Vitest e 4 conferências novas no bloco do banco.
