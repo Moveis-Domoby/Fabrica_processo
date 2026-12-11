@@ -83,3 +83,12 @@ where (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
 - **O filtro nas portas de leitura é gerado:** `node scripts/permissoes/espiao-filtro.mjs` reescreve cada leitura de tabela marcada nas portas estáveis (e na abertura) — `from public.x a` vira `from (select * from public.x where <filtro>) a` — e grava a atualização com a trava de impressão digital. Porta de leitura nova: rode o gerador (ou escreva o filtro à mão).
 - **A prova:** `espiao.mjs` chama **toda** porta, como três pessoas de fora, com os ids do teste: nada do teste pode aparecer.
 - **Os sinais ao vivo** de quem está num teste não saem ([[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]]); "marcar como lida" no real, de dentro do teste, não grava ([[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]]).
+
+### O modo espião, SESSAO-76 (as portas que gravam e o ambiente de teste)
+
+- **A dívida acabou:** toda porta que lê tabela marcada — de leitura **ou que grava** — tem o filtro. A lista `espiao-divida.json` está vazia e a prova (`espiao.mjs`, bloco 8) reprova qualquer nome nela. Porta nova: rode `node scripts/permissoes/espiao-filtro.mjs` (ele regera as duas atualizações, a das portas de leitura e a das que gravam).
+- **Porta nova que grava o que não tem marca** (configuração, cadastro, presença, tempo, estoque, Tiny) tem que entrar numa das listas do gerador, com o motivo: `RECUSA_DENTRO` (recusa de dentro do teste com a frase de sempre), `IGNORA_DENTRO` (não grava, sem erro) ou `PODE_DENTRO` (pode como está, com o porquê). A varredura de escrita (`espiao-escrita.mjs`, bloco 5) reprova a que não estiver.
+- **O navegador não grava direto** nas tabelas sem marca de dentro de um teste (o gatilho `plt_espiao_so_o_real`). Tabela nova sem marca que o navegador grave direto: ponha na lista da atualização `20261211380000`.
+- **Os números do estoque** não contam o teste; os sinais ao vivo têm prova um por um.
+- **Testar no navegador sem tocar a produção:** `npm run teste:permissoes` ([[SESSAO-76-como-testar]]). Desligar só com `npm run teste:permissoes:desligar`.
+- **Na tela:** o guarda dos botões (`src/permissoes/guardaDosBotoes.test.ts`) reprova ação do catálogo sem pergunta de permissão na tela (exceções com motivo, a lista só diminui).

@@ -27,7 +27,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (22)
+## Decisões vigentes (26)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -51,6 +51,10 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
 - [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
 - [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
+- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação
+- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
+- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
+- [[D-583 - Os arquivos do teste nao tem pasta propria a limpeza apaga todos|D-583]] · Os arquivos do teste não têm pasta própria; a limpeza apaga todos
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (24)
 
@@ -67,7 +71,6 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-554 - A chamada do sistema passa o visitante sem login nao|D-554]] · A chamada do sistema passa; o visitante sem login não
 - [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção'
 - [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] · 'Voltar ao real' sai do teste sem apagar; só 'Encerrar e apagar' apaga
-- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação
 - [[D-564 - A copia do real aponta para os anexos do real|D-564]] · A cópia do real aponta para os anexos do real, sem copiar arquivo
 - [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · As automações não rodam dentro do teste
 - [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · O convite para pessoa real chega só pelo sino dela
@@ -75,9 +78,10 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova
-- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
-- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
 - [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada
+- [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião
+- [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste
+- [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação
 
 ## Revisadas por outra (1) — só para a história
 

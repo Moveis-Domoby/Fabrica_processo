@@ -153,3 +153,7 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### A-301
 
 - [2026-12-03] **A-301** (Claude Code, SESSAO-71) · **Dar uma leitura a mais SEM recriar a porta que outra sessão em paralelo também recria.** O super admin precisava ler as mensagens e a mídia de um grupo vazio, mas a porta das mensagens (`plt_fn_chat_mensagens_v2`) é recriada pela SESSAO-70, que sobe ANTES — recriá-la aqui a partir da versão da main desfaria o contato e o evento. *Solução:* uma **porta-envelope** (`plt_fn_chat_vazia_mensagens`/`_midia`) que confere quem é e que o grupo está vazio, liga uma **marca de transação** (`set_config('plt.chat_vazia_leitura', id, true)`), chama a porta comum (a versão viva, seja qual for) e desliga a marca; a regra de participação (`fn_chat_participa`) aceita a conversa da marca. O navegador não liga marca de transação (o PostgREST só deixa `request.*`), e a bateria prova que a marca não vaza (reagir logo depois, na mesma transação, é recusado). Antes de recriar qualquer função, conferir a lista das que as migrations das sessões paralelas recriam (`grep "create or replace function"` no arquivo delas).
+
+### E-423
+
+- [2026-12-11] **E-423** (Claude Code, SESSAO-76, fila) · **"delete from" contava como leitura** no guarda do filtro do espião: a regra `from|join <tabela marcada>` pegava `delete from public.plt_programacoes`, e a porta de "desprogramar" ficava acusada de ler sem o filtro (sem nada a filtrar). **Correção:** a busca ignora `from` precedido de `delete` (nos dois lados: o gerador e a prova), e a gravação fica com o guarda da tabela.

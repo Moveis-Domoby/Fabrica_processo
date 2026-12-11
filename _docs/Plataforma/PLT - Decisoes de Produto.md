@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**530 decisões** · 188 vigentes · 284 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-583.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**537 decisões** · 194 vigentes · 285 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-590.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -319,7 +319,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo ⏳
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
 
-### Acesso e Usuários (43) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (47) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -353,7 +353,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção' ⏳
 - [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
 - [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] · 'Voltar ao real' sai do teste sem apagar; só 'Encerrar e apagar' apaga ⏳
-- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação ⏳
+- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação
 - [[D-564 - A copia do real aponta para os anexos do real|D-564]] · A cópia do real aponta para os anexos do real, sem copiar arquivo ⏳
 - [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · As automações não rodam dentro do teste ⏳
 - [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · O convite para pessoa real chega só pelo sino dela ⏳
@@ -361,9 +361,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads ⏳
 - [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor ⏳
 - [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova ⏳
-- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real ⏳
-- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém ⏳
+- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
+- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
 - [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada ⏳
+- [[D-583 - Os arquivos do teste nao tem pasta propria a limpeza apaga todos|D-583]] · Os arquivos do teste não têm pasta própria; a limpeza apaga todos
+- [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião ⏳
+- [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste ⏳
+- [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -522,7 +526,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-188 - A BUSCA GERAL a lupa ao lado do sino acha os cards de TODOS|D-188]] · A BUSCA GERAL: a lupa ao lado do sino acha os cards de TODOS os setores e diz onde cada um está
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega ⏳
 
-### Processo de Trabalho (11) — [[MOC - Processo de Trabalho]]
+### Processo de Trabalho (14) — [[MOC - Processo de Trabalho]]
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-016 - Bloco 1 de construcao Sessoes 01 05|D-16]] · Bloco 1 de construção = Sessões 01→05
@@ -535,6 +539,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-337 - Uma nota por decisao com nome em portugues a citacao vira|D-337]] · Uma nota por decisão, com nome em português; a citação vira ligação com apelido; número pulado… ⏳
 - [[D-338 - Os tetos de tamanho do cofre o que e erro o que e aviso|D-338]] · Os tetos de tamanho do cofre: o que é erro, o que é aviso e o que não se cobra ⏳
 - [[D-339 - O que saiu da frente o Arquivo a Ordem curta e a copia|D-339]] · O que saiu da frente: o Arquivo, a Ordem curta e a cópia repetida ⏳
+- [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
+- [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo estiver…
+- [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 
 ### Revisadas por outra decisão (58) — ficam para a história; vale a que revisou
 

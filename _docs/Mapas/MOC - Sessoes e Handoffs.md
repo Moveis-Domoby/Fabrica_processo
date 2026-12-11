@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — 🔨 no ramo, não sobe sozinha (a dívida do espião das portas que gravam zerada, a varredura de escrita, o ambiente de teste local e a matriz de navegador para a 76a e a 76b)
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — 🔨 no ramo, sobe só junto com a 74 e a 76 (a 74 na main de hoje, o Comercial e o disparo nas permissões, a base do modo espião)
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila) (a capa reage ao mouse; a faixa da capa rola junto na janela)
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar (retirada fora da Programação, selos do pedido esquecido, etapa ENTREGUE desativada, não entregue com data, aviso diário)

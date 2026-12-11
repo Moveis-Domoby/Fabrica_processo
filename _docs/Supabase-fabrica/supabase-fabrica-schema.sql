@@ -1284,3 +1284,10 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       as portas plt_fn_espiao_abrir/_entrar/_voltar/_convidar/_testes/_conta_registrar/_encerrar)
 -- 37. 20261211310000…350000_plt_espiao_*  (SESSAO-75 rodada 2: nada sai, o filtro gerado nas portas de leitura,
 --       nada conta, os sinais ao vivo, "Copiar para o teste" — só estrutura, nenhuma tabela nova)
+-- 38. 20261211360000_plt_espiao_estoque.sql  (SESSAO-76: os 3 gatilhos por comando dos números do estoque e o recontar
+--       pulam a peça do teste — c.espiao is null)
+-- 39. 20261211370000_plt_espiao_portas_escrita.sql  (SESSAO-76, GERADO por scripts/permissoes/espiao-filtro.mjs: o filtro
+--       do espião nas portas que gravam + a recusa de dentro do teste nas que gravam o que não tem marca; só corpo de função)
+-- 40. 20261211380000_plt_espiao_so_o_real.sql  (SESSAO-76: a função de gatilho plt_privado.fn_espiao_so_o_real (não é
+--       security definer) e o gatilho plt_espiao_so_o_real em 12 tabelas sem marca que o navegador grava direto:
+--       de dentro de um teste, recusa — o "visto agora" (plt_presencas) ignora sem gravar)
