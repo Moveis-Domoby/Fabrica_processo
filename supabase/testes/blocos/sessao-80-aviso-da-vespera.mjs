@@ -383,6 +383,18 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
     conferir(seloF.aviso?.resposta === 'logistica' && sinoLog1 > sinoLog0
              && (await um(`select count(*)::int as n from public.plt_programacoes where card_id = ${F.card}`)).n === 1,
              '"Outro assunto" e "Falar com logística": a rota não muda, o selo e o sino', JSON.stringify(seloF.aviso))
+
+    titulo('SESSAO-80 · revisão r1: texto depois de um botão que fechou a conversa só registra')
+    const sinoAntesTexto = (await um(`select count(*)::int as n from public.plt_notificacoes where tipo = 'cliente_aviso_entrega'`)).n
+    r = (await responder(FV, 'texto', 50022, 'ok, e quando fica?')).r
+    const fDepois = await um(`select resposta, lembrete_em is null as sem_lembrete from public.plt_avisos_entrega where id = ${FV}`)
+    conferir(r.resposta === 'so_registro' && fDepois.resposta === 'logistica' && fDepois.sem_lembrete
+             && (await um(`select count(*)::int as n from public.plt_notificacoes where tipo = 'cliente_aviso_entrega'`)).n === sinoAntesTexto,
+             'depois de "Falar com logística", texto digitado: sem lembrete, sem sino, o selo continua "quer falar com a logística"', JSON.stringify({ r, fDepois }))
+    r = (await responder(DV, 'texto', 50012, 'alô?')).r
+    conferir(r.resposta === 'so_registro'
+             && (await um(`select count(*)::int as n from public.plt_notificacoes where tipo = 'cliente_aviso_entrega'`)).n === sinoAntesTexto,
+             'depois de "respondeu por mensagem", o texto seguinte não avisa o sino de novo', JSON.stringify(r))
     const seloC = await logado(LOG, `select aviso, nao_avisar from public.plt_fn_programadas(false, '${AMANHA}', ${CAM}, 200, 0, null) where card_id = ${C.card}`)
     const seloB = await logado(LOG, `select aviso from public.plt_fn_programadas(false, '${AMANHA}', ${CAM}, 200, 0, null) where card_id = ${B.card}`)
     conferir(seloC.nao_avisar === true && seloC.aviso?.motivo === 'nao_avisar' && seloB.aviso?.situacao === 'nao_avisado' && seloB.aviso?.motivo === 'sem_celular',
@@ -405,6 +417,18 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
     const progDepois = (await um(`select count(*)::int as n from public.plt_programacoes`)).n
     conferir(r.amostra === true && JSON.stringify(r.removidos) === '[]' && progAntes === progDepois,
              'a resposta à amostra não mexe em pedido nenhum', JSON.stringify(r))
+
+    titulo('SESSAO-80 · revisão r1: "Falar com a loja" encerra o fluxo do aviso')
+    await anotar(doDavi.id, 'enviando')
+    await anotar(doDavi.id, 'enviado', { contato_id: 905, conversa_id: 995, mensagem_id: 9950, botoes: BOTOES, agente_off_posta: true })
+    await responder(doDavi.id, 'outro_assunto', 50040)
+    await anotar(doDavi.id, 'mensagem_com_botoes', { mensagem_id: 9951 })
+    r = (await responder(doDavi.id, 'loja', 50041)).r
+    const loja = await um(`select fim_fluxo_em is not null as fim, resposta from public.plt_avisos_entrega where id = ${doDavi.id}`)
+    const depoisLoja = [await achar(995, null, null), await achar(null, '84999990005', null), await achar(null, null, 9951)]
+    conferir(r.resposta === 'loja' && loja.fim && loja.resposta === 'loja' && depoisLoja[0].a === null && depoisLoja[1].a?.id !== doDavi.id,
+             'depois de "Falar com a loja", a mensagem seguinte da conversa (ou do telefone) não é mais deste aviso (o telefone só acha outro aviso aberto)', JSON.stringify({ loja, depoisLoja }))
+    conferir(depoisLoja[2].a?.id === doDavi.id, 'um botão nosso tocado depois, de propósito, ainda é achado (pela mensagem respondida)')
     const manual = (await um(`select public.plt_fn_aviso_entrega_preparar(false, true) as r`)).r
     const manuais = (await um(`select count(*)::int as n from public.plt_avisos_entrega where rodada like 'manual-%'`)).n
     conferir(manual.avisos.length === 2 && manuais === 2, '"Enviar teste agora": uma rodada própria, só com os contatos de teste', JSON.stringify(manual.avisos.map((x) => x.telefone)))

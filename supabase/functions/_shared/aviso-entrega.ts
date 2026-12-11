@@ -366,6 +366,11 @@ async function conversarComCliente(
       // nada automático: a conversa vai para a logística (a IA continua fora)
       await passarPara('logistica')
       break
+    // revisão r1: texto depois de um botão que já fechou a conversa (confirmou, não
+    // confirmou, logística) ou depois de ir para a logística — só fica registrado, sem
+    // nada automático por cima do atendimento; a IA segue fora (a etiqueta conferida acima)
+    case 'so_registro':
+      break
   }
 }
 
