@@ -44,7 +44,7 @@ Tudo foi gravado no banco de mentira, que some ao desligar: o pedido 976021 arqu
 ## Rodada 2 (a revisão pediu as provas)
 
 - **Ambiente:** subi de novo duas vezes. Na primeira, o app ficou na porta 5413 e foi derrubado pelos PIDs 20884 e 2428. Na segunda, ficou na 5485 e foi derrubado pelos PIDs 7808 e 12720. As duas foram desligadas pelo `teste:permissoes:desligar`.
-- **`provas/r2-acoes-e-recusas.json`:** 95 chamadas, cada uma com a linha, o lado, a pessoa, a porta, o pedido e a resposta. Fecha as 28 linhas ✅ apontadas pela revisão e os ❌ A-023, A-034, A-043, A-082, A-083 e A-084. Os defeitos se repetiram:
+- **`provas/r2-acoes-e-recusas.json`:** 89 chamadas, cada uma com a linha, o lado, a pessoa, a porta, o pedido e a resposta. Fecha as 28 linhas ✅ apontadas pela revisão e os ❌ A-023, A-034, A-043, A-082, A-083 e A-084. Os defeitos se repetiram:
   - o Op. Rotas põe em stand-by;
   - o Entregador cria, conclui e tira a própria parada.
 - **`provas/r2-producao-pode.json`:** fecha o lado "pode" de A-004, A-006, A-012, A-015 e A-016, que também diziam só "(passou)".
