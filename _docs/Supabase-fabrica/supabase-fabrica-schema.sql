@@ -1269,6 +1269,12 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       p_colocar_na_rota; catálogo + 'prontos_sem_programacao'; índice parcial plt_notificacoes_prontos_sem_prog_idx;
 --       plt_privado.fn_avisar_prontos_sem_programacao; relógio plt-aviso-prontos-sem-programacao '30 10 * * 1-6'.
 --       Só estrutura. NÃO aplicada — espera o publicador.)
+-- 37. 20261211100000_plt_aviso_da_vespera.sql  (SESSAO-80: a mensagem da véspera — plt_avisos_entrega_config (1 linha,
+--       DESLIGADA), plt_rotas_saida, plt_programacoes + nao_avisar, plt_avisos_entrega + plt_avisos_entrega_eventos (fatos só
+--       acrescentados; o aviso é projeção por gatilho); portas da tela (config, salvar, clientes, sai às, não avisar) e da máquina
+--       (preparar, anotar, fim_rodada, achar, responder, falha_whatsapp, para_encerrar); plt_fn_programadas drop + create (+ aviso,
+--       rota_aviso, nao_avisar); plt_fn_programacao_candidatos (+ aviso_cliente); catálogo + 'cliente_aviso_entrega'; relógios
+--       plt-aviso-entrega (horário da tela), plt-aviso-entrega-encerrar '55 2 * * *'. Só estrutura. NÃO aplicada — espera o publicador.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em

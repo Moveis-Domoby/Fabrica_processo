@@ -153,3 +153,8 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### A-301
 
 - [2026-12-03] **A-301** (Claude Code, SESSAO-71) · **Dar uma leitura a mais SEM recriar a porta que outra sessão em paralelo também recria.** O super admin precisava ler as mensagens e a mídia de um grupo vazio, mas a porta das mensagens (`plt_fn_chat_mensagens_v2`) é recriada pela SESSAO-70, que sobe ANTES — recriá-la aqui a partir da versão da main desfaria o contato e o evento. *Solução:* uma **porta-envelope** (`plt_fn_chat_vazia_mensagens`/`_midia`) que confere quem é e que o grupo está vazio, liga uma **marca de transação** (`set_config('plt.chat_vazia_leitura', id, true)`), chama a porta comum (a versão viva, seja qual for) e desliga a marca; a regra de participação (`fn_chat_participa`) aceita a conversa da marca. O navegador não liga marca de transação (o PostgREST só deixa `request.*`), e a bateria prova que a marca não vaza (reagir logo depois, na mesma transação, é recusado). Antes de recriar qualquer função, conferir a lista das que as migrations das sessões paralelas recriam (`grep "create or replace function"` no arquivo delas).
+
+
+### E-425
+
+- [2026-12-11] **E-425** (Claude Code, SESSAO-80, fila) · **`texto[] || 'palavra'` no plpgsql quebra em tempo de execução: o literal sem tipo vira `text[]` e o Postgres tenta lê-lo como lista** ("malformed array literal") — a função compilou e só caiu quando a mudança aconteceu. *Correção:* `array_append(v_lista, 'palavra')` (ou `'palavra'::text`). O teste que passou pela linha (o salvar com algo mudado) pegou; o que só confere a recusa não pegaria.

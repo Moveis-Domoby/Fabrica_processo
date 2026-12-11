@@ -85,3 +85,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-418
 
 - [2026-12-10] **E-418** (Claude Code, SESSAO-79, fila) · **O [[Memoria - Git Shell e Windows 1#E-74|E-74]] mais uma vez**: para ler o número da última decisão rodei `cd ".../_docs" && ls …` num comando composto, e o app adotou `_docs` como pasta de trabalho pelo resto da sessão. Também: **o shell desfaz crase e cifrão dentro de `node -e "…"`** — um comentário com crase virou comando e um trecho com `${…}` sumiu (conferido e consertado na hora com a ferramenta de arquivo) → **correção:** daí em diante só caminho absoluto em variável (`R="…"; ls "$R/…"`), e texto com crase, cifrão ou `\n` vai pela ferramenta de edição ou por um roteiro em arquivo, nunca por `node -e` dentro de aspas duplas. **Lição: `cd` "só para ler" também muda a pasta; e roteiro com template de JS não cabe em aspas duplas do shell.**
+
+### E-426
+
+- [2026-12-11] **E-426** (Claude Code, SESSAO-80, fila) · **`cd` de novo (sexta reincidência de [[Memoria - Git Shell e Windows 1#E-74|E-74]]):** um laço de `sed` sobre as decisões começou com `cd` na pasta das decisões "para encurtar" — o app adotou a pasta como a de trabalho. Nenhum estrago (os caminhos do laço já eram absolutos). *Correção:* o laço com o caminho absoluto em cada arquivo; o `cd` não ajuda nem quando os caminhos já são absolutos — é só tirar.

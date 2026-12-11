@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**499 decisões** · 180 vigentes · 261 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-580.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**515 decisões** · 180 vigentes · 277 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-606.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -133,7 +133,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (90) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (99) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -225,6 +225,15 @@ tags: [plataforma, decisoes, produto]
 - [[D-577 - O aviso diario dos pedidos prontos esperando programacao|D-577]] · O aviso diário "Pedidos prontos esperando programação": 7h30, de segunda a sábado ⏳
 - [[D-578 - O que o aviso diario conta|D-578]] · O que o aviso diário conta: pronto com entrega vencida ou de hoje, ou sem data há 3 dias ⏳
 - [[D-579 - Os selos Nao entregue em e Pronto ha N dias na lista sem programacao|D-579]] · Os selos "Não entregue em…" e "Pronto há N dias" na lista "sem programação" ⏳
+- [[D-591 - A mensagem da vespera sai todo dia no horario da tela|D-591]] · A mensagem da véspera sai todo dia no horário da tela ⏳
+- [[D-592 - A janela de chegada por rota e o Sai as|D-592]] · A janela de chegada é por rota, com o "Sai às" ⏳
+- [[D-593 - Um aviso por cliente por dia juntando os pedidos|D-593]] · Um aviso por cliente por dia, juntando os pedidos ⏳
+- [[D-594 - O teste ate 3 contatos amostra e Enviar teste agora|D-594]] · O teste: até 3 contatos, a amostra e o "Enviar teste agora" ⏳
+- [[D-595 - Os botoes valem pela ordem|D-595]] · Os botões valem pela ordem (editável) ⏳
+- [[D-596 - Texto digitado lembrete e depois a logistica|D-596]] · Texto digitado: um lembrete; depois, a logística ⏳
+- [[D-599 - Nao avisar por pedido e os lembretes de quem ja foi avisado|D-599]] · "Não avisar" por pedido e o lembrete de quem já foi avisado ⏳
+- [[D-600 - Vale a ultima resposta e o sistema nunca devolve a rota|D-600]] · Vale a última resposta; o sistema nunca devolve o pedido à rota ⏳
+- [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -299,7 +308,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (17) — [[MOC - Comercial]]
+### Comercial (24) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -318,6 +327,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-559 - O ultimo pedido do cliente no disparo e o mais recente em qualquer situacao|D-559]] · O último pedido do cliente no disparo é o mais recente, em qualquer situação ⏳
 - [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo ⏳
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
+- [[D-590 - A tela Mensagens de entrega e so de admin|D-590]] · A tela "Mensagens de entrega" é só de admin ⏳
+- [[D-597 - O toque e do aviso o texto vai para o envio mais recente|D-597]] · O toque é do aviso; o texto vai para o envio mais recente ⏳
+- [[D-598 - A IA volta no Falar com a loja e no fim do fluxo|D-598]] · A IA volta no "Falar com a loja" e no fim do fluxo ⏳
+- [[D-601 - Os botoes do Outro assunto|D-601]] · Os botões do "Outro assunto": "Falar com a loja" e "Falar com logística" ⏳
+- [[D-602 - Falar com a loja volta ao atendimento e Falar com logistica vai ao time|D-602]] · "Falar com a loja" volta ao atendimento; "Falar com logística" vai ao time Logística ⏳
+- [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
+- [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
 
 ### Acesso e Usuários (12) — [[MOC - Acesso e Usuarios]]
 
@@ -568,7 +584,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 · D-562…D-570 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 · D-562…D-570 · D-580…D-589 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

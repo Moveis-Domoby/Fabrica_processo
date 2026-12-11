@@ -23,7 +23,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
 - [[Banco - Chat 2.0]] (30.3 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
-- [[Banco - Comercial]] (16.6 KB)
+- [[Banco - Comercial]] (17.1 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
@@ -31,6 +31,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 2]] (29.1 KB)
+- [[Banco - Logistica ROTAS e Entregas 3]] (4.9 KB)
 - [[Banco - PCP e Liberacao 1]] (13.8 KB)
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
@@ -40,11 +41,11 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (19.6 KB)
 
-## Tabela → nota (119 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (123 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
-- `clientes` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Comercial]], [[Banco - PCP e Liberacao 1]]
+- `clientes` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Comercial]], [[Banco - PCP e Liberacao 1]], [[Banco - Logistica ROTAS e Entregas 3]]
 - `contas_receber` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - PCP e Liberacao 1]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `eventos` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Estoque e Reposicao]], [[Banco - Filas e Integracoes Tiny e n8n 2]] e mais 1
 - `gp_pcp_processados` → [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]]
@@ -58,6 +59,9 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_automacao_execucoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_automacoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_auxilios` → [[Banco - Tablet e TV]]
+- `plt_avisos_entrega` → [[Banco - Logistica ROTAS e Entregas 3]]
+- `plt_avisos_entrega_config` → [[Banco - Logistica ROTAS e Entregas 3]]
+- `plt_avisos_entrega_eventos` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_caminhoes` → [[Banco - Logistica ROTAS e Entregas 1]]
 - `plt_campos` → [[Banco - Cards e Eventos do Kanban]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
@@ -121,7 +125,8 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_produto_componentes` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_produtos_excluidos_tiny` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_programacao_equipes` → [[Banco - Logistica ROTAS e Entregas 1]]
-- `plt_programacoes` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Logistica ROTAS e Entregas 2]], [[Banco - Filas e Integracoes Tiny e n8n 1]]
+- `plt_programacoes` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Logistica ROTAS e Entregas 2]], [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Logistica ROTAS e Entregas 3]]
+- `plt_rotas_saida` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_senha_pedidos` → [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_setor_pins` → [[Banco - Tablet e TV]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_setores` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Estoque e Reposicao]], [[Banco - Logistica ROTAS e Entregas 2]], [[Banco - Chat Tarefas Automacoes e Configuracoes]] e mais 4

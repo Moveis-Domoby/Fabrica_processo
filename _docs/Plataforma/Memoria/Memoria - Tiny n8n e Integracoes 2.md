@@ -107,3 +107,8 @@ tags: [memoria, aprendizado, tema/tiny-n8n]
 ### A-312
 
 - [2026-12-09] **A-312** (Claude Code, SESSAO-78, fila) · **Prévia da tela e envio do servidor com a MESMA regra: a busca numa porta do banco, o formato no arquivo de regras puro.** A porta (`plt_fn_disparo_pedidos`) devolve o dado bruto do último pedido — a tela pede a lista inteira numa requisição, o envio pede o membro dele na hora; o formato (data, valor, "e mais N"), as faltas e a limpeza das regras da Meta moram em `interleads-puro.ts`, que a tela e as funções importam. Nada da regra se repete em dois lugares; o teste do arquivo puro vale para os dois lados. Bom também para o aviso: a conta de "quem não vai receber" é a mesma função que o envio usa para recusar ([[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]]).
+
+
+### A-320
+
+- [2026-12-11] **A-320** (Claude Code, SESSAO-80, fila) · **O fluxo com a Interleads em duas metades: o banco decide e grava (uma porta da máquina por passo, testada na bateria), o servidor só conversa (testado no Vitest com a Interleads falsa).** A mensagem da véspera: `preparar` (quem recebe), `anotar` (cada fato — o aviso é projeção por gatilho), `responder` (selo, sair da rota, sino) e `para_encerrar`; o servidor só manda mensagem, etiqueta e time, e anota o que fez. A reivindicação ("enviando" só de pendente/tentar) e o fato com a mensagem do cliente como chave única garantem "nunca duas vezes" e "o mesmo evento duas vezes não muda nada" no banco, não no código. Vale para o próximo fluxo automático (o aviso de hoje, a saída, o "você é o próximo").
