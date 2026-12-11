@@ -93,8 +93,7 @@ Todas ⏳ provisórias: as 14 do pedido — [[D-590 - A tela Mensagens de entreg
 ## 8. Desempenho
 
 - Mensagens de entrega: **1** leitura ao abrir; o catálogo da Interleads só no clique; a prévia com nome na Interleads = +1 só se o modelo usa esse nome. Já programadas: as mesmas leituras de antes (selos e "Sai às" vêm na leitura da rota); Programar: idem. Nenhum relógio buscando dado, nenhum `postgres_changes` (canal "rotas").
-- Ensaio ×100 (20.000 avisos, banco de teste): achar o aviso 2–3 ms; "Já programadas" com selos 13–36 ms (50 linhas); selo e conversa pelo índice. O publicador mede no banco real (item 1).
-- Pacote: a tela nova é um pedaço próprio. Build verde.
+- Ensaio ×100 (20.000 avisos, banco de teste): achar o aviso 2–3 ms; "Já programadas" com selos 13–36 ms (50 linhas); selo e conversa pelo índice.
 
 ## 9. O cofre
 
@@ -102,8 +101,9 @@ Demanda, diário, 16 decisões, [[Memoria - Banco e SQL 2#E-425|E-425]], [[Memor
 
 ## 10. Ficou pendente
 
-- O teste do dono (§3) — até ele, o formato dos botões dentro da conversa (lista de opções da Interleads) e a ligação "mensagem respondida" são a melhor informação, não fato. O primeiro evento real fica gravado bruto (`webhook_eventos_crm`, tipo `interleads_aviso_entrega`).
-- Revisão r1 (rodada 2): "Falar com a loja" encerra o fluxo do aviso; texto depois de um botão que fechou a conversa só registra (diário).
+- O teste do dono (§3) — até ele, o formato dos botões dentro da conversa (lista de opções da Interleads) e a ligação "mensagem respondida" são a melhor informação, não fato. O 1º evento real fica gravado bruto.
+- Revisões (rodadas 2 e 3): a loja encerra o fluxo; texto depois de botão só registra; botão nosso depois do fim reabre o fluxo (diário).
+- Ideias para depois: o aviso de hoje (quem entra na rota no próprio dia); o imprevisto automático; a saída e o "você é o próximo".
 
 ### Aguardando decisão do dono
 
