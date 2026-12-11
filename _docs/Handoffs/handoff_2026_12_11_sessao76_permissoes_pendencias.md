@@ -27,14 +27,14 @@ Fechar o que a 75 deixou antes de subir (a parte do modo espião que protege a p
 Depois que a 76c publicar (de madrugada):
 1. Entre como você e abra **Super admin › Modo espião › Abrir um teste**. Aparece a faixa roxa.
 2. Dentro do teste, abra **Configurações › Setores e etapas** e tente mudar o limite de um setor: aparece "No modo espião só dá para mexer no que nasceu no teste…".
-3. Ainda dentro, troque o tema no Meu Perfil: a mesma frase.
+3. Ainda dentro, troque o tema no Meu Perfil: aparece a mesma frase e o tema marcado volta ao que estava (o tema não muda).
 4. Volte ao real: as mesmas ações funcionam normalmente.
 5. Encerre o teste: tudo some.
 Antes disso, quem testa é a 76a e a 76b, no ambiente local (o guia).
 
 ## 4. Critérios de aceite
 
-- ✅ A main de hoje na mesa (não andou desde a 75; nada a trazer; a SESSAO-80 ainda não estava lá) · geradores "igual" · "ninguém perdeu nada" verde (na bateria).
+- ✅ A main de hoje na mesa: faltava um commit só do cofre (`08bee01`, o modelo de teste do disparo, de 11/12 05:21) — trazido por cherry-pick na rodada 2 · geradores "igual" · "ninguém perdeu nada" verde (na bateria). ⚠️ A **SESSAO-80** foi publicada na main **depois** da revisão (11/12, ~05:42 em diante): fica para a 76c trazer e gerar as portas e o filtro de novo por cima dela.
 - ✅ A dívida do espião vazia, com o guarda que proíbe nomes.
 - ✅ A varredura de escrita verde e discriminante.
 - ✅ O estoque igual com e sem teste; os 8 sinais com prova.
