@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] · [[SESSAO-76c|diário]] — 🔨 no ramo: o juiz das permissões (os ❌ e os ⏭️ das metades A e B consertados e testados de novo; nada sai de dentro do teste; o plano de volta); publica 74+75+76 de madrugada pelo publicador
 - **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — 🔨 no ramo, não sobe sozinha (a dívida do espião das portas que gravam zerada, a varredura de escrita, o ambiente de teste local e a matriz de navegador para a 76a e a 76b)
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — 🔨 no ramo, sobe só junto com a 74 e a 76 (a 74 na main de hoje, o Comercial e o disparo nas permissões, a base do modo espião)
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila) (a capa reage ao mouse; a faixa da capa rola junto na janela)

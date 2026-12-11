@@ -17,8 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**537 decisões** · 194 vigentes · 285 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-590.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
-**515 decisões** · 180 vigentes · 277 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-606.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**564 decisões** · 194 vigentes · 312 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-617.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -336,7 +335,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
 
-### Acesso e Usuários (47) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (58) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -385,6 +384,17 @@ tags: [plataforma, decisoes, produto]
 - [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião ⏳
 - [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste ⏳
 - [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação ⏳
+- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota ⏳
+- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by ⏳
+- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre ⏳
+- [[D-609 - O aviso de erro das automacoes e so do dono|D-609]] · O aviso de erro das automações é só do dono ⏳
+- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar ⏳
+- [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]] · Peça pronta na Expedição continua só dos administradores ⏳
+- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão ⏳
+- [[D-613 - Nada sai de dentro de um teste nem pelas funcoes do servidor|D-613]] · Nada sai de dentro de um teste, nem pelas funções do servidor ⏳
+- [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português ⏳
+- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time ⏳
+- [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -624,7 +634,6 @@ tags: [plataforma, decisoes, produto]
 ### Números sem decisão
 
 D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-558 · D-562…D-570 · D-580…D-589 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

@@ -23,8 +23,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
 - [[Banco - Chat 2.0]] (30.3 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
-- [[Banco - Comercial]] (17.5 KB)
-- [[Banco - Comercial]] (17.1 KB)
+- [[Banco - Comercial]] (18.1 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
@@ -42,8 +41,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (27.2 KB)
 
-## Tabela → nota (120 tabelas criadas pelas migrations do repositório e pelo esquema-base)
-## Tabela → nota (123 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (124 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -61,11 +59,10 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_automacao_execucoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_automacoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_auxilios` → [[Banco - Tablet e TV]]
-- `plt_caminhoes` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_avisos_entrega` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_avisos_entrega_config` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_avisos_entrega_eventos` → [[Banco - Logistica ROTAS e Entregas 3]]
-- `plt_caminhoes` → [[Banco - Logistica ROTAS e Entregas 1]]
+- `plt_caminhoes` → [[Banco - Logistica ROTAS e Entregas 1]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_campos` → [[Banco - Cards e Eventos do Kanban]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_campos_valores` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_card_mensagens` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]

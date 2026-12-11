@@ -99,3 +99,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-426
 
 - [2026-12-11] **E-426** (Claude Code, SESSAO-80, fila) · **`cd` de novo (sexta reincidência de [[Memoria - Git Shell e Windows 1#E-74|E-74]]):** um laço de `sed` sobre as decisões começou com `cd` na pasta das decisões "para encurtar" — o app adotou a pasta como a de trabalho. Nenhum estrago (os caminhos do laço já eram absolutos). *Correção:* o laço com o caminho absoluto em cada arquivo; o `cd` não ajuda nem quando os caminhos já são absolutos — é só tirar.
+
+### E-429
+
+- [2026-12-11] **E-429** (Claude Code, SESSAO-76c, fila) · **O shell da fila come as barras invertidas dos roteiros escritos por heredoc**: um `/\bbegin\b/` num roteiro Node escrito com `cat <<'EOF'` virou `/<backspace>begin<backspace>/` dentro de um template literal, e `\s+` virou `s+`; o gerador parou com "sem begin" e uma troca "não casou". **Correção:** os roteiros com barra invertida (regex, `\n` dentro de template) vão pela ferramenta de escrever arquivo; conferir com `grep -c $'\x08'` que não sobrou caractere de controle. Reforça a [[Memoria - Git Shell e Windows 1#E-9|E-9]].
