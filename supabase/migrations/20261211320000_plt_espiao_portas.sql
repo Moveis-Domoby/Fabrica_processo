@@ -45,8 +45,8 @@ begin
     ('plt_privado.fn_chat_resultado_enquete(bigint,integer,uuid)', 'b168158e31af4b922c6429f48ef6fa01', '84971f50f76fafc933c0aac7bfa40b71'),
     ('plt_privado.fn_chat_vazia(bigint)', 'f365aa604d2e93fe5f775ae05ff19500', '11aa4c7f744f8f7f6d9325b80df5bec6'),
     ('plt_privado.fn_entregue(bigint)', '81d7dc49069180f17ab163d03ce1cfef', '0362003bc889889dbecd398c9527d099'),
-    ('plt_privado.fn_estoque_contar(bigint)', '0be73d743dac7bd2048b6eb94ec8ea7d', 'd4597a5c598749c32a4dc332411e058a'),
-    ('plt_privado.fn_estoque_por_produto()', '60938556aa6cb2de5493d9e12e2011f6', '1af0387fdf77f9934d932784a59fa8c3'),
+    ('plt_privado.fn_estoque_contar(bigint)', '0be73d743dac7bd2048b6eb94ec8ea7d', '675157b22fd1ba2ab6554f84a1fe8a94'),
+    ('plt_privado.fn_estoque_por_produto()', '60938556aa6cb2de5493d9e12e2011f6', '88fdfea972ecb03c00dfb6ad2d01e8ce'),
     ('plt_privado.fn_evento_estornado(bigint)', 'c12a9923012bf4fbfda55ee21a2d02b5', '4dcb2d67b4c95124a02a49a153b0ef8c'),
     ('plt_privado.fn_executor_pelo_log(bigint)', '4474baad9ce5887068206f43bce8d33d', 'c3de47467cc34197e12776492a0cb00e'),
     ('plt_privado.fn_liberar_peca_avaliar(bigint,integer)', '2f0c58573e211238e7c78d2d1bc2f272', '8c1007723b6681e817f43742fd1f6f20'),
@@ -869,14 +869,14 @@ AS $function$
   pecas as (
     select c.pedido_id, c.reservada_pedido_id, c.concluido_em, c.arquivado_em, c.setor_atual_id,
            c.cancelada_em, c.destino_pendente_em   -- SESSAO-48
-      from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c
+      from (select * from public.plt_cards where plt_cards.espiao is null) c
      where c.tipo = 'unidade' and c.arquivado_em is null and c.pedido_id is null
        and c.produto_tiny_id = p_produto
        and not plt_privado.fn_eh_personalizado(c.item_descricao)
     union all
     select c.pedido_id, c.reservada_pedido_id, c.concluido_em, c.arquivado_em, c.setor_atual_id,
            c.cancelada_em, c.destino_pendente_em   -- SESSAO-48
-      from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c, dono d
+      from (select * from public.plt_cards where plt_cards.espiao is null) c, dono d
      where c.tipo = 'unidade' and c.arquivado_em is null and c.pedido_id is not null
        and c.item_codigo = d.codigo
        and not plt_privado.fn_eh_personalizado(c.item_descricao)
@@ -920,11 +920,11 @@ AS $function$
              when rc.liberado_completo_em is null  then 'no_pcp'
              else 'concluida'
            end                as estado
-      from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) rc
+      from (select * from public.plt_cards where plt_cards.espiao is null) rc
       left join lateral (
         select count(*)::int as liberadas,
                count(*) filter (where cu.arquivado_em is null and cu.concluido_em is null)::int as em_producao
-          from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) cu
+          from (select * from public.plt_cards where plt_cards.espiao is null) cu
          where cu.card_pai_id = rc.id and cu.tipo = 'unidade'
       ) u on true
      where rc.tipo = 'reposicao'

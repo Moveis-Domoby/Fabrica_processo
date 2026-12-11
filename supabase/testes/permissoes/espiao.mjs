@@ -424,22 +424,22 @@ conferir(fim3.ok && Object.keys(fim3.linhas[0].r.depois).length === 0, 'cair no 
 
 titulo('8 · O GUARDA DO FILTRO DO ESPIÃO')
 // Toda porta (pública, executável por quem está logado) que lê uma tabela marcada
-// tem que usar o filtro do espião. As de antes desta sessão estão na lista da dívida
-// (`espiao-divida.json`): a lista só diminui. Porta NOVA sem o filtro reprova.
+// tem que usar o filtro do espião — as de leitura E as que gravam. SESSAO-76: a
+// dívida foi zerada (as 105 portas que gravam passaram pelo gerador) e a lista
+// (`espiao-divida.json`) TEM que ficar vazia: nome nenhum pode voltar a ela.
 const nomesMarcadas = MARCADAS.map((t) => t.tabela)
 const portas = await linhas(`select p.proname as nome, p.prosrc as corpo from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') and p.prorettype <> 'trigger'::regtype`)
 const leemMarcada = portas.filter((f) => {
   const c = semComentario(f.corpo)
-  return nomesMarcadas.some((t) => new RegExp(`\\b(from|join)\\s+(public\\.)?${t}\\b`, 'i').test(c))
+  // "delete from" grava (o guarda da tabela cuida), não lê
+  return nomesMarcadas.some((t) => new RegExp(`(?<!delete\\s+)\\b(from|join)\\s+(public\\.)?${t}\\b`, 'i').test(c))
 })
 const semFiltro = leemMarcada.filter((f) => !/fn_espiao_atual|plt_espiao_marca|.espiao is null/.test(f.corpo)).map((f) => f.nome).sort()
 const DIVIDA = JSON.parse(await readFile(path.join(RAIZ, 'supabase/testes/permissoes/espiao-divida.json'), 'utf8'))
-const novas = semFiltro.filter((n) => !DIVIDA.includes(n))
-conferir(novas.length === 0, `nenhuma porta nova lê tabela marcada sem o filtro (${leemMarcada.length} portas leem; ${semFiltro.length} ainda na dívida de antes)`, novas.join(', '))
-const pagas = DIVIDA.filter((n) => !semFiltro.includes(n))
-conferir(pagas.length === 0, 'a lista da dívida não tem porta que já usa o filtro (tire de lá quando pagar)', pagas.join(', '))
-conferir(new Set(DIVIDA).size === DIVIDA.length, 'a dívida não tem nome repetido')
+conferir(leemMarcada.length > 100, `a busca acha as portas que leem tabela marcada (${leemMarcada.length}) — a prova da prova`)
+conferir(semFiltro.length === 0, `nenhuma porta (de leitura ou que grava) lê tabela marcada sem o filtro (${leemMarcada.length} portas leem tabela marcada)`, semFiltro.join(', '))
+conferir(Array.isArray(DIVIDA) && DIVIDA.length === 0, 'a lista da dívida do espião está vazia — e não pode voltar a ter nomes', DIVIDA.join(', '))
 // as regras de leitura pelo navegador: todas as tabelas marcadas têm o predicado (bloco 2)
 const sinaisSemFiltro = (await linhas(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'plt_privado') and p.prosrc ~ 'realtime\\.(send|broadcast_changes)'`)).map((x) => x.proname)
