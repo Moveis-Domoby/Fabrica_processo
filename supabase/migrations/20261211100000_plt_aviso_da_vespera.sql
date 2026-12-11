@@ -261,6 +261,13 @@ begin
       update public.plt_avisos_entrega set fim_fluxo_em = coalesce(fim_fluxo_em, new.criado_em) where id = new.aviso_id;
     when 'reprogramado' then
       update public.plt_avisos_entrega set reprogramado_em = new.criado_em where id = new.aviso_id;
+    -- revisão r2: o toque num botão NOSSO depois do fim do fluxo reabre o fluxo (o fim
+    -- do fluxo volta a valer: entregue, cancelado ou o fim do dia seguinte)
+    when 'fluxo_reaberto' then
+      update public.plt_avisos_entrega set fim_fluxo_em = null, agente_off_tirada_em = null where id = new.aviso_id;
+    -- revisão r2: a etiqueta que a plataforma repõe é DELA — o fim do fluxo tira de novo
+    when 'etiqueta_reposta' then
+      update public.plt_avisos_entrega set agente_off_posta = true, agente_off_tirada_em = null where id = new.aviso_id;
     else
       null; -- os outros fatos só ficam registrados
   end case;
@@ -1260,6 +1267,13 @@ begin
                                       else 'texto_depois_lembrete' end
                   else p_acao end;
 
+  -- revisão r2: botão nosso tocado depois do fim do fluxo (ex.: "Confirmo" depois de
+  -- "Falar com a loja") reabre o fluxo — senão a etiqueta reposta nunca mais sairia
+  if v_a.fim_fluxo_em is not null and p_acao <> 'texto' and not v_atrasada then
+    insert into public.plt_avisos_entrega_eventos (aviso_id, tipo, dados)
+    values (v_a.id, 'fluxo_reaberto', jsonb_build_object('acao', p_acao));
+  end if;
+
   insert into public.plt_avisos_entrega_eventos (aviso_id, tipo, mensagem_entrada_id, dados)
   values (v_a.id, 'resposta', p_mensagem_id,
           jsonb_strip_nulls(jsonb_build_object('acao', p_acao, 'resposta', v_resposta, 'texto', left(p_texto, 500),
@@ -1310,7 +1324,10 @@ begin
 
   return jsonb_build_object(
     'repetido', false, 'atrasada', v_atrasada, 'amostra', v_amostra, 'resposta', v_resposta,
-    'removidos', to_jsonb(v_removidos));
+    'removidos', to_jsonb(v_removidos),
+    -- revisão r2: quem é dona da etiqueta AGORA (depois de reabrir) — o servidor decide por aqui
+    'agente_off_posta', (select a.agente_off_posta from public.plt_avisos_entrega a where a.id = v_a.id),
+    'agente_off_tirada_em', (select a.agente_off_tirada_em from public.plt_avisos_entrega a where a.id = v_a.id));
 end;
 $$;
 comment on function public.plt_fn_aviso_entrega_responder(bigint, text, bigint, text) is

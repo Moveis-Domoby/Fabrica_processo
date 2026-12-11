@@ -230,6 +230,9 @@ interface Decidido {
   amostra?: boolean
   resposta?: string
   removidos?: number[]
+  /** revisão r2: a etiqueta é da plataforma AGORA? (o banco devolve depois de reabrir o fluxo) */
+  agente_off_posta?: boolean
+  agente_off_tirada_em?: string | null
 }
 
 /**
@@ -335,7 +338,9 @@ async function conversarComCliente(
       break
     case 'loja':
       // a IA volta: só a etiqueta que a PLATAFORMA pôs sai (a que já estava fica)
-      if (aviso.agente_off_posta && !aviso.agente_off_tirada_em) {
+      const posta = decidido.agente_off_posta ?? aviso.agente_off_posta
+      const tirada = decidido.agente_off_tirada_em !== undefined ? decidido.agente_off_tirada_em : aviso.agente_off_tirada_em
+      if (posta && !tirada) {
         try {
           const atuais = await api.etiquetasDaConversa(conversa)
           if (atuais.includes(ETIQUETA_IA))

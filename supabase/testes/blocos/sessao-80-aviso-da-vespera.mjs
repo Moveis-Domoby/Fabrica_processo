@@ -429,6 +429,24 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
     conferir(r.resposta === 'loja' && loja.fim && loja.resposta === 'loja' && depoisLoja[0].a === null && depoisLoja[1].a?.id !== doDavi.id,
              'depois de "Falar com a loja", a mensagem seguinte da conversa (ou do telefone) não é mais deste aviso (o telefone só acha outro aviso aberto)', JSON.stringify({ loja, depoisLoja }))
     conferir(depoisLoja[2].a?.id === doDavi.id, 'um botão nosso tocado depois, de propósito, ainda é achado (pela mensagem respondida)')
+
+    titulo('SESSAO-80 · revisão r2: botão nosso depois do fim do fluxo reabre o fluxo (a etiqueta reposta sai de novo no fim)')
+    await anotar(doDavi.id, 'ia_devolvida', { porque: 'loja' })
+    r = (await responder(doDavi.id, 'confirma', 50042, 'Confirmo')).r
+    const reaberto = await um(`select fim_fluxo_em is null as aberto, resposta, agente_off_tirada_em is null as sem_tirada,
+                                       (select count(*)::int from public.plt_avisos_entrega_eventos where aviso_id = ${doDavi.id} and tipo = 'fluxo_reaberto') as fatos
+                                  from public.plt_avisos_entrega where id = ${doDavi.id}`)
+    conferir(r.resposta === 'confirmou' && reaberto.aberto && reaberto.sem_tirada && reaberto.resposta === 'confirmou' && reaberto.fatos === 1,
+             '"Falar com a loja" e depois "Confirmo" (pela mensagem respondida): o fluxo reabre, com o fato registrado', JSON.stringify({ r, reaberto }))
+    await anotar(doDavi.id, 'etiqueta_reposta', { etiqueta: 'agente-off' })
+    const dona = await um(`select agente_off_posta, agente_off_tirada_em is null as sem_tirada from public.plt_avisos_entrega where id = ${doDavi.id}`)
+    conferir(dona.agente_off_posta && dona.sem_tirada, 'a etiqueta que a plataforma repõe passa a ser dela', JSON.stringify(dona))
+    await bd.exec('savepoint s80r2')
+    await bd.exec(`update public.pedidos set situacao = 'Cancelado' where id = ${D.pid}`)
+    const fimReaberto = (await um(`select public.plt_fn_aviso_entrega_para_encerrar() as r`)).r
+    await bd.exec('rollback to savepoint s80r2')
+    conferir(fimReaberto.some((x) => x.id === doDavi.id),
+             'no fim do fluxo (aqui: pedido cancelado), esse aviso volta para o servidor tirar a etiqueta', JSON.stringify(fimReaberto))
     const manual = (await um(`select public.plt_fn_aviso_entrega_preparar(false, true) as r`)).r
     const manuais = (await um(`select count(*)::int as n from public.plt_avisos_entrega where rodada like 'manual-%'`)).n
     conferir(manual.avisos.length === 2 && manuais === 2, '"Enviar teste agora": uma rodada própria, só com os contatos de teste', JSON.stringify(manual.avisos.map((x) => x.telefone)))

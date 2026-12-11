@@ -509,6 +509,37 @@ describe('a resposta do cliente', () => {
     expect(enviadas(w2)).toEqual([])
   })
 
+  it('revisão r2: "Falar com a loja" e depois "Confirmo" — a etiqueta reposta é da plataforma e o fim do fluxo tira de novo', async () => {
+    const encerrado = { ...ACHADO, agente_off_tirada_em: '2026-12-10T22:00:00Z' }
+    const w = webhook(
+      () => ({ repetido: false, resposta: 'confirmou', agente_off_posta: true, agente_off_tirada_em: null }),
+      { 'GET /conversations/77/labels': { corpo: { payload: ['vip'] } } },
+      {},
+      encerrado,
+    )
+    await chamar(w, 'Confirmo')
+    expect(w.il.pedidos.find((p) => p.rota === 'POST /conversations/77/labels')!.corpo).toEqual({ labels: ['vip', 'agente-off'] })
+    expect(w.b.fatos()).toContain('etiqueta_reposta')
+    // o fim do fluxo (o banco devolve o aviso reaberto) tira a etiqueta
+    const il = interleadsFalsa({ 'GET /conversations/77/labels': { corpo: { payload: ['vip', 'agente-off'] } }, 'POST /conversations/77/labels': {} })
+    const b = bancoFalso({ plt_fn_aviso_entrega_para_encerrar: () => [{ id: 11, conversa_id: 77 }], plt_fn_aviso_entrega_anotar: () => true })
+    expect(await encerrarFluxos(b.banco, il.api)).toBe(1)
+    expect(il.pedidos.find((p) => p.rota === 'POST /conversations/77/labels')!.corpo).toEqual({ labels: ['vip'] })
+  })
+
+  it('revisão r2: "Falar com a loja" de novo depois de reaberto — vale o dono de AGORA (o banco), não o retrato antigo', async () => {
+    const encerrado = { ...ACHADO, agente_off_tirada_em: '2026-12-10T22:00:00Z' }
+    const w = webhook(
+      () => ({ repetido: false, resposta: 'loja', agente_off_posta: true, agente_off_tirada_em: null }),
+      { 'GET /conversations/77/labels': { corpo: { payload: ['vip', 'agente-off'] } } },
+      {},
+      encerrado,
+    )
+    await chamar(w, 'Falar com a loja')
+    expect(w.il.pedidos.find((p) => p.rota === 'POST /conversations/77/labels')!.corpo).toEqual({ labels: ['vip'] })
+    expect(w.b.fatos()).toContain('ia_devolvida')
+  })
+
   it('o mesmo evento duas vezes e a resposta atrasada: nada na conversa', async () => {
     const w = webhook(() => ({ repetido: true }))
     const r = await chamar(w, 'Confirmo')
