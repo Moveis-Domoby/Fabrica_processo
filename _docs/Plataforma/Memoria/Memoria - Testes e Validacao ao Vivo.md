@@ -211,3 +211,10 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-320
 
 - [2026-12-11] **A-320** (Claude Code, SESSAO-76a, fila) · **Testar 13 pessoas × 112 linhas sem colar código grande no navegador:** no app local (Vite), `await import('/src/lib/supabase.ts')` devolve o MESMO cliente das telas, e um módulo de roteiro guardado numa pasta ignorada pelo git, dentro da mesa (`.teste-permissoes/agente/*.js`), é importado do mesmo jeito. Um roteiro troca de pessoa (`signInWithPassword`), outro varre o menu e os endereços (`history.pushState` + `popstate`), e um terceiro chama as portas e grava o resultado num arquivo. A tabela "linha × pessoa" sai de um script local. Recarregar a página depois de trocar de pessoa, para o menu acompanhar.
+### A-320
+
+- [2026-12-11] **A-320** (Claude Code, SESSAO-76 etapa 76b, fila) · **Provar a recusa do banco sem adivinhar os argumentos:** logado como quem PODE, fazer a ação na tela gravando as chamadas que ela faz (o nome da porta e o corpo, pelo `page.on('request')` do navegador); depois, logado como quem NÃO pode, repetir a mesma chamada pela biblioteca da tela (`const { supabase } = await import('/src/lib/supabase.ts')` no app local). Assim a recusa é da mesma porta e com argumentos que passam da primeira conferência. Junto: **dar a uma pessoa só UM botão de um grupo** (ajuste por pessoa) separa "a regra da tabela esconde" de "o gatilho recusa com a frase" — sem nenhum botão, a mudança volta "ok, 0 linhas" sem frase; com um, o gatilho fala.
+
+### E-425
+
+- [2026-12-11] **E-425** (Claude Code, SESSAO-76 etapa 76b, fila) · **Ao testar a recusa do ajuste por pessoa, apaguei sem querer o ajuste do Operador Personalizado:** a porta do ajuste SUBSTITUI a lista inteira (acrescentadas e tiradas) — chamei como Gestor, que pode, com uma lista nova e o "+ criar avulso − comentar" dele sumiu. **Correção:** devolvi na hora o ajuste original e conferi. **Regra:** antes de chamar uma porta que grava para provar recusa, confira se a pessoa que chama PODE (então a chamada grava de verdade) e use os valores que já estão lá.

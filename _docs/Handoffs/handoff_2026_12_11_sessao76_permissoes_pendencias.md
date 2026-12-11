@@ -77,3 +77,7 @@ As provisórias D-586 a D-589.
 
 ### Próximo passo sugerido
 76a e 76b (as metades da matriz), depois a 76c.
+
+## 10. Etapa 76b (feita em 11/12, sem código)
+
+A metade B da matriz testada no navegador local: **70 ✅ · 31 ❌ · 6 ⏭️**. O resumo dos ❌ por causa está no topo de `_escritorio/handoffs/sessao-76-matriz-B.md` (8 grupos) e o detalhe no diário ([[SESSAO-76#Etapa 76b · os testes do escritório no navegador (11/12, 11:10–12:25, fila)|etapa 76b]]). Para a 76c, os mais graves: o envio direto de dentro do modo espião para cliente real; "Encerrar e apagar" que falha com conta temporária; tarefa gravada para qualquer pessoa; o Gestor que renomeia grupo e que não consegue cadastrar; as contas de modo (Entregador, Tablet) com as permissões do chat e sem a tela. Nada a publicar.
