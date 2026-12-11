@@ -56,3 +56,11 @@ O servidor de mentira roda as funções de VERDADE da Interleads, da mensagem da
 - `test:banco` completo, **duas rodadas seguidas verdes** (TUDO VERDE; permissões 201 conferências e 6049 chamadas; espião 109; varredura de escrita 36). tsc, lint, vitest (194 arquivos, 1622) e build verdes duas vezes.
 - ×100 (antes da troca × depois, mesmo banco): quadro 60→62 ms, PCP admin 26→25 ms (o operador agora recebe a frase), programação admin 206→208 ms (já acima do orçamento antes — dívida antiga), chat 5,8→5,9 ms, abertura 11,6→12,8 ms. Sem piora relevante.
 - O plano de volta testado de novo com a versão final: igual ao antes; religado igual.
+
+## Rodada 2 (a revisão r1) — lição [[Memoria - Git Shell e Windows 2#E-430|E-430]]
+
+1. **A subtarefa era atalho para tarefa de outra pessoa** (o gatilho pulava toda subtarefa). Agora só a herança normal passa (responsável vazio ou o da mãe); outro responsável segue a régua, no setor da mãe. Prova nova na bateria das permissões e no navegador (o Operador recusado; a subtarefa pela tela passa).
+2. **"0 linhas" calado ao mudar tarefa:** escolhido o tratamento da frente 2.1 (nenhuma regra de produto nova): a regra de mudar das tarefas deixa a linha visível (inclusive para quem a criou) chegar ao gatilho `plt_tarefas_mudar_recusa`, que aplica a mesma régua de antes e recusa com a frase. D-615 atualizada.
+3. **O "Como testar" do espião:** a faixa no alto da lista e os botões "Enviar"/"Disparar" apagados (print `76c-r2-como-testar-1-2-faixa-e-enviar-desligado.png`).
+- **Notas da revisão aplicadas no handoff:** o publicador aplica pelo aplicador da casa, pelo nome do arquivo (o carimbo repetido da 80 e da primeira das permissões); o aviso das listas de disparo que recusam a leitura.
+- Lição do caminho: `String.replace` com "$$" no texto de troca vira "$" (o corpo da função quebrou na hora); o roteiro de troca usa função ou `split/join`.

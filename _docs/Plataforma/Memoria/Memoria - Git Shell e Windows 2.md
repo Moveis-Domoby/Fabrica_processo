@@ -103,3 +103,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-429
 
 - [2026-12-11] **E-429** (Claude Code, SESSAO-76c, fila) · **O shell da fila come as barras invertidas dos roteiros escritos por heredoc**: um `/\bbegin\b/` num roteiro Node escrito com `cat <<'EOF'` virou `/<backspace>begin<backspace>/` dentro de um template literal, e `\s+` virou `s+`; o gerador parou com "sem begin" e uma troca "não casou". **Correção:** os roteiros com barra invertida (regex, `\n` dentro de template) vão pela ferramenta de escrever arquivo; conferir com `grep -c $'\x08'` que não sobrou caractere de controle. Reforça a [[Memoria - Git Shell e Windows 1#E-9|E-9]].
+
+### E-430
+
+- [2026-12-11] **E-430** (Claude Code, SESSAO-76c r2, fila) · **`String.replace(texto, novo)` em JavaScript come o `$$` do texto novo**: o roteiro que acrescentou uma função plpgsql à atualização gravou `as $` e `end $;` no lugar de `as $$` e `end $$;` (no texto de troca, `$$` quer dizer "um cifrão"), e o banco local parou com "syntax error at or near $". **Correção:** em troca com SQL, usar `s.split(a).join(b)` ou `replace(a, () => b)`; e conferir o número de `$$` do arquivo depois de mexer.
