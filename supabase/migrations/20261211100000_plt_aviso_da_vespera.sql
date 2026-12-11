@@ -237,7 +237,8 @@ begin
     when 'nao_entregue_whatsapp' then
       update public.plt_avisos_entrega set situacao = 'falhou', motivo = d ->> 'motivo' where id = new.aviso_id;
     when 'resposta' then
-      if not coalesce((d ->> 'atrasada')::boolean, false) then
+      -- atrasada, ou texto depois de um botão (só registra): o selo fica como estava
+      if not coalesce((d ->> 'atrasada')::boolean, false) and d ->> 'resposta' <> 'so_registro' then
         update public.plt_avisos_entrega
            set resposta = d ->> 'resposta', respondido_em = new.criado_em,
                lembrete_em = case when d ->> 'resposta' = 'texto' then coalesce(lembrete_em, new.criado_em)
@@ -1166,9 +1167,11 @@ security definer
 set search_path = public, pg_temp
 as $$
   with candidato as (
+    -- o toque num botão NOSSO (a mensagem respondida) vale mesmo depois do fim do fluxo
+    -- (ex.: "Falar com a loja" e, de propósito, outro botão depois); o texto, não
     (select a.*, 1 as prio from public.plt_avisos_entrega a
       where p_respondida is not null and a.mensagens_com_botoes @> array[p_respondida]
-        and a.situacao = 'enviado' and a.enviado_em > now() - interval '48 hours' and a.fim_fluxo_em is null
+        and a.situacao = 'enviado' and a.enviado_em > now() - interval '48 hours'
       order by a.enviado_em desc limit 1)
     union all
     (select a.*, 2 from public.plt_avisos_entrega a
@@ -1243,11 +1246,18 @@ begin
                      join public.plt_cards pc on pc.id = pr.card_id
                     where pr.card_id = any (v_a.card_ids) and pr.data_entrega = v_a.dia_entrega
                       and pc.entrega_evento_id is null));
-  -- texto: o primeiro recebe o lembrete; depois dele, vai para a logística
+  -- texto: o primeiro recebe o lembrete; depois dele, vai para a logística (uma vez).
+  -- Revisão r1: o lembrete é para quem escreve EM VEZ de tocar — depois de um botão que
+  -- fechou a conversa (confirmou, não confirmou, logística) ou do texto que já foi para a
+  -- logística, texto digitado SÓ REGISTRA (nada automático, o selo não muda, a IA segue fora).
   v_resposta := case p_acao
                   when 'confirma' then 'confirmou'
                   when 'nao_confirma' then 'nao_confirmou'
-                  when 'texto' then case when v_a.lembrete_em is null then 'texto' else 'texto_depois_lembrete' end
+                  when 'texto' then case
+                                      when v_a.resposta in ('confirmou', 'nao_confirmou', 'logistica', 'texto_depois_lembrete')
+                                        then 'so_registro'
+                                      when v_a.lembrete_em is null then 'texto'
+                                      else 'texto_depois_lembrete' end
                   else p_acao end;
 
   insert into public.plt_avisos_entrega_eventos (aviso_id, tipo, mensagem_entrada_id, dados)
@@ -1291,13 +1301,20 @@ begin
     end if;
   end if;
 
+  -- Revisão r1: "Falar com a loja" ENCERRA o fluxo deste aviso — a conversa segue o
+  -- atendimento normal da loja (a IA volta) e as mensagens seguintes não são mais do aviso
+  if p_acao = 'loja' and not v_atrasada then
+    insert into public.plt_avisos_entrega_eventos (aviso_id, tipo, dados)
+    values (v_a.id, 'fim_do_fluxo', jsonb_build_object('porque', 'loja'));
+  end if;
+
   return jsonb_build_object(
     'repetido', false, 'atrasada', v_atrasada, 'amostra', v_amostra, 'resposta', v_resposta,
     'removidos', to_jsonb(v_removidos));
 end;
 $$;
 comment on function public.plt_fn_aviso_entrega_responder(bigint, text, bigint, text) is
-  'SESSAO-80 (máquina): a resposta do cliente à mensagem da véspera — grava o fato (o mesmo evento duas vezes: nada), e, se não for amostra nem atrasada: "não confirma" tira o pedido da rota do dia avisado (os outros mantêm a ordem) e avisa o sino; "logística" e o texto depois do lembrete avisam o sino. A conversa (mensagens, etiquetas, time) é do servidor.';
+  'SESSAO-80 (máquina): a resposta do cliente à mensagem da véspera — grava o fato (o mesmo evento duas vezes: nada), e, se não for amostra nem atrasada: "não confirma" tira o pedido da rota do dia avisado (os outros mantêm a ordem) e avisa o sino; "logística" e o texto depois do lembrete avisam o sino; "loja" encerra o fluxo do aviso; texto depois de um botão que fechou a conversa só registra. A conversa (mensagens, etiquetas, time) é do servidor.';
 revoke all on function public.plt_fn_aviso_entrega_responder(bigint, text, bigint, text) from public, anon, authenticated;
 grant execute on function public.plt_fn_aviso_entrega_responder(bigint, text, bigint, text) to service_role;
 

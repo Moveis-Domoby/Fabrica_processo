@@ -471,6 +471,44 @@ describe('a resposta do cliente', () => {
     expect(w2.il.rotas()).toContain('POST /conversations/77/assignments')
   })
 
+  it('revisão r1: "Falar com a loja" e depois texto — a mensagem não é mais do aviso: nada automático, a etiqueta não volta', async () => {
+    let achados = 0
+    const il = interleadsFalsa({
+      'GET /conversations/77/labels': { corpo: { payload: ['vip', 'agente-off'] } },
+      'POST /conversations/77/labels': {},
+      'POST /conversations/77/messages': (c) => ({ corpo: { id: 7000, ...c } }),
+    })
+    // o banco: depois do toque na loja, o fluxo acabou — a busca não acha mais o aviso
+    const b = bancoFalso(
+      {
+        plt_fn_aviso_entrega_achar: () => (achados++ === 0 ? ACHADO : null),
+        plt_fn_aviso_entrega_responder: () => ({ repetido: false, resposta: 'loja' }),
+        plt_fn_aviso_entrega_anotar: () => true,
+      },
+      { webhook_eventos_crm: [], listas_disparo_membros: [] },
+    )
+    const tratar = criarWebhook({ banco: b.banco, api: il.api, lerSegredo: async () => 'k', avisoEntrega: true })
+    const r1 = await tratar('POST', 'https://x/webhook?k=k', evento('Falar com a loja', 5101))
+    if (r1.depois) await r1.depois()
+    const antes = il.pedidos.length
+    const r2 = await tratar('POST', 'https://x/webhook?k=k', evento('quero incluir um item', 5102))
+    if (r2.depois) await r2.depois()
+    expect(il.pedidos.slice(antes)).toEqual([])
+    expect(b.chamadas.filter((c) => c.nome === 'plt_fn_aviso_entrega_responder').length).toBe(1)
+  })
+
+  it('revisão r1: texto depois de um botão que fechou a conversa (só registra) — nem lembrete, nem time, a etiqueta segue', async () => {
+    const w = webhook(() => ({ repetido: false, resposta: 'so_registro' }))
+    await chamar(w, 'ok, e quando fica?')
+    expect(enviadas(w)).toEqual([])
+    expect(w.il.rotas()).not.toContain('POST /conversations/77/assignments')
+    expect(w.il.rotas()).not.toContain('POST /conversations/77/labels')
+    const w2 = webhook(() => ({ repetido: false, resposta: 'so_registro' }), { 'GET /conversations/77/labels': { corpo: { payload: [] } } })
+    await chamar(w2, 'oi')
+    expect(w2.il.pedidos.find((p) => p.rota === 'POST /conversations/77/labels')!.corpo).toEqual({ labels: ['agente-off'] })
+    expect(enviadas(w2)).toEqual([])
+  })
+
   it('o mesmo evento duas vezes e a resposta atrasada: nada na conversa', async () => {
     const w = webhook(() => ({ repetido: true }))
     const r = await chamar(w, 'Confirmo')
