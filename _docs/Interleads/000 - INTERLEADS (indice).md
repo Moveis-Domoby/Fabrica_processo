@@ -46,7 +46,7 @@ Cada nota tem um **sumário em tabela** no topo. Leia o sumário e vá direto à
 
 ## ⛔ Regras para qualquer agente
 
-1. **Nenhuma mensagem sai para cliente sem o OK do dono, com todas as letras.** Teste só no número interno (74) 99933-4788, com o modelo `status_atualizado`, e só quando o dono autorizar.
+1. **Nenhuma mensagem sai para cliente sem o OK do dono, com todas as letras.** Teste só no número interno (74) 99933-4788, e só quando o dono autorizar. O `status_atualizado` é o modelo que o dono usa para testar o disparo, não uma regra: o teste de cada função usa o modelo dela (a mensagem da véspera, por exemplo, usa o modelo da véspera). *(Ajustada pelo dono em 11/12/2026.)*
 2. **A chave da API é segredo.** Ela mora só no Supabase, como `INTERLEADS_API_TOKEN`, e quem cadastra é o dono. Nunca vai para código, cofre, reporte, print ou log. Hoje ela é o token de perfil do Wallace: tudo o que o sistema envia aparece como enviado por ele.
 3. **Na conta 48, só o que é nosso.** Nunca mexa nos webhooks dos outros (n8n, `domoby.interleads.chat`, IA), nos fluxos, na IA nem nos atributos sem pedido do dono. O webhook da plataforma é um só e se liga ou desliga pela tela de Configurações › Interleads.
 4. **Rota fora da especificação do Chatwoot** ([[ILD - Recursos Proprios da Interleads]]) foi lida do código do app e **não foi testada com token**. Antes de depender dela em produção, teste uma leitura (`GET`).
