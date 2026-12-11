@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { ChevronDown, ClipboardList, PackageCheck } from 'lucide-react'
 import { Botao, Modal } from '@/componentes/ui'
 import { listarDevolucoes } from '../devolucao'
+import { Pode } from '@/permissoes/Pode'
 
 function quando(iso: string): string {
   return new Date(iso).toLocaleString('pt-BR', {
@@ -72,9 +73,11 @@ export function ModalDevolucoes({
                 </span>
               )}
             </span>
-            <Botao icone={<ClipboardList />} onClick={() => aoDecidir(d.card_id)}>
-              Decidir situação
-            </Botao>
+            <Pode permissao="logistica.devolucao.decidir">
+              <Botao icone={<ClipboardList />} onClick={() => aoDecidir(d.card_id)}>
+                Decidir situação
+              </Botao>
+            </Pode>
           </li>
         ))}
       </ul>

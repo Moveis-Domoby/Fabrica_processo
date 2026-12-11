@@ -10,6 +10,7 @@ import type { PessoaDaEquipe, TelaEquipe } from '@/permissoes/api'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { CamposDeAcesso } from './CamposDeAcesso'
 import { PermissoesDaPessoa } from './PermissoesDaPessoa'
+import { SetoresDoTime } from './SetoresDoTime'
 
 type Aba = 'cadastro' | 'permissoes' | 'como-ve'
 
@@ -244,6 +245,9 @@ export function EditarUsuario({
                 )}
               </>
             )}
+
+            {/* SESSAO-76c (B-047): quem só põe e tira gente dos setores (o Gestor) vê os setores que gere */}
+            {mexe && !podeEditar && <SetoresDoTime pessoa={pessoa} setores={setores} />}
 
             {(mexe || (ehEu && pode('configuracoes.equipe.editar'))) && pode('configuracoes.equipe.pin') && (
               <form

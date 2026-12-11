@@ -34,7 +34,7 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { MaisAoRolar } from '@/componentes/MaisAoRolar'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { pode } from '@/permissoes/motor'
+import { pode, podeAlguma } from '@/permissoes/motor'
 import { useAoVivo } from '@/lib/aoVivo'
 import { buscarCardsPedidoPcp, buscarSetores, reposicoesResumo, tirarDoStandby } from '@/kanban/api'
 import type { ReposicaoResumo } from '@/kanban/api'
@@ -340,6 +340,8 @@ export function PCP() {
 
   // SESSAO-38 (D-151): o PCP muda a prioridade direto no card (a do pedido
   // vale para todas as peças dele, em todos os setores).
+  // SESSAO-76c: sem a permissão, a prioridade aparece mas não muda
+  const podePriorizar = pode(perfil, 'producao.card.priorizar')
   const priorizar = useMutation({
     mutationFn: ({ cardId, prioridade }: { cardId: number; prioridade: Prioridade }) =>
       definirPrioridade(cardId, prioridade),
@@ -488,7 +490,10 @@ export function PCP() {
             { valor: 'standby', rotulo: 'Stand-by', icone: <CirclePause aria-hidden /> },
             { valor: 'cancelados', rotulo: 'Cancelados', icone: <Ban aria-hidden /> },
             { valor: 'ocultos', rotulo: 'Pedidos ocultos', icone: <EyeOff aria-hidden /> },
-            { valor: 'parciais', rotulo: 'Entregas parciais', icone: <PackageCheck aria-hidden /> },
+            // SESSAO-76c: a lista das entregas parciais é de quem pode vê-la
+            ...(pode(perfil, 'rotas.entrega.parcial_ver')
+              ? [{ valor: 'parciais' as const, rotulo: 'Entregas parciais', icone: <PackageCheck aria-hidden /> }]
+              : []),
             { valor: 'lancamento', rotulo: 'Lançamento manual', icone: <SquarePen aria-hidden /> },
           ]}
           valor={aba}
@@ -549,7 +554,7 @@ export function PCP() {
                   key={card.id}
                   card={card}
                   aoPriorizar={(p) => priorizar.mutate({ cardId: card.id, prioridade: p })}
-                  priorizando={priorizar.isPending && priorizar.variables?.cardId === card.id}
+                  priorizando={!podePriorizar || (priorizar.isPending && priorizar.variables?.cardId === card.id)}
                   resumo={reposicoesPorId.get(card.id)}
                   agora={agora}
                   confirmandoArquivar={arquivandoId === card.id}
@@ -662,7 +667,7 @@ export function PCP() {
                     })
                   }
                   aoPriorizar={(p) => priorizar.mutate({ cardId: card.id, prioridade: p })}
-                  priorizando={priorizar.isPending && priorizar.variables?.cardId === card.id}
+                  priorizando={!podePriorizar || (priorizar.isPending && priorizar.variables?.cardId === card.id)}
                   acoesExtras={
                     // SESSAO-38 (D-169): segurar o pedido — o motivo é obrigatório.
                     <Pode permissao="pcp.pedido.standby">
@@ -784,10 +789,10 @@ export function PCP() {
         </div>
       )}
 
-      {aba === 'parciais' && (
+      {aba === 'parciais' && pode(perfil, 'rotas.entrega.parcial_ver') && (
         <div role="tabpanel" id="pcp-painel" aria-labelledby="pcp-aba-parciais">
           <Suspense fallback={<p className="text-sm text-texto-fraco">Carregando…</p>}>
-            <AbaEntregasParciais />
+            <AbaEntregasParciais podeRevogar={pode(perfil, 'rotas.entrega.parcial_revogar')} />
           </Suspense>
         </div>
       )}
@@ -799,6 +804,9 @@ export function PCP() {
             aoFechar={fecharAviso}
             aoCancelar={(numero) => trocarAvisoPorSaida(numero, 'cancelar')}
             aoOcultar={(numero) => trocarAvisoPorSaida(numero, 'ocultar')}
+            podeResolver={pode(perfil, 'pcp.avisos.resolver')}
+            podeCancelar={pode(perfil, 'pcp.pedido.cancelar')}
+            podeOcultar={podeAlguma(perfil, ['pcp.pedido.ocultar', 'pcp.pedido.remover'])}
           />
         </Suspense>
       )}
@@ -984,15 +992,17 @@ function CartaoReposicaoPcp({
         </div>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Botao
-            variante={liberadas > 0 ? 'secundaria' : 'primaria'}
-            icone={<PackageOpen />}
-            larguraTotal
-            disabled={total === 0 || !resumo}
-            onClick={aoLiberar}
-          >
-            {liberadas > 0 ? 'Continuar liberação' : 'Liberar unidades'}
-          </Botao>
+          <Pode permissao={PODE_LIBERAR}>
+            <Botao
+              variante={liberadas > 0 ? 'secundaria' : 'primaria'}
+              icone={<PackageOpen />}
+              larguraTotal
+              disabled={total === 0 || !resumo}
+              onClick={aoLiberar}
+            >
+              {liberadas > 0 ? 'Continuar liberação' : 'Liberar unidades'}
+            </Botao>
+          </Pode>
           <Pode permissao="pcp.pedido.cancelar">
             <Botao variante="fantasma" icone={<PackageX />} onClick={aoPedirArquivar}>
               Não produzir
@@ -1251,15 +1261,17 @@ function CartaoPedidoPcp({
             {acoesExtras}
           </div>
         </div>
-        <Botao
-          variante={liberadas > 0 ? 'secundaria' : 'primaria'}
-          icone={<PackageOpen />}
-          larguraTotal
-          disabled={total === 0}
-          onClick={aoLiberar}
-        >
-          {liberadas > 0 ? 'Continuar liberação' : 'Liberar unidades'}
-        </Botao>
+        <Pode permissao={PODE_LIBERAR}>
+          <Botao
+            variante={liberadas > 0 ? 'secundaria' : 'primaria'}
+            icone={<PackageOpen />}
+            larguraTotal
+            disabled={total === 0}
+            onClick={aoLiberar}
+          >
+            {liberadas > 0 ? 'Continuar liberação' : 'Liberar unidades'}
+          </Botao>
+        </Pode>
         <AcoesSaida numero={resumo?.numero} aoCancelar={aoCancelar} aoOcultar={aoOcultar} />
       </footer>
     </li>
@@ -1483,7 +1495,7 @@ function AcoesSaida({
 }) {
   return (
     <div className="grid grid-cols-2 gap-1">
-      <Pode permissao="pcp.pedido.ocultar">
+      <Pode permissao={['pcp.pedido.ocultar', 'pcp.pedido.remover']}>
         <Botao
           variante="fantasma"
           tamanho="sm"
@@ -1510,6 +1522,9 @@ function AcoesSaida({
     </div>
   )
 }
+
+/** SESSAO-76c: liberar o pedido (inteiro, ou só uma parte — a janela confere qual). */
+const PODE_LIBERAR = ['pcp.pedido.liberar', 'pcp.pedido.liberar_parcial'] as const
 
 const DIA_E_HORA: Intl.DateTimeFormatOptions = {
   day: '2-digit',

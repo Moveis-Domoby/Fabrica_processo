@@ -7,6 +7,7 @@ import { linkDaConversa } from '@/comercial/lib/disparo/interleads'
 import { horaCurta } from '../../../supabase/functions/_shared/aviso-entrega-puro.ts'
 import { definirSaiAs, horaDe, marcarNaoAvisar, textoDoSelo } from './api'
 import type { RotaDoAviso, SeloDoAviso, TomDoSelo } from './api'
+import { Pode } from '@/permissoes/Pode'
 
 /**
  * SESSAO-80 · a mensagem da véspera na rota programada (tudo vem na MESMA
@@ -77,15 +78,18 @@ export const SeloAvisoEntrega = memo(function SeloAvisoEntrega({
       )}
       {selo?.conversa && aviso?.resposta && <LinkConversa id={selo.conversa} />}
       {podeMarcar && (
-        <Botao
-          variante="fantasma"
-          tamanho="sm"
-          icone={naoAvisar ? <Send /> : <BellOff />}
-          carregando={mudar.isPending}
-          onClick={() => mudar.mutate(!naoAvisar)}
-        >
-          {naoAvisar ? 'Avisar o cliente' : 'Não avisar'}
-        </Botao>
+        // SESSAO-76c: "Não avisar" é gesto de quem programa as entregas (a mesma pergunta da porta)
+        <Pode permissao="rotas.programacao.programar">
+          <Botao
+            variante="fantasma"
+            tamanho="sm"
+            icone={naoAvisar ? <Send /> : <BellOff />}
+            carregando={mudar.isPending}
+            onClick={() => mudar.mutate(!naoAvisar)}
+          >
+            {naoAvisar ? 'Avisar o cliente' : 'Não avisar'}
+          </Botao>
+        </Pode>
       )}
     </span>
   )
@@ -109,15 +113,26 @@ export function BotaoSaiAs({
   if (!rotaAviso) return null
   return (
     <>
-      <Botao
-        variante="secundaria"
-        tamanho="sm"
-        icone={<Clock />}
-        aria-label={`Sai às ${horaCurta(rotaAviso.sai_as)} — mudar o horário de saída da ${nomeDaRota}`}
-        onClick={() => setAberto(true)}
+      {/* SESSAO-76c: mudar a hora de saída é de quem programa; quem não pode só lê */}
+      <Pode
+        permissao="rotas.programacao.programar"
+        senao={
+          <span className="inline-flex items-center gap-1 text-sm text-texto-suave">
+            <Clock aria-hidden className="size-4" />
+            Sai às {horaCurta(rotaAviso.sai_as)}
+          </span>
+        }
       >
-        Sai às {horaCurta(rotaAviso.sai_as)}
-      </Botao>
+        <Botao
+          variante="secundaria"
+          tamanho="sm"
+          icone={<Clock />}
+          aria-label={`Sai às ${horaCurta(rotaAviso.sai_as)} — mudar o horário de saída da ${nomeDaRota}`}
+          onClick={() => setAberto(true)}
+        >
+          Sai às {horaCurta(rotaAviso.sai_as)}
+        </Botao>
+      </Pode>
       {aberto && (
         <ModalSaiAs dia={dia} caminhaoId={caminhaoId} rota={rota} rotaAviso={rotaAviso} nomeDaRota={nomeDaRota} aoFechar={() => setAberto(false)} />
       )}

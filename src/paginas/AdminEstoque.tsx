@@ -54,6 +54,8 @@ export function AdminEstoque() {
 
   // Top X (rodada do dono, 30/09: mudou das Configurações do Estoque para cá).
   const topX = config?.top_x ?? 20
+  const { perfil: perfilTopX } = useSessao()
+  const podeTopX = pode(perfilTopX, 'logistica.estoque.minimos')
   const [topXTexto, setTopXTexto] = useState<string | null>(null)
   const topXDigitado = topXTexto === null ? topX : Number(topXTexto)
   const topXValido = Number.isInteger(topXDigitado) && topXDigitado >= 1 && topXDigitado <= 50
@@ -216,7 +218,7 @@ export function AdminEstoque() {
             className="flex items-end gap-1.5"
             onSubmit={(e) => {
               e.preventDefault()
-              if (topXValido && topXDigitado !== topX) salvarTopX.mutate(topXDigitado)
+              if (podeTopX && topXValido && topXDigitado !== topX) salvarTopX.mutate(topXDigitado)
             }}
           >
             <div className="w-24">
@@ -243,7 +245,8 @@ export function AdminEstoque() {
                 </span>
               </Dica>
             </span>
-            {topXTexto !== null && topXValido && topXDigitado !== topX && (
+            {/* SESSAO-76c: o Top X é dos mínimos (a mesma permissão da porta) */}
+            {topXTexto !== null && topXValido && topXDigitado !== topX && podeTopX && (
               <Botao type="submit" variante="secundaria" carregando={salvarTopX.isPending}>
                 Salvar
               </Botao>

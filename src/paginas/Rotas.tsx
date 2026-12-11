@@ -38,6 +38,7 @@ import {
   prontoParaEntregar,
 } from '@/rotas/estadoPedido'
 import { Pode } from '@/permissoes/Pode'
+import { pode } from '@/permissoes/motor'
 
 const POR_PAGINA = 20
 
@@ -48,12 +49,25 @@ const EntregasDoDia = lazy(() =>
   import('@/paginas/EntregasDoDia').then((m) => ({ default: m.EntregasDoDia })),
 )
 
-type AbaEntregas = 'a-entregar' | 'do-dia'
+// SESSAO-76c (A-092/A-093): a lista das entregas parciais também aqui — quem cuida
+// das rotas não abre o PCP. O mesmo componente do PCP, pedaço próprio, só se a aba abrir.
+const AbaEntregasParciais = lazy(() =>
+  import('@/kanban/componentes/AbaEntregasParciais').then((m) => ({
+    default: m.AbaEntregasParciais,
+  })),
+)
+
+type AbaEntregas = 'a-entregar' | 'do-dia' | 'parciais'
 
 const ABAS: Aba<AbaEntregas>[] = [
   { valor: 'a-entregar', rotulo: 'A entregar', icone: <Truck /> },
   { valor: 'do-dia', rotulo: 'Entregas do dia', icone: <CalendarDays /> },
 ]
+const ABA_PARCIAIS: Aba<AbaEntregas> = {
+  valor: 'parciais',
+  rotulo: 'Entregas parciais',
+  icone: <PackageCheck />,
+}
 
 // ↩️ SESSAO-38 (D-156): "A entregar" = o pedido PROGRAMADO (pronto ou ainda em
 // produção — o cartão diz) + o pronto ainda sem programação; o "Lançar para
@@ -84,7 +98,10 @@ export function Rotas() {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const [parametros, setParametros] = useSearchParams()
-  const aba: AbaEntregas = parametros.get('aba') === 'do-dia' ? 'do-dia' : 'a-entregar'
+  const veParciais = pode(perfil, 'rotas.entrega.parcial_ver')
+  const abaPedida = parametros.get('aba')
+  const aba: AbaEntregas =
+    abaPedida === 'do-dia' ? 'do-dia' : abaPedida === 'parciais' && veParciais ? 'parciais' : 'a-entregar'
   // Cada aba só pede o que mostra (regra 17): a lista só com "A entregar" aberta.
   const listaAberta = tenhoAcesso && aba === 'a-entregar'
 
@@ -171,6 +188,10 @@ export function Rotas() {
               . Entregue, o pedido sai daqui e fica no PCP → Todos os pedidos, com tudo dele. Com o
               "Entregue vai ao Tiny" ligado, a entrega registrada aqui vai também para o Tiny.
             </>
+          ) : aba === 'parciais' ? (
+            <>
+              Os pedidos entregues em parte e o que ficou na fábrica — a mesma lista do PCP.
+            </>
           ) : (
             <>
               O caminhão de cada dia, parada por parada na ordem da rota — a mesma tela que o
@@ -197,7 +218,7 @@ export function Rotas() {
         )}
         <Abas
           rotulo="Entregas"
-          abas={ABAS}
+          abas={veParciais ? [...ABAS, ABA_PARCIAIS] : ABAS}
           valor={aba}
           aoMudar={(proxima) =>
             setParametros((atual) => {
@@ -220,6 +241,10 @@ export function Rotas() {
         {aba === 'do-dia' ? (
           <Suspense fallback={<p className="text-sm text-texto-fraco">Carregando as entregas…</p>}>
             <EntregasDoDia embutida />
+          </Suspense>
+        ) : aba === 'parciais' ? (
+          <Suspense fallback={<p className="text-sm text-texto-fraco">Carregando…</p>}>
+            <AbaEntregasParciais podeRevogar={pode(perfil, 'rotas.entrega.parcial_revogar')} />
           </Suspense>
         ) : (
           <>

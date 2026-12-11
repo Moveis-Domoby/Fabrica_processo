@@ -10,6 +10,7 @@ import {
 } from '@/logistica/estoque'
 import { FotoProduto } from './FotoProduto'
 import { PecasDoProduto } from './PecasDoEstoque'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 export interface ModalProdutoEstoqueProps {
   produto: LinhaEstoqueProduto | null
@@ -33,6 +34,7 @@ export function ModalProdutoEstoque({
   aoLancar,
 }: ModalProdutoEstoqueProps) {
   const agora = useAgora()
+  const podeFoto = usePermissao().pode('logistica.estoque.imagem')
   const reposicao = produto ? textoReposicao(produto.reposicao_estado) : undefined
   const idade = produto ? idadeDaLeitura(produto.lido_em, agora) : null
 
@@ -59,7 +61,8 @@ export function ModalProdutoEstoque({
         <div className="flex flex-col gap-4">
           <FotoProduto
             produto={produto}
-            podeTrocar={podeMexer}
+            // SESSAO-76c: trocar a foto do produto é uma permissão própria
+            podeTrocar={podeFoto}
             className="mx-auto aspect-square w-full max-w-sm rounded-dm-lg sm:max-w-md"
           />
 

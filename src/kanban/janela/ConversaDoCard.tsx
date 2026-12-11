@@ -24,6 +24,8 @@ import {
 } from './conversa'
 import type { CacheConversa, ItemDaConversa } from './conversa'
 import { pode } from '@/permissoes/motor'
+import type { OperadorIdentificado } from '@/autenticacao/api'
+import { ModalPinOperador } from '@/tablet/ModalPinOperador'
 
 const SEM_RELEITURA = {
   staleTime: Infinity,
@@ -116,6 +118,15 @@ export function ConversaDoCard({
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
   const veHistorico = pode(perfil, 'producao.card.mensagem_historico')
+  // SESSAO-76c (A-027): escrever é uma permissão — quem não pode continua LENDO.
+  // No tablet escreve quem digita o PIN: o banco confere a permissão DESSA pessoa.
+  const tablet = modo === 'tablet'
+  const setorDoPin = janela.card.setor_atual_id
+  const podeComentar = tablet
+    ? !janela.arquivado_em && setorDoPin !== null
+    : pode(perfil, 'producao.card.comentar')
+  const podeMexerNasMinhas = !tablet && pode(perfil, 'producao.card.mensagem_propria')
+  const [pedindoPin, setPedindoPin] = useState(false)
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const [tudo, setTudo] = useState(false)
@@ -219,22 +230,23 @@ export function ConversaDoCard({
   }
 
   const enviar = useMutation({
-    mutationFn: () =>
+    mutationFn: (operador?: OperadorIdentificado) =>
       mandarMensagemNoCard({
         cardId,
         texto: texto.trim(),
         // só os que ficaram no texto
         mencoes: mencoes.filter((p) => texto.includes(`@${p.nome}`)).map((p) => p.id),
         chave,
+        operadorId: operador?.usuario_id ?? null,
       }),
-    onSuccess: (id) => {
+    onSuccess: (id, operador) => {
       // a própria mensagem entra na hora (o canal também a traz — sem repetir)
       const nova: ItemDaConversa = {
         id,
         tipo: 'mensagem',
-        autor_id: eu,
-        autor_nome: perfil?.nome ?? 'Você',
-        autor_foto: perfil?.foto_caminho ?? null,
+        autor_id: operador?.usuario_id ?? eu,
+        autor_nome: operador?.nome ?? perfil?.nome ?? 'Você',
+        autor_foto: operador ? (operador.foto_caminho ?? null) : (perfil?.foto_caminho ?? null),
         texto: texto.trim(),
         mencoes: mencoes
           .filter((p) => texto.includes(`@${p.nome}`))
@@ -262,9 +274,15 @@ export function ConversaDoCard({
         tom: 'danificado',
       }),
   })
+  // no tablet o PIN vem antes de mandar (sai no nome de quem digitou)
+  function mandar() {
+    if (!texto.trim() || enviar.isPending) return
+    if (tablet) setPedindoPin(true)
+    else enviar.mutate(undefined)
+  }
   function aoEnviar(e: FormEvent) {
     e.preventDefault()
-    if (texto.trim() && !enviar.isPending) enviar.mutate()
+    mandar()
   }
   function aoTeclar(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -273,7 +291,7 @@ export function ConversaDoCard({
         escolherMencao(sugestoes.data[0])
         return
       }
-      if (texto.trim() && !enviar.isPending) enviar.mutate()
+      mandar()
     }
   }
 
@@ -351,7 +369,7 @@ export function ConversaDoCard({
               key={item.id}
               item={item}
               cardId={cardId}
-              minha={item.autor_id === eu}
+              minha={item.autor_id === eu && podeMexerNasMinhas}
               veHistorico={veHistorico}
             />
           ) : (
@@ -368,9 +386,20 @@ export function ConversaDoCard({
         <div ref={fimRef} />
       </div>
 
-      {modo === 'tablet' ? (
+      {tablet && setorDoPin !== null && (
+        <ModalPinOperador
+          acao={pedindoPin ? 'Escrever no card' : null}
+          setorId={setorDoPin}
+          aoFechar={() => setPedindoPin(false)}
+          aoIdentificado={(operador) => {
+            setPedindoPin(false)
+            enviar.mutate(operador)
+          }}
+        />
+      )}
+      {!podeComentar ? (
         <p className="border-t border-borda px-4 py-3 text-xs text-texto-suave">
-          No tablet a conversa é só para ler — escreva pelo computador ou pelo celular.
+          Você pode ler a conversa, mas não escrever nela.
         </p>
       ) : (
         <form

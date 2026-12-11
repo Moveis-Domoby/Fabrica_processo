@@ -5,6 +5,7 @@ import { FiltroPill } from '@/dashboards/componentes/Filtros'
 import { movimentarEstoque } from '@/logistica/api'
 import type { OperacaoEstoque } from '@/logistica/api'
 import { formatarQuantidade, previaMovimento } from '@/logistica/estoque'
+import { Pode } from '@/permissoes/Pode'
 
 export interface ProdutoMovimento {
   tiny_id: number
@@ -103,13 +104,16 @@ export function ModalMovimentarEstoque({
           <Botao variante="secundaria" onClick={aoFechar}>
             Cancelar
           </Botao>
-          <Botao
-            onClick={() => mutacao.mutate()}
-            disabled={!previa.valida}
-            carregando={mutacao.isPending}
-          >
-            {rotuloConfirmar}
-          </Botao>
+          {/* SESSAO-76c: a mesma pergunta da porta (a janela abre por mais de um caminho) */}
+          <Pode permissao="logistica.estoque.movimentar">
+            <Botao
+              onClick={() => mutacao.mutate()}
+              disabled={!previa.valida}
+              carregando={mutacao.isPending}
+            >
+              {rotuloConfirmar}
+            </Botao>
+          </Pode>
         </>
       }
     >

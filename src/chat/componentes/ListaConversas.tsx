@@ -6,7 +6,7 @@ import { Botao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { pode } from '@/permissoes/motor'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { quandoExcluiu } from '../grupos/exclusao'
 import { estaSilenciada, rotuloContagem } from '../cache'
 import { chaveConversa, useConversas } from '../consultas'
@@ -104,6 +104,18 @@ export function ListaConversas({
       notificar({ titulo: 'Não deu para abrir', descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' })
     }
   }
+  // SESSAO-76c (B-029): o "Novo grupo" só aparece para quem pode criar AGORA — quem tem só a
+  // permissão de criar depende da configuração (líderes e admins ou todos), lida no clique do "+"
+  // (dado escondido só no clique: nenhuma leitura a mais ao abrir o chat)
+  const criaSempre = pode(perfil, 'chat.grupo.criar_sempre')
+  const podeCriar = pode(perfil, 'chat.grupo.criar')
+  const configDoMenu = useQuery({
+    queryKey: ['chat-config', 'criar-grupo'],
+    queryFn: lerConfigChat,
+    enabled: menuMais !== null && !criaSempre && podeCriar,
+    staleTime: 60_000,
+  })
+  const mostraNovoGrupo = criaSempre || (podeCriar && configDoMenu.data?.pode_criar_grupo === true)
   const [menu, setMenu] = useState<{ conversa: ConversaResumo; x: number; y: number } | null>(null)
   const acoes = useAcoesDaConversa(eu, (id) => {
     if (id === selecionada) aoFecharConversa?.()
@@ -383,7 +395,7 @@ export function ListaConversas({
         ancora={menuMais}
         rotulo="Novo grupo, explorar e canais"
         itens={[
-          { rotulo: 'Novo grupo', icone: <Hash />, aoEscolher: () => void pedirNovoGrupo() },
+          ...(mostraNovoGrupo ? [{ rotulo: 'Novo grupo', icone: <Hash />, aoEscolher: () => void pedirNovoGrupo() }] : []),
           { rotulo: 'Explorar grupos e canais', icone: <Compass />, aoEscolher: () => setExplorarAberto(true) },
           ...(podeCanalDeAvisos ? [{ rotulo: 'Novo canal de avisos', icone: <Megaphone />, aoEscolher: () => setNovoAviso(true) }] : []),
         ]}

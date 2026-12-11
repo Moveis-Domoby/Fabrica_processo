@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlignLeft,
+  Archive,
+  ArchiveRestore,
   ArrowRightLeft,
   Ban,
   BellOff,
@@ -34,7 +36,10 @@ import {
 import { AVISO_ETAPA_DESATIVADA } from '../etapaDesativada'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { pode } from '@/permissoes/motor'
+import { pode, podeComoGestor, podeNoSetor } from '@/permissoes/motor'
+import { Pode } from '@/permissoes/Pode'
+import { arquivarCard } from '@/logistica/api'
+import { desarquivarCard } from '@/utilitarios/api'
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '@/chat/componentes/AvatarChat'
 import { ROTULO_DESTINO_FINAL } from '@/logistica/devolucao'
@@ -146,8 +151,11 @@ export function JanelaDoCard({
   const fecharAnexo = useCallback(() => setAnexoAberto(null), [])
   // a capa nunca aparece no PCP (a regra mora no banco e aqui); mudar é de quem
   // pode anexar — no tablet a janela é só para ver
+  const { perfil } = useSessao()
   const comCapa = dados !== undefined && aceitaCapa(dados.card.tipo, dados.setor?.papel_no_fluxo)
-  const podeMudarCapa = comCapa && dados.permissoes.anexar && modo !== 'tablet'
+  // SESSAO-76c: a capa é uma permissão própria (além de poder anexar no card)
+  const podeMudarCapa =
+    comCapa && dados.permissoes.anexar && modo !== 'tablet' && pode(perfil, 'producao.card.capa')
   // O card do PEDIDO (o do PCP) não tem produto: o título é o pedido.
   const doPedido = dados?.card.tipo === 'pedido'
   const titulo = !dados
@@ -222,6 +230,7 @@ export function JanelaDoCard({
             capa={comCapa ? dados.card.capa : null}
             podeMudarCapa={podeMudarCapa}
             somenteVer={modo === 'tablet'}
+            podeTirar={pode(perfil, 'producao.anexo.tirar')}
             aoFechar={fecharAnexo}
           />
         </Suspense>
@@ -249,7 +258,20 @@ function LadoDoCard({
   const clienteQuery = useQueryClient()
   const { card, permissoes } = dados
   const tablet = modo === 'tablet'
-  const podeEditar = permissoes.editar && !tablet
+  const { perfil, vinculos: vinculosDaSessao } = useSessao()
+  const vinculos = vinculosDaSessao ?? []
+  // SESSAO-76c: o avulso se alcança pelo "editar avulso" (todos, ou os meus: os que
+  // criei ou em que sou responsável) — ou sendo gestor do setor em que ele está.
+  const alcancaAvulso =
+    card.tipo !== 'avulso' ||
+    pode(perfil, 'producao.avulso.editar') ||
+    (pode(perfil, 'producao.avulso.editar_meus') &&
+      (card.criado_por_id === perfil?.id || (card.responsaveis ?? []).includes(perfil?.id ?? ''))) ||
+    vinculos.some((v) => v.setor_id === card.setor_atual_id && v.gestor)
+  const podeEditar = permissoes.editar && !tablet && alcancaAvulso
+  // SESSAO-76c: cada gesto pergunta a permissão dele (o alcance vem do banco, em `permissoes`)
+  const podeEtiquetar = podeEditar && pode(perfil, 'producao.card.etiquetar')
+  const podeResponsavel = podeEditar && pode(perfil, 'producao.card.responsavel')
   const pessoas = dados.pessoas
   const [verHistorico, setVerHistorico] = useState(false)
   // SESSAO-50 (frente 4): "Cancelar pedido" e "Ocultar do PCP" em todo pedido do PCP —
@@ -272,7 +294,6 @@ function LadoDoCard({
   >(null)
   // SESSAO-39 (D-173): o botão Mover — líder (de qualquer setor) e admin; no tablet, o PIN antes.
   const [movendo, setMovendo] = useState<{ operadorId?: string } | null>(null)
-  const { perfil } = useSessao()
 
   const releituras = async () => {
     await Promise.all([
@@ -321,7 +342,7 @@ function LadoDoCard({
   const prioridadeAtual: Prioridade = dados.prioridade
     ? dados.prioridade.valor
     : prioridadeDe(card.prioridade)
-  const podePriorizar = (permissoes.priorizar ?? false) && !tablet
+  const podePriorizar = (permissoes.priorizar ?? false) && !tablet && pode(perfil, 'producao.card.priorizar')
   const priorizar = useMutation({
     mutationFn: (p: Prioridade) => definirPrioridade(card.id, p),
     onSuccess: async (r) => {
@@ -360,10 +381,14 @@ function LadoDoCard({
   // No tablet a conta é do dispositivo: o botão aparece pelo estado e o banco
   // decide com o PIN (o próprio executor, o líder, o admin).
   const vivo = !dados.arquivado_em
+  // SESSAO-76c: o trabalho de outra pessoa só pausa/retoma quem é gestor do setor com a permissão
+  const doOutro = card.executor_atual_id !== null && card.executor_atual_id !== perfil?.id
+  const podeNosOutros =
+    !doOutro || podeComoGestor(perfil, vinculos, 'producao.card.pausar_outros', card.setor_atual_id)
   const podePausar = tablet
     ? vivo && card.executor_atual_id !== null && !pausado
-    : permissoes.pausar
-  const podeRetomar = tablet ? vivo && pausado : permissoes.retomar
+    : permissoes.pausar && podeNosOutros
+  const podeRetomar = tablet ? vivo && pausado : permissoes.retomar && podeNosOutros
   const retomar = useMutation({
     mutationFn: (operadorId?: string) => retomarCard({ cardId: card.id, operadorId }),
     onSuccess: async () => {
@@ -396,7 +421,11 @@ function LadoDoCard({
   })
   const podeAuxiliar = tablet
     ? vivo && card.executor_atual_id !== null && !pausado
-    : permissoes.auxiliar && !permissoes.sair_auxilio
+    : permissoes.auxiliar &&
+      !permissoes.sair_auxilio &&
+      // fora dos setores dela, auxiliar é uma permissão própria
+      (podeNoSetor(perfil, vinculos, 'producao.card.executar', card.setor_atual_id) ||
+        pode(perfil, 'producao.auxiliar'))
   const podeSairAuxilio = tablet ? vivo && auxilios.length > 0 : permissoes.sair_auxilio
   const podeMover = mostraMover({
     card,
@@ -466,6 +495,37 @@ function LadoDoCard({
       ])
     },
     onError: falhou('Não deu para recuperar a peça'),
+  })
+  // SESSAO-76c (A-022 / A-023): arquivar e trazer de volta pela janela — as mesmas
+  // portas de Danificados / reposição do PCP e de Automações (o banco confere a permissão).
+  const [confirmandoArquivo, setConfirmandoArquivo] = useState(false)
+  // (o card do PEDIDO sai do PCP pelo Ocultar/Cancelar, que cuidam do Tiny e das peças)
+  const podeArquivar = !tablet && vivo && card.tipo !== 'pedido' && pode(perfil, 'producao.card.arquivar')
+  // a peça cancelada já guardada volta pelo "Recuperar a peça" (que a põe na fila)
+  const podeDesarquivar =
+    !tablet && !vivo && !cancelada && pode(perfil, 'producao.card.desarquivar')
+  const reler = () =>
+    Promise.all([
+      releituras(),
+      clienteQuery.invalidateQueries({ queryKey: ['quadro'] }),
+      clienteQuery.invalidateQueries({ queryKey: ['busca-geral'] }),
+    ])
+  const arquivar = useMutation({
+    mutationFn: () => arquivarCard(card.id, 'Arquivado pela janela do card.'),
+    onSuccess: async () => {
+      setConfirmandoArquivo(false)
+      notificar({ titulo: 'Card arquivado — saiu do quadro', tom: 'perfeito' })
+      await reler()
+    },
+    onError: falhou('Não deu para arquivar'),
+  })
+  const desarquivar = useMutation({
+    mutationFn: () => desarquivarCard(card.id, 'Trazido de volta pela janela do card.'),
+    onSuccess: async () => {
+      notificar({ titulo: 'Card trazido de volta', tom: 'perfeito' })
+      await reler()
+    },
+    onError: falhou('Não deu para trazer de volta'),
   })
 
   return (
@@ -590,7 +650,7 @@ function LadoDoCard({
                 Trocar com outro pedido
               </Botao>
             )}
-            {permissoes.concluir && !tablet && (
+            {permissoes.concluir && !tablet && pode(perfil, 'producao.avulso.concluir') && (
               <Botao
                 variante="secundaria"
                 tamanho="sm"
@@ -600,8 +660,55 @@ function LadoDoCard({
                 Concluir
               </Botao>
             )}
+            {/* SESSAO-76c (A-022): arquivar o card pela janela, com confirmação */}
+            {podeArquivar && !confirmandoArquivo && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<Archive />}
+                onClick={() => setConfirmandoArquivo(true)}
+              >
+                Arquivar
+              </Botao>
+            )}
+            {/* SESSAO-76c (A-023): o card arquivado volta pela própria janela */}
+            {podeDesarquivar && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<ArchiveRestore />}
+                carregando={desarquivar.isPending}
+                onClick={() => desarquivar.mutate()}
+              >
+                Trazer de volta
+              </Botao>
+            )}
           </span>
         </div>
+        {podeArquivar && confirmandoArquivo && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-dm border border-atencao-borda bg-atencao-fundo p-3 text-sm text-atencao-texto sm:flex-row sm:items-center"
+          >
+            <p className="min-w-0 flex-1">
+              Arquivar tira o card do quadro (ele fica guardado, com a história). Arquivar mesmo?
+            </p>
+            <span className="flex gap-2">
+              <Botao
+                variante="perigo"
+                tamanho="sm"
+                icone={<Archive />}
+                carregando={arquivar.isPending}
+                onClick={() => arquivar.mutate()}
+              >
+                Sim, arquivar
+              </Botao>
+              <Botao variante="fantasma" tamanho="sm" onClick={() => setConfirmandoArquivo(false)}>
+                Não
+              </Botao>
+            </span>
+          </div>
+        )}
         {editandoNome && (
           <form
             className="flex flex-wrap items-end gap-2"
@@ -781,24 +888,29 @@ function LadoDoCard({
         >
           <p className="text-sm text-texto-suave">Este pedido não vai ser produzido?</p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone={<EyeOff />}
-              className="whitespace-nowrap px-2.5"
-              onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'ocultar' })}
-            >
-              Ocultar do PCP
-            </Botao>
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone={<Ban />}
-              className="whitespace-nowrap px-2.5"
-              onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'cancelar' })}
-            >
-              Cancelar pedido
-            </Botao>
+            {/* SESSAO-76c: cada saída pergunta a própria permissão (a mesma das portas) */}
+            <Pode permissao={['pcp.pedido.ocultar', 'pcp.pedido.remover']}>
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<EyeOff />}
+                className="whitespace-nowrap px-2.5"
+                onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'ocultar' })}
+              >
+                Ocultar do PCP
+              </Botao>
+            </Pode>
+            <Pode permissao="pcp.pedido.cancelar">
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<Ban />}
+                className="whitespace-nowrap px-2.5"
+                onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'cancelar' })}
+              >
+                Cancelar pedido
+              </Botao>
+            </Pode>
           </div>
         </section>
       )}
@@ -823,14 +935,14 @@ function LadoDoCard({
             cardId={card.id}
             setores={dados.responsaveis_por_setor ?? []}
             pessoas={pessoas}
-            somenteVer={tablet}
+            somenteVer={tablet || !pode(perfil, 'producao.card.responsavel')}
           />
           {/* Os responsáveis do card como um todo (o avulso nasce com eles). */}
-          {(responsaveis.length > 0 || (podeEditar && card.tipo === 'avulso')) && (
+          {(responsaveis.length > 0 || (podeResponsavel && card.tipo === 'avulso')) && (
             <div className="mt-2 flex flex-col gap-1.5 border-t border-borda pt-2">
               <div className="flex items-center gap-2 text-xs font-medium text-texto-suave">
                 Do card todo
-                {podeEditar && (
+                {podeResponsavel && (
                   <Botao
                     variante="fantasma"
                     tamanho="sm"
@@ -952,7 +1064,7 @@ function LadoDoCard({
         <Propriedade
           icone={<Tag aria-hidden className="size-4" />}
           rotulo="Etiquetas"
-          podeEditar={podeEditar}
+          podeEditar={podeEtiquetar}
           editando={editandoEtiquetas}
           aoEditar={() => setEditandoEtiquetas((v) => !v)}
         >
@@ -1055,9 +1167,12 @@ function LadoDoCard({
         anexos={dados.anexos}
         total={dados.anexos_total ?? card.anexos_qtd ?? 0}
         capaId={podeMudarCapa ? (card.capa?.anexo_id ?? null) : undefined}
-        podeAnexar={permissoes.anexar && !tablet}
+        // SESSAO-76c: no tablet anexa quem digita o PIN — o banco confere a permissão DELA
+        podeAnexar={tablet ? vivo && card.setor_atual_id !== null : permissoes.anexar}
+        setorDoPin={tablet ? card.setor_atual_id : undefined}
+        podeTirar={pode(perfil, 'producao.anexo.tirar')}
         somenteVer={tablet}
-        verRemovidos={permissoes.ver_removidos}
+        verRemovidos={permissoes.ver_removidos && pode(perfil, 'producao.anexo.ver_tirado')}
         aoAbrir={aoAbrirAnexo}
       />
 
@@ -1090,8 +1205,9 @@ function LadoDoCard({
 
       {tablet && (
         <p className={cn('rounded-dm bg-superficie-sutil px-3 py-2 text-xs text-texto-suave')}>
-          No tablet a janela é só para ver (pausar, retomar e mover pedem o seu PIN). Para mudar o
-          card, anexar ou conversar, use o computador ou o celular.
+          No tablet, pausar, retomar, mover, anexar e escrever na conversa pedem o seu PIN (vale o
+          que você pode fazer). Para mudar a prioridade, as etiquetas, a descrição ou os
+          responsáveis, use o computador ou o celular.
         </p>
       )}
 

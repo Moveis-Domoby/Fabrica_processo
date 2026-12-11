@@ -1402,7 +1402,14 @@ export async function removerParadaAvulsa(
     p_id: id,
     p_ordem_fica: ordemQueFica ?? null,
   })
-  if (error) throw new Error(error.message)
+  // SESSAO-76c: o banco responde com erro a parada que não existe — no toque
+  // repetido ela já saiu da rota, e isso é o que a pessoa queria (não é erro).
+  if (error && !paradaJaSaiu(error)) throw new Error(error.message)
+}
+
+/** A resposta do banco para "tirar" uma parada que não existe mais (o toque repetido). */
+export function paradaJaSaiu(erro: { code?: string; message?: string }): boolean {
+  return erro.code === 'P0002' || /não existe ou já saiu da rota/i.test(erro.message ?? '')
 }
 
 /** As paradas de um período (só a logística; até dois meses por vez). */

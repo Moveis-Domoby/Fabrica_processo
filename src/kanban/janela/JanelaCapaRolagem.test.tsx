@@ -25,7 +25,8 @@ vi.mock('@/lib/supabase', () => ({
 }))
 vi.mock('@/perfil/api', () => ({ urlDaFoto: () => null }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u-1', papel: 'operador', nivel: null }, ehLider: false }),
+  // SESSAO-76c: escolher a capa é uma permissão própria
+  useSessao: () => ({ perfil: { id: 'u-1', papel: 'operador', nivel: null, permissoes: ['producao.card.capa'] }, ehLider: false }),
 }))
 vi.mock('@/chat/canais', () => ({ ouvirCanal: () => () => undefined }))
 

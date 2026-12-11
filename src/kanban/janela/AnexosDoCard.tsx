@@ -9,6 +9,7 @@ import { ACEITA_ANEXO, anexarAoCard, listarAnexosDoCard } from './api'
 import type { AnexoDoCard } from './api'
 import { GravadorDeAudio } from './GravadorDeAudio'
 import { ItemAnexo } from './ItemAnexo'
+import { ModalPinOperador } from '@/tablet/ModalPinOperador'
 
 /**
  * Os anexos do card (SESSAO-31 · §3 · D-125 resp. 8). Enviar por botão, arrastar
@@ -26,6 +27,8 @@ export function AnexosDoCard({
   total,
   capaId,
   podeAnexar,
+  setorDoPin,
+  podeTirar = true,
   somenteVer,
   verRemovidos,
   aoAbrir,
@@ -37,6 +40,13 @@ export function AnexosDoCard({
   /** O anexo que é a capa (nulo = sem capa); indefinido = aqui não se mexe em capa (PCP, tablet). */
   capaId: number | null | undefined
   podeAnexar: boolean
+  /**
+   * SESSAO-76c (o tablet): com o setor, cada envio pede o PIN antes e sai no nome de
+   * quem digitou — o banco confere a permissão de anexar DESSA pessoa.
+   */
+  setorDoPin?: number | null
+  /** SESSAO-76c: tirar anexo é uma permissão própria (a janela pergunta e passa aqui). */
+  podeTirar?: boolean
   somenteVer: boolean
   verRemovidos: boolean
   aoAbrir: (anexoId: number) => void
@@ -58,10 +68,14 @@ export function AnexosDoCard({
   })
   const mostrados = (pedirLista ? lista.data : undefined) ?? anexos ?? []
   const { capa, tirar, reler } = useGestosDoAnexo(cardId)
+  // no tablet: o arquivo escolhido espera o PIN de quem anexa
+  const [esperandoPin, setEsperandoPin] = useState<{ arquivos: File[]; duracaoS?: number } | null>(
+    null,
+  )
   const enviar = useMutation({
-    mutationFn: async (v: { arquivos: File[]; duracaoS?: number }) => {
+    mutationFn: async (v: { arquivos: File[]; duracaoS?: number; operadorId?: string }) => {
       for (const arquivo of v.arquivos)
-        await anexarAoCard(cardId, arquivo, { duracaoS: v.duracaoS })
+        await anexarAoCard(cardId, arquivo, { duracaoS: v.duracaoS, operadorId: v.operadorId })
     },
     onSuccess: async (_d, v) => {
       notificar({
@@ -78,12 +92,17 @@ export function AnexosDoCard({
       }),
   })
 
+  function mandar(v: { arquivos: File[]; duracaoS?: number }) {
+    if (setorDoPin != null) setEsperandoPin(v)
+    else enviar.mutate(v)
+  }
+
   function aoSoltar(e: DragEvent) {
     e.preventDefault()
     setSobre(false)
     if (!podeAnexar) return
     const arquivos = Array.from(e.dataTransfer.files)
-    if (arquivos.length > 0) enviar.mutate({ arquivos })
+    if (arquivos.length > 0) mandar({ arquivos })
   }
 
   return (
@@ -125,7 +144,7 @@ export function AnexosDoCard({
             onChange={(e) => {
               const arquivos = Array.from(e.target.files ?? [])
               e.target.value = ''
-              if (arquivos.length > 0) enviar.mutate({ arquivos })
+              if (arquivos.length > 0) mandar({ arquivos })
             }}
           />
           <input
@@ -137,7 +156,7 @@ export function AnexosDoCard({
             onChange={(e) => {
               const arquivos = Array.from(e.target.files ?? [])
               e.target.value = ''
-              if (arquivos.length > 0) enviar.mutate({ arquivos })
+              if (arquivos.length > 0) mandar({ arquivos })
             }}
           />
           <Botao
@@ -175,7 +194,7 @@ export function AnexosDoCard({
           aoCancelar={() => setGravando(false)}
           aoTerminar={(arquivo, duracaoS) => {
             setGravando(false)
-            enviar.mutate({ arquivos: [arquivo], duracaoS })
+            mandar({ arquivos: [arquivo], duracaoS })
           }}
         />
       )}
@@ -202,10 +221,22 @@ export function AnexosDoCard({
               aoMudarCapa={
                 capaId === undefined ? undefined : () => capa.mutate(a.id === capaId ? null : a.id)
               }
-              aoTirar={a.pode_tirar && !somenteVer ? () => tirar.mutateAsync(a.id) : undefined}
+              aoTirar={a.pode_tirar && podeTirar && !somenteVer ?() => tirar.mutateAsync(a.id) : undefined}
             />
           ))}
         </ul>
+      )}
+      {setorDoPin != null && (
+        <ModalPinOperador
+          acao={esperandoPin ? 'Anexar no card' : null}
+          setorId={setorDoPin}
+          aoFechar={() => setEsperandoPin(null)}
+          aoIdentificado={(operador) => {
+            const pendente = esperandoPin
+            setEsperandoPin(null)
+            if (pendente) enviar.mutate({ ...pendente, operadorId: operador.usuario_id })
+          }}
+        />
       )}
       {!todos && !comRemovidos && anexos !== undefined && total > anexos.length && (
         <Botao variante="fantasma" tamanho="sm" className="self-start" onClick={() => setTodos(true)}>

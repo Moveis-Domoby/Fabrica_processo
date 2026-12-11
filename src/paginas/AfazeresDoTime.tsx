@@ -12,7 +12,7 @@ import { membrosDoSetor } from '@/tablet/api'
 import { afazeresDoSetor, criarTarefa } from '@/afazeres/api'
 import { rotuloOrigemCard } from '@/kanban/rotulos'
 import { useAoVivo } from '@/lib/aoVivo'
-import { pode, podeAlguma } from '@/permissoes/motor'
+import { pode, podeAlguma, podeComoGestor } from '@/permissoes/motor'
 
 const SEM_DONO = 'sem-dono'
 
@@ -197,6 +197,8 @@ export function AfazeresDoTime() {
                     })),
                   ]}
                   valor={card.responsavel_id ?? SEM_DONO}
+                  // SESSAO-76c: entregar o card a uma pessoa é do gestor do setor do card
+                  desabilitado={!podeComoGestor(perfil, vinculos, 'producao.card.delegar', card.setor_atual_id)}
                   aoMudar={(v) =>
                     delegarMutacao.mutate({
                       card,

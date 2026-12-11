@@ -93,6 +93,7 @@ import type { Trajeto } from './trechos'
 import { useRotaPelasRuas, useRotasPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
 import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
 import { AvisosDaRota, BotaoSaiAs, SeloAvisoEntrega } from './avisoEntrega/AvisosDaRota'
 import { lembreteDoAvisado } from './avisoEntrega/api'
@@ -230,6 +231,10 @@ export function AbaJaProgramadas({
   const [janelaParada, setJanelaParada] = useState<{ grupo: Grupo; chave: string } | null>(null)
   // SESSAO-45: a janela de marcar/acertar o ponto do endereço no mapa
   const [pontoDe, setPontoDe] = useState<PedidoParaMarcar | null>(null)
+  // SESSAO-76c: marcar o ponto no mapa é uma permissão (a mesma da porta: ou quem edita o endereço)
+  const permissao = usePermissao()
+  const podeMarcarNoMapa = permissao.podeAlguma('rotas.mapa.marcar', 'pedidos.endereco.editar')
+  const podeEditarEndereco = permissao.podeAlguma('pedidos.endereco.editar', 'pedidos.endereco.editar_entregue')
   // SESSAO-50 (bloco C): editar a parada avulsa e o endereço de entrega do pedido
   const [editandoParada, setEditandoParada] = useState<ParadaAvulsa | null>(null)
   const [enderecoDe, setEnderecoDe] = useState<{ pedidoId: number; numero: number } | null>(null)
@@ -746,12 +751,12 @@ export function AbaJaProgramadas({
               pedido={p}
               pinoNoCentro={pinos.noCentro.has(p.card_id)}
               aoMarcarNoMapa={
-                entregues || !p.geo_chave
+                entregues || !p.geo_chave || !podeMarcarNoMapa
                   ? undefined
                   : () => setPontoDe({ ...p, pino_no_centro: pinos.noCentro.has(p.card_id) })
               }
               aoEditarEndereco={
-                entregues
+                entregues || !podeEditarEndereco
                   ? undefined
                   : () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
               }
@@ -830,7 +835,7 @@ export function AbaJaProgramadas({
             paradasParaVer={paraVer}
             classeAltura="h-[22rem] shrink-0 @3xl:h-[clamp(16rem,calc(100dvh-16rem),32rem)]"
             aoEditarAvulsa={entregues ? undefined : aoEditarAvulsaNoMapa}
-            aoEditarEndereco={entregues ? undefined : aoEditarEnderecoNoMapa}
+            aoEditarEndereco={entregues || !podeEditarEndereco ? undefined : aoEditarEnderecoNoMapa}
           />
           {escolhido && (
             <PainelRota

@@ -18,6 +18,9 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import type { GroupedCustomer, FilterState } from '../types'
 import { usePermissao } from '@/permissoes/usePermissao'
 
+/** SESSAO-76c (B-002): a exportação diária ainda não existe nesta versão (defeito antigo). */
+const EXPORTACAO_DIARIA_EXISTE = false
+
 /**
  * O painel principal do módulo Comercial — o `view === 'main'` do App.tsx do
  * recompra, portado 1:1 (SESSAO-20/D-46). O que mudou, e SÓ isto:
@@ -71,6 +74,10 @@ export function PainelRecompra() {
   const [isAdicionarListaOpen, setIsAdicionarListaOpen] = useState(false)
   const [selectedForLista, setSelectedForLista] = useState<GroupedCustomer[]>([])
 
+  // SESSAO-76c (B-002): a exportação diária não existe na versão paginada (defeito antigo,
+  // anterior às permissões). O botão fica escondido até ela existir; a permissão continua no
+  // catálogo e a pergunta fica no lugar, para o botão voltar sozinho quando a exportação nascer.
+  const exportacaoDiariaExiste = EXPORTACAO_DIARIA_EXISTE
   const handleExportDailySummaryCSV = async () => {
     toast.error('Exportação diária indisponível na nova versão paginada. Refatoração pendente.')
   }
@@ -98,7 +105,7 @@ export function PainelRecompra() {
           <BarChart2 size={16} />
           <span className="hidden sm:inline">Dashboard</span>
         </button>
-        {pode('comercial.recompra.exportar') && (
+        {exportacaoDiariaExiste && pode('comercial.recompra.exportar') && (
         <button
           onClick={handleExportDailySummaryCSV}
           className="bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors text-sm"

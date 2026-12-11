@@ -42,6 +42,8 @@ export interface VisualizadorProps {
   /** Quem pode anexar, fora do PCP e fora do tablet (a janela do tablet é só para ver). */
   podeMudarCapa: boolean
   somenteVer?: boolean
+  /** SESSAO-76c: tirar anexo é uma permissão própria (a janela pergunta e passa aqui). */
+  podeTirar?: boolean
   aoFechar: () => void
 }
 
@@ -60,6 +62,7 @@ export default function VisualizadorDeAnexos({
   capa,
   podeMudarCapa,
   somenteVer = false,
+  podeTirar = true,
   aoFechar,
 }: VisualizadorProps) {
   const notificar = useNotificacao()
@@ -251,7 +254,7 @@ export default function VisualizadorDeAnexos({
                       {ehCapa ? 'Remover capa' : 'Tornar capa'}
                     </button>
                   )}
-                  {atual.pode_tirar && !somenteVer && (
+                  {atual.pode_tirar && podeTirar && !somenteVer && (
                     <button type="button" className={acao} onClick={() => setConfirmando(atual.id)}>
                       <Trash2 aria-hidden />
                       Tirar

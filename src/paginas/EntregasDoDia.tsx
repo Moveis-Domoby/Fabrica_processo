@@ -337,7 +337,8 @@ export function EntregasDoDia({ embutida = false }: { embutida?: boolean }) {
             />
           )}
           {rotaAtual && (
-            <Pode permissao={['rotas.parada.salvar', 'rotas.entrega.confirmar_minhas']}>
+            // SESSAO-76c (A-082): estar na equipe da rota não basta — pôr parada é da permissão
+            <Pode permissao={['rotas.parada.salvar', 'rotas.rota.montar']}>
               <Botao
                 tamanho="lg"
                 variante="secundaria"

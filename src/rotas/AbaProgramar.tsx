@@ -66,6 +66,7 @@ import { useGeocodificarFaltantes } from './useGeocodificarFaltantes'
 import { useRotaPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
 import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -153,6 +154,10 @@ export function AbaProgramar({
   const [janelaParada, setJanelaParada] = useState<number | null>(null)
   // SESSAO-45: a janela de marcar/acertar o ponto do endereço no mapa
   const [pontoDe, setPontoDe] = useState<PedidoParaMarcar | null>(null)
+  // SESSAO-76c: marcar o ponto no mapa é uma permissão (a mesma da porta: ou quem edita o endereço)
+  const permissao = usePermissao()
+  const podeMarcarNoMapa = permissao.podeAlguma('rotas.mapa.marcar', 'pedidos.endereco.editar')
+  const podeEditarEndereco = permissao.podeAlguma('pedidos.endereco.editar', 'pedidos.endereco.editar_entregue')
   // SESSAO-50 (bloco C): editar a parada da montagem (o rascunho, ainda fora do
   // banco — muda só na tela) e o endereço de entrega do pedido
   const [editandoRascunho, setEditandoRascunho] = useState<number | null>(null)
@@ -600,9 +605,11 @@ export function AbaProgramar({
                       </span>
                       <CartaoPedido
                         pedido={p}
-                        aoMarcarNoMapa={p.geo_chave ? () => setPontoDe(p) : undefined}
-                        aoEditarEndereco={() =>
-                          setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                        aoMarcarNoMapa={p.geo_chave && podeMarcarNoMapa ? () => setPontoDe(p) : undefined}
+                        aoEditarEndereco={
+                          podeEditarEndereco
+                            ? () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                            : undefined
                         }
                       />
                     </div>
@@ -670,9 +677,11 @@ export function AbaProgramar({
                       />
                       <CartaoPedido
                         pedido={p}
-                        aoMarcarNoMapa={p.geo_chave ? () => setPontoDe(p) : undefined}
-                        aoEditarEndereco={() =>
-                          setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                        aoMarcarNoMapa={p.geo_chave && podeMarcarNoMapa ? () => setPontoDe(p) : undefined}
+                        aoEditarEndereco={
+                          podeEditarEndereco
+                            ? () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                            : undefined
                         }
                         selo={
                           distancia !== undefined ? (
@@ -728,7 +737,7 @@ export function AbaProgramar({
                 : 'h-[22rem] shrink-0 @3xl:h-[clamp(16rem,calc(100dvh-11rem),32rem)]'
             }
             aoEditarAvulsa={aoEditarAvulsaNoMapa}
-            aoEditarEndereco={aoEditarEnderecoNoMapa}
+            aoEditarEndereco={podeEditarEndereco ? aoEditarEnderecoNoMapa : undefined}
           />
           {ordemMontando.length > 0 && (
             <PainelRota

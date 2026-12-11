@@ -22,6 +22,7 @@ import { EtiquetasDoCard } from '@/utilitarios/PilulaEtiqueta'
 import { SeletorEtiquetas, SeletorPessoas, SeletorVinculo } from './Seletores'
 import { PontoPrioridade, SeletorPrioridade } from '../componentes/MarcasDoCard'
 import { ROTULO_PRIORIDADE } from '../prioridade'
+import { usePermissao } from '@/permissoes/usePermissao'
 import type { Prioridade } from '../prioridade'
 
 type Tipo = 'avulso' | 'ajuste'
@@ -37,13 +38,29 @@ type Aberto = 'responsaveis' | 'datas' | 'prioridade' | 'etiquetas' | null
 export function ModalNovoCardAvulso({
   aberto,
   aoFechar,
+  setorInicial,
 }: {
   aberto: boolean
   aoFechar: () => void
+  /**
+   * SESSAO-76c (A-034): aberto pelo quadro do setor — o card já nasce lançado
+   * para ESTE setor (dá para trocar em "Mais detalhes").
+   */
+  setorInicial?: { id: number; nome: string }
 }) {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
-  const [tipo, setTipo] = useState<Tipo>('avulso')
+  // SESSAO-76c: o avulso é de quem cria avulso; o ajuste, de quem abre ajuste de peça
+  const permissao = usePermissao()
+  const podeAvulso = permissao.pode('producao.avulso.criar')
+  const podeAjuste = permissao.podeAlguma('pcp.ajuste.abrir', 'logistica.devolucao.decidir')
+  const tipos = (
+    [
+      ['avulso', 'Card avulso'],
+      ['ajuste', 'Ajuste de peça'],
+    ] as const
+  ).filter(([v]) => (v === 'avulso' ? podeAvulso : podeAjuste))
+  const [tipo, setTipo] = useState<Tipo>(podeAvulso ? 'avulso' : 'ajuste')
   const [chave, setChave] = useState(chaveDoGesto)
   const [titulo, setTitulo] = useState('')
   const [responsaveis, setResponsaveis] = useState<PessoaMini[]>([])
@@ -55,7 +72,7 @@ export function ModalNovoCardAvulso({
   const [maisDetalhes, setMaisDetalhes] = useState(false)
   const [descricao, setDescricao] = useState('')
   const [vinculo, setVinculo] = useState<(OpcaoVinculo & { tipo: VinculoTipo }) | null>(null)
-  const [setorId, setSetorId] = useState('')
+  const [setorId, setSetorId] = useState(setorInicial ? String(setorInicial.id) : '')
   const [destinoFinal, setDestinoFinal] = useState<DestinoFinalAjuste | ''>('')
   const [erro, setErro] = useState('')
 
@@ -105,7 +122,10 @@ export function ModalNovoCardAvulso({
         tom: 'perfeito',
       })
       limparDepoisDeSalvar()
-      await clienteQuery.invalidateQueries({ queryKey: ['avulsos'] })
+      await Promise.all([
+        clienteQuery.invalidateQueries({ queryKey: ['avulsos'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['quadro'] }),
+      ])
     },
     onError: (e) => setErro(e instanceof Error ? e.message : 'Não deu para criar o card.'),
   })
@@ -158,13 +178,9 @@ export function ModalNovoCardAvulso({
       tamanho="galpao"
     >
       <form className="flex flex-col gap-4" onSubmit={aoEnviar}>
+        {tipos.length > 1 && (
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo de card">
-          {(
-            [
-              ['avulso', 'Card avulso'],
-              ['ajuste', 'Ajuste de peça'],
-            ] as const
-          ).map(([v, r]) => (
+          {tipos.map(([v, r]) => (
             <button
               key={v}
               type="button"
@@ -187,6 +203,13 @@ export function ModalNovoCardAvulso({
             </button>
           ))}
         </div>
+        )}
+
+        {tipo === 'avulso' && setorInicial && setorId === String(setorInicial.id) && (
+          <p className="text-sm text-texto-suave">
+            O card já nasce na fila de {setorInicial.nome} (para trocar, abra "Mais detalhes").
+          </p>
+        )}
 
         {tipo === 'avulso' ? (
           <>

@@ -153,7 +153,7 @@ export function CartaoParadaDoDia({
             <BotoesParada parada={lugarDaAvulsa(parada)} />
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+            <Pode permissao="rotas.parada.concluir">
               <Botao
                 tamanho="lg"
                 icone={<CircleCheck />}
@@ -164,7 +164,7 @@ export function CartaoParadaDoDia({
                 Feita
               </Botao>
             </Pode>
-            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+            <Pode permissao="rotas.parada.concluir">
               <Botao
                 tamanho="lg"
                 variante="secundaria"
@@ -182,12 +182,14 @@ export function CartaoParadaDoDia({
       {(minhaPendente || souLogistica || !pendente || podeEditar) && (
         <div className="flex flex-wrap gap-2">
           {podeEditar && (
-            <Botao variante="secundaria" icone={<Pencil />} onClick={() => setEditando(true)}>
-              Editar
-            </Botao>
+            <Pode permissao={['rotas.parada.salvar', 'rotas.rota.montar']}>
+              <Botao variante="secundaria" icone={<Pencil />} onClick={() => setEditando(true)}>
+                Editar
+              </Botao>
+            </Pode>
           )}
           {!pendente && (
-            <Pode permissao={['rotas.parada.concluir', 'rotas.entrega.confirmar_minhas']}>
+            <Pode permissao="rotas.parada.concluir">
               <Botao
                 variante="fantasma"
                 icone={<Undo2 />}
@@ -199,12 +201,15 @@ export function CartaoParadaDoDia({
             </Pode>
           )}
           {minhaPendente && (
-            <Botao variante="secundaria" icone={<ListOrdered />} onClick={aoMudarMomento}>
-              Mudar o momento
-            </Botao>
+            // SESSAO-76c: mudar a ordem da rota é de quem monta a rota (a mesma pergunta da porta)
+            <Pode permissao="rotas.rota.montar">
+              <Botao variante="secundaria" icone={<ListOrdered />} onClick={aoMudarMomento}>
+                Mudar o momento
+              </Botao>
+            </Pode>
           )}
           {(minhaPendente || souLogistica) && (
-            <Pode permissao={['rotas.parada.remover', 'rotas.entrega.confirmar_minhas']}>
+            <Pode permissao="rotas.parada.remover">
               <Botao
                 variante="fantasma"
                 icone={<X />}

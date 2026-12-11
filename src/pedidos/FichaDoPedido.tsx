@@ -155,6 +155,8 @@ function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
  */
 export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
   const [abertas, setAbertas] = useState<Set<Parte>>(() => new Set())
+  // SESSAO-76c: pagamento, nota e observações do Tiny são de quem pode vê-los
+  const { tenhoAcesso: veTiny } = useAcesso('pedidos.tiny.ver')
   const consulta = useQuery({
     queryKey: ['pedido-ficha', pedidoId],
     queryFn: () => detalhePedidoPcp(pedidoId),
@@ -195,7 +197,7 @@ export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
       {d.entrega_parcial && <EntregaParcialDaFicha estado={d.entrega_parcial} />}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Ver mais do pedido">
-        {PARTES.map((p) => {
+        {PARTES.filter((p) => p.valor !== 'tiny' || veTiny).map((p) => {
           const aberta = abertas.has(p.valor)
           return (
             <button
@@ -228,7 +230,7 @@ export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
         </Painel>
       )}
       {abertas.has('entrega') && <PainelEntrega d={d} aoMudar={() => void consulta.refetch()} />}
-      {abertas.has('tiny') && (
+      {abertas.has('tiny') && veTiny && (
         <Painel titulo="Dados do Tiny">
           <DadosDoTinyPainel pedidoId={pedidoId} />
         </Painel>
@@ -784,14 +786,16 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
                 {d.devolucao.motivo ? ` · ${d.devolucao.motivo}` : ''}
               </p>
               {d.devolucao.observacao && <p>{d.devolucao.observacao}</p>}
-              <Botao
-                tamanho="sm"
-                icone={<ClipboardList />}
-                className="self-start"
-                onClick={() => setDecidindo(true)}
-              >
-                Decidir situação
-              </Botao>
+              {pode(perfil, 'logistica.devolucao.decidir') && (
+                <Botao
+                  tamanho="sm"
+                  icone={<ClipboardList />}
+                  className="self-start"
+                  onClick={() => setDecidindo(true)}
+                >
+                  Decidir situação
+                </Botao>
+              )}
             </div>
           )}
           {semDesfazer && <p className="text-xs text-texto-suave">{semDesfazer}</p>}
@@ -818,7 +822,7 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
               />
             )}
             {/* SESSAO-31 (D-129): "devolução de peça já entregue pode ocorrer também". */}
-            {d.entrega && !d.devolucao && d.plataforma.card_id !== null && (
+            {d.entrega && !d.devolucao && d.plataforma.card_id !== null && pode(perfil, 'pedidos.pedido.devolver') && (
               <Botao
                 variante="secundaria"
                 tamanho="sm"
