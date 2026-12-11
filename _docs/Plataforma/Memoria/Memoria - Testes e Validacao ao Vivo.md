@@ -203,3 +203,11 @@ tags: [memoria, aprendizado, tema/testes]
 ### E-424
 
 - [2026-12-11] **E-424** (Claude Code, SESSAO-76 rodada 2, fila) · **O ambiente que imita a Supabase recusava o que a de verdade aceita**: o servidor de mentira punha `returning` em toda gravação, e quem grava passou a precisar ler a linha inteira — em tabela lida por coluna (`plt_usuarios`), o tema do Meu Perfil dava "permissão negada" até fora do teste. A revisão pegou; eu tinha visto o sintoma (um 403 no console) e não investigado. **Correção:** imitar o PostgREST também no que ele NÃO faz (sem `Prefer: return=representation`, nada volta) e pôr no `--conferir` as gravações diretas reais do app. **Regra:** erro de console num ambiente de teste novo é defeito até prova em contrário — não "ruído".
+
+### E-425
+
+- [2026-12-11] **E-425** (Claude Code, SESSAO-76a, fila) · **Chamar a porta com um id que não existe não prova a recusa**: na primeira varredura da metade A, quase todas as portas da produção responderam "Card 999999 não existe." para todas as pessoas, porque muitas conferem a existência antes da permissão. Pior: `plt_fn_parada_avulsa_remover` com um id inexistente responde "ok" para qualquer pessoa. E, de quebra, o print e o resultado salvos com nome relativo pelo navegador da fila caíram na raiz da mesa, e não na pasta de telas. **Correção:** a recusa se prova com os ids de mentira de verdade e só com quem NÃO pode (assim, um defeito grava no dado de mentira e não no real); o print vai sempre com o caminho absoluto da pasta de telas.
+
+### A-320
+
+- [2026-12-11] **A-320** (Claude Code, SESSAO-76a, fila) · **Testar 13 pessoas × 112 linhas sem colar código grande no navegador:** no app local (Vite), `await import('/src/lib/supabase.ts')` devolve o MESMO cliente das telas, e um módulo de roteiro guardado numa pasta ignorada pelo git, dentro da mesa (`.teste-permissoes/agente/*.js`), é importado do mesmo jeito. Um roteiro troca de pessoa (`signInWithPassword`), outro varre o menu e os endereços (`history.pushState` + `popstate`), e um terceiro chama as portas e grava o resultado num arquivo. A tabela "linha × pessoa" sai de um script local. Recarregar a página depois de trocar de pessoa, para o menu acompanhar.
