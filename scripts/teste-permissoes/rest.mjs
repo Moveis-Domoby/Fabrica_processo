@@ -269,6 +269,11 @@ export async function atenderRest(tx, cat, { metodo, caminho, busca, corpo, cabe
   // Prefer: return=representation. Sem isso, nada de "returning" — quem grava não
   // precisa poder ler a linha inteira (ex.: o tema em plt_usuarios, lida por coluna).
   const comoRetorno = async (sql, p) => {
+    if (!devolver && comContagem) {
+      // Prefer: count=exact numa gravação: quantas linhas mudaram (o "N novos" do lote)
+      const n = (await tx.query(`with g as (${sql} returning 1) select count(*)::int as n from g`, p)).rows[0].n
+      return { status: metodo === 'POST' ? 201 : 204, corpo: null, cabecalhos: { 'content-range': `*/${n}` } }
+    }
     if (!devolver) {
       await tx.query(sql, p)
       return { status: metodo === 'POST' ? 201 : 204, corpo: null, cabecalhos: {} }
@@ -281,12 +286,26 @@ export async function atenderRest(tx, cat, { metodo, caminho, busca, corpo, cabe
 
   if (metodo === 'POST') {
     const linhas = Array.isArray(corpo) ? corpo : [corpo]
-    const cols = busca.get('columns') ? dividir(busca.get('columns')) : [...new Set(linhas.flatMap((l) => Object.keys(l ?? {})))]
+    // SESSAO-76c: a gravação em lote do supabase-js manda ?columns="a","b" (entre aspas, como o
+    // PostgREST aceita) e o corpo em lista; o nome vai sem as aspas.
+    const semAspas = (c) => c.replace(/^"(.*)"$/, '$1').replace(/""/g, '"')
+    const cols = busca.get('columns') ? dividir(busca.get('columns')).map(semAspas) : [...new Set(linhas.flatMap((l) => Object.keys(l ?? {})))]
     for (const c of cols) if (!tipoDe(cat, tabela, c)) throw erroRest(400, 'PGRST204', `Could not find the '${c}' column of '${tabela}' in the schema cache`)
+    // Prefer: missing=default — a coluna que falta numa linha fica com o padrão da tabela (como o PostgREST):
+    // grava linha a linha, cada uma só com as chaves que trouxe.
+    if (/missing=default/.test(prefer) && linhas.some((l) => cols.some((c) => !(c in (l ?? {}))))) {
+      const todas = []
+      for (const l of linhas) {
+        const r = await atenderRest(tx, cat, { metodo, caminho, busca: new URLSearchParams([...busca.entries()].filter(([k]) => k !== 'columns')),
+          corpo: Object.fromEntries(Object.entries(l ?? {}).filter(([k]) => cols.includes(k))), cabecalhos: { ...cabecalhos, accept: 'application/json' } })
+        if (Array.isArray(r.corpo)) todas.push(...r.corpo)
+      }
+      return devolver ? resposta(todas) : { status: 201, corpo: null, cabecalhos: {} }
+    }
     params.push(JSON.stringify(linhas))
     let conflito = ''
     if (/resolution=(merge|ignore)-duplicates/.test(prefer)) {
-      const alvo = busca.get('on_conflict') ? dividir(busca.get('on_conflict')).map(id).join(', ') : null
+      const alvo = busca.get('on_conflict') ? dividir(busca.get('on_conflict')).map(semAspas).map(id).join(', ') : null
       const pk = alvo ?? (await tx.query(`select string_agg(quote_ident(a.attname), ', ') as k from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = ('public.' || $1)::regclass and i.indisprimary`, [tabela])).rows[0].k
       conflito = /ignore-duplicates/.test(prefer) ? `on conflict (${pk}) do nothing` : `on conflict (${pk}) do update set ${cols.map((c) => `${id(c)} = excluded.${id(c)}`).join(', ')}`
     }

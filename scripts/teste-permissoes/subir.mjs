@@ -28,7 +28,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { montarBancoLocal, semear, RAIZ, SENHA, SENHA_PADRAO, PESSOAS, PINS, PIN_SETOR } from './semente.mjs'
+import { montarBancoLocal, semear, RAIZ, SENHA, SENHA_PADRAO, PESSOAS, PINS, PIN_SETOR, PIN_SETOR_ESPIAR } from './semente.mjs'
 import { subirServidor } from './servidor.mjs'
 
 const arg = (nome) => {
@@ -58,12 +58,12 @@ const deBase = Number(arg('--porta') ?? 5300) + Math.floor(Math.random() * 200)
 passo('montando o banco local com todas as atualizações (leva uns 20 s)…')
 const bd = await montarBancoLocal()
 passo('criando a fábrica de mentira e as pessoas de teste…')
-const { logins, ids, auth, setor, dados } = await semear(bd)
+const { logins, ids, auth, setor, dados, arquivos } = await semear(bd)
 
 const portaApi = await portaLivre(deBase)
 const segredo = randomBytes(32).toString('hex')
 let desligarPedido = () => {}
-const api = await subirServidor({ bd, porta: portaApi, segredo, logins, senhaPadrao: SENHA_PADRAO, registrar: (l) => console.log(`\x1b[2m${l}\x1b[0m`), aoDesligar: () => desligarPedido() })
+const api = await subirServidor({ bd, porta: portaApi, segredo, logins, senhaPadrao: SENHA_PADRAO, arquivosIniciais: arquivos, registrar: (l) => console.log(`\x1b[2m${l}\x1b[0m`), aoDesligar: () => desligarPedido() })
 passo(`o "Supabase de mentira" está no ar em ${api.base}`)
 
 // os PINs, pela função de login de verdade (como o dono faria na tela)
@@ -78,8 +78,9 @@ const chamar = async (acao, dadosAcao) => {
   return corpo
 }
 await chamar('setor-pin-definir', { setor_id: setor[PIN_SETOR.codigo], pin: PIN_SETOR.pin })
+await chamar('setor-pin-definir', { setor_id: setor[PIN_SETOR_ESPIAR.codigo], pin: PIN_SETOR_ESPIAR.pin })
 for (const [quem, pin] of Object.entries(PINS)) await chamar('pin-definir', { usuario_id: ids[quem], pin })
-passo('PINs definidos (o do setor MONTAGEM e o de 3 pessoas)')
+passo(`PINs definidos (o da MONTAGEM, o da SECC e o de ${Object.keys(PINS).length} pessoas)`)
 
 // o app, numa porta livre, apontado para o Supabase de mentira
 const portaApp = await portaLivre(portaApi + 1)
@@ -110,8 +111,8 @@ console.log(`  App:      ${app}`)
 console.log(`  Servidor: ${api.base}   (o que "teria saído": ${api.base}/local/saidas)\n`)
 console.log(linha('Pessoa', 'Login (usuário)', 'Senha', 'Observação'))
 const OBS = {
-  super: 'super admin (o dono): modo espião, só super admin',
-  admin: 'admin completo',
+  super: `super admin (o dono): modo espião, só super admin · PIN ${PINS.super}`,
+  admin: `admin completo · PIN ${PINS.admin}`,
   adminfin: 'admin com área Financeiro (lista curta)',
   gestor: `gestor da MONTAGEM, time: operador e personalizado · PIN ${PINS.gestor}`,
   pcp: 'Administrativo de PCP e Logística',
@@ -123,12 +124,30 @@ const OBS = {
   entregador: 'modo entregador (equipe de hoje e de amanhã)',
   tv: 'modo TV',
   arquivado: 'arquivada: o login tem que ser recusado',
+  espia: `operador MONTAGEM + espiar outro setor com o PIN dele, sem ver todos · PIN ${PINS.espia}`,
 }
 for (const [chave, nome] of PESSOAS) console.log(linha(nome.replace('TESTE ', ''), `teste.${chave}`, SENHA, OBS[chave] ?? ''))
 console.log(linha('Tablet da MONTAGEM', `(modo tablet: PIN do setor)`, PIN_SETOR.pin, 'na tela de login, "Entrar no modo tablet"'))
+console.log(linha('PIN do setor SECC', '(a Espia espia com ele)', PIN_SETOR_ESPIAR.pin, 'também entra no modo tablet da SECC'))
 console.log(`\n  Dados: PCP com ${dados.pcp.length} pedidos (${dados.pcp.map((p) => p.numero).join(', ')}), cards em ${Object.keys(dados.producao).length} setores,`)
 console.log(`  rotas de hoje (${dados.rotas.hoje.join(', ')}) e de amanhã (${dados.rotas.amanha.join(', ')}), ${dados.listas.length} listas de disparo, o grupo "TESTE Grupo da Fábrica".`)
 console.log(`  Quem é criado pela tela entra com a senha padrão "${SENHA_PADRAO}" (e troca no 1º login).\n`)
+// SESSAO-76c: o que cada linha "pulada" da matriz agora tem para testar
+const N = dados.novos
+console.log(`  \x1b[1mPara as linhas que faltavam\x1b[0m (o guia lista tudo):`)
+for (const l of [
+  `A-009 peça ${N.chegandoMontagem.numero} chegando na MONTAGEM (pede o parecer); mover da MONTAGEM pede o estado`,
+  `A-018 etiquetas "TESTE Urgente" e "TESTE Conferir" · A-061 campo de pedido "TESTE Andar do prédio"`,
+  `A-021/031/032/033 card ${N.anexos.numero} (MONTAGEM) com 2 fotos e 1 foto já tirada`,
+  `A-026 peça ${N.cancelados[0].numero} cancelada (MONTAGEM › TESTE CANCELADOS) · A-050 aviso do PCP no ${N.cancelados[1].numero}`,
+  `A-046 cancelar 976001–976003 ("Entregue vai ao Tiny" ligado; a fila fica no banco) · A-058 ${N.adiantado.numero} Faturado no Tiny, ainda no PCP`,
+  `A-063 "usar?" ao liberar 976001–976003 no PCP · A-065 ${N.canceladoTiny.numero} cancelado no Tiny, peça na CNC esperando destino`,
+  `A-067/068 os 3 produtos TESTE são móveis no estoque · A-074/075 ${N.devolvido.numero} em decisão pós devolução`,
+  `A-091 ${N.parcialPossivel.numero} com 2 peças prontas na rota de hoje · A-093 ${N.parcialFeita.numero} com entrega parcial feita (revogar)`,
+  `A-096 ${N.entregaAntiga.numero} entregue há 3 dias · A-097 ${N.entregaDeHoje.numero} entregue hoje, chegou há 10 dias`,
+  `A-100 aviso da liderança (peça ${N.avisoLideranca.numero} marcada 🟡) · B-067 tempo "rápida demais" do ${N.tempoDuvidoso.numero} na MONTAGEM`,
+]) console.log(`   · ${l}`)
+console.log('')
 
 // os PIDs DESTE ambiente (o "desligar" mata só estes — nunca pelo nome)
 const PASTA_PID = path.join(RAIZ, '.teste-permissoes')
@@ -189,6 +208,26 @@ if (CONFERIR) {
     ['renomear um caminhão (admin)', () => adm.from('plt_caminhoes').update({ nome: 'TESTE Baú 1' }).eq('placa', 'TST7A60')],
     ['mexer num setor (admin)', () => adm.from('plt_setores').update({ ativo: true }).eq('id', setor.montagem)],
   ]
+  // SESSAO-76c: o armário (enviar e baixar, como a tela) e a gravação em lote do supabase-js
+  const vend = await clienteDe('teste.vendedor')
+  const png = new Blob([arquivos[0].dados], { type: 'image/png' })
+  const cardFotos = dados.novos.anexos.card
+  direto.push(
+    ['enviar uma foto a um card (gestor)', () => gestor.storage.from('plt-anexos').upload(`${cardFotos}/conferir-76.png`, png, { contentType: 'image/png', upsert: false })],
+    ['baixar a foto semeada do card (gestor)', async () => {
+      const foto = arquivos.find((a) => a.bucket === 'plt-anexos' && a.nome.startsWith(`${cardFotos}/`) && !a.nome.includes('/mini/'))
+      const { data, error } = await gestor.storage.from('plt-anexos').createSignedUrl(foto.nome, 60)
+      if (error) return { error }
+      const r = await fetch(data.signedUrl.startsWith('http') ? data.signedUrl : `${api.base}/storage/v1${data.signedUrl}`)
+      return { error: r.ok && (await r.arrayBuffer()).byteLength === foto.dados.length ? null : { message: `baixou ${r.status}` } }
+    }],
+    ['gravar membros em lote, sem repetir (vendedor)', async () => {
+      const { error, count } = await vend.from('listas_disparo_membros')
+        .upsert([{ lista_id: dados.listas[0], telefone: '84999997610', nome_cliente: 'TESTE Cliente Maria' }, { lista_id: dados.listas[0], telefone: '84999997699', nome_cliente: 'TESTE Cliente Novo' }],
+          { onConflict: 'lista_id,telefone', ignoreDuplicates: true, count: 'exact' })
+      return { error: error ?? (count === 1 ? null : { message: `entraram ${count}, era 1` }) }
+    }],
+  )
   let diretoOk = true
   for (const [oque, f] of direto) {
     const { error } = await f()

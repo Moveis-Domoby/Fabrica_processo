@@ -30,6 +30,7 @@ const CONFERIR = process.argv.includes('--conferir')
 const CURTO = {
   super: 'Super', admin: 'Admin', adminfin: 'Admin Fin.', gestor: 'Gestor', pcp: 'Adm PCP', logistica: 'Adm Log.', vendedor: 'Vendedor',
   operador: 'Operador', personalizado: 'Personalizado', rotas: 'Op. Rotas', entregador: 'Entregador', tv: 'TV', tablet: 'Tablet',
+  espia: 'Espia', // SESSAO-76c (A-003)
 }
 
 // ---------------------------------------------------------------- as telas (lidas do texto: o arquivo importa o React)
