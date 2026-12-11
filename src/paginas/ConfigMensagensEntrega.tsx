@@ -173,6 +173,17 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
     setJanela(alvo === 'desligada' ? 'desligar' : alvo)
   }
   const travarLigar = !estado.respostas_ligadas
+  // revisão r1: a prévia das mensagens do fluxo usa o MESMO pedido e dia da prévia do modelo
+  const [amanha] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10))
+  const ex = estado.proxima_rota?.exemplo
+  const janelaEx = ex ? { inicio: ex.janela_inicio, fim: ex.janela_fim } : janelaDaRota(c.janelas, 1)
+  const exemploDoFluxo = {
+    cliente_nome: ex?.cliente_nome || 'Maria da Silva',
+    numeros: ex ? [ex.numero] : [14038],
+    dia_entrega: estado.proxima_rota?.dia ?? amanha,
+    janela_inicio: janelaEx.inicio,
+    janela_fim: janelaEx.fim,
+  }
 
   return (
     <div className="flex max-w-5xl flex-col gap-4">
@@ -247,7 +258,7 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
       </div>
 
       <CartaoModelo c={c} setC={setC} estado={estado} aoTrocar={() => setJanela('modelo')} />
-      <CartaoMensagens mensagens={c.mensagens} aoMudar={(m) => setC({ ...c, mensagens: m })} />
+      <CartaoMensagens mensagens={c.mensagens} exemplo={exemploDoFluxo} aoMudar={(m) => setC({ ...c, mensagens: m })} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Cartao titulo="Conversa na Interleads">
@@ -532,8 +543,15 @@ function CartaoModelo({
 // ----------------------------------------------------------------------------
 // As mensagens do fluxo
 // ----------------------------------------------------------------------------
-function CartaoMensagens({ mensagens, aoMudar }: { mensagens: MensagensDoFluxo; aoMudar: (m: MensagensDoFluxo) => void }) {
-  const exemplo = { cliente_nome: 'Maria da Silva', numeros: [14038], dia_entrega: '2026-12-11', janela_inicio: '08:30', janela_fim: '12:30' }
+function CartaoMensagens({
+  mensagens,
+  exemplo,
+  aoMudar,
+}: {
+  mensagens: MensagensDoFluxo
+  exemplo: { cliente_nome: string; numeros: number[]; dia_entrega: string; janela_inicio: string; janela_fim: string }
+  aoMudar: (m: MensagensDoFluxo) => void
+}) {
   const campo = (chave: 'confirma' | 'nao_confirma' | 'loja' | 'logistica' | 'lembrete', rotulo: string, ajuda?: string) => (
     <TextoDoFluxo
       rotulo={rotulo}
