@@ -70,3 +70,9 @@ Demanda: [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]]
 - Cosmético: a prévia das mensagens do fluxo usa o pedido e o dia da prévia do modelo (print `r2-01-previa-do-fluxo-mesma-data.png`).
 - Handoff: o passo 6 do "Como testar" refeito na ordem certa e a nota da ordem numa rota sem ordem salva.
 - Provas: 2 casos novos no Vitest e 4 conferências novas no bloco do banco.
+
+## Rodada 3 (revisão r2, 11/12)
+
+- **Botão nosso depois do fim do fluxo reabre o fluxo:** na porta da resposta, se o aviso já tinha fim do fluxo e a resposta é um botão (não texto) e não está atrasada, entra o fato `fluxo_reaberto` (projeção: limpa `fim_fluxo_em` e `agente_off_tirada_em`). O fato `etiqueta_reposta` passou a marcar a etiqueta como da plataforma (`agente_off_posta = true`, `agente_off_tirada_em` limpo). A porta devolve quem é dona da etiqueta agora e o servidor decide o "Falar com a loja" por esse valor (não pelo retrato de antes de reabrir). Resultado: "loja" → "Confirmo" → a etiqueta volta como da plataforma e o fim do fluxo (entregue, cancelado, fim do dia seguinte) tira de novo.
+- Handoff: as "ideias para depois" voltaram para "Ficou pendente", ao lado da nota das revisões.
+- Provas: 2 casos novos no Vitest e 3 conferências novas no bloco do banco.
