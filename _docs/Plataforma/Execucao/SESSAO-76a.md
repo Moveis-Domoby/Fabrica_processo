@@ -14,9 +14,9 @@ Demanda: o pedido da fila `sessao-76a-testes-operacao` (etapa 2 de 3 da [[SESSAO
 
 - **Mesa:** nasceu de `sessao-76-permissoes-pendencias` (`cdd86c7`), conferida.
 - **Ambiente:** `npm run teste:permissoes` subiu sozinho (app 5342, servidor 5341) e foi derrubado no fim pelo `teste:permissoes:desligar` (PIDs 4496 e 4972). Nenhum processo matado pelo nome.
-- **Método** (lição [[Memoria - Testes e Validacao ao Vivo#A-320|A-320]]):
+- **Método** (lição [[Memoria - Testes e Validacao ao Vivo#A-321|A-321]]):
   1. Para cada uma das 12 pessoas que entram, foi feita a varredura do menu e de 16 endereços diretos.
-  2. Depois veio a varredura de 76 portas com ids que não existem. Ela não serviu para a produção: [[Memoria - Testes e Validacao ao Vivo#E-425|E-425]].
+  2. Depois veio a varredura de 76 portas com ids que não existem. Ela não serviu para a produção: [[Memoria - Testes e Validacao ao Vivo#E-427|E-427]].
   3. Então, uma segunda varredura com os cards de mentira de verdade, só com quem NÃO pode.
   4. Por fim, as ações de "pode" pela tela ou pela função da tela.
 - **Resultado:** 112 linhas, com ✅ 75, ❌ 9 e ⏭️ 28. O resumo agrupado por causa está no topo da matriz da fila, `_escritorio/handoffs/sessao-76-matriz-A.md`. A cópia sem marcação do cofre ([[SESSAO-76-matriz-A]]) não foi mexida: ela é gerada.
@@ -34,7 +34,7 @@ Demanda: o pedido da fila `sessao-76a-testes-operacao` (etapa 2 de 3 da [[SESSAO
 
 ## Erros meus e como foram resolvidos
 
-- **Ids que não existem não provam a recusa**: refeito com os ids reais. Ficou registrado na lição E-425.
+- **Ids que não existem não provam a recusa**: refeito com os ids reais. Ficou registrado na lição E-427.
 - **O print com nome relativo caiu na raiz da mesa**, e não na pasta de telas: movido, e dali em diante o caminho foi sempre absoluto. A mesa terminou limpa.
 
 ## Rastros (ambiente local, banco na memória)

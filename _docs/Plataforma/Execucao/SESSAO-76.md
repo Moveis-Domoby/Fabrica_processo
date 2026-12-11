@@ -71,9 +71,9 @@ Prints em `Handoffs/imagens/sessao76/`: 01 o gestor entrou; 02 **metade A** — 
 ## Etapa 76b · os testes do escritório no navegador (11/12, 11:10–12:25, fila)
 
 - **O que:** a metade B da matriz (107 linhas) no ambiente local (`npm run teste:permissoes`, app na 5490), sem mudar código. Resultado: **70 ✅ · 31 ❌ · 6 ⏭️**, com o resumo por causa no topo da matriz (`_escritorio/handoffs/sessao-76-matriz-B.md`); prints em `%USERPROFILE%\.escritorio\telas\domoby\sessao-76b-testes-escritorio\`.
-- **Como:** uma varredura por pessoa (perfil do motor, menu e cada endereço direto) e, por linha, o par de fronteira; a recusa do banco pela mesma chamada da tela repetida como quem não pode ([[Memoria - Testes e Validacao ao Vivo#A-320|A-320]]).
+- **Como:** uma varredura por pessoa (perfil do motor, menu e cada endereço direto) e, por linha, o par de fronteira; a recusa do banco pela mesma chamada da tela repetida como quem não pode ([[Memoria - Testes e Validacao ao Vivo#A-322|A-322]]).
 - **Os ❌ mais graves (para a 76c):** de dentro do modo espião o envio direto para cliente REAL sai; "Encerrar e apagar" falha quando a conta temporária já entrou (os registros de atividade dela travam a exclusão); qualquer pessoa grava tarefa para outra pelo banco; o Gestor (membro comum) troca nome e descrição de grupo; o Gestor não consegue cadastrar ("Você não pode mudar a área desta pessoa."); Entregador e Tablet têm as permissões do chat e não chegam à tela. Lista completa no resumo da matriz.
 - **Limites do ambiente:** gravação em lote (`columns=`), Interleads falsa sem modelos e sem conferir permissão, sem armário de arquivos, anexo de mentira das sugestões sem tipo.
-- **Erro meu:** [[Memoria - Testes e Validacao ao Vivo#E-425|E-425]] (o ajuste do Personalizado substituído e devolvido).
+- **Erro meu:** [[Memoria - Testes e Validacao ao Vivo#E-428|E-428]] (o ajuste do Personalizado substituído e devolvido).
 - **Desligado** pelo `npm run teste:permissoes:desligar` (PIDs 25140 e 19736).
 - **Rodada 2 (revisão):** B-074 e B-075 estavam ✅ sem print. Refeitas pela tela no ambiente (porta 5400): "Novo campo" em Utilitários e "Mudar" o prazo em PCP › Pedidos ocultos (45 dias e de volta a 30), com o "não pode" da Admin Fin. e do Adm PCP. Prints `B-074-*` e `B-075-*`. Desligado pelos PIDs 17960 e 12572.
