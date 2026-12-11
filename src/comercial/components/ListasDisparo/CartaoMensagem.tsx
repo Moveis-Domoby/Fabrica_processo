@@ -52,12 +52,15 @@ export function CartaoMensagem({
   lista,
   nomeExemplo,
   pedidoExemplo = null,
+  nomeInterleadsExemplo = null,
   aoEditar,
 }: {
   lista: ListaDisparo;
   /** SESSAO-78: o primeiro membro que tem todos os dados do modelo. */
   nomeExemplo: string | null;
   pedidoExemplo?: PedidoDoMembro | null;
+  /** SESSAO-80: o nome na Interleads do mesmo cliente (já com a reserva do sistema). */
+  nomeInterleadsExemplo?: string | null;
   aoEditar: () => void;
 }) {
   const modelo = lerModelo(lista.modelo);
@@ -75,7 +78,7 @@ export function CartaoMensagem({
             <span className="font-medium">{nomeLegivel(modelo.nome)}</span> · {rotuloCategoria(modelo.categoria)}
           </Linha>
           <Linha rotulo={nomeExemplo ? `Prévia para ${nomeExemplo}` : 'Prévia'}>
-            <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo))} />
+            <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo))} />
           </Linha>
           <Linha rotulo="Etiquetas no envio">
             <Etiquetas lista={atendimento.etiquetas_envio} />

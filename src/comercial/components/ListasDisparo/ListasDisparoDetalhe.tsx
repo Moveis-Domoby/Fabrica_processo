@@ -10,8 +10,8 @@ import { DispararModal } from './DispararModal';
 import { MembroAuditoriaModal } from './MembroAuditoriaModal';
 import { CartaoMensagem } from './CartaoMensagem';
 import { MensagemAtendimentoModal } from './MensagemAtendimentoModal';
-import { mensagemDaFuncao } from '../../lib/disparo/interleads';
-import { lerModelo, usaPedido } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { mensagemDaFuncao, useNomeNaInterleads } from '../../lib/disparo/interleads';
+import { lerModelo, usaNomeInterleads, usaPedido } from '../../../../supabase/functions/_shared/interleads-puro.ts';
 import {
   corrigirNomeDoMembro,
   linhasDoAviso,
@@ -201,6 +201,12 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const daPrevia = membroDaPrevia(aguardando.length ? aguardando : membros, modeloSalvo, pedidosLidos);
   const nomeExemplo = daPrevia?.nome_cliente ?? null;
   const pedidoExemplo = daPrevia && pedidosLidos ? (pedidosLidos[daPrevia.id] ?? null) : null;
+  // SESSAO-80: o nome na Interleads do cliente da prévia (uma chamada, só se o modelo usa)
+  const nomeInterleadsExemplo = useNomeNaInterleads(
+    daPrevia?.telefone,
+    nomeExemplo,
+    !!modeloSalvo && usaNomeInterleads(modeloSalvo) && listaAberta,
+  ).nome;
   const avisos = linhasDoAviso(problemas);
   const membrosVisiveis = soProblemas ? membros.filter((m) => problemas.motivos[m.id]) : membros;
 
@@ -763,6 +769,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
             lista={lista}
             nomeExemplo={nomeExemplo}
             pedidoExemplo={pedidoExemplo}
+            nomeInterleadsExemplo={nomeInterleadsExemplo}
             aoEditar={() => setIsMensagemOpen(true)}
           />
 
@@ -792,6 +799,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         lista={lista}
         nomeExemplo={nomeExemplo}
         pedidoExemplo={pedidoExemplo}
+        nomeInterleadsExemplo={nomeInterleadsExemplo}
         naoRecebem={problemas.naoRecebem.length}
         aoVerClientes={() => {
           setIsDispararOpen(false);

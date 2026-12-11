@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 // SESSAO-77: a Interleads vista da tela. O navegador nunca fala com ela direto
 // (a chave mora no servidor): tudo passa pela função `interleads`.
 import { supabase } from '../supabase';
 import {
   lerAtendimento,
   nomeLegivel,
+  resolverNomeInterleads,
 } from '../../../../supabase/functions/_shared/interleads-puro.ts';
 import type {
   AtendimentoDaLista,
@@ -41,8 +43,8 @@ export async function mensagemDaFuncao(erro: unknown): Promise<string> {
   return 'Não deu certo agora. Confira a internet e tente de novo.';
 }
 
-async function chamar<T>(acao: string): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('interleads', { body: { acao } });
+async function chamar<T>(acao: string, extra: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('interleads', { body: { acao, ...extra } });
   if (error) throw new Error(await mensagemDaFuncao(error));
   return data as T;
 }
@@ -51,6 +53,28 @@ export const buscarCatalogo = () => chamar<CatalogoInterleads>('catalogo');
 export const buscarEstado = () => chamar<EstadoInterleads>('estado');
 export const ligarRespostas = () => chamar<EstadoInterleads>('ligar_respostas');
 export const desligarRespostas = () => chamar<EstadoInterleads>('desligar_respostas');
+
+/** SESSAO-80: o nome do contato na Interleads (só para a prévia: o envio lê de novo na hora). */
+export const buscarNomeNaInterleads = (telefone: string) =>
+  chamar<{ existe: boolean; nome: string | null }>('nome_contato', { telefone });
+
+/**
+ * SESSAO-80: o nome na Interleads do cliente da prévia — UMA chamada, só quando
+ * o modelo usa esse nome; sem contato ou com nome estranho lá, vale o do sistema
+ * (a mesma regra do envio). Enquanto não chega, a prévia mostra o do sistema.
+ */
+export function useNomeNaInterleads(telefone: string | null | undefined, nomeSistema: string | null, ligado: boolean) {
+  const q = useQuery({
+    queryKey: ['interleads-nome', telefone ?? ''],
+    queryFn: () => buscarNomeNaInterleads(telefone!),
+    enabled: ligado && !!telefone,
+    staleTime: 5 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  if (!ligado || !q.data) return { nome: null as string | null, buscando: ligado && !!telefone && q.isFetching };
+  return { nome: resolverNomeInterleads(q.data.existe ? (q.data.nome ?? '') : null, nomeSistema).nome, buscando: false };
+}
 
 export const linkDaConversa = (id: number) => `https://appchat01.interleads.chat/app/accounts/48/conversations/${id}`;
 

@@ -57,6 +57,8 @@ export interface MembroDoAviso {
   id: string;
   nome_cliente: string | null;
   status: string;
+  /** SESSAO-80: a prévia lê o nome na Interleads pelo telefone. */
+  telefone?: string | null;
 }
 
 export interface ProblemasDaLista {

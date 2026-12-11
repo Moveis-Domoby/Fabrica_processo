@@ -273,7 +273,7 @@ describe('ListasDisparoDetalhe — mensagem e atendimento', () => {
     expect(banco.gravou).toEqual([]);
 
     await usuario.click(within(janela).getByRole('combobox', { name: /Variável "nome"/ }));
-    await usuario.click(await screen.findByRole('option', { name: 'Primeiro nome do cliente' }));
+    await usuario.click(await screen.findByRole('option', { name: 'Primeiro nome no sistema' }));
     expect(within(janela).getByText('Oi, Ana! Ainda procura?')).toBeInTheDocument();
     await usuario.click(within(within(janela).getByRole('group', { name: 'Etiquetas no envio' })).getByRole('button', { name: 'disparo-dezembro' }));
     const vendedor = within(janela).getByRole('radio', { name: /Vendedor dono do cliente/ });
