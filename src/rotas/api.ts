@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import type { RotaDoAviso, SeloDoAviso } from './avisoEntrega/api'
 import { supabase } from '@/lib/supabase'
 import type { SituacaoCalendario } from './calendario'
 import { cepNoTexto, pontoDaResposta, respostaDoCep } from './cepNoNavegador'
@@ -444,6 +445,8 @@ export interface PedidoProgramacao extends Prontidao {
   pronto_ha_dias?: number | null
   /** SESSAO-79: a última volta de rota, enquanto o pedido está fora da rota. */
   nao_entregue?: VoltaDeRota | null
+  /** SESSAO-80: o cliente saiu da rota por não confirmar a mensagem da véspera. */
+  aviso_cliente?: { dia: string; respondido_em?: string; conversa_id?: number } | null
 }
 
 /** SESSAO-79: o último "não entregue" do pedido (o selo da lista "sem programação"). */
@@ -627,6 +630,12 @@ export interface PedidoProgramado extends Prontidao {
   contagem_total: number
   /** SESSAO-53: o pedido já teve uma parte entregue (nulo/ausente = não teve, ou o banco de antes). */
   entregue_em_parte?: EntregueEmParte | null
+  /** SESSAO-80: quem programa marcou "Não avisar" (a mensagem da véspera não sai). */
+  nao_avisar?: boolean
+  /** SESSAO-80: o selo da mensagem da véspera (nulo = nenhum; desligada = nulo). */
+  aviso?: SeloDoAviso | null
+  /** SESSAO-80: a rota — o "Sai às", a janela, a janela já enviada e os clientes removidos. */
+  rota_aviso?: RotaDoAviso | null
 }
 
 /**

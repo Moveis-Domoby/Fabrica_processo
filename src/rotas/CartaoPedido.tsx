@@ -7,6 +7,7 @@ import { SeloEnderecoAlterado } from './SeloEnderecoAlterado'
 import { SeloEntregueEmParte } from './SeloEntregueEmParte'
 import { SeloEstado } from './SeloEstado'
 import { SelosPedidoEsquecido } from './SelosPedidoEsquecido'
+import { SeloClienteRemovido } from './avisoEntrega/AvisosDaRota'
 import { AVISO_BUSCA_SEM_RESPOSTA, tentarDeNovo, useEstadoDaBusca } from './estadoDaBusca'
 
 /** SESSAO-57: o aviso do pino marcado à mão no centro da cidade (o texto da tela). */
@@ -42,6 +43,8 @@ export interface DadosCartaoPedido {
   transporte?: string | null
   pronto_ha_dias?: number | null
   nao_entregue?: VoltaDeRota | null
+  /** SESSAO-80: o cliente saiu da rota por não confirmar a mensagem da véspera (até ser programado de novo). */
+  aviso_cliente?: { dia: string; respondido_em?: string; conversa_id?: number } | null
 }
 
 /**
@@ -131,6 +134,8 @@ export const CartaoPedido = memo(function CartaoPedido({
         naoEntregue={pedido.nao_entregue}
         dataPrevista={pedido.data_prevista}
       />
+      {/* SESSAO-80: "Cliente removido da rota por falar que não confirma a rota…" */}
+      <SeloClienteRemovido aviso={pedido.aviso_cliente} />
       <span className="truncate text-sm text-texto">{pedido.cliente_nome || 'Sem cliente'}</span>
       <span className="text-sm text-texto-suave">{enderecoLegivel(pedido)}</span>
       {pedido.endereco_plataforma && <SeloEnderecoAlterado selo={pedido.endereco_plataforma} />}

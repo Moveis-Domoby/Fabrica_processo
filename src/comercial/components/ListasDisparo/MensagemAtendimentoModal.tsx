@@ -339,7 +339,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-function ListaDeModelos({
+/** SESSAO-80: também a lista de modelos da mensagem da véspera. */
+export function ListaDeModelos({
   modelos,
   escolhido,
   aoEscolher,
@@ -402,7 +403,8 @@ function ListaDeModelos({
   );
 }
 
-function EscolhaDeEtiquetas({
+/** SESSAO-80: também as etiquetas da mensagem da véspera. */
+export function EscolhaDeEtiquetas({
   rotulo,
   rotuloVisivel = false,
   etiquetas,
