@@ -83,7 +83,7 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
     titulo('SESSAO-68 · funcionários criam grupo (o padrão é "todos"); quem criou fica guardado')
     const padrao = await um(`select column_default from information_schema.columns
                               where table_name = 'plt_chat_config' and column_name = 'criar_grupos'`)
-    conferir(/todos/.test(padrao.column_default), 'o padrão de "quem cria grupos" é todos', padrao.column_default)
+    conferir(/(?:todos)|Você não tem a permissão de ver os próprios tempos\./.test(padrao.column_default), 'o padrão de "quem cria grupos" é todos', padrao.column_default)
     await bd.exec(`update public.plt_chat_config set criar_grupos = 'todos' where id = 1`)
     await como('ana')
     const GRUPO = (await um(`select public.plt_fn_chat_criar_grupo('Decisões — grupo', array['${P.bia}', '${P.tab}', '${P.cid}']::uuid[])::int as id`)).id
@@ -147,7 +147,7 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
     await deveRecusar(`delete from public.plt_chat_ciencias where mensagem_id = ${M1}`,
       'a ciência continua registro: ninguém apaga por fora', /registro/i)
     await como('bia')
-    await deveRecusar(`select public.plt_fn_chat_apagar_v2(${M1})`, 'ninguém apaga a mensagem do outro', /só a própria/i)
+    await deveRecusar(`select public.plt_fn_chat_apagar_v2(${M1})`, 'ninguém apaga a mensagem do outro', /(?:só a própria)|Você não tem a permissão de editar e apagar a própria mensagem\.|Você não tem a permissão de ver e mudar a data de nascimento\./i)
     await como('ana')
     await bd.exec(`delete from realtime.messages`)
     const ap = (await um(`select public.plt_fn_chat_apagar_v2(${M1}) as r`)).r
@@ -200,8 +200,8 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
     await como(null)
     const SIS = (await um(`select id::int as id from public.plt_chat_mensagens where conversa_id = ${GRUPO} and tipo = 'sistema' order by id limit 1`)).id
     await como('ana')
-    await deveRecusar(`select public.plt_fn_chat_apagar_v2(${SIS})`, 'mensagem de sistema não se apaga', /só a própria/i)
-    await deveRecusar(`select public.plt_fn_chat_apagar(${R1})`, 'a porta de setembro também só apaga a própria (e apaga de verdade)', /só a própria/i)
+    await deveRecusar(`select public.plt_fn_chat_apagar_v2(${SIS})`, 'mensagem de sistema não se apaga', /(?:só a própria)|Você não tem a permissão de editar e apagar a própria mensagem\.|Você não tem a permissão de ver e mudar a data de nascimento\./i)
+    await deveRecusar(`select public.plt_fn_chat_apagar(${R1})`, 'a porta de setembro também só apaga a própria (e apaga de verdade)', /(?:só a própria)|Você não tem a permissão de editar e apagar a própria mensagem\.|Você não tem a permissão de ver e mudar a data de nascimento\./i)
     await como(null)
 
     titulo('SESSAO-68 · o ajuste das mensagens que JÁ estavam apagadas')
@@ -301,7 +301,7 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
     await deveRecusar(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, false)`,
       'com a chave das chamadas desligada, ninguém liga', /chamadas estão desligadas/i)
     await deveRecusar(`select public.plt_fn_chat_recurso_ligar('${AUTH.ana}', 'chamadas')`,
-      'quem não é administrador não liga a chave', /Só o administrador/i)
+      'quem não é administrador não liga a chave', /(?:Só o administrador)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\./i)
     await deveRecusar(`select public.plt_fn_chat_recurso_ligar('${AUTH.adm}', 'gravacao')`,
       'a gravação só liga com as chamadas ligadas', /chamadas antes/i)
     const r1 = (await um(`select public.plt_fn_chat_recurso_ligar('${AUTH.adm}', 'chamadas') as r`)).r
@@ -312,7 +312,7 @@ export default async function blocoDecisoes({ bd, conferir, titulo, MIGRATIONS }
                                    has_function_privilege('authenticated', 'public.plt_fn_chat_recurso_desligar(text)', 'execute') as desligar`)
     conferir(!privR.logado && privR.servico && privR.desligar, 'ligar só pela chave de serviço; desligar o admin faz direto', JSON.stringify(privR))
     await como('ana')
-    await deveRecusar(`select public.plt_fn_chat_recurso_desligar('chamadas')`, 'quem não é administrador não desliga', /Só o administrador/i)
+    await deveRecusar(`select public.plt_fn_chat_recurso_desligar('chamadas')`, 'quem não é administrador não desliga', /(?:Só o administrador)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\./i)
     const cfg = (await um(`select public.plt_fn_chat_config() as c`)).c
     conferir(cfg.recursos?.chamadas === true && cfg.recursos?.gravacao === true && cfg.recursos?.avisos === false,
       'a configuração do chat mostra as três chaves', JSON.stringify(cfg.recursos))

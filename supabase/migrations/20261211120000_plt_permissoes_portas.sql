@@ -14,7 +14,7 @@ declare
   v_hoje text;
 begin
   for v_f in select * from (values
-    ('plt_privado.fn_pode_ver_quadro(bigint)', 'a3c69eacdc642503769929690953f23f', '4c843e1cdaef9a31341ae01528a33f22'),
+    ('plt_privado.fn_pode_ver_quadro(bigint)', 'a3c69eacdc642503769929690953f23f', '9a5ac5229de01d8407e4d61780292d74'),
     ('plt_privado.fn_pode_ver_card(bigint)', '0b7dc10bf005fdc6a1436bd4571b4295', 'cafe0294974e16595bf579f2fca33191'),
     ('plt_fn_busca_cards(text,bigint,integer)', 'a1df4ff6fae99213002dd3cb49e60d43', '34a7ff1c6d72cf43b97a9eb17874db6b'),
     ('plt_privado.fn_pode_criar_avulso()', '07768042fbba27e2d526c5bcf0828adb', '37466071f4e4a5efa9a4d6d7844e5bc3'),
@@ -22,12 +22,12 @@ begin
     ('plt_privado.fn_pode_ler_anexo(text)', 'a20ff4a969c39d0d98b6127c1540af94', '727923fc89a8c1af4b26c33541d99ef1'),
     ('plt_privado.fn_pode_anexar(bigint)', '112ce5078c277bd5ca9343e9c26c7879', 'b2840eaff14c9e745d2630f9f5509754'),
     ('plt_privado.fn_pode_mover_para_fila(uuid)', 'cc02bf365544bdc5d60c6ff89ebc38cb', 'ce7accb529071edd2b8ed23930cdcbf7'),
-    ('plt_privado.fn_autor_do_gesto(bigint,uuid)', 'f2dd02b5a3ca7ed9244adf6120d8e0c6', 'a98e3b5e4e7b8a7acf0c5ab48ab59bf2'),
+    ('plt_privado.fn_autor_do_gesto(bigint,uuid)', 'f2dd02b5a3ca7ed9244adf6120d8e0c6', '826dfb7e7e78da45f0d5c4f6e0490589'),
     ('plt_privado.fn_validar_auxilio()', '42d190175451a935387a3795154b157a', 'fe8cc318949cd44cf1d08c5e21ced542'),
-    ('plt_privado.fn_validar_execucao()', '8d12d92bbde09e0893fbad014f03c131', '6ef0c2784d9dda451f1e4c6c36bb471d'),
+    ('plt_privado.fn_validar_execucao()', '8d12d92bbde09e0893fbad014f03c131', 'd5b23773ba01c6ad1c644ece2f79e64b'),
     ('plt_privado.fn_validar_delegacao()', '2bc6634dbe6956c38cef978fe6bfeab7', 'abfdde9c414ea9b446dd6f0ed030c274'),
-    ('plt_privado.fn_validar_marcas()', 'c83c9e1ef3bf19f87d70e54a2b99e83f', 'd616e70c7987d6b03267d246f834322b'),
-    ('plt_privado.fn_validar_api()', '8e623476ffe4b04c57a3b079fa3e5aeb', '3587c6d5ea1e3ac436fcc3a5d9e29480'),
+    ('plt_privado.fn_validar_marcas()', 'c83c9e1ef3bf19f87d70e54a2b99e83f', '8dc9c604826a341b99df77da485dabe2'),
+    ('plt_privado.fn_validar_api()', '8e623476ffe4b04c57a3b079fa3e5aeb', '11a51c6b12147415631c36adbaaa79b2'),
     ('plt_fn_mover_card(bigint,bigint,bigint,text,text,uuid)', '047d64af9455a1b03bac77b0da85e4d0', '3417bde28b89e75ad20ce6d26df5785c'),
     ('plt_fn_registrar_parecer(bigint,text,text,uuid)', '3d1567b86ad8c63b503ceb3f607a29c5', '88e16f2327b75c3cb19b55c4c40f056a'),
     ('plt_fn_card_mover_para_fila(bigint,bigint,bigint,text,text,uuid)', '52b1fcb0119ffd2a311cdea41a6e5915', '07d2193e8a267fdd0629b495bdf1387b'),
@@ -62,7 +62,7 @@ begin
     ('plt_fn_troca_avaliar(bigint,integer)', 'f945e9c78983615746335f88284ae2e5', 'b9748781bc8af9aff05e63deee733c55'),
     ('plt_fn_pcp_quadro(integer,integer,text,text,text)', '416c89650370970e844e8b74df55ee68', 'f23eb276ab1d23b1b8c96fbf2f8fb980'),
     ('plt_fn_cards_pedido_pcp(integer,integer,text)', '6f7fb2281a659f22d4c2093b5f4170ce', 'e5cec815acb782a4b2a88aa4ed0ef791'),
-    ('plt_fn_pcp_liberacao(bigint)', '0211bb14ef730a21c6a13fd974b4ea07', '58e49da181ecef05722ed6d678382610'),
+    ('plt_fn_pcp_liberacao(bigint)', '0211bb14ef730a21c6a13fd974b4ea07', '3102ea688c116d42199b8d1a3254843f'),
     ('plt_fn_pcp_liberar(bigint,jsonb)', 'f25e2312d854078223539cc87e7fab53', 'a1453d9e8ca44e52e0e90ece744e81c6'),
     ('plt_fn_pcp_pedido_detalhe(bigint)', 'b19c50537408fd0c6de63fec163a25da', 'cb2977506ac1a0076a5da3a797ef9e8e'),
     ('plt_fn_pcp_todos_pedidos(text,integer,integer)', '0fec3e7e2a5cf99e132d78addfc038e8', '5fdf4308650c50d8b8c468da347d5153'),
@@ -237,6 +237,7 @@ begin
     ('plt_fn_chat_editar_conversa(bigint,jsonb)', 'f1a1a7a41479e285ded9c0359eb3e04b', '986ef8a02d7946db8c6316242e44576a'),
     ('plt_fn_chat_definir_escritor(uuid,boolean)', '5dd4b1192b8a81c274a7b2f7c1a23ebc', 'b6ad7869a3352e4256626c68dbaec05d'),
     ('plt_fn_chat_definir_config(text)', 'fd3918b9548523ece46c043f94349ab4', '6271750bf1117c8c4b0fe578bca23653'),
+    ('plt_fn_chat_criar_grupo(text,uuid[],text,text,boolean,boolean)', 'd344ccd30c41cb4e1ed7a5d8ae4a4c5d', 'd0d6a2020a0683009b2d5e4d6eeee50f'),
     ('plt_fn_chat_gravacao_config_salvar(text,boolean)', 'a7454df22f4e7e6da7e56193f8f36258', 'b1d2381f00e7f2271eb8c3a6ee0cfa6a'),
     ('plt_fn_chat_recurso_desligar(text)', '524c4dff3e3f320a19d30e9679430cec', '7e515ceca2848adc31aa5b2748291f9e'),
     ('plt_fn_chat_recurso_ligar(uuid,text)', 'd28293d0dcd66c0488abbd088289f2bb', '02a4d39f266decc2f71d0b9647775020'),
@@ -360,7 +361,8 @@ CREATE OR REPLACE FUNCTION plt_privado.fn_pode_ver_quadro(p_setor_id bigint)
 AS $function$
   select plt_privado.fn_usuario_atual() is not null
      and (plt_privado.fn_pode('producao.quadro.ver_todos')
-          or plt_privado.fn_pode_no_setor('producao.quadro.ver', p_setor_id));
+          or plt_privado.fn_pode_no_setor('producao.quadro.ver', p_setor_id)
+          or (plt_privado.fn_pode('producao.quadro.espiar_pin') and exists (select 1 from public.plt_setores s where s.id = p_setor_id and s.papel_no_fluxo = 'producao')));
 $function$;
 
 CREATE OR REPLACE FUNCTION plt_privado.fn_pode_ver_card(p_card_id bigint)
@@ -639,7 +641,7 @@ begin
   if not (plt_privado.fn_usuario_pode(v_sessao, 'producao.card.executar')
           or (coalesce(p_operador_id = v_sessao, false) and plt_privado.fn_usuario_pode(v_sessao, 'producao.pin.mover_logistica')))
      and (p_operador_id is null or p_operador_id = v_sessao) then
-    raise exception 'Você não tem a permissão de iniciar, pausar e finalizar trabalho.'
+    raise exception 'Você não tem a permissão de mover e concluir nos setores dela, mesmo sendo da logística.'
       using errcode = 'insufficient_privilege';
   end if;
   if not plt_privado.fn_aparelho_no_setor(p_setor_id) then
@@ -654,7 +656,7 @@ begin
   end if;
   -- Identificada pelo PIN, a pessoa age com as permissões DELA, no setor do aparelho.
   if not plt_privado.fn_usuario_pode(p_operador_id, 'producao.card.executar') then
-    raise exception 'Você não tem a permissão de iniciar, pausar e finalizar trabalho.'
+    raise exception 'Você não tem a permissão de mover e concluir nos setores dela, mesmo sendo da logística.'
       using errcode = 'insufficient_privilege';
   end if;
   if not (plt_privado.fn_usuario_pode_no_setor(p_operador_id, 'producao.card.executar', p_setor_id)
@@ -1039,7 +1041,7 @@ begin
     v_lider := plt_privado.fn_usuario_pode_como_gestor(new.usuario_id, 'producao.card.estornar', v_card.setor_atual_id);
     if not v_lider then
       -- SESSAO-05/D-24: gate de estorno.
-      raise exception 'Você não tem a permissão de pausar e retomar o trabalho dos outros.'
+      raise exception 'Você não tem a permissão de estornar.'
         using errcode = 'insufficient_privilege';
     end if;
   end if;
@@ -1121,7 +1123,7 @@ begin
       raise exception 'Você não tem a permissão de desarquivar.'
         using errcode = 'insufficient_privilege';
     end if;
-    raise exception 'Você não tem a permissão de desarquivar.'
+    raise exception 'Você não tem a permissão de editar e apagar etiquetas.'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -1241,7 +1243,7 @@ begin
         using errcode = 'check_violation';
     end if;
     if not plt_privado.fn_usuario_pode(new.usuario_id, 'rotas.rota.lancar') then
-      raise exception 'Você não tem a permissão de arquivar.'
+      raise exception 'Você não tem a permissão de lançar rotas.'
         using errcode = 'insufficient_privilege';
     end if;
     if not exists (select 1 from public.plt_cards c where c.id = new.card_id and c.tipo = 'pedido') then
@@ -3510,7 +3512,7 @@ declare
   v_mesma jsonb := '[]'::jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pcp.quadro.ver', 'pcp.pedido.liberar']) then
-    raise exception 'Você não tem a permissão de ver o PCP.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de liberar pedido.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from public.plt_cards c
    where c.id = p_card_id and c.tipo in ('pedido', 'reposicao');
@@ -16052,6 +16054,70 @@ begin
   insert into public.plt_logs_atividade (usuario_id, acao, contexto)
   values (v_eu, 'chat_config_alterada', jsonb_build_object('criar_grupos', p_criar_grupos));
   return public.plt_fn_chat_config();
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.plt_fn_chat_criar_grupo(p_nome text, p_membros uuid[] DEFAULT '{}'::uuid[], p_descricao text DEFAULT NULL::text, p_visibilidade text DEFAULT 'privado'::text, p_so_admins_enviam boolean DEFAULT false, p_so_admins_editam boolean DEFAULT true)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  v_eu     uuid := plt_privado.fn_usuario_atual();
+  v_nome   text := btrim(coalesce(p_nome, ''));
+  v_desc   text := nullif(btrim(coalesce(p_descricao, '')), '');
+  v_vis    text := coalesce(nullif(btrim(p_visibilidade), ''), 'privado');
+  v_id     bigint;
+  v_membro uuid;
+  v_postos uuid[] := '{}';
+begin
+  if v_eu is null or not plt_privado.fn_pode_alguma(array['chat.grupo.criar', 'chat.grupo.criar_sempre']) then
+    raise exception 'Você não tem a permissão de criar grupo.' using errcode = 'insufficient_privilege';
+  end if;
+  if not plt_privado.fn_chat_pode_criar_grupo() then
+    raise exception 'O administrador deixou a criação de grupos só para líderes e administradores (Configurações → Chat).'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if char_length(v_nome) not between 1 and 60 then
+    raise exception 'Dê um nome ao grupo (até 60 caracteres).' using errcode = 'check_violation';
+  end if;
+  if char_length(coalesce(v_desc, '')) > 500 then
+    raise exception 'A descrição tem no máximo 500 caracteres.' using errcode = 'check_violation';
+  end if;
+  if v_vis not in ('privado', 'aberto') then
+    raise exception 'Escolha se o grupo é privado ou aberto.' using errcode = 'check_violation';
+  end if;
+  if coalesce(array_length(p_membros, 1), 0) > 200 then
+    raise exception 'Muitas pessoas de uma vez — adicione no máximo 200.' using errcode = 'check_violation';
+  end if;
+
+  insert into public.plt_chat_conversas (tipo, nome, descricao, visibilidade, so_admins_enviam, so_admins_editam, criada_por)
+  values ('canal', v_nome, v_desc, v_vis, coalesce(p_so_admins_enviam, false), coalesce(p_so_admins_editam, true), v_eu)
+  returning id into v_id;
+
+  insert into public.plt_chat_participantes (conversa_id, usuario_id, papel)
+  values (v_id, v_eu, 'administrador');
+  perform plt_privado.fn_chat_sinal(v_eu, 'entrou', jsonb_build_object('conversa_id', v_id));
+
+  for v_membro in
+    select distinct u.id
+      from unnest(coalesce(p_membros, '{}'::uuid[])) as m(id)
+      join public.plt_usuarios u on u.id = m.id and u.ativo
+     where u.id <> v_eu
+  loop
+    if plt_privado.fn_chat_por_na_conversa(v_id, v_membro, 'membro') then
+      v_postos := v_postos || v_membro;
+    end if;
+  end loop;
+
+  perform plt_privado.fn_chat_sistema(v_id, v_eu, 'criou',
+    jsonb_build_object('nome', v_nome) || plt_privado.fn_chat_alvos(v_postos));
+
+  insert into public.plt_logs_atividade (usuario_id, acao, contexto)
+  values (v_eu, 'chat_canal_criado',
+          jsonb_build_object('conversa_id', v_id, 'membros', cardinality(v_postos), 'visibilidade', v_vis));
+  return v_id;
 end;
 $function$;
 

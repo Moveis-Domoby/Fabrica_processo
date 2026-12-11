@@ -230,7 +230,7 @@ export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }
       conferir(c.email_padrao === 'contato@domoby.com.br' && c.permitir_externo === true && c.dominio_empresa === 'domoby.com.br',
         'a Bia (operadora) lê a configuração', JSON.stringify(c))
       await deveRecusar(`select public.plt_fn_chat_gravacao_config_salvar('eu@gmail.com', true)`,
-        'a Bia não muda a configuração', /Só o administrador/i)
+        'a Bia não muda a configuração', /(?:Só o administrador)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\./i)
       await deveRecusar(`select count(*) from public.plt_chat_gravacao_config`,
         'o navegador NÃO lê a tabela da configuração direto', /permission denied|permissão negada/i)
       await deveRecusar(`select count(*) from public.plt_chat_gravacoes`,

@@ -333,6 +333,8 @@ const definir = async (nivel, lista) => {
 function irmas(corpo, codigo) {
   const grupo = new Set([codigo])
   for (const m of semComentario(corpo).matchAll(/array\[([^\]]*)\]/g)) if (m[1].includes(`'${codigo}'`)) for (const c of m[1].matchAll(/'([^']+)'/g)) grupo.add(c[1])
+  // SESSAO-76c (A-003): a porta do quadro aceita também quem espia com o PIN (num "or" à parte)
+  if (/^producao\.quadro\.ver/.test(codigo)) grupo.add('producao.quadro.espiar_pin')
   return [...grupo].filter((c) => POR.has(c))
 }
 const resumo = (r) => (r.ok ? `ok:${JSON.stringify(r.linhas).replace(/"(agora|agora_ms|hoje_banco)":[^,}]+/g, '').length}:${r.n ?? ''}:${JSON.stringify(r.linhas)}` : `${r.codigo}:${r.message}`)

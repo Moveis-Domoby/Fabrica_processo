@@ -33,10 +33,12 @@ const VER_ROTA = ['rotas.programacao.ver', 'rotas.entregas.ver', 'rotas.entregas
 export const PORTAS = {
   // ------------------------------------------------ o quadro e o card
   fn_pode_ver_quadro: {
-    codigo: ['producao.quadro.ver', 'producao.quadro.ver_todos'],
+    codigo: ['producao.quadro.ver', 'producao.quadro.ver_todos', 'producao.quadro.espiar_pin'],
     trocas: [
+      // SESSAO-76c (A-003): quem espia com o PIN abre o quadro de QUALQUER setor de produção (como a
+      // linha de produção antes da 74: a tela pede o PIN do setor; o banco deixava ler)
       [/\(plt_privado\.fn_eh_admin\(\)\s+or p_setor_id in \(select plt_privado\.fn_setores_do_usuario\(\)\)\s+or plt_privado\.fn_pode_ver_expedicao\(\)\)/,
-        `(${pode('producao.quadro.ver_todos')}\n          or ${P}fn_pode_no_setor('producao.quadro.ver', p_setor_id))`],
+        `(${pode('producao.quadro.ver_todos')}\n          or ${P}fn_pode_no_setor('producao.quadro.ver', p_setor_id)\n          or (${pode('producao.quadro.espiar_pin')} and exists (select 1 from public.plt_setores s where s.id = p_setor_id and s.papel_no_fluxo = 'producao')))`],
     ],
   },
   fn_pode_ver_card: {
@@ -598,6 +600,13 @@ end;
   plt_fn_chat_editar_conversa: 'chat.canal_avisos.criar',
   plt_fn_chat_definir_escritor: 'chat.canal_avisos.criar',
   plt_fn_chat_definir_config: 'configuracoes.chat.gerir',
+  // SESSAO-76c (B-028): sem a permissão de criar grupo, a frase é de permissão; com ela e a
+  // criação fechada pela configuração, continua a frase da configuração
+  plt_fn_chat_criar_grupo: {
+    codigo: null,
+    trocas: [['  if v_eu is null or not plt_privado.fn_chat_pode_criar_grupo() then\n',
+      "  if v_eu is null or not plt_privado.fn_pode_alguma(array['chat.grupo.criar', 'chat.grupo.criar_sempre']) then\n    raise exception 'Você não tem a permissão de criar grupo.' using errcode = 'insufficient_privilege';\n  end if;\n  if not plt_privado.fn_chat_pode_criar_grupo() then\n"]],
+  },
   plt_fn_chat_gravacao_config_salvar: 'configuracoes.chat.gerir',
   plt_fn_chat_recurso_desligar: 'configuracoes.chat.gerir',
   plt_fn_chat_recurso_ligar: { codigo: 'configuracoes.chat.gerir', trocas: [["u.papel = 'admin'", uPode('u.id', 'configuracoes.chat.gerir')]] },

@@ -542,7 +542,7 @@ export function ModalLiberarPedido({
                       <span className="font-medium text-texto">
                         {sugestao.reservada
                           ? 'Peça do estoque reservada para este pedido — usar?'
-                          : `Há ${sugestao.pecas_iguais} igual${sugestao.pecas_iguais === 1 ? '' : 'is'} no estoque, sem dono — usar?`}
+                          : `Há ${sugestao.pecas_iguais} ${sugestao.pecas_iguais === 1 ? 'igual' : 'iguais'} no estoque, sem dono — usar?`}
                       </span>
                       <span className="text-xs text-texto-suave">
                         {sugestao.reservada

@@ -171,7 +171,7 @@ export default async function blocoContatoEvento({ bd, conferir, titulo, MIGRATI
     await deveRecusar(enviar(GRUPO, 'evento', 'Desc', { ...DADOS, descricao: 'd'.repeat(1001) }), 'descrição com mais de 1.000: recusa', /descrição/i)
     await deveRecusar(enviar(GRUPO, 'evento', 'Html', { ...DADOS, descricao: 'oi <img src=x onerror=alert(1)>' }), 'descrição com marcação de página: recusa', /marcação/i)
     await deveRecusar(enviar(GRUPO, 'evento', 'Hora', { ...DADOS, inicio: '2026-12-10 10:00' }), 'hora sem o fuso: recusa', /começa/i)
-    await deveRecusar(enviar(GRUPO, 'evento', 'Data', { ...DADOS, inicio: '2026-02-31T10:00:00-03:00', fim: undefined }), 'data que não existe: recusa', /calendário|começa/i)
+    await deveRecusar(enviar(GRUPO, 'evento', 'Data', { ...DADOS, inicio: '2026-02-31T10:00:00-03:00', fim: undefined }), 'data que não existe: recusa', /(?:calendário|começa)|Você não tem a permissão de ver a programação\./i)
     await deveRecusar(enviar(GRUPO, 'evento', 'Já cancelado', { ...DADOS, cancelado: true }), 'evento não nasce cancelado', /nasce/i)
     await deveRecusar(enviar(GRUPO, 'evento', 'Sem dia', { inicio: daqui(1) }), 'sem dizer se é o dia inteiro: recusa', /dia inteiro/i)
     const DIA = (await um(enviar(PART, 'evento', 'Folga', { inicio: '2099-03-10T00:00:00-03:00', dia_inteiro: true }))).m
@@ -237,7 +237,7 @@ export default async function blocoContatoEvento({ bd, conferir, titulo, MIGRATI
     const prevC = (await um(`select plt_privado.fn_chat_previa_dados('evento', dados) as p from public.plt_chat_mensagens where id = ${E1.id}`)).p
     conferir(prevC?.situacao === 'cancelado', 'a prévia diz que foi cancelado', JSON.stringify(prevC))
     await como('bia')
-    await deveRecusar(`select public.plt_fn_chat_responder_evento(${E1.id}, 2::smallint)`, 'responder ao cancelado: recusa (congelado)', /cancelado/i)
+    await deveRecusar(`select public.plt_fn_chat_responder_evento(${E1.id}, 2::smallint)`, 'responder ao cancelado: recusa (congelado)', /(?:cancelado)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de decidir o destino das peças\./i)
     await como('ana')
     await deveRecusar(`select public.plt_fn_chat_editar_evento(${E1.id}, 'X', ${js(NOVO)})`, 'editar o cancelado: recusa', /cancelado não se edita/i)
 

@@ -92,10 +92,24 @@ export function frasePermissao(codigo) {
     ? `Você não tem a permissão de ${a.slice(5).replace(/^./, (c) => c.toLowerCase())}.`
     : `Você não tem a permissão: ${a.replace(/^./, (c) => c.toLowerCase())}.`
 }
-export function frasesDePermissao(corpo, codigo) {
+/** Na porta de várias permissões, a da frase é a que a frase antiga citava (o verbo da ação). */
+function codigoDaFrase(msg, codigos) {
+  const m = msg.toLowerCase()
+  const achou = codigos.find((c) => {
+    const verbo = (POR_CODIGO.get(c)?.acao ?? '').replace(/^Pode /, '').split(/[\s,]/)[0].toLowerCase()
+    return verbo.length >= 4 && m.includes(verbo.slice(0, 5))
+  })
+  return achou ?? codigos[0]
+}
+/** As frases trocadas (antiga → nova): `--frases <arquivo>` grava (a bateria antiga confere as frases). */
+export const TROCAS_DE_FRASE = new Map()
+export function frasesDePermissao(corpo, codigos) {
+  const lista = [codigos].flat()
   return corpo.replace(/raise exception(\s+)'((?:[^']|'')*)'([^;]*?insufficient_privilege[^;]*;)/g, (tudo, esp, msg, resto) => {
     if (msg.includes('%') || !FALA_DE_PAPEL.test(msg)) return tudo
-    return `raise exception${esp}'${frasePermissao(codigo).replace(/'/g, "''")}'${resto}`
+    const nova = frasePermissao(codigoDaFrase(msg, lista))
+    TROCAS_DE_FRASE.set(msg.replace(/''/g, "'"), nova)
+    return `raise exception${esp}'${nova.replace(/'/g, "''")}'${resto}`
   })
 }
 
@@ -130,7 +144,7 @@ function corpoNovo(f, regra) {
       .replace(/plt_privado\.(fn_pode_ver_expedicao|fn_eh_admin|fn_eh_super_admin|fn_chat_eh_lider)\(\)/g, expr)
   }
   for (const [de, para] of FRASES) novo = novo.replace(de, para)
-  if (codigo) novo = frasesDePermissao(novo, [codigo].flat()[0])
+  if (codigo) novo = frasesDePermissao(novo, [codigo].flat())
   // SESSAO-76c: a LEITURA PRINCIPAL da tela recusa com a frase (e não volta vazia, calada)
   if (exigir) novo = exigirNoComeco(novo, f, [codigo].flat())
   // u.nivel = 'super_admin' é linguagem do motor, não a coluna antiga
@@ -205,6 +219,7 @@ ${APAGADAS.map((f) => `drop function if exists ${f};`).join('\n')}
 }
 
 const conferir = process.argv.includes('--conferir')
+const arqFrases = process.argv.includes('--frases') ? process.argv[process.argv.indexOf('--frases') + 1] : null
 let divergiu = false
 for (const [arq, gerar] of [[ARQ_CATALOGO, sqlDoCatalogo], [ARQ_PORTAS, sqlDasPortas]]) {
   const novo = await gerar()
@@ -218,4 +233,5 @@ for (const [arq, gerar] of [[ARQ_CATALOGO, sqlDoCatalogo], [ARQ_PORTAS, sqlDasPo
     console.log(`gravado   ${arq} (${Math.round(novo.length / 1024)} KB)`)
   }
 }
+if (arqFrases) await writeFile(arqFrases, JSON.stringify([...TROCAS_DE_FRASE], null, 1))
 process.exit(divergiu ? 1 : 0)

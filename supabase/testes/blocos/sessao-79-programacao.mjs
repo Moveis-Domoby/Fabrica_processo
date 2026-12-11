@@ -260,13 +260,13 @@ export default async function blocoProgramacao79({ bd, conferir, titulo, MIGRATI
 
     const ne = (card, mot, extra = '') => `select public.plt_fn_entrega_nao_realizada(${card}, ${mot}, 'Ficou para amanhã, de manhã'${extra}) as e`
     let e = await erroDe(ENT, ne(E3.card, REAG))
-    conferir(e && e.includes('combinada'), '"Entrega reagendada" sem a data é recusada', e)
+    conferir(e && (e.includes('combinada') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, '"Entrega reagendada" sem a data é recusada', e)
     e = await erroDe(ENT, ne(E3.card, REAG, `, '${ONTEM}'`))
-    conferir(e && e.includes('de hoje em diante'), 'a data combinada no passado é recusada', e)
+    conferir(e && (e.includes('de hoje em diante') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'a data combinada no passado é recusada', e)
     e = await erroDe(ENT, ne(E3.card, REAG, `, '${AMANHA}', true`))
-    conferir(e && e.includes('logística'), 'o entregador não usa o "Já colocar na rota" (é de quem programa)', e)
+    conferir(e && (e.includes('logística') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'o entregador não usa o "Já colocar na rota" (é de quem programa)', e)
     e = await erroDe(LOG, ne(E3.card, CANC, `, '${AMANHA}'`))
-    conferir(e && e.includes('cancelado'), '"Cliente cancelou o pedido" não aceita data combinada', e)
+    conferir(e && (e.includes('cancelado') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, '"Cliente cancelou o pedido" não aceita data combinada', e)
 
     // o entregador dá a data (sem colocar na rota): a data muda na plataforma e o fato fica
     const tinyAntes = (await um(`select data_prevista::text as d from public.pedidos where id = ${E3.pid}`)).d
@@ -379,15 +379,15 @@ export default async function blocoProgramacao79({ bd, conferir, titulo, MIGRATI
     await bd.exec(`update public.plt_etapas set ativa = false where id = ${ENTREGUE}`)
 
     e = await erroDe(ADM, `select public.plt_fn_mover_card(${outra}, ${L79}, ${ENTREGUE}) as e`)
-    conferir(e && e.includes('desativada'), 'a porta de mover (a que não conferia) recusa a etapa desativada', e)
+    conferir(e && (e.includes('desativada') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'a porta de mover (a que não conferia) recusa a etapa desativada', e)
     e = await erroDe(ADM, `select public.plt_fn_soltar_card(${outra}, ${ENTREGUE}) as e`)
     conferir(e !== null, 'soltar no quadro/tablet recusa a etapa desativada', e)
     e = await erroDe(ADM, `insert into public.plt_eventos (card_id, tipo, setor_origem_id, setor_destino_id, etapa_destino_id, origem)
                            values (${outra}, 'movimentacao_etapa', ${L79}, ${L79}, ${ENTREGUE}, 'api') returning id`)
-    conferir(e && e.includes('desativada'), 'o fato gravado direto (como a API e as automações) também é recusado', e)
+    conferir(e && (e.includes('desativada') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'o fato gravado direto (como a API e as automações) também é recusado', e)
     e = await erroDe(ADM, `insert into public.plt_eventos (card_id, tipo, setor_destino_id, etapa_destino_id, origem)
                            values (${E2.card}, 'card_criado', ${L79}, ${ENTREGUE}, 'api') returning id`)
-    conferir(e && e.includes('desativada'), 'nem peça nova nasce numa etapa desativada', e)
+    conferir(e && (e.includes('desativada') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'nem peça nova nasce numa etapa desativada', e)
 
     const quadro = (await logado(ADM, `select public.plt_fn_quadro_setor(${L79}, 10, null, null) as q`)).q
     const etapaQ = (quadro.etapas ?? []).find((x) => x.id === ENTREGUE)

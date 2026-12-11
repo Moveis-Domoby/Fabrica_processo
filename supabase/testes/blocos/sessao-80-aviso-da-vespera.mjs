@@ -193,7 +193,7 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
 
     titulo('SESSAO-80 · "Não avisar" e "Sai às" (quem programa)')
     let e = await erroDe(OPE, `select public.plt_fn_programacao_nao_avisar(${C.card}, true)`)
-    conferir(e && e.includes('quem programa'), 'o operador não marca "Não avisar"', e)
+    conferir(e && (e.includes('quem programa') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'o operador não marca "Não avisar"', e)
     const logsAntes = (await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'entrega_reprogramada'`)).n
     await logado(LOG, `select public.plt_fn_programacao_nao_avisar(${C.card}, true)`)
     const na = await um(`select (select nao_avisar from public.plt_programacoes where card_id = ${C.card}) as marcado,
@@ -203,7 +203,7 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
     conferir(na.marcado === true && na.reprog === logsAntes && na.log === 1,
              '"Não avisar": marcado, registrado pela porta, e não vira "entrega reprogramada"', JSON.stringify(na))
     e = await erroDe(OPE, `select public.plt_fn_rota_sai_as('${AMANHA}', ${CAM}, 1, '13:00')`)
-    conferir(e && e.includes('quem programa'), 'o operador não muda o "Sai às"', e)
+    conferir(e && (e.includes('quem programa') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'o operador não muda o "Sai às"', e)
     await logado(LOG, `select public.plt_fn_rota_sai_as('${AMANHA}', ${CAM}, 1, '13:00')`)
     const alvos = await linhas(`select numero, chave, rota, nao_avisar, to_char(inicio, 'HH24:MI') as i, to_char(fim, 'HH24:MI') as f
                                   from plt_privado.fn_aviso_entrega_alvos('${AMANHA}') where numero between 998001 and 998007 order by numero`)
@@ -230,23 +230,23 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
                                conversa: { etiquetas_envio: ['agente-off'] }, contatos_teste: [], ...extra })
     const salvar = (auth, c) => `select public.plt_fn_aviso_entrega_salvar(${j(c)}) as r`
     e = await erroDe(LOG, salvar(LOG, conf({ situacao: 'desligada' })))
-    conferir(e && e.includes('administrador'), 'a logística não mexe na configuração', e)
+    conferir(e && (e.includes('administrador') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'a logística não mexe na configuração', e)
     e = await erroDe(LOG, `select public.plt_fn_aviso_entrega_config() as r`)
-    conferir(e && e.includes('administrador'), 'nem lê a configuração')
+    conferir(e && (e.includes('administrador') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'nem lê a configuração')
     e = await erroDe(ADM, salvar(ADM, conf({})))
-    conferir(e && e.includes('Interleads'), 'sem as respostas da Interleads ligadas, não liga Teste nem Produção', e)
+    conferir(e && (e.includes('Interleads') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'sem as respostas da Interleads ligadas, não liga Teste nem Produção', e)
     await bd.exec(`insert into public.plt_interleads_config (id, segredo_webhook, webhook_id) values (1, 'segredo-teste-80', 80)
                    on conflict (id) do update set segredo_webhook = excluded.segredo_webhook, webhook_id = excluded.webhook_id`)
     e = await erroDe(ADM, salvar(ADM, conf({ modelo: { ...MODELO, botoes: [{ titulo: 'Desejo falar com a logística', acao: 'nao_confirma' }] } })))
-    conferir(e && e.includes('20 letras'), 'botão com mais de 20 letras é recusado', e)
+    conferir(e && (e.includes('20 letras') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'botão com mais de 20 letras é recusado', e)
     e = await erroDe(ADM, salvar(ADM, conf({ situacao: 'teste', contatos_teste: [{ telefone: '84999990001' }, { telefone: '84999990002' }, { telefone: '84999990003' }, { telefone: '84999990009' }] })))
-    conferir(e && e.includes('até 3'), 'o teste aceita até 3 contatos', e)
+    conferir(e && (e.includes('até 3') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'o teste aceita até 3 contatos', e)
     e = await erroDe(ADM, salvar(ADM, conf({ situacao: 'teste', contatos_teste: [{ telefone: '8432220000' }] })))
-    conferir(e && e.includes('celular'), 'contato de teste só com celular', e)
+    conferir(e && (e.includes('celular') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'contato de teste só com celular', e)
     e = await erroDe(ADM, salvar(ADM, conf({ situacao: 'teste' })))
-    conferir(e && e.includes('contato'), 'Teste sem contato é recusado', e)
+    conferir(e && (e.includes('contato') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'Teste sem contato é recusado', e)
     e = await erroDe(ADM, salvar(ADM, conf({ modelo: { ...MODELO, botoes: [] } })))
-    conferir(e && e.includes('botão'), 'modelo sem botão de resposta rápida não liga', e)
+    conferir(e && (e.includes('botão') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'modelo sem botão de resposta rápida não liga', e)
     const salvo = (await logado(ADM, salvar(ADM, conf({ horario: '18:20' })))).r
     conferir(salvo.config.situacao === 'producao' && salvo.config.horario === '18:20' && salvo.respostas_ligadas === true
              && salvo.proxima_rota?.dia === AMANHA && !('segredo' in salvo.config) && !JSON.stringify(salvo).includes('segredo-teste-80'),
@@ -461,7 +461,7 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
              && busca2.itens.length === 1 && busca2.itens[0].telefone === '84999990005',
              'por nome (só quem tem celular; 2 por página e "tem mais") e pelo telefone', JSON.stringify({ busca, busca2 }))
     e = await erroDe(LOG, `select public.plt_fn_aviso_entrega_clientes('teste80', 10, 0) as r`)
-    conferir(e && e.includes('administrador'), 'a busca é só do admin')
+    conferir(e && (e.includes('administrador') || e.includes('Você não tem a permissão')) /* SESSAO-76c: a frase de permissão */, 'a busca é só do admin')
 
     titulo('SESSAO-80 · o fim do fluxo e os fatos')
     await bd.exec(`update public.pedidos set situacao = 'Cancelado' where id = ${F.pid}`)

@@ -162,7 +162,7 @@ begin
     ('plt_fn_pcp_aviso(bigint)', '3c9b71409dec3e79019d101507091bb5', '3dc08be982253a0ade9878f68e1d773e'),
     ('plt_fn_pcp_cancelados(text,integer,timestamp with time zone,bigint)', '16ce117eaddbe5649fbf5dd6ffa615a0', '976ae53a0454f4679dec96e344040426'),
     ('plt_fn_pcp_incluir_lista(text,integer,integer)', '68903ecaa26fba958c15e304c0dfa1ec', 'a5d4f52f8c8262a330a08a5f56f99f9b'),
-    ('plt_fn_pcp_liberacao(bigint)', '58e49da181ecef05722ed6d678382610', '85fa06eb446b9f3ba62a1e858ee915a6'),
+    ('plt_fn_pcp_liberacao(bigint)', '3102ea688c116d42199b8d1a3254843f', 'afd53d239eadd4bf063ce0ed346fdb1c'),
     ('plt_fn_pcp_pedido_detalhe(bigint)', 'cb2977506ac1a0076a5da3a797ef9e8e', '0c3982149926a082e595ba286a327279'),
     ('plt_fn_pcp_quadro(integer,integer,text,text,text)', 'f23eb276ab1d23b1b8c96fbf2f8fb980', '52ef21530590ed4dff07f66f152800ec'),
     ('plt_fn_pcp_saida_previa(bigint)', '07b98da34a13ecd1b682651244af4fc2', 'ae7522754e1949cabbd09a31caa7af2c'),
@@ -7750,7 +7750,7 @@ declare
   v_mesma jsonb := '[]'::jsonb;
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode_alguma(array['pcp.quadro.ver', 'pcp.pedido.liberar']) then
-    raise exception 'Você não tem a permissão de ver o PCP.' using errcode = 'insufficient_privilege';
+    raise exception 'Você não tem a permissão de liberar pedido.' using errcode = 'insufficient_privilege';
   end if;
   select * into v_card from (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) c
    where c.id = p_card_id and c.tipo in ('pedido', 'reposicao');

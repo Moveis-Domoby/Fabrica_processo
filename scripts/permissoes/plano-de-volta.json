@@ -489,6 +489,12 @@
    "recriar": false
   },
   {
+   "assinatura": "plt_fn_chat_criar_grupo(text,uuid[],text,text,boolean,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
    "assinatura": "plt_fn_chat_dados_conversa(bigint)",
    "nasce": false,
    "some": false,
