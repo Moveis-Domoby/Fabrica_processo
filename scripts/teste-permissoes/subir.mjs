@@ -168,5 +168,36 @@ if (CONFERIR) {
   console.log(`  abertura do gestor: ${ab.ok ? `ok (${abertura?.perfil?.nome})` : `FALHOU ${JSON.stringify(abertura).slice(0, 200)}`}`)
   console.log(`  login da pessoa arquivada: ${recusa.ok ? 'ENTROU (errado)' : 'recusado (certo)'}`)
   console.log(`  o app responde: ${pagina.ok ? 'ok' : 'FALHOU'}`)
-  await derrubar(okLogin && ab.ok && !recusa.ok && pagina.ok ? 0 : 1)
+
+  // As gravações diretas do navegador, pelo mesmo cliente do app (supabase-js, sem pedir a linha de volta):
+  // fora do teste passam; dentro do teste, a do Meu Perfil recusa com a frase do modo espião.
+  const { createClient } = await import('@supabase/supabase-js')
+  const clienteDe = async (login) => {
+    const s = await (await fetch(`${api.base}/functions/v1/autenticacao`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${api.chaves.anon}`, apikey: api.chaves.anon },
+      body: JSON.stringify({ acao: 'entrar', identificador: login, senha: SENHA }) })).json()
+    return createClient(api.base, api.chaves.anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${s.access_token}` } }, realtime: { params: {} } })
+  }
+  const gestor = await clienteDe('teste.gestor')
+  const adm = await clienteDe('teste.admin')
+  const sup = await clienteDe('teste.super')
+  const idDe = (k) => ids[k]
+  const direto = [
+    ['o tema do Meu Perfil (gestor)', () => gestor.from('plt_usuarios').update({ tema: 'escuro' }).eq('id', idDe('gestor'))],
+    ['a fila de prioridade do Meu Painel (gestor)', () => gestor.from('plt_usuarios').update({ fila_prioridade: [] }).eq('id', idDe('gestor'))],
+    ['uma visão salva do painel (super)', () => sup.from('plt_visualizacoes').insert({ usuario_id: idDe('super'), nome: 'TESTE visão', configuracao: {} })],
+    ['apagar a visão salva (super)', () => sup.from('plt_visualizacoes').delete().eq('nome', 'TESTE visão')],
+    ['renomear um caminhão (admin)', () => adm.from('plt_caminhoes').update({ nome: 'TESTE Baú 1' }).eq('placa', 'TST7A60')],
+    ['mexer num setor (admin)', () => adm.from('plt_setores').update({ ativo: true }).eq('id', setor.montagem)],
+  ]
+  let diretoOk = true
+  for (const [oque, f] of direto) {
+    const { error } = await f()
+    if (error) diretoOk = false
+    console.log(`  gravação direta, fora do teste — ${oque}: ${error ? `FALHOU (${error.message})` : 'ok'}`)
+  }
+  await sup.rpc('plt_fn_espiao_abrir')
+  const dentro = await sup.from('plt_usuarios').update({ tema: 'escuro' }).eq('id', idDe('super'))
+  const recusaCerta = /No modo espião só dá para mexer/.test(dentro.error?.message ?? '')
+  console.log(`  o tema de dentro de um teste: ${recusaCerta ? 'recusado com a frase do modo espião (certo)' : `ERRADO (${dentro.error?.message ?? 'gravou'})`}`)
+  await derrubar(okLogin && ab.ok && !recusa.ok && pagina.ok && diretoOk && recusaCerta ? 0 : 1)
 }

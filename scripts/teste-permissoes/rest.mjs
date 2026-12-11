@@ -265,12 +265,19 @@ export async function atenderRest(tx, cat, { metodo, caminho, busca, corpo, cabe
     return resposta(linhas, total)
   }
 
+  // Como o PostgREST: a linha só volta (e só as colunas do select=) quando o pedido traz
+  // Prefer: return=representation. Sem isso, nada de "returning" — quem grava não
+  // precisa poder ler a linha inteira (ex.: o tema em plt_usuarios, lida por coluna).
   const comoRetorno = async (sql, p) => {
-    const linhas = (await tx.query(sql, p)).rows.map((r) => r.x)
-    if (!devolver) return { status: metodo === 'POST' ? 201 : 204, corpo: null, cabecalhos: {} }
+    if (!devolver) {
+      await tx.query(sql, p)
+      return { status: metodo === 'POST' ? 201 : 204, corpo: null, cabecalhos: {} }
+    }
+    const colunas = montarSelect(cat, tabela, a, sel, params)
+    const linhas = (await tx.query(`with g as (${sql} returning ${colunas.join(', ')}) select to_jsonb(g) as x from g`, p)).rows.map((r) => r.x)
     return resposta(linhas)
   }
-  const retorno = (alvo) => `returning to_jsonb(${alvo}) as x`
+  const retorno = () => ''
 
   if (metodo === 'POST') {
     const linhas = Array.isArray(corpo) ? corpo : [corpo]
