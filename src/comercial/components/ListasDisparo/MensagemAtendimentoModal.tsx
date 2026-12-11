@@ -8,6 +8,7 @@ import {
   FONTES,
   ehDoPedido,
   lerAtendimento,
+  usaNomeInterleads,
   lerModelo,
   textoFinal,
   valoresDasVariaveis,
@@ -18,7 +19,7 @@ import type {
   QuemAtende,
   Variavel,
 } from '../../../../supabase/functions/_shared/interleads-puro.ts';
-import { buscarCatalogo, rotuloCategoria, salvarModeloEAtendimento } from '../../lib/disparo/interleads';
+import { buscarCatalogo, rotuloCategoria, salvarModeloEAtendimento, useNomeNaInterleads } from '../../lib/disparo/interleads';
 import type { CatalogoInterleads } from '../../lib/disparo/interleads';
 import { membroDaPrevia, usePedidosDaLista } from '../../lib/disparo/pedidosDaLista';
 import type { MembroDoAviso } from '../../lib/disparo/pedidosDaLista';
@@ -112,6 +113,12 @@ function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { 
       )
     : null;
   const nomeExemplo = daPrevia?.nome_cliente?.trim() || null;
+  // SESSAO-80: o nome na Interleads só do cliente da prévia (uma chamada, só se uma variável usa)
+  const nomeNaInterleads = useNomeNaInterleads(
+    daPrevia?.telefone,
+    nomeExemplo,
+    !!modelo && usaNomeInterleads({ texto: modelo.texto, variaveis: escolhidas }),
+  );
   const pedidoExemplo = daPrevia && pedidos.data ? (pedidos.data[daPrevia.id] ?? null) : null;
   const faltaQuem = (quem === 'pessoa' && !pessoaId) || (quem === 'time' && !timeId);
   const problema = !modelo
@@ -224,9 +231,14 @@ function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { 
               <Previa
                 texto={textoFinal(
                   modelo.texto,
-                  valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo, pedidoExemplo),
+                  valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo, pedidoExemplo, nomeNaInterleads.nome),
                 )}
               />
+              {nomeNaInterleads.buscando && (
+                <span role="status" className="text-xs text-texto-suave">
+                  Buscando o nome do cliente na Interleads…
+                </span>
+              )}
               {precisaPedido && pedidos.isFetching && (
                 <span role="status" className="text-xs text-texto-suave">
                   Buscando os pedidos dos clientes…

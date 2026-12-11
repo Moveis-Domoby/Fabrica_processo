@@ -19,6 +19,8 @@ interface DispararModalProps {
   nomeExemplo: string | null;
   /** SESSAO-78: o pedido do membro da prévia e quantos não vão receber (o aviso da lista). */
   pedidoExemplo?: PedidoDoMembro | null;
+  /** SESSAO-80: o nome na Interleads do mesmo cliente (já com a reserva do sistema). */
+  nomeInterleadsExemplo?: string | null;
   naoRecebem?: number;
   aoVerClientes?: () => void;
 }
@@ -44,6 +46,7 @@ export function DispararModal({
   lista,
   nomeExemplo,
   pedidoExemplo = null,
+  nomeInterleadsExemplo = null,
   naoRecebem = 0,
   aoVerClientes,
 }: DispararModalProps) {
@@ -204,7 +207,7 @@ export function DispararModal({
                   </div>
                   <span className="font-medium text-foreground text-right">{nomeLegivel(modelo.nome)}</span>
                 </div>
-                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo))} />
+                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo))} />
               </div>
             )}
 
