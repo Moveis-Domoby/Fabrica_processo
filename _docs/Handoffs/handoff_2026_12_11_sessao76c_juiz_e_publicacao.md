@@ -36,6 +36,13 @@ Ver o reporte da fila (a contagem final das matrizes, as baterias e o ×100). As
 
 ## 4. Para o publicador — a ordem de ligar (só 22h–5h)
 
+> **Ligado pela fila em 14/12/2026** (2ª tentativa, com a trava das duas regras de programar ajustada — OK do dono 14/12 03:22, [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]]):
+> - ✅ antes: ninguém perdeu nada (26 do retrato iguais; só o Raphael novo, pela regra de reserva); plano de volta gerado do banco real em `.tmp-volta/plano-de-volta-20261214-0325.sql` (não aplicado); ninguém usando (0 registros em 10 min) — 03:25–03:38
+> - ✅ banco: as 16 atualizações, na ordem, ligadas pela fila em 14/12 03:39–03:41 (conferências de depois: funções 606 → 669; ativos sem nível/cargo/área = 0; super admin só o Wallace; Gabriel Morais e Géssica Vendedor; 4 gatilhos em 14 tabelas; a pergunta "pode sair?" existe)
+> - ✅ funções do servidor: autenticacao, interleads, aviso-entrega, disparar-membro-individual e enviar-proximo-disparo, ligadas pela fila em 14/12 03:42
+> - ✅ medição no banco real (como a conta de teste): abertura ~40 ms (103 ms a frio), lista do chat ~39 ms
+> - site: ver o relatório da publicação
+
 **Antes, tudo só leitura:**
 1. "Ninguém perdeu nada" no banco real (a consulta do reporte da 74): pessoas ativas, papéis, módulos, setores e a marca de líder contra o retrato da conversão; pessoa nova ou mudada cai na regra de reserva — liste quem.
 2. **O plano de volta:** `node scripts/permissoes/plano-de-volta.mjs --consulta > .tmp-volta/consulta.sql`; rode a consulta (só leitura) no banco real e guarde a resposta (coluna `plano`) como `.tmp-volta/plano-de-volta-AAAAMMDD-HHMM.sql` na mesa. **Não aplique.**

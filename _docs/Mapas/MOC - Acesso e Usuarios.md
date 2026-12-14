@@ -27,7 +27,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (26)
+## Decisões vigentes (27)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -55,6 +55,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
 - [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
 - [[D-583 - Os arquivos do teste nao tem pasta propria a limpeza apaga todos|D-583]] · Os arquivos do teste não têm pasta própria; a limpeza apaga todos
+- [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]] · A trava das portas aceita as duas regras de programar sem comentário
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (35)
 

@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**564 decisões** · 194 vigentes · 312 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-617.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**565 decisões** · 195 vigentes · 312 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-618.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -335,7 +335,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
 
-### Acesso e Usuários (58) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (59) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -395,6 +395,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português ⏳
 - [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time ⏳
 - [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo ⏳
+- [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]] · A trava das portas aceita as duas regras de programar sem comentário
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 

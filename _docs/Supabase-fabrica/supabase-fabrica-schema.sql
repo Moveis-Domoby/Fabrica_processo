@@ -1297,3 +1297,9 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 40. 20261211380000_plt_espiao_so_o_real.sql  (SESSAO-76: a função de gatilho plt_privado.fn_espiao_so_o_real (não é
 --       security definer) e o gatilho plt_espiao_so_o_real em 12 tabelas sem marca que o navegador grava direto:
 --       de dentro de um teste, recusa — o "visto agora" (plt_presencas) ignora sem gravar)
+-- 41. 20261211400000_plt_76c_juiz.sql  (SESSAO-76c: public.plt_fn_servidor_pode_sair(uuid, text[]) só para a chave de
+--       serviço + plt_privado.fn_espiao_de; os gatilhos plt_espiao_chamada_nao_sai (4 tabelas do chat de chamadas),
+--       plt_recusa_em_portugues (7 tabelas de configuração), plt_tarefas_para_outros (plt_tarefas) e
+--       plt_espiao_marca_da_conta (plt_logs_atividade, plt_notificacoes); plt_privado.fn_ler_ou_recusar na leitura das
+--       listas de disparo — só estrutura)
+-- ✅ 34–41 (as permissões e o modo espião, 20261211100000…400000) LIGADAS no banco real pela fila em 14/12/2026, 03:39–03:41.

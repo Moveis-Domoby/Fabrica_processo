@@ -57,3 +57,6 @@ Atualização `20261211400000_plt_76c_juiz.sql` (só estrutura):
 - `plt_privado.fn_avisos_catalogo()`: `automacao_falhou` com o público `sistema` e o texto sem o nível do dono.
 - Gatilho `plt_espiao_marca_da_conta` em `plt_logs_atividade` e `plt_notificacoes`: o registro de uma conta temporária nasce com a marca do teste dela.
 Editadas antes de aplicar: `20261211130000` (`plt_fn_equipe_autorizar`: a área do cargo no cadastro), `20261211190000` (cargos Entregador e Tablet), `20261211300000` (`plt_fn_espiao_encerrar`).
+
+## ✅ Ligado no banco real — permissões e modo espião (14/12/2026, 03:39–03:41, pela fila)
+As 16 atualizações das SESSAO-74/75/76/76c (`20261211100000_plt_permissoes_motor` … `20261211400000_plt_76c_juiz`) foram aplicadas na ordem, pelo aplicador da casa, com a trava de impressão digital das portas aceitando também `plt_fn_programar_entrega` e `plt_fn_programar_rota_paradas` sem comentário ([[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]]). Conferido depois: funções em `plt_privado` 606 → 669; ativos sem nível/cargo = 0; `super_admin` só o Wallace; os 4 gatilhos da 76c em 14 tabelas; `plt_fn_servidor_pode_sair` existe. O Raphael (cadastrado em 09/12, fora do retrato) ficou pela regra de reserva.
