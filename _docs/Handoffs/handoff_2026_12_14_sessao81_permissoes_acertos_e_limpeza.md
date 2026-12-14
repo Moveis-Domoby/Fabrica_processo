@@ -19,7 +19,7 @@ Depois da avaliação de antes e depois das permissões (Cowork, 14/12): *"Pode 
 - **Tablets:** as 6 contas de tablet perdem os 7 ajustes de chat e sugestões que a conversão tinha devolvido; ficam só com o cargo. Conta de tablet nova nasce só com o cargo.
 - **"Peça pronta na Expedição":** permissão própria ("Recebe o aviso de peça pronta na Expedição", grupo Avisos). Os administradores continuam recebendo; o **João Lucas** passa a receber (ajuste individual, com o motivo na trilha). "Peça entrou no estoque" continua só dos administradores.
 - **Segurança:** a marca do modo espião não pode mais ser chamada por quem não está logado; prova na bateria de que nenhuma função nova com privilégio fica aberta ao visitante.
-- **Painel de recompra:** quem não pode ver as listas de disparo não vê o seletor de listas nem o histórico de disparos dos clientes, e "Criar lista"/"Pôr na lista" somem — a tela não pede ao banco o que ele recusaria.
+- **Painel de recompra:** quem não pode ver as listas de disparo não vê o seletor de listas nem o histórico de disparos dos clientes, e o botão "Listas" do quadro Clientes some (com ele, "Nova lista" e "Adicionar a uma lista existente") — a tela não pede ao banco o que ele recusaria. Quem pode só uma das duas ações vê só o botão dela (rodada 2 da revisão).
 - **A limpeza:** saem da tabela de pessoas o nível antigo, os módulos, a marca de super admin e o "pode ajudar". **Ficam** a marca de aparelho (tablet) e a marca de gestor do setor. Pessoa nova sem cargo é recusada ("Escolha o cargo da pessoa."), menos a conta de aparelho.
 - **O cofre em dia:** Ordem das Sessões (74, 75, 76, 76c no ar 14/12; 77 e 78 09/12; 79 10/12; 80 11/12), o mapa de Acesso e Usuários (o modelo novo), o handoff da 76c (site no ar), as decisões confirmadas pelo dono.
 
@@ -29,7 +29,7 @@ Depois da avaliação de antes e depois das permissões (Cowork, 14/12): *"Pode 
 2. **Cargos e permissões:** Configurações › Equipe › ficha de um tablet (se aparecer) ou de qualquer pessoa › aba Permissões › grupo **Avisos**: aparece "Recebe o aviso de peça pronta na Expedição".
 3. **João Lucas:** Configurações › Equipe › ficha do João Lucas › Permissões › Avisos: "Recebe o aviso de peça pronta na Expedição" marcado como ajuste dele. Quando uma peça de pedido ficar pronta e entrar na Expedição, o sino dele toca com "Peça pronta na Expedição".
 4. **Peça no estoque:** quando uma peça sem dono entrar no ESTOQUE, só os administradores recebem (o João Lucas não).
-5. **Painel de recompra:** como você (Admin), Comercial › Painel de recompra: o botão "Listas de Disparo" continua no alto. Para uma pessoa que tenha só o Painel de recompra (sem as listas e sem o dashboard), o botão não aparece e a tela abre sem erro.
+5. **Painel de recompra:** como você (Admin), Comercial › Painel de recompra: o botão "Listas de Disparo" continua no alto. Para uma pessoa que tenha só o Painel de recompra (sem as listas e sem o dashboard), nem esse botão nem o botão "Listas" do quadro Clientes aparecem, e a tela abre sem erro.
 6. **Equipe:** cadastrar uma pessoa nova e trocar o cargo dela funcionam como antes.
 
 Prints (ambiente local): na pasta da mesa da fila, `01-tablet-secc-primeiro-uso-do-pin.png` … `07-painel-recompra-admin-com-seletor.png`.
@@ -39,7 +39,7 @@ Prints (ambiente local): na pasta da mesa da fila, `01-tablet-secc-primeiro-uso-
 - ✅ As 6 contas de tablet sem ajuste individual; chat e sugestões recusam com a frase; o tablet abre e trabalha sem erro (banco das provas + navegador local).
 - ✅ João Lucas com o ajuste; quem recebe (João e Admin) e quem não (Administrativo sem a permissão) provados com a peça de verdade chegando à Expedição; "Peça entrou no estoque" igual.
 - ✅ Nenhuma função security definer nova executável pelo visitante (prova na bateria).
-- ✅ O Painel de recompra abre sem erro e sem o seletor para quem não pode ver as listas (navegador local, rede sem nenhuma leitura das listas).
+- ✅ O Painel de recompra abre sem erro, sem o seletor e sem o botão "Listas" para quem não pode ver as listas (navegador local, rede sem nenhuma leitura das listas; testes do site).
 - ✅ Bloco B: zero citação às 4 colunas no banco (o guarda do próprio banco e o das permissões), nas funções do servidor e no site (teste novo); cadastrar, trocar cargo, primeiro uso do PIN de um setor e entrar por PIN provados no ambiente local **depois** de apagar. ⚠️ Desvio: a bateria antiga (os blocos de antes da troca) continua montando gente pelas colunas, **só no banco do teste**, pela ponte — ver §9.
 - ✅ `conta_tablet` e `lider_do_setor` intactas (prova na bateria).
 - ✅ Baterias verdes duas vezes seguidas, lint, tipos, build, `npm test` (1623) e o ×100 sem piora.
