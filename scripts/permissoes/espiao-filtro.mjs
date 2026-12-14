@@ -218,6 +218,12 @@ export const PODE_DENTRO = {
   plt_fn_pedido_voltar_pcp: 'a fila do Tiny pula o que é do teste (nada sai); o fato vai no card, que o guarda exige ser do teste',
   plt_fn_registrar_entrega: 'a fila do Tiny pula o que é do teste (nada sai); o fato vai no card, que o guarda exige ser do teste',
   plt_fn_trocar_pecas: 'a fila do Tiny pula o que é do teste (nada sai); o fato vai no card, que o guarda exige ser do teste',
+  // SESSAO-82: portas novas (depois do gerador) que gravam o que não tem marca — a recusa de dentro
+  // do teste está escrita à mão no começo de cada uma (a frase de sempre)
+  plt_fn_caminhao_capacidade_salvar: 'recusa de dentro do teste no começo (muda a configuração da fábrica)',
+  plt_fn_saida_fechar: 'recusa de dentro do teste no começo (muda a configuração da fábrica)',
+  plt_fn_saida_reabrir: 'recusa de dentro do teste no começo (muda a configuração da fábrica)',
+  plt_fn_pessoa_vendedor_tiny_definir: 'recusa de dentro do teste no começo (mexe no cadastro de uma pessoa real)',
 }
 
 /** A recusa no começo do corpo (depois do primeiro begin). */

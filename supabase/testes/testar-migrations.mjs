@@ -29174,6 +29174,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-80 · a mensagem da véspera (configuração, rodada, resposta, selos, fim do fluxo e o ensaio ×100)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-80-aviso-da-vespera.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-82 · o painel do vendedor (a prova do anonimato, o calendário, a simulação, o sinal e o mapa)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82-painel-vendedor.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

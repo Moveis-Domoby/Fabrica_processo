@@ -73,6 +73,8 @@ export const TELAS: readonly Tela[] = [
   { rota: '/fabrica/pedidos/todos', permissao: ['pedidos.todos.ver'], menu: { grupo: 'fabrica', secao: 'Pedidos', rotulo: 'Todos os pedidos' } },
   { rota: '/fabrica/pedidos/cancelados', permissao: ['pedidos.cancelados.ver'], menu: { grupo: 'fabrica', secao: 'Pedidos', rotulo: 'Cancelados' } },
 
+  // SESSAO-82: a tela dos vendedores (as abas vão no endereço: ?aba=)
+  { rota: '/comercial/painel-do-vendedor', permissao: ['comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos'], menu: { grupo: 'comercial', rotulo: 'Painel do vendedor' } },
   { rota: '/comercial/recompra', permissao: ['comercial.recompra.ver'], menu: { grupo: 'comercial', rotulo: 'Painel de recompra' } },
   { rota: '/comercial/dashboard', permissao: ['comercial.dashboard.ver'], menu: { grupo: 'comercial', rotulo: 'Dashboard' } },
   { rota: '/comercial/listas', permissao: ['comercial.listas.ver'], menu: { grupo: 'comercial', rotulo: 'Listas de disparo' } },
@@ -95,7 +97,7 @@ export const TELAS: readonly Tela[] = [
   { rota: '/configuracoes/tempo', permissao: ['configuracoes.tempo.regras', 'configuracoes.tempo.hora_extra'], menu: { grupo: 'configuracoes', rotulo: 'Controle de tempo' } },
   { rota: '/configuracoes/estoque', permissao: ['configuracoes.estoque.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Estoque' } },
   { rota: '/configuracoes/produtos', permissao: ['configuracoes.produtos.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Móveis, insumos e peças' } },
-  { rota: '/configuracoes/caminhoes', permissao: ['configuracoes.caminhoes.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Caminhões' } },
+  { rota: '/configuracoes/caminhoes', permissao: ['configuracoes.caminhoes.gerir', 'rotas.capacidade.definir'], menu: { grupo: 'configuracoes', rotulo: 'Caminhões' } },
   { rota: '/configuracoes/utilitarios', permissao: ['configuracoes.motivos.gerir', 'configuracoes.etiquetas.gerir', 'configuracoes.campos.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Utilitários' } },
   { rota: '/configuracoes/chat', permissao: ['configuracoes.chat.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Chat' } },
   { rota: '/configuracoes/chamadas', permissao: ['configuracoes.chat.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Chamadas' } },

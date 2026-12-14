@@ -23,10 +23,10 @@ const importar = (p) => import(pathToFileURL(path.join(RAIZ, p)).href)
 const { CATALOGO } = await importar('src/permissoes/catalogo.ts')
 const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.mjs')
 
-// O arquivo de 20261211110000 é história (já ligado no banco real). Depois que este for
+// Os arquivos de 20261211110000 e 20261214110000 são história (o de 14/12 é da SESSAO-81). Depois que este for
 // LIGADO, a próxima mudança do catálogo troca o nome aqui por um arquivo novo: atualização
 // ligada não se reescreve (SESSAO-81).
-const ARQ_CATALOGO = 'supabase/migrations/20261214110000_plt_81_catalogo.sql'
+const ARQ_CATALOGO = 'supabase/migrations/20261214160000_plt_82_catalogo.sql'
 const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
 const PRIMEIRA_DA_TROCA = '20261211100000_plt_permissoes_motor'
 

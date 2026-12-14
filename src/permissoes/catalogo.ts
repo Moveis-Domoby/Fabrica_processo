@@ -264,8 +264,24 @@ export const CATALOGO: readonly Permissao[] = [
     ['rotas.entrega.desfazer_antiga', 'Pode desfazer entrega fora do prazo', 'Mesmo quando o prazo normal já passou.', 'A', 'admin'],
     ['rotas.entrega.corrigir_dia', 'Pode corrigir o dia da entrega', 'Muda o dia em que a entrega aconteceu.', 'A', 'admin'],
   ]),
+  // SESSAO-82 (o dono, 14/12/2026): os vendedores pedem vaga no caminhão e a logística
+  // responde. As portas dos pedidos de vaga vêm na continuação da frente: nascem reservadas.
+  ...tela('rotas', 'rotas', 'Pedidos de vaga', [
+    ['rotas.vagas.ver', 'Pode ver os pedidos de vaga', 'Os pedidos de vaga dos vendedores, com a saída e os móveis.', 'D', '', { reservada: true }],
+    ['rotas.vagas.responder', 'Pode responder os pedidos de vaga', 'Aprova, recusa, sugere outra data e desfaz a reserva.', 'D', '', { reservada: true }],
+  ]),
+  ...tela('rotas', 'rotas', 'Capacidade dos caminhões', [
+    ['rotas.capacidade.definir', 'Pode definir a capacidade dos caminhões', 'O limite de volumes, as saídas por dia, quem vê e fechar um dia ou uma saída.', 'D', ''],
+  ]),
 
   // -------------------------------------------------------------- COMERCIAL
+  // SESSAO-82 (o dono, 14/12/2026): a tela dos vendedores — as vagas nos caminhões sem os
+  // dados dos outros vendedores. Pedir vaga vem na continuação da frente (nasce reservada).
+  ...tela('comercial', 'comercial', 'Painel do vendedor', [
+    ['comercial.painel_vendedor.ver', 'Pode ver o painel do vendedor', 'As vagas nos caminhões e a simulação; dos outros vendedores, só bairro, cidade e volumes.', 'O', ''],
+    ['comercial.painel_vendedor.ver_todos', 'Pode ver o painel de qualquer vendedor', 'Escolhe o vendedor no topo; sem escolher, vê tudo aberto.', 'A', ''],
+    ['comercial.painel_vendedor.pedir_vaga', 'Pode pedir vaga no caminhão', 'Manda a simulação para a logística avaliar.', 'O', '', { reservada: true }],
+  ]),
   // SESSAO-75: a área inteira, botão a botão (o painel, o dashboard e as listas de
   // disparo com o que a 77 e a 78 trouxeram). Hoje quem tem o Comercial tem tudo.
   ...tela('comercial', 'comercial', 'Painel de recompra', [
