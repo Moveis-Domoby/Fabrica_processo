@@ -54,3 +54,9 @@ Prints em `01-…` a `07-…` (pasta da mesa). O tablet da SECC no primeiro uso 
 
 - [[Memoria - Acesso Seguranca e Credenciais#E-431|E-431]] (a reserva desfez a decisão do cargo), [[Memoria - Git Shell e Windows 2#E-432|E-432]] (heredoc com barra invertida duas vezes e um `cd` para dentro do cofre), [[Memoria - Acesso Seguranca e Credenciais#A-324|A-324]], A-325, A-326, A-327.
 - A primeira bateria de base rodou enquanto os arquivos novos eram escritos (pegou o gatilho novo pela metade): ignorada; as rodadas que contam são as de depois.
+
+## 8 · Resultados finais
+
+- `npm run test:banco` **duas rodadas seguidas verdes** (TUDO VERDE; permissões 195 conferências e 6066 chamadas da matriz; espião 109; varredura de escrita 36). As rodadas anteriores caíram em dois blocos antigos que montam gente num banco irmão sem a ponte (SESSAO-69 e o armário da SESSAO-73) — consertados para cadastrar pelo cargo ali.
+- lint, tipos, `npm test` (194 arquivos, 1623 testes) e build verdes; JS inicial 175 KB comprimido; o gerador das permissões confere "igual" nos dois arquivos.
+- ×100 (A/B no mesmo banco: antes desta sessão × depois; `desempenho.mjs --corte 20261214100000`, opção nova): quadro admin 68,9→60,5 ms, operador 62,4→61,9; PCP admin 25,9→24,0; programação admin 204,4→196,9 (acima do orçamento já antes — dívida antiga); chat 6,0→6,2 / 5,3→5,3; abertura 14,6→14,1 / 12,3→12,9. Sem piora.

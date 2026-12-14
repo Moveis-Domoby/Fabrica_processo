@@ -42,13 +42,13 @@ Prints (ambiente local): na pasta da mesa da fila, `01-tablet-secc-primeiro-uso-
 - ✅ O Painel de recompra abre sem erro e sem o seletor para quem não pode ver as listas (navegador local, rede sem nenhuma leitura das listas).
 - ✅ Bloco B: zero citação às 4 colunas no banco (o guarda do próprio banco e o das permissões), nas funções do servidor e no site (teste novo); cadastrar, trocar cargo, primeiro uso do PIN de um setor e entrar por PIN provados no ambiente local **depois** de apagar. ⚠️ Desvio: a bateria antiga (os blocos de antes da troca) continua montando gente pelas colunas, **só no banco do teste**, pela ponte — ver §9.
 - ✅ `conta_tablet` e `lider_do_setor` intactas (prova na bateria).
-- ✅/⏳ Baterias, lint, tipos, build, `npm test` e ×100: ver o reporte da fila.
+- ✅ Baterias verdes duas vezes seguidas, lint, tipos, build, `npm test` (1623) e o ×100 sem piora.
 - ✅ Catálogo igual nos dois lados; inventário das portas regenerado.
 - ✅ O cofre em dia; verificador com zero erro (§8).
 
 ## 4b. Desempenho
 
-Nenhuma tela nova; nenhuma porta de leitura nova. O Painel de recompra faz **menos** requisições para quem não vê as listas (2 a menos). O aviso da peça pronta pergunta ao motor a mesma coisa que antes, com outra permissão. JS inicial 175 KB comprimido (≤ 250). ×100 no reporte.
+Nenhuma tela nova; nenhuma porta de leitura nova. O Painel de recompra faz **menos** requisições para quem não vê as listas (2 a menos). O aviso da peça pronta pergunta ao motor a mesma coisa que antes, com outra permissão. JS inicial 175 KB comprimido (≤ 250). ×100 antes × depois desta sessão, no mesmo banco: sem piora (quadro 69→61 ms, PCP 26→24, abertura 15→14; detalhe no diário).
 
 ## 5. Decisões
 
@@ -92,7 +92,7 @@ Nada desta sessão está no ar: tudo na branch da fila, esperando o gerente e o 
 
 ## 8. O cofre
 
-Verificador: ver o reporte da fila (zero erro). Notas: a demanda, o diário, as decisões D-618 a D-621 e as confirmadas, as lições [[Memoria - Acesso Seguranca e Credenciais#E-431|E-431]], [[Memoria - Git Shell e Windows 2#E-432|E-432]], [[Memoria - Acesso Seguranca e Credenciais#A-324|A-324]], [[Memoria - Migrations Aplicador e Ensaio 2#A-325|A-325]], [[Memoria - Migrations Aplicador e Ensaio 2#A-326|A-326]], [[Memoria - Migrations Aplicador e Ensaio 2#A-327|A-327]], a nota do banco, o esquema, o mapa, o guia das permissões.
+Verificador: **zero erro** (20 avisos, todos de antes: notas de história acima do teto; a nota do banco de usuários passou de 30 KB — ela já estava acima). Notas: a demanda, o diário, as decisões D-618 a D-621 e as confirmadas, as lições [[Memoria - Acesso Seguranca e Credenciais#E-431|E-431]], [[Memoria - Git Shell e Windows 2#E-432|E-432]], [[Memoria - Acesso Seguranca e Credenciais#A-324|A-324]], [[Memoria - Migrations Aplicador e Ensaio 2#A-325|A-325]], [[Memoria - Migrations Aplicador e Ensaio 2#A-326|A-326]], [[Memoria - Migrations Aplicador e Ensaio 2#A-327|A-327]], a nota do banco, o esquema, o mapa, o guia das permissões.
 
 ## 9. Ficou pendente
 
