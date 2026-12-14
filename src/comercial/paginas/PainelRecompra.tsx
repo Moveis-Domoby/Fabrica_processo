@@ -17,6 +17,15 @@ import { useFilterOptions } from '../hooks/useFilterOptions'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import type { GroupedCustomer, FilterState } from '../types'
 import { usePermissao } from '@/permissoes/usePermissao'
+import { Pode } from '@/permissoes/Pode'
+
+/**
+ * SESSAO-81: as listas de disparo só se leem com uma destas (a mesma regra da leitura no
+ * banco, que recusa com a frase quem não tem). Quem abre o painel só com o Painel de
+ * recompra não vê o seletor de listas nem o histórico de disparos dos clientes — e a
+ * tela não pede ao banco o que ele vai recusar.
+ */
+const VE_LISTAS = ['comercial.listas.ver', 'comercial.dashboard.ver'] as const
 
 /** SESSAO-76c (B-002): a exportação diária ainda não existe nesta versão (defeito antigo). */
 const EXPORTACAO_DIARIA_EXISTE = false
@@ -34,8 +43,9 @@ const EXPORTACAO_DIARIA_EXISTE = false
 export function PainelRecompra() {
   const navigate = useNavigate()
   // SESSAO-75: exportar, criar lista e pôr na lista perguntam ao motor
-  const { pode } = usePermissao()
-  const { disparosMap } = useDisparosData()
+  const { pode, podeAlguma } = usePermissao()
+  const veListas = podeAlguma(...VE_LISTAS)
+  const { disparosMap } = useDisparosData(veListas)
   const { availableItems, availablePurchaseCounts } = useFilterOptions()
 
   // SESSAO-32 (pedido do dono, 16/10): "a busca inicial seja apenas para o mês
@@ -93,10 +103,12 @@ export function PainelRecompra() {
         ajuda="Análise de métricas e exportação de leads para marketing."
         className="mb-4"
       >
-        <ListasDropdown
-          isActive={false}
-          onSelectLista={(id) => navigate(`/comercial/listas/${id}`)}
-        />
+        <Pode permissao={VE_LISTAS}>
+          <ListasDropdown
+            isActive={false}
+            onSelectLista={(id) => navigate(`/comercial/listas/${id}`)}
+          />
+        </Pode>
         <button
           onClick={() => navigate('/comercial/dashboard')}
           className="bg-primary text-primary-foreground flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors text-sm hover:bg-primary/90 shadow-sm"
@@ -131,11 +143,12 @@ export function PainelRecompra() {
           filters={effectiveFilters}
           onViewItems={(customer) => setModalCustomer(customer)}
           disparosMap={disparosMap}
-          onCriarLista={!pode('comercial.listas.criar') ? undefined : (customers) => {
+          // SESSAO-81: criar e pôr na lista também leem a lista (o modal escolhe entre elas)
+          onCriarLista={!pode('comercial.listas.criar') || !veListas ? undefined : (customers) => {
             setSelectedForLista(customers)
             setIsCriarListaOpen(true)
           }}
-          onAdicionarALista={!pode('comercial.listas.membros') ? undefined : (customers) => {
+          onAdicionarALista={!pode('comercial.listas.membros') || !veListas ? undefined : (customers) => {
             setSelectedForLista(customers)
             setIsAdicionarListaOpen(true)
           }}

@@ -17,11 +17,16 @@ export interface DisparosMap {
 }
 
 
-export function useDisparosData() {
+/**
+ * SESSAO-81: `podeVerListas` — quem não pode ver as listas de disparo não pede (o banco
+ * recusaria com a frase): o mapa fica vazio e nada vai ao banco.
+ */
+export function useDisparosData(podeVerListas = true) {
   const [disparosMap, setDisparosMap] = useState<DisparosMap>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(podeVerListas);
 
   useEffect(() => {
+    if (!podeVerListas) return;
     async function fetch() {
       setLoading(true);
       try {
@@ -66,7 +71,7 @@ export function useDisparosData() {
       }
     }
     fetch();
-  }, []);
+  }, [podeVerListas]);
 
   return { disparosMap, loadingDisparos: loading };
 }
