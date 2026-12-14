@@ -181,3 +181,11 @@ tags: [memoria, aprendizado, tema/migrations]
 ### A-327
 
 - [2026-12-14] **A-327** (Claude Code, SESSAO-81, fila) · **Atualização ligada não se reescreve: o gerador do catálogo aponta para o arquivo vivo.** O espelho do catálogo era gerado sempre no arquivo de 11/12 — que já está no banco real; uma permissão nova ali nunca chegaria. Desde a SESSAO-81 o gerador grava num arquivo novo (o nome mora numa constante do gerador); depois que ele for ligado, a próxima mudança troca a constante por outro arquivo novo.
+
+### E-434
+
+- [2026-12-14] **E-434** (Claude Code, SESSAO-82, fila) · **Um catálogo antigo reaplicado na bateria recusa o cargo que ganhou permissão nova.** O bloco da SESSAO-27 reaplica "todas as atualizações depois da minha", na ordem — e o catálogo de 11/12 (sem as permissões da 82) rodou depois que a atualização dos cargos já tinha dado ao Vendedor o "ver o painel": o recálculo do fim do arquivo parou em "A permissão … não existe no catálogo". Tirar os catálogos antigos da reaplicação quebrou outra coisa (a conversão de 11/12 usa uma função que só o catálogo de 11/12 cria). **Correção:** na reaplicação, cada arquivo de catálogo roda inteiro, mas com o corpo de `fn_catalogo` do arquivo MAIS NOVO (em produção o catálogo vigente é sempre o do mais novo). Permissão nova num cargo padrão = rodar a bateria inteira, não só o bloco.
+
+### A-328
+
+- [2026-12-14] **A-328** (Claude Code, SESSAO-82, fila) · **A prova do anonimato: serializar tudo e procurar os segredos.** Para provar que uma porta não vaza: montar dois donos (A e B) com dados ÚNICOS e fáceis de achar (nome, número, valor com centavos, rua, número da casa, telefone, coordenada com 5 casas), chamar TODAS as portas como A, juntar as respostas num texto só e reprovar se qualquer dado de B aparecer; conferir também as CHAVES que nunca podem sair (`card_id`, `pedido_id`, telefone) e o formato exato do item anônimo (a lista das chaves). Os ids de banco de teste são pequenos e colidem com posição e volumes — a prova dos ids é pela chave, não pelo número.

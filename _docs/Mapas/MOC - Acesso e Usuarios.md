@@ -16,6 +16,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12, fila; parte 1: o Painel do vendedor e a Programação da rota anônima; o pedido de vaga na 82b)
 - **81** · [[SESSAO-81 - Permissoes os Acertos Depois da Publicacao e a Limpeza]] · [[handoff_2026_12_14_sessao81_permissoes_acertos_e_limpeza|handoff]] — os acertos depois da publicação (tablets, peça pronta, a marca do espião, o Painel de recompra) e a limpeza das colunas antigas · o Raphael (Interleads) continua Admin, decisão do dono de 14/12 ([[D-621 - O Raphael da Interleads continua Admin|D-621]])
 - **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] — o juiz e a publicação: 74 + 75 + 76 + 76c no ar em 14/12 (03:45)
 - **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] — a dívida do espião zerada e o ambiente de teste local
@@ -30,7 +31,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (37)
+## Decisões vigentes (38)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -69,8 +70,9 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]] · Peça pronta na Expedição tem público próprio, e o João Lucas recebe
 - [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]] · A limpeza das colunas antigas: o que sai e o que fica
 - [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
+- [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (27)
+## Provisórias ⏳ — valem até o dono dizer o contrário (30)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
 - [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão
@@ -99,6 +101,9 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português
 - [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo
 - [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado
+- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código
+- [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a…
+- [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido
 
 ## Revisadas por outra (3) — só para a história
 

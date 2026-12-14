@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**569 decisões** · 205 vigentes · 304 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-622.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**576 decisões** · 206 vigentes · 310 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-629.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -133,7 +133,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (99) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (102) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -234,6 +234,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-599 - Nao avisar por pedido e os lembretes de quem ja foi avisado|D-599]] · "Não avisar" por pedido e o lembrete de quem já foi avisado ⏳
 - [[D-600 - Vale a ultima resposta e o sistema nunca devolve a rota|D-600]] · Vale a última resposta; o sistema nunca devolve o pedido à rota ⏳
 - [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h ⏳
+- [[D-624 - A capacidade dos caminhoes e o dia ou a saida fechada|D-624]] · A capacidade dos caminhões e o dia ou a saída fechada ⏳
+- [[D-625 - A regra unica da carga e a ocupacao do dia somando os previstos|D-625]] · A regra única da carga e a ocupação do dia somando os previstos ⏳
+- [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -308,7 +311,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (24) — [[MOC - Comercial]]
+### Comercial (25) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -334,8 +337,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-602 - Falar com a loja volta ao atendimento e Falar com logistica vai ao time|D-602]] · "Falar com a loja" volta ao atendimento; "Falar com logística" vai ao time Logística ⏳
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
+- [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores ⏳
 
-### Acesso e Usuários (61) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (64) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -398,6 +402,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]] · A limpeza das colunas antigas: o que sai e o que fica
 - [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado ⏳
 - [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
+- [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
+- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código ⏳
+- [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 

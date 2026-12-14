@@ -21,6 +21,7 @@ tags: [mapa, moc, area/comercial]
 ## Últimas sessões da área (a mais nova primeiro)
 
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] — 📦 entregue no ramo (09/12)
+- **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12, fila; parte 1: o Painel do vendedor e a Programação da rota anônima; o pedido de vaga na 82b)
 - **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] — 📦 no ramo (11/12): os dois nomes no disparo ("no sistema" e "na Interleads", [[D-603 - Os dois nomes no sistema e na Interleads|D-603]]); a resposta à mensagem da véspera passa pelo mesmo retorno da Interleads
 - **77** · [[SESSAO-77 - Disparos Direto pela Interleads]] · [[handoff_2026_12_09_sessao77_disparos_pela_interleads|handoff]] — 📦 entregue no ramo (09/12)
 - **54** · [[SESSAO-54 - Comercial - Janelas da Plataforma e Limpeza da Funcao Antiga]] · [[handoff_2026_11_18_sessao54_comercial_janelas_e_limpeza|handoff]] — ✅ no ar (25/11)
@@ -30,15 +31,16 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (5)
+## Decisões vigentes (6)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
 - [[D-532 - O disparo sai direto pela Interleads com modelo aprovado|D-532]] · O disparo sai direto pela Interleads, com modelo aprovado pela Meta
 - [[D-533 - Etiquetas e quem atende se configuram por lista na tela|D-533]] · Etiquetas e quem atende se configuram por lista, na tela
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
+- [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (28)
+## Provisórias ⏳ — valem até o dono dizer o contrário (30)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -68,6 +70,8 @@ tags: [mapa, moc, area/comercial]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads"
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas
 - [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h
+- [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores
+- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código
 
 ## Onde mais ler (só o que a demanda tocar)
 

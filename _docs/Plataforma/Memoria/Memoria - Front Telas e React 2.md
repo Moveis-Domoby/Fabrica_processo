@@ -117,3 +117,7 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-408
 
 - [2026-12-09] **E-408** (Claude Code, SESSAO-77) · **A tela só ouvia o aviso ao vivo em duas situações da lista** ("disparando" e "em andamento"), mas o "Enviar" de um cliente não tira a lista do rascunho: a resposta dele não apareceria sozinha. *Correção:* ouvir sempre que ainda pode mudar (tudo, menos encerrada). Ao ligar um dado novo ao aviso que já existe, conferir em que estados a tela o ouve.
+
+### A-329
+
+- [2026-12-14] **A-329** (Claude Code, SESSAO-82, fila) · **A `Selecao` (Radix) não aceita opção com valor vazio.** "Todos", "Nenhum" e "O dia inteiro" com `valor: ''` deixam o seletor mudo (o Radix reserva o vazio para "sem escolha" e mostra o "Selecione…"). **Padrão:** um valor sentinela (`'todos'`, `'nenhum'`, `'dia'`) e a troca na borda: `valor={x || 'todos'}` e `aoMudar={(v) => setX(v === 'todos' ? '' : v)}`.
