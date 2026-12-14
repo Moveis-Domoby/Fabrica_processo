@@ -16369,6 +16369,8 @@ try {
                      // ↪️ SESSAO-51 (E-19): a base recria o check dos tipos de evento e o dos motivos e os
                      // VALIDA (a da 50 e a dos tempos já não validam), as projeções e o validador dos fatos novos
                      '20261116010000_plt_sessao51_base.sql',
+                     // ↪️ SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+                     '20261214195000_plt_82b_motivo_tipo.sql',
                      // ↪️ SESSAO-51 · bloco A (A-12/E-165): a entrega parcial de 6 argumentos — as de cima
                      // recriam a de 5 ao lado (chamada ambígua); esta tira a velha, como em produção
                      '20261116020000_plt_entrega_parcial_mantem_producao.sql',
@@ -25204,6 +25206,8 @@ try {
 { // SESSAO-51 · bloco A (escopo próprio — E-70)
 titulo('SESSAO-51 · bloco A · as migrations da 51 de novo (os blocos de cima recriam a entrega de antes — E-81)')
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116010000_plt_sessao51_base.sql'), 'utf8'))
+// SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261214195000_plt_82b_motivo_tipo.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_parcial_mantem_producao.sql'), 'utf8'))
   const um = async (sql) => (await bd.query(sql)).rows[0]
   const todos = async (sql) => (await bd.query(sql)).rows
@@ -25475,6 +25479,8 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_p
 { // SESSAO-51 · bloco B (escopo próprio — E-70)
 titulo('SESSAO-51 · bloco B · as migrations da 51 de novo (E-81)')
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116010000_plt_sessao51_base.sql'), 'utf8'))
+// SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261214195000_plt_82b_motivo_tipo.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_parcial_mantem_producao.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116030000_plt_mover_card_para_pcp.sql'), 'utf8'))
   const um = async (sql) => (await bd.query(sql)).rows[0]
@@ -25717,6 +25723,8 @@ titulo('SESSAO-53 · as migrations de novo (os blocos de cima recriam as portas 
 for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109030000_plt_entrega_dia_real.sql',
                  '20261109050000_plt_calendario_sem_prefiltro.sql', '20261112020000_plt_pcp_cancelar_ocultar_excluido.sql',
                  '20261112060000_plt_editar_endereco.sql', '20261116010000_plt_sessao51_base.sql',
+                 // SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado
+                 '20261214195000_plt_82b_motivo_tipo.sql',
                  '20261116020000_plt_entrega_parcial_mantem_producao.sql', '20261116030000_plt_mover_card_para_pcp.sql',
                  '20261118110000_plt_entregue_em_parte_nas_telas.sql',
                  // subida 25/11: a porta de Programar saiu da 53 e mora na nova (a versão do ponto aproximado de 24/11 + o selo)
@@ -29186,6 +29194,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 
 // SESSAO-82 · o painel do vendedor (a prova do anonimato, o calendário, a simulação, o sinal e o mapa)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82-painel-vendedor.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-82b · o pedido de vaga e a reserva com prazo (aprovar, recusar, desfazer, cumprida/remarcada, dois aprovados, anonimato e espião)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total

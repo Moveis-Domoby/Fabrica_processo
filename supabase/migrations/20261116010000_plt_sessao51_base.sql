@@ -67,7 +67,8 @@ alter table public.plt_motivos drop constraint if exists plt_motivos_tipo_ck;
 alter table public.plt_motivos add constraint plt_motivos_tipo_ck
   check (tipo in ('nao_entregue', 'desfazer_entrega', 'devolucao', 'pausa', 'saida', 'standby', 'mover',
                   'entrega_parcial', 'conferencia', 'volta_pcp')) not valid;
-alter table public.plt_motivos validate constraint plt_motivos_tipo_ck;
+-- (E-19/E-144: o validate saiu daqui na SESSAO-82b — a mais nova, 20261214200000, recria o
+--  check com o tipo "vaga_recusa" e valida; rodar tudo de novo não quebra mais aqui)
 
 insert into public.plt_motivos (tipo, texto, ordem) values
   ('volta_pcp', 'Liberada por engano', 10),
