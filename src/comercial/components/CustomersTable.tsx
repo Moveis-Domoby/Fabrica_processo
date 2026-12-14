@@ -246,6 +246,7 @@ export function CustomersTable({ filters, onViewItems, onCriarLista, onAdicionar
                 >
                   Cancelar
                 </button>
+                {onCriarLista && (
                 <button
                   onClick={handleConfirmCriarLista}
                   disabled={selectedIds.size === 0}
@@ -253,6 +254,8 @@ export function CustomersTable({ filters, onViewItems, onCriarLista, onAdicionar
                 >
                   Nova lista ({selectedIds.size})
                 </button>
+                )}
+                {onAdicionarALista && (
                 <button
                   onClick={handleConfirmAdicionar}
                   disabled={selectedIds.size === 0}
@@ -260,8 +263,10 @@ export function CustomersTable({ filters, onViewItems, onCriarLista, onAdicionar
                 >
                   Adicionar a uma lista existente ({selectedIds.size})
                 </button>
+                )}
               </>
-            ) : (
+            ) : (onCriarLista || onAdicionarALista) && (
+              // SESSAO-81 (r1): o botão "Listas" só existe para quem pode criar ou pôr na lista
               <button
                 onClick={() => setIsSelectionMode(true)}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium transition-colors text-sm"

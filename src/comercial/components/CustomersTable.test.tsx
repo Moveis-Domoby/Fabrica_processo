@@ -90,3 +90,40 @@ describe('CustomersTable — a ordem vai para o banco', () => {
     expect(daTabela().at(-1)?.args.p_offset).toBe(0);
   });
 });
+
+// SESSAO-81 (review r1): o botão "Listas" (e cada ação dentro dele) só aparece para quem pode
+describe('CustomersTable — o botão "Listas" segue a permissão', () => {
+  const montar = (props: Record<string, unknown>) => {
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={cache}>
+        <ProvedorNotificacao>
+          <CustomersTable filters={FILTROS} onViewItems={() => {}} {...props} />
+        </ProvedorNotificacao>
+      </QueryClientProvider>,
+    );
+    return userEvent.setup();
+  };
+
+  it('sem criar nem pôr na lista, o botão "Listas" não aparece', async () => {
+    montar({});
+    await screen.findAllByText('Cliente 120');
+    expect(screen.queryByTitle('Listas de Disparo')).toBeNull();
+  });
+
+  it('só com "pôr na lista": o botão aparece e, dentro, só "Adicionar a uma lista existente"', async () => {
+    const usuario = montar({ onAdicionarALista: () => {} });
+    await screen.findAllByText('Cliente 120');
+    await usuario.click(screen.getByTitle('Listas de Disparo'));
+    expect(screen.queryByText(/Nova lista/)).toBeNull();
+    expect(screen.getByText(/Adicionar a uma lista existente/)).toBeTruthy();
+  });
+
+  it('só com "criar": dentro, só "Nova lista"', async () => {
+    const usuario = montar({ onCriarLista: () => {} });
+    await screen.findAllByText('Cliente 120');
+    await usuario.click(screen.getByTitle('Listas de Disparo'));
+    expect(screen.getByText(/Nova lista/)).toBeTruthy();
+    expect(screen.queryByText(/Adicionar a uma lista existente/)).toBeNull();
+  });
+});
