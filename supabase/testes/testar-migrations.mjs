@@ -19,7 +19,7 @@
  */
 import { PGlite } from '@electric-sql/pglite'
 import { blocoS62 } from './bloco-s62-figurinhas.mjs'
-import { PONTE, reaplicaDepoisDeMigrationAntiga } from './permissoes/ponte.mjs'
+import { COLUNAS_ANTIGAS_DO_TESTE, PONTE, reaplicaDepoisDeMigrationAntiga } from './permissoes/ponte.mjs'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -115,6 +115,11 @@ const arquivos = (await readdir(MIGRATIONS)).filter((f) => f.endsWith('.sql')).s
 
 for (const rodada of [1, 2]) {
   titulo(`Aplicando as migrations — rodada ${rodada}`)
+  // SESSAO-81: a última atualização apaga as colunas antigas de plt_usuarios; as de
+  // agosto a novembro, rodadas de novo, ainda as citam (o índice de agosto, a regra de
+  // outubro). Rodar TUDO de novo é como rodar sobre o banco de antes da limpeza: o
+  // teste devolve as quatro colunas e a limpeza, no fim da rodada, apaga de novo.
+  if (rodada === 2) await bd.exec(COLUNAS_ANTIGAS_DO_TESTE)
   for (const arquivo of arquivos) {
     try {
       await bd.exec(await readFile(path.join(MIGRATIONS, arquivo), 'utf8'))

@@ -105,9 +105,20 @@ if (criada.error) {
 }
 
 console.log('Gravando o cadastro na plataforma…')
+// SESSAO-81: quem nasce sem cargo é recusado pelo banco — o primeiro admin vem com o cargo Admin
+const { data: cargoAdmin, error: erroCargo } = await servidor
+  .from('plt_cargos')
+  .select('id')
+  .eq('tipo', 'cargo')
+  .eq('chave', 'admin')
+  .maybeSingle()
+if (erroCargo || !cargoAdmin) {
+  console.error(vermelho(`Não achei o cargo Admin no banco: ${erroCargo?.message ?? 'rode as atualizações do banco antes'}`))
+  process.exit(1)
+}
 const { data: pessoa, error: erroPessoa } = await servidor
   .from('plt_usuarios')
-  .insert({ auth_user_id: authId, nome, email, usuario, cpf, papel: 'admin' })
+  .insert({ auth_user_id: authId, nome, email, usuario, cpf, cargo_id: cargoAdmin.id })
   .select('matricula, convite_token')
   .single()
 if (erroPessoa) {

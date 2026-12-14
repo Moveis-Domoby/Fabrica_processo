@@ -66,7 +66,7 @@ function bancoFalso(portas: Record<string, (p: any) => unknown>, tabelas: Record
     // SESSAO-74/76c: a pergunta ao motor (a pessoa do login com alguma das permissões; o "sair" diz se está num teste)
     if (nome === 'plt_fn_servidor_pode' || nome === 'plt_fn_servidor_pode_sair') {
       const quem = (tabelas.plt_usuarios ?? []).find(
-        (u: any) => u.auth_user_id === p.p_auth && u.ativo && (p.p_codigos as string[]).some((c) => (u.permissoes ?? (u.papel === 'admin' ? [c] : [])).includes(c)),
+        (u: any) => u.auth_user_id === p.p_auth && u.ativo && (p.p_codigos as string[]).some((c) => (u.permissoes ?? (u.nivel === 'admin' ? [c] : [])).includes(c)),
       )
       if (nome === 'plt_fn_servidor_pode_sair')
         return Promise.resolve({ data: quem ? { pessoa_id: quem.id, no_teste: !!quem.espiao_sessao } : null, error: null })
@@ -586,8 +586,8 @@ describe('o fim do fluxo e a porta da função', () => {
     const il = interleadsFalsa({})
     const b = bancoFalso(preparo([], 'teste'), {
       plt_usuarios: [
-        { id: 'u1', auth_user_id: 'adm', papel: 'admin', ativo: true },
-        { id: 'u2', auth_user_id: 'log', papel: 'logistica', ativo: true },
+        { id: 'u1', auth_user_id: 'adm', nivel: 'admin', ativo: true },
+        { id: 'u2', auth_user_id: 'log', nivel: 'administrativo', ativo: true },
       ],
       plt_logs_atividade: [],
     })
@@ -603,7 +603,7 @@ describe('o fim do fluxo e a porta da função', () => {
   it('SESSAO-76c (B-X13): o "Enviar teste agora" de dentro de um teste do modo espião não sai', async () => {
     const il = interleadsFalsa({})
     const b = bancoFalso(preparo([], 'teste'), {
-      plt_usuarios: [{ id: 'u1', auth_user_id: 'adm', papel: 'admin', ativo: true, espiao_sessao: 'teste-1' }],
+      plt_usuarios: [{ id: 'u1', auth_user_id: 'adm', nivel: 'admin', ativo: true, espiao_sessao: 'teste-1' }],
       plt_logs_atividade: [],
     })
     const amb = { banco: b.banco, api: il.api, conferirToken: async (t: string) => t || null, lerSegredo: async () => 'certo', ...semEspera }
@@ -618,7 +618,7 @@ describe('o fim do fluxo e a porta da função', () => {
       'GET /contacts/search?q=+5584999990001': { corpo: { payload: [CONTATO] } },
       'GET /contacts/search?q=+558499990001': { corpo: { payload: [] } },
     })
-    const b = bancoFalso({}, { plt_usuarios: [{ id: 'u1', auth_user_id: 'adm', papel: 'admin', ativo: true, modulos: [] }] })
+    const b = bancoFalso({}, { plt_usuarios: [{ id: 'u1', auth_user_id: 'adm', nivel: 'admin', ativo: true }] })
     const r = await tratarPedido('POST', 'Bearer adm', '{"acao":"nome_contato","telefone":"84999990001"}', {
       conferirToken: async (t) => t || null,
       banco: b.banco,

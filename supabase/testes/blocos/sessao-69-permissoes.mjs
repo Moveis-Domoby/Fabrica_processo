@@ -173,11 +173,12 @@ export default async function blocoPermissoes({ bd, conferir, titulo, MIGRATIONS
       bia: '00000000-0000-0000-0000-0000006907a2',
       cid: '00000000-0000-0000-0000-0000006907a3',
     }
+    // SESSAO-81: este banco irmão não tem a ponte da bateria antiga — a pessoa nasce pelo cargo
     await irmao.exec(`
-      insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id) values
-        ('Permissões Ana', 'perm.ana@teste.com', '969.413.579-11', 'perm.ana', 'operador', '${AUTH.ana}'),
-        ('Permissões Bia', 'perm.bia@teste.com', '969.852.741-22', 'perm.bia', 'operador', '${AUTH.bia}'),
-        ('Permissões Cid', 'perm.cid@teste.com', '969.246.813-33', 'perm.cid', 'operador', '${AUTH.cid}');
+      insert into public.plt_usuarios (nome, email, cpf, usuario, cargo_id, auth_user_id) values
+        ('Permissões Ana', 'perm.ana@teste.com', '969.413.579-11', 'perm.ana', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.ana}'),
+        ('Permissões Bia', 'perm.bia@teste.com', '969.852.741-22', 'perm.bia', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.bia}'),
+        ('Permissões Cid', 'perm.cid@teste.com', '969.246.813-33', 'perm.cid', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.cid}');
       update public.plt_chat_config set criar_grupos = 'todos' where id = 1;
     `)
     const P = {}

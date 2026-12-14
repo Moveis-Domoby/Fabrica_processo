@@ -56,8 +56,6 @@ const sessao = vi.hoisted(() => ({
     usuario: 'dono',
     matricula: 'M-1',
     nivel: 'super_admin', permissoes: [],
-    super_admin: true,
-    modulos: ['fabrica'],
   } as Record<string, unknown>,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({

@@ -792,9 +792,9 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
   }
   const authId = criada.data.user.id
 
-  // 2 · a pessoa na plataforma (a matrícula nasce no banco, pela trigger).
-  //     Módulos (SESSAO-20/D-46): todo usuário novo nasce com `fabrica` —
-  //     o `comercial` é concedido depois, à mão, por quem administra.
+  // 2 · a pessoa na plataforma (a matrícula nasce no banco, pela trigger). O que
+  //     ela pode vem do cargo (SESSAO-74); desde a SESSAO-81 não se grava mais
+  //     nenhuma coluna antiga de acesso (elas saíram do banco).
   const { data: pessoa, error: erroPessoa } = await servidor
     .from('plt_usuarios')
     .insert({
@@ -808,7 +808,6 @@ async function criarUsuario(req: Request, corpo: Json): Promise<Response> {
       ...(areas && areas.length > 0 ? { areas } : {}),
       pin_hash: pin ? await gerarHashPin(pin) : null,
       pin_busca: buscaDoNovoPin,
-      modulos: ['fabrica'],
     })
     .select('id, matricula, convite_token')
     .single()
@@ -1284,10 +1283,9 @@ async function tabletEntrar(req: Request, corpo: Json): Promise<Response> {
         nome: `Tablet · ${setor.nome}`,
         email: emailTablet,
         usuario: usuarioTablet,
-        papel: 'operador',
+        // SESSAO-81: a conta de aparelho nasce só com a marca; o banco dá o cargo de tablet
         conta_tablet: true,
         senha_padrao: false,
-        modulos: ['fabrica'],
       })
       .select('id, auth_user_id, ativo')
       .single()

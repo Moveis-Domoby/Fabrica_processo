@@ -9,16 +9,24 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { montarBanco, RAIZ } from './montar-banco.mjs'
 
-const VOLUME = `
+// SESSAO-81: antes da troca a pessoa nasce pelo nível antigo (a coluna da época); depois, pelo cargo
+const PESSOAS_ANTES = `
+  insert into public.plt_usuarios (nome, email, cpf, usuario, papel, modulos, senha_padrao, auth_user_id)
+    select 'Pessoa x100 ' || g, 'x100.' || g || '@t', lpad((77000000000 + g)::text, 11, '0'), 'x100.' || g, case when g = 1 then 'admin' else 'operador' end, '{fabrica}', false,
+           ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, 100) g;`
+const PESSOAS_DEPOIS = `
+  insert into public.plt_usuarios (nome, email, cpf, usuario, cargo_id, senha_padrao, auth_user_id)
+    select 'Pessoa x100 ' || g, 'x100.' || g || '@t', lpad((77000000000 + g)::text, 11, '0'), 'x100.' || g,
+           (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = case when g = 1 then 'admin' else 'operador_producao' end), false,
+           ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, 100) g;`
+const VOLUME = (pessoas) => `
   insert into public.clientes (nome, fone, endereco, numero, bairro, cidade, uf, cep)
     select 'Cliente x100 ' || g, '8499' || lpad(g::text, 7, '0'), 'Rua ' || g, '1', 'Centro', 'Natal', 'RN', '59000000' from generate_series(1, 600) g;
   insert into public.pedidos (numero, cliente_id, situacao, origem, data_pedido)
     select 880000 + g, (select min(id) from public.clientes) + g - 1, 'Em aberto', 'webhook', current_date - (g % 30) from generate_series(1, 600) g;
   insert into public.pedido_itens (pedido_id, seq, codigo, descricao, quantidade)
     select p.id, 1, 'X' || (p.numero % 40), 'Móvel x100 ' || (p.numero % 40), 2 from public.pedidos p where p.numero > 880000;
-  insert into public.plt_usuarios (nome, email, cpf, usuario, papel, modulos, senha_padrao, auth_user_id)
-    select 'Pessoa x100 ' || g, 'x100.' || g || '@t', lpad((77000000000 + g)::text, 11, '0'), 'x100.' || g, case when g = 1 then 'admin' else 'operador' end, '{fabrica}', false,
-           ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, 100) g;
+  ${pessoas}
   insert into public.plt_usuario_setores (usuario_id, setor_id)
     select u.id, s.id from public.plt_usuarios u, public.plt_setores s where u.usuario like 'x100.%' and s.codigo in ('montagem', 'secc');
   do $$
@@ -67,7 +75,7 @@ async function medir(ate, dentro = false) {
   if (ate) {
     // o mesmo volume ANTES da troca (a conversão roda depois, no outro banco)
   }
-  await bd.exec(VOLUME)
+  await bd.exec(VOLUME(ate ? PESSOAS_ANTES : PESSOAS_DEPOIS))
   // SESSAO-75: as duas pessoas medidas DENTRO de um teste do modo espião (e o teste com
   // gravação própria), para comparar com quem está fora
   if (dentro) await bd.exec(`update public.plt_usuarios set espiao_sessao = '75000000-0000-4000-8000-00000000e5e5' where usuario in ('x100.1', 'x100.2')`)

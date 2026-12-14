@@ -58,4 +58,24 @@ describe('o catálogo das permissões', () => {
     }
     expect(ruins).toEqual([])
   })
+
+  // SESSAO-81 (a limpeza): as colunas antigas de plt_usuarios (papel, modulos, super_admin,
+  // pode_auxiliar) saíram do banco. Nenhum arquivo do site (nem os testes) nem das funções do
+  // servidor pode citá-las — "papel" só conta quando é o da pessoa (o objeto com o login dela,
+  // ou o que se lê/grava em plt_usuarios), porque é também o papel na conversa e no tempo.
+  it('o guarda da limpeza: as colunas antigas da pessoa não voltam (site e funções do servidor)', () => {
+    const todos = [...arquivos(path.join(RAIZ, 'src')), ...arquivos(path.join(RAIZ, 'supabase', 'functions'))]
+    const ruins: string[] = []
+    for (const a of todos) {
+      if (/[\\/]permissoes[\\/]catalogo\.test\.ts$/.test(a)) continue
+      const t = textoDo(a)
+      const achados = [
+        ...t.matchAll(/\b(modulos|pode_auxiliar)\b|\bsuper_admin\s*:\s*(true|false)\b|\.super_admin\b|perfil\??\.papel\b/g),
+        ...t.matchAll(/\{[^{}]*\b(auth_user_id|conta_tablet)\b[^{}]*\bpapel\s*:[^{}]*\}|\{[^{}]*\bpapel\s*:[^{}]*\b(auth_user_id|conta_tablet)\b[^{}]*\}/g),
+        ...t.matchAll(/from\(\s*'plt_usuarios'\s*\)[^;]{0,300}?\b(papel|modulos|super_admin|pode_auxiliar)\b/g),
+      ]
+      if (achados.length) ruins.push(`${path.relative(RAIZ, a)}: ${achados.map((m) => m[0].slice(0, 60)).join(', ')}`)
+    }
+    expect(ruins).toEqual([])
+  })
 })

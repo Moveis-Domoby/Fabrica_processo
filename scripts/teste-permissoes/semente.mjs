@@ -21,7 +21,7 @@ export const SENHA_PADRAO = 'trocar76'
 
 /** As pessoas de teste: [chave, nome, cargo, setores [codigo, gestor], extra]. */
 export const PESSOAS = [
-  ['super', 'TESTE Super Admin', 'super_admin', [], { super: true }],
+  ['super', 'TESTE Super Admin', 'super_admin', []],
   ['admin', 'TESTE Admin Completo', 'admin', []],
   ['adminfin', 'TESTE Admin Financeiro', 'teste_admin_financeiro', []],
   ['gestor', 'TESTE Gestor Montagem', 'gestor_producao', [['montagem', true]]],
@@ -99,9 +99,10 @@ export async function semear(bd) {
     const email = `teste.${chave}@teste.local`
     const cargoId = (await um(`select id::int from public.plt_cargos where chave = $1 and tipo = 'cargo'`, [cargo]))?.id
     if (!cargoId) throw new Error(`o cargo ${cargo} não existe no banco local`)
-    const r = await um(`insert into public.plt_usuarios (nome, email, cpf, usuario, auth_user_id, cargo_id, senha_padrao, super_admin, papel)
-      values ($1, $2, $3, $4, $5, $6, false, $7, $8) returning id`,
-      [nome, email, `760.000.${String(i + 1).padStart(3, '0')}-76`, `teste.${chave}`, login, cargoId, !!extra.super, extra.super ? 'admin' : 'operador'])
+    // SESSAO-81: o que a pessoa pode vem só do cargo (as colunas antigas saíram do banco)
+    const r = await um(`insert into public.plt_usuarios (nome, email, cpf, usuario, auth_user_id, cargo_id, senha_padrao)
+      values ($1, $2, $3, $4, $5, $6, false) returning id`,
+      [nome, email, `760.000.${String(i + 1).padStart(3, '0')}-76`, `teste.${chave}`, login, cargoId])
     ids[chave] = r.id
     auth[chave] = login
     logins.set(email, { id: login, senha: SENHA })
