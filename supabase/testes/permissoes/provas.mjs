@@ -17,7 +17,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 import { montarBanco, RAIZ, renovar } from './montar-banco.mjs'
-import { ACIDENTES, RETRATO, USADO, login } from './retrato.mjs'
+import { RETRATO, login } from './retrato.mjs'
 import { CENARIOS, montarCenario } from './cenarios.mjs'
 
 const importar = (p) => import(pathToFileURL(path.join(RAIZ, p)).href)
@@ -84,14 +84,20 @@ async function regrasAntigas(r) {
 const ANTES = new Map()
 for (const r of RETRATO) ANTES.set(r.usuario, await regrasAntigas(r))
 
+// SESSAO-81: as funções que já existiam antes da troca (para achar as novas das sessões 74 em diante)
+const FUNCOES_DE_ANTES = new Set((await linhas(`select p.oid::regprocedure::text as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'plt_privado')`)).map((x) => x.f))
+
 // ----------------------------------------------------------------- a troca
 for (const a of (await readdir(path.join(RAIZ, 'supabase/migrations'))).filter((f) => f >= PRIMEIRA).sort())
   await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
-const depoisDaTroca = JSON.stringify(await linhas(`select id, nivel, cargo_id, areas, permissoes_extra, permissoes_tiradas, permissoes_efetivas from public.plt_usuarios order by id`))
 
 titulo('1 · O GUARDA: nenhuma regra fora do motor')
 const NUCLEO = new Set(['fn_usuario_gestor_do_setor', 'fn_setores_que_giro', 'fn_lider_do_setor', 'fn_meus_vinculos', 'fn_usuario_alcanca',
-  'fn_usuario_permissoes', 'fn_reserva_chave', 'fn_regras_de_hoje', 'fn_permissoes_de_hoje', 'fn_converter_pela_reserva', 'plt_fn_equipe_abertura',
+  // (SESSAO-81: a regra de reserva e "quem tinha o quê antes" saíram com a limpeza; o gatilho do cadastro não lê mais nada antigo)
+  'plt_fn_equipe_abertura',
+  // SESSAO-81: o guarda da limpeza procura as colunas antigas pelo nome (é ele que as cita)
+  'fn_colunas_antigas_citadas',
   // SESSAO-76c: a recusa em português da gravação direta lê a coluna "gestor do setor" DA LINHA (o vínculo
   // que se está gravando) para a mesma regra da tabela — não é a regra antiga
   'fn_recusa_em_portugues'])
@@ -126,6 +132,11 @@ const polRuins = POLITICAS.filter((p) => usosProibidos(p.corpo.replace(/fn_pode_
 conferir(polRuins.length === 0, `as ${POLITICAS.length} políticas perguntam ao motor`, polRuins.map((p) => p.nome).join(', '))
 const migr = await readdir(path.join(RAIZ, 'supabase/migrations'))
 const politicas74 = await readFile(path.join(RAIZ, 'supabase/migrations', migr.find((f) => f.includes('permissoes_politicas'))), 'utf8')
+// SESSAO-81: as atualizações da sessão que o bloco 10 roda de novo, e o gatilho do cadastro de 11/12 (o que lia as colunas)
+const migr81 = async (pedaco) => (await readFile(path.join(RAIZ, 'supabase/migrations', migr.find((f) => f.includes(pedaco))), 'utf8')).replace(/\r/g, '')
+const TABLETS_SEM_CHAT = await migr81('plt_81_tablets_sem_chat')
+const LIMPEZA_APAGA = await migr81('plt_81_limpeza_apaga_colunas')
+const MOTOR_DE_1112 = (await migr81('plt_permissoes_motor')).split('create or replace function plt_privado.fn_usuario_permissoes() returns trigger')[1].split('-- Mudou o cargo')[0]
 const armarioVelho = []
 for (const a of migr.filter((f) => f < PRIMEIRA).sort()) {
   const t = semComentario(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
@@ -174,70 +185,13 @@ conferir(/não existe no catálogo/.test(recusaCodigo?.message ?? ''), 'o banco 
 const recusaExtra = await erroDe(`update public.plt_usuarios set permissoes_extra = array['nao.existe'] where usuario = 'gessica'`)
 conferir(/não existe no catálogo/.test(recusaExtra?.message ?? ''), 'e no ajuste de uma pessoa', recusaExtra?.message)
 
-titulo('3 · NINGUÉM PERDEU NADA: a regra antiga de verdade × o motor novo')
-const ganhou = {}
-const acidentes = {}
-let comparacoes = 0
-for (const r of RETRATO) {
-  const { regras } = ANTES.get(r.usuario)
-  await como(login(r.usuario))
-  // em lote: cada permissão perguntada ao motor, como a pessoa
-  const agora = new Map((await linhas(`select c, plt_privado.fn_usuario_atual() is not null and plt_privado.fn_pode(c) as v from unnest($1::text[]) c`, [CODIGOS])).map((x) => [x.c, x.v]))
-  await como('')
-  const modo = (await um(`select plt_privado.fn_modo_da_pessoa($1) as m`, [r.id])).m
-  const perdeu = []
-  for (const c of CATALOGO) {
-    comparacoes += 1
-    if (c.modo) {
-      // as três que PRENDEM a conta: só o tablet continua preso (os 3 "entregadores" são de produção)
-      if (c.modo === 'tablet' && r.ativo && (modo === 'tablet') !== r.conta_tablet) perdeu.push(c.codigo)
-      continue
-    }
-    const era = c.hoje.some((h) => regras[h])
-    const eh = agora.get(c.codigo)
-    if (era && !eh) (ACIDENTES[r.usuario]?.(c.codigo) ? (acidentes[r.usuario] ??= []) : perdeu).push(c.codigo)
-    if (!era && eh) (ganhou[r.usuario] ??= []).push(c.codigo)
-  }
-  const usadoPerdido = (USADO[r.usuario] ?? []).filter((c) => !agora.get(c))
-  const codigoErrado = (USADO[r.usuario] ?? []).filter((c) => !POR.has(c))
-  conferir(perdeu.length === 0 && usadoPerdido.length === 0 && codigoErrado.length === 0,
-    `${r.usuario}: não perdeu nada${acidentes[r.usuario] ? ` (${acidentes[r.usuario].length} acessos por acidente, nunca usados — aprovados pelo dono em 10/12)` : ''}`,
-    JSON.stringify({ perdeu, usadoPerdido, codigoErrado }))
-}
-conferir(comparacoes === RETRATO.length * CATALOGO.length, `${comparacoes} comparações (${RETRATO.length} contas × ${CATALOGO.length} permissões)`)
+// SESSAO-81: o bloco 3 ("ninguém perdeu nada": a regra antiga de verdade × o motor novo, a
+// conversão rodada duas vezes e a regra de reserva em todas as misturas) cumpriu o papel dele
+// na conversão de 08/12 e SAIU: a limpeza apagou a regra de reserva e as colunas de onde ele
+// tirava o "antes" no banco de depois. O retrato de antes continua servindo ao bloco 5.
+titulo('3 · OS ARQUIVADOS SEGUEM SEM ACESSO')
 const inativos = await linhas(`select usuario from public.plt_usuarios u where not u.ativo and plt_privado.fn_usuario_pode(u.id, 'chat.conversar')`)
 conferir(inativos.length === 0, 'os arquivados seguem sem acesso nenhum')
-// rodar a conversão de novo: igual, e sem desfazer um ajuste feito pela tela
-const conversao = await readFile(path.join(RAIZ, 'supabase/migrations', migr.find((f) => f.includes('permissoes_conversao'))), 'utf8')
-await bd.exec(conversao)
-const deNovo = JSON.stringify(await linhas(`select id, nivel, cargo_id, areas, permissoes_extra, permissoes_tiradas, permissoes_efetivas from public.plt_usuarios order by id`))
-conferir(deNovo === depoisDaTroca, 'a conversão rodada duas vezes dá o mesmo resultado')
-await bd.exec(`begin; update public.plt_usuarios set permissoes_extra = '{}' where usuario = 'gessica'`)
-await bd.exec(conversao)
-conferir((await um(`select cardinality(permissoes_extra) as n from public.plt_usuarios where usuario = 'gessica'`)).n === 0, 'e não desfaz o que já foi ajustado pela tela')
-await bd.exec('rollback')
-const trilha = await um(`select count(*)::int as n, count(distinct contexto ->> 'alvo_id')::int as pessoas, bool_and(contexto ? 'antes' and contexto ? 'depois') as completo
-  from public.plt_logs_atividade where acao = 'permissoes_da_pessoa' and contexto ->> 'motivo' like 'conversão SESSAO-74%'`)
-conferir(trilha.pessoas === RETRATO.length && trilha.completo, 'cada pessoa convertida tem um registro, com o motivo, o antes e o depois', JSON.stringify(trilha))
-// a regra de reserva: gente cadastrada depois de 08/12, com qualquer mistura das colunas antigas, continua coberta
-let reservas = 0
-const reservaFuros = []
-await bd.exec('begin')
-for (const papel of ['operador', 'lider', 'admin', 'producao', 'logistica'])
-  for (const modulos of ['{fabrica}', '{comercial}', '{fabrica,comercial}', '{entregas}', '{fabrica,entregas}', '{tv}', '{fabrica,tv}'])
-    for (const setor of [null, 'montagem', 'pcp', 'rotas'])
-      for (const gestor of setor ? [false, true] : [false]) {
-        reservas += 1
-        const id = (await um(`insert into public.plt_usuarios (nome, email, cpf, usuario, papel, modulos, pode_auxiliar) values ($1, $1 || '@r.teste', $2, $1, $3, $4::text[], $5) returning id`,
-          [`reserva.${reservas}`, String(75000000000 + reservas), papel, modulos, reservas % 2 === 0])).id
-        if (setor) await bd.query(`insert into public.plt_usuario_setores (usuario_id, setor_id, lider_do_setor) select $1, id, $3 from public.plt_setores where codigo = $2`, [id, setor, gestor])
-        await bd.query(`select plt_privado.fn_converter_pela_reserva($1)`, [id])
-        const falta = (await um(`select array(select k.codigo from plt_privado.fn_catalogo() k where k.codigo = any (plt_privado.fn_permissoes_de_hoje($1)) and k.modo is null
-            except select unnest(u.permissoes_efetivas) from public.plt_usuarios u where u.id = $1) as faltou`, [id])).faltou
-        if (falta.length) reservaFuros.push(`${papel}/${modulos}/${setor}: ${falta.join(',')}`)
-      }
-await bd.exec('rollback')
-conferir(reservaFuros.length === 0, `a regra de reserva cobre as ${reservas} misturas possíveis de nível, módulo, setor e liderança`, reservaFuros.slice(0, 3).join(' | '))
 
 titulo('5 · OS PÚBLICOS DE AVISO de cada pessoa são os de antes')
 for (const pub of ['admin', 'lideranca', 'logistica', 'pcp']) {
@@ -625,12 +579,13 @@ conferir(sinais.n >= 7, 'e cada tela aberta é avisada pelo sinal ao vivo (sem r
 await bd.exec('rollback to savepoint cargo')
 
 titulo('8b · O SUPER ADMIN INVISÍVEL')
-const colunas = ['papel', 'super_admin', 'modulos', 'nivel', 'cargo_id', 'areas', 'permissoes_extra', 'permissoes_tiradas', 'permissoes_efetivas', 'pode_auxiliar', 'conta_teste']
+// (SESSAO-81: as colunas antigas papel, super_admin, modulos e pode_auxiliar não existem mais — o bloco 10 prova)
+const colunas = ['nivel', 'cargo_id', 'areas', 'permissoes_extra', 'permissoes_tiradas', 'permissoes_efetivas', 'conta_teste']
 for (const [nome, quem] of [['admin', ADM], ['gestor', GES], ['operador', OPE]]) {
   const abertas = []
   for (const c of colunas) if (!(await tentar(quem, `select ${c} from public.plt_usuarios limit 1`)).negado) abertas.push(c)
   conferir(abertas.length === 0, `${nome}: ler direto qualquer uma das ${colunas.length} colunas de acesso dá erro`, abertas.join())
-  const ordem = await tentar(quem, `select nome from public.plt_usuarios order by super_admin, nivel`)
+  const ordem = await tentar(quem, `select nome from public.plt_usuarios order by nivel, permissoes_efetivas`)
   conferir(ordem.negado, `${nome}: nem para ordenar ou filtrar a lista por elas`)
 }
 // TODA porta que qualquer um chama, como admin, gestor e operador: a palavra "super" não aparece
@@ -661,6 +616,106 @@ const ativosAdm = eqAdm.pessoas.filter((x) => x.cargo === 'Admin' && !x.arquivad
 conferir(nAdm.pessoas === ativosAdm && nAdm.pessoas > nDono.pessoas, `a contagem do cargo Admin bate com a lista que o admin vê (${nAdm.pessoas}): não dá para deduzir`, JSON.stringify({ lista: ativosAdm, adm: nAdm.pessoas, dono: nDono.pessoas }))
 conferir(cDono.cargos.some((c) => c.nivel === 'super_admin') && !cAdm.cargos.some((c) => c.nivel === 'super_admin'), 'o cargo do dono só existe para o dono')
 
+titulo('10 · SESSAO-81: OS ACERTOS DEPOIS DA PUBLICAÇÃO E A LIMPEZA')
+{
+  // --- a limpeza: as quatro colunas saíram; a marca de aparelho e a de gestor ficam
+  const colunasPessoa = (await linhas(`select column_name::text as c from information_schema.columns
+    where table_schema = 'public' and table_name = 'plt_usuarios' and column_name in ('papel', 'modulos', 'super_admin', 'pode_auxiliar', 'conta_tablet') order by 1`)).map((x) => x.c)
+  conferir(JSON.stringify(colunasPessoa) === '["conta_tablet"]', 'as colunas antigas da pessoa não existem mais; a marca "esta conta é um aparelho" fica', colunasPessoa.join())
+  const gestor = await um(`select count(*)::int as n from information_schema.columns where table_schema = 'public' and table_name = 'plt_usuario_setores' and column_name = 'lider_do_setor'`)
+  conferir(gestor.n === 1, 'a marca "gestor deste setor" fica')
+  const restos = await linhas(`select x.indexname as o from pg_indexes x where x.indexname = 'plt_usuarios_papel_idx'
+    union all select c.conname from pg_constraint c where c.conname = 'plt_usuarios_papel_check'`)
+  conferir(restos.length === 0, 'o índice e a regra do nível antigo saíram junto', JSON.stringify(restos))
+  const citam = (await linhas(`select plt_privado.fn_colunas_antigas_citadas() as c`)).map((x) => x.c)
+  conferir(citam.length === 0, 'nenhuma função nem regra do banco cita as colunas antigas (o guarda da limpeza)', citam.join(' | '))
+  const proibidaPessoa = FUNCOES.filter((f) => /\b(modulos|pode_auxiliar)\b/.test(semComentario(f.corpo).replace(/'(?:[^']|'')*'/g, "''")) && f.nome !== 'fn_colunas_antigas_citadas')
+  conferir(proibidaPessoa.length === 0, 'e o guarda das permissões confere de novo, por fora', proibidaPessoa.map((f) => f.nome).join())
+  const maquina = await linhas(`select proname from pg_proc where proname in ('fn_converter_pela_reserva', 'fn_permissoes_de_hoje', 'fn_regras_de_hoje', 'fn_reserva_chave', 'fn_permissoes_da_regra')`)
+  conferir(maquina.length === 0, 'a máquina da conversão saiu do banco', JSON.stringify(maquina))
+  // o guarda da limpeza pega quem ainda lê: o gatilho de 11/12 (que lia as três) reprovado
+  await bd.exec('savepoint guarda81')
+  await bd.exec(`alter table public.plt_usuarios add column papel text, add column modulos text[], add column super_admin boolean, add column pode_auxiliar boolean`)
+  await bd.exec('create or replace function plt_privado.fn_usuario_permissoes() returns trigger' + MOTOR_DE_1112)
+  const pegou = (await linhas(`select plt_privado.fn_colunas_antigas_citadas() as c`)).map((x) => x.c)
+  let falhouSemApagar = null
+  await bd.exec('savepoint apaga81')
+  try { await bd.exec(LIMPEZA_APAGA) } catch (e) { falhouSemApagar = e.message }
+  await bd.exec('rollback to savepoint apaga81; release savepoint apaga81')
+  const ficaram = await um(`select count(*)::int as n from information_schema.columns where table_name = 'plt_usuarios' and column_name in ('papel', 'modulos', 'super_admin', 'pode_auxiliar')`)
+  await bd.exec('rollback to savepoint guarda81; release savepoint guarda81')
+  conferir(pegou.some((x) => x.startsWith('plt_privado.fn_usuario_permissoes')) && /SEM APAGAR/.test(falhouSemApagar ?? '') && ficaram.n === 4,
+    'com uma função lendo as colunas, a atualização que apaga FALHA SEM APAGAR (prova do próprio guarda)', `${pegou.join(' | ')} / ${falhouSemApagar} / ${ficaram.n}`)
+
+  // --- as contas de tablet: sem nenhum ajuste, sem chat e sem sugestões
+  const tablets = await linhas(`select usuario, permissoes_extra as extra, permissoes_efetivas as ef, (select c.chave from public.plt_cargos c where c.id = u.cargo_id) as cargo
+    from public.plt_usuarios u where u.conta_tablet order by 1`)
+  const tabletRuim = tablets.filter((t) => t.cargo !== 'tablet' || t.extra.length || t.ef.some((c) => c.startsWith('chat.') || c.startsWith('inicio.sugestoes')))
+  conferir(tablets.length === 6 && tabletRuim.length === 0, `as ${tablets.length} contas de tablet: cargo de tablet, nenhum ajuste individual, nem chat nem sugestões`, JSON.stringify(tabletRuim))
+  const antesDeNovo = JSON.stringify(await linhas(`select id, permissoes_extra, permissoes_efetivas from public.plt_usuarios order by id`))
+  const logsAntes = (await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'permissoes_da_pessoa'`)).n
+  await bd.exec(TABLETS_SEM_CHAT)
+  conferir(JSON.stringify(await linhas(`select id, permissoes_extra, permissoes_efetivas from public.plt_usuarios order by id`)) === antesDeNovo
+    && (await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'permissoes_da_pessoa'`)).n === logsAntes,
+    'a atualização dos tablets rodada de novo não muda nada nem grava trilha')
+  const tabletS6 = (await um(`select id from public.plt_usuarios where usuario = 'tablet-s6'`)).id
+  const chatTablet = await tentar(L('tablet-s6'), `select public.plt_fn_chat_enviar(${C.conversa}, 'oi do tablet')`, 'authenticated',
+    `insert into public.plt_chat_participantes (conversa_id, usuario_id, papel) values (${C.conversa}, '${tabletS6}', 'membro')`)
+  const chatOperador = await tentar(X.opMontagem, `select public.plt_fn_chat_enviar(${C.conversa}, 'oi do operador') is not null as v`, 'authenticated',
+    `insert into public.plt_chat_participantes (conversa_id, usuario_id, papel) values (${C.conversa}, '${C.id.opMontagem}', 'membro')`)
+  conferir(chatTablet.negado && /não pode enviar mensagens/.test(chatTablet.message) && chatOperador.ok,
+    'como conta de tablet, a porta do chat recusa com a frase (e, na mesma conversa, quem tem o chat escreve)', `${chatTablet.message} / ${chatOperador.message ?? 'ok'}`)
+  const sugTablet = await tentar(L('tablet-s6'), `select public.plt_fn_sugestao_criar('melhoria', 'ideia do tablet', 1, '[]'::jsonb)`)
+  conferir(sugTablet.negado && /Você não tem a permissão de enviar sugestão/.test(sugTablet.message), 'e a das sugestões também', sugTablet.message)
+
+  // --- quem nasce sem cargo: o tablet novo (a função de login, no 1º uso do PIN) e o resto
+  const novoTablet = await tentar('', `insert into public.plt_usuarios (auth_user_id, nome, email, usuario, conta_tablet, senha_padrao)
+      values ('81000000-0000-4000-8000-0000000000a1', 'Tablet · PROVA 81', 'tablet-prova81@tablet.local', 'tablet-prova81', true, false)
+    returning (select c.chave from public.plt_cargos c where c.id = cargo_id) as cargo, permissoes_extra as extra, permissoes_efetivas as ef, nivel`, '')
+  const nt = novoTablet.linhas?.[0]
+  const doCargoTablet = (await um(`select permissoes from public.plt_cargos where tipo = 'cargo' and chave = 'tablet'`)).permissoes
+  conferir(nt?.cargo === 'tablet' && nt.extra.length === 0 && nt.nivel === 'operador' && JSON.stringify([...nt.ef].sort()) === JSON.stringify([...doCargoTablet].sort()),
+    'a conta de tablet que nasce agora (como a função de login grava) vem só com o cargo, sem ajuste nenhum', novoTablet.message ?? JSON.stringify(nt))
+  const semCargo = await tentar('', `insert into public.plt_usuarios (auth_user_id, nome, email, usuario, cpf, senha_padrao)
+      values ('81000000-0000-4000-8000-0000000000b1', 'Pessoa sem cargo', 'sem.cargo@prova81.teste', 'sem.cargo81', '81000000001', true)`, '')
+  conferir(!semCargo.ok && /Escolha o cargo da pessoa\./.test(semCargo.message), 'pessoa que não é aparelho e nasce sem cargo: recusada com a frase (ninguém nasce com acesso por omissão)', semCargo.message)
+
+  // --- "Peça pronta na Expedição": o público próprio, o João Lucas, os administradores
+  const catAvisos = Object.fromEntries((await linhas(`select tipo, publico from plt_privado.fn_avisos_catalogo() where tipo in ('chegada_aguardo', 'chegada_estoque')`)).map((x) => [x.tipo, x.publico]))
+  conferir(catAvisos.chegada_aguardo === 'peca_pronta' && catAvisos.chegada_estoque === 'admin', '"Peça pronta na Expedição" tem público próprio; "Peça entrou no estoque" continua dos administradores', JSON.stringify(catAvisos))
+  const JOAO = '280ab52e-aa24-4def-8f93-dee7525ab35c'
+  const joao = await um(`select 'avisos.peca_pronta' = any (permissoes_extra) as extra, plt_privado.fn_aviso_publico_de('peca_pronta', id) as pronta,
+      plt_privado.fn_aviso_publico_de('admin', id) as admin from public.plt_usuarios where id = $1`, [JOAO])
+  conferir(joao?.extra && joao.pronta && !joao.admin, 'o João Lucas tem a permissão como ajuste individual e recebe a peça pronta — e não os outros avisos de admin', JSON.stringify(joao))
+  const trilhaJoao = await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'permissoes_da_pessoa' and contexto ->> 'alvo_id' = $1 and contexto ->> 'motivo' like 'SESSAO-81%'`, [JOAO])
+  conferir(trilhaJoao.n === 1, 'a trilha guarda o ajuste do João Lucas, com o motivo', JSON.stringify(trilhaJoao))
+  // quem recebe de verdade: a peça de pedido que chega à Expedição, e a que chega ao ESTOQUE
+  await bd.exec('savepoint pronta81')
+  const ADM_ID = ids.augusto, OUTRO_ADMINISTRATIVO = ids.gessica
+  const semPermissao = await um(`select plt_privado.fn_usuario_pode($1, 'avisos.peca_pronta') as v`, [OUTRO_ADMINISTRATIVO])
+  await bd.exec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, setor_destino_id) values (${C.peca.montagem}, 'movimentacao_setor', 'api', ${C.setor.montagem}, ${C.setor.aguardo})`)
+  const pronta = Object.fromEntries((await linhas(`select destinatario_id::text as d, count(*)::int as n from public.plt_notificacoes where tipo = 'chegada_aguardo' and card_id = ${C.peca.montagem} group by 1`)).map((x) => [x.d, x.n]))
+  // a peça sem dono (reposição do estoque) que sai da montagem para o ESTOQUE
+  const semDono = (await um(`insert into public.plt_cards (tipo, produto_tiny_id, item_seq, item_codigo, item_descricao, indice_unidade, total_unidades)
+    values ('unidade', ${C.produto}, 1, 'C74', 'Mesa 74', 1, 1) returning id::int`)).id
+  await bd.exec(`insert into public.plt_eventos (card_id, tipo, setor_destino_id, origem) values (${semDono}, 'card_criado', ${C.setor.montagem}, 'api')`)
+  await bd.exec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, setor_destino_id) values (${semDono}, 'movimentacao_setor', 'api', ${C.setor.montagem}, ${C.setor.estoque})`)
+  const estoque = Object.fromEntries((await linhas(`select destinatario_id::text as d, count(*)::int as n from public.plt_notificacoes where tipo = 'chegada_estoque' and card_id = ${semDono} group by 1`)).map((x) => [x.d, x.n]))
+  await bd.exec('rollback to savepoint pronta81; release savepoint pronta81')
+  conferir(pronta[JOAO] === 1 && pronta[ADM_ID] === 1 && !semPermissao.v && !pronta[OUTRO_ADMINISTRATIVO],
+    'a peça pronta chega ao João Lucas (Administrativo com a permissão) e ao Admin, e não a um Administrativo sem ela', JSON.stringify({ pronta, semPermissao }))
+  conferir(estoque[ADM_ID] === 1 && !estoque[JOAO], 'a peça no ESTOQUE continua só dos administradores (o João Lucas não recebe)', JSON.stringify(estoque))
+
+  // --- a marca do espião fechada; nenhuma função security definer nova executável por quem não está logado
+  conferir(!(await um(`select has_function_privilege('anon', 'public.plt_espiao_marca()', 'execute') as v`)).v
+    && (await um(`select has_function_privilege('authenticated', 'public.plt_espiao_marca()', 'execute') and has_function_privilege('service_role', 'public.plt_espiao_marca()', 'execute') as v`)).v,
+    'a marca do modo espião: fechada para quem não está logado; aberta para quem está e para a chave de serviço')
+  const novasAbertas = FUNCOES.filter((f) => f.definer && f.visitante && !FUNCOES_DE_ANTES.has(f.assinatura)).map((f) => f.assinatura)
+  conferir(novasAbertas.length === 0, `nenhuma função security definer nova (das sessões 74 em diante) executável pelo visitante sem login`, novasAbertas.join(', '))
+  const regraComMarca = await linhas(`select policyname from pg_policies where coalesce(qual, '') || coalesce(with_check, '') ~ 'plt_espiao_marca'`)
+  conferir(regraComMarca.length === 0, 'nenhuma regra de leitura depende da marca (ela é só o valor padrão da coluna)', JSON.stringify(regraComMarca))
+}
+
 titulo('9 · O SISTEMA PASSA, O VISITANTE NÃO')
 conferir((await um(`select plt_privado.fn_pode('pcp.quadro.ver') and plt_privado.fn_pode_no_setor('producao.card.mover', 1) and plt_privado.fn_chamada_do_sistema() as v`)).v, 'chamada interna (gatilho, cron): passa')
 for (const papel of ['service_role']) {
@@ -677,6 +732,6 @@ conferir(abertasAoVisitante.length === 0, 'nenhuma porta que decide acesso é ex
 await bd.exec('rollback')
 
 if (process.argv.includes('--relatorio'))
-  await writeFile(path.join(RAIZ, '_docs/Plataforma/Execucao/dados/SESSAO-75-conferencia.json'), `${JSON.stringify({ acidentes, ganhou, provadas: Object.fromEntries(provadas), casos, comparacoes }, null, 1)}\n`)
-console.log(`\n${falhas ? `\x1b[31m${falhas} FALHA(S)` : '\x1b[32mPERMISSÕES VERDES'} — ${provas} conferências, ${casos} chamadas da matriz, ${comparacoes} comparações de antes e depois.\x1b[0m`)
+  await writeFile(path.join(RAIZ, '_docs/Plataforma/Execucao/dados/SESSAO-75-conferencia.json'), `${JSON.stringify({ provadas: Object.fromEntries(provadas), casos }, null, 1)}\n`)
+console.log(`\n${falhas ? `\x1b[31m${falhas} FALHA(S)` : '\x1b[32mPERMISSÕES VERDES'} — ${provas} conferências, ${casos} chamadas da matriz.\x1b[0m`)
 process.exit(falhas ? 1 : 0)
