@@ -386,6 +386,10 @@ declare
   v_vend   jsonb := '[]'::jsonb;
   v_visivel boolean;
 begin
+  -- a pergunta ao motor também aqui, na porta (a matriz das permissões prova na porta pública)
+  if not plt_privado.fn_pode_alguma(array['comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos']) then
+    raise exception 'Você não tem a permissão de ver o painel do vendedor.' using errcode = 'insufficient_privilege';
+  end if;
   select * into v_q from plt_privado.fn_vagas_quem(p_vendedor);
   v_de := greatest(coalesce(p_de, v_hoje), v_hoje);
   v_ate := v_de + least(greatest(coalesce(p_dias, 21), 1), 42) - 1;
@@ -472,6 +476,10 @@ declare
   v_saidas  jsonb;
   v_prev    jsonb;
 begin
+  -- a pergunta ao motor também aqui, na porta (a matriz das permissões prova na porta pública)
+  if not plt_privado.fn_pode_alguma(array['comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos']) then
+    raise exception 'Você não tem a permissão de ver o painel do vendedor.' using errcode = 'insufficient_privilege';
+  end if;
   select * into v_q from plt_privado.fn_vagas_quem(p_vendedor);
   if p_dia is null then
     raise exception 'Escolha o dia.' using errcode = 'check_violation';

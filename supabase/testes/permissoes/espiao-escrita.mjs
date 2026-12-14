@@ -332,6 +332,9 @@ const GESTO = {
   'plt_privado.fn_observacao_avisar': `select plt_privado.fn_observacao_avisar((select pedido_id from public.plt_cards where id = ${C.peca.secc}))`,
   'plt_privado.fn_chat_transmitir_mensagem': `select public.plt_fn_chat_enviar(CONVERSA, 'sinal 76')`,
   'plt_privado.fn_transmitir_mensagem_do_card': `select public.plt_fn_card_comentar(CARD, 'sinal 76')`,
+  // SESSAO-82: "o dia X mudou" das vagas (o gatilho da programação chama esta) e o "mudou" da capacidade (gatilho por comando)
+  'plt_privado.fn_vagas_sinal_dia': `select plt_privado.fn_vagas_sinal_dia(current_date + 30)`,
+  'plt_privado.fn_vagas_sinal_tudo': `update public.plt_caminhoes set atualizado_em = atualizado_em where (select set_config('plt.vagas_tudo', '', true)) = 'nunca'`,
 }
 const semGesto = SINAIS.filter((s) => !GESTO[s.f]).map((s) => s.f)
 conferir(semGesto.length === 0, `toda função que manda sinal ao vivo tem a sua prova aqui (${SINAIS.length})`, semGesto.join(', '))

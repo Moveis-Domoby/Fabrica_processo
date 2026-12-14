@@ -55,7 +55,9 @@ const tabelasAntes = (await linhas(TABELAS_SQL)).map((x) => x.relname)
 for (const a of migr.filter((f) => f >= DO_ESPIAO)) await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
 // a atualização roda duas vezes sem erro
 for (const a of migr.filter((f) => f >= DO_ESPIAO)) await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
-const tabelasDepois = (await linhas(TABELAS_SQL)).map((x) => x.relname)
+// (SESSAO-82: a tabela nova de outra frente, depois do espião, não é do espião)
+const DE_OUTRAS_FRENTES = new Set(['plt_saidas_fechadas'])
+const tabelasDepois = (await linhas(TABELAS_SQL)).map((x) => x.relname).filter((x) => !DE_OUTRAS_FRENTES.has(x))
 
 titulo('1 · SEM TABELA NOVA')
 conferir(JSON.stringify(tabelasAntes) === JSON.stringify(tabelasDepois), `a lista de tabelas antes e depois é a mesma (${tabelasDepois.length} tabelas)`,

@@ -197,8 +197,12 @@ titulo('5 · OS PÚBLICOS DE AVISO de cada pessoa são os de antes')
 for (const pub of ['admin', 'lideranca', 'logistica', 'pcp']) {
   const agora = new Map((await linhas(`select usuario, plt_privado.fn_aviso_publico_de($1, id) as v from public.plt_usuarios`, [pub])).map((x) => [x.usuario, x.v]))
   // o arquivado nunca recebeu (todo envio confere se está ativo): o motor já responde não
+  // SESSAO-82 (D-622, o dono, 14/12): os vendedores saem dos avisos da logística — a única mudança esperada
+  const SAIRAM = pub === 'logistica' ? ['gabrielmorais', 'gessica'] : []
   const mudou = RETRATO.filter((r) => r.ativo && agora.get(r.usuario) !== ANTES.get(r.usuario).publicos[pub]).map((r) => r.usuario)
-  conferir(mudou.length === 0, `público "${pub}": ${[...agora.values()].filter(Boolean).length} pessoas, as mesmas`, mudou.join(', '))
+  const inesperado = mudou.filter((u) => !SAIRAM.includes(u))
+  const saiu = SAIRAM.every((u) => agora.get(u) === false)
+  conferir(inesperado.length === 0 && saiu, `público "${pub}": ${[...agora.values()].filter(Boolean).length} pessoas, as mesmas${SAIRAM.length ? ' (menos os vendedores, que saíram — o dono, 14/12)' : ''}`, [...inesperado, ...(saiu ? [] : ['os vendedores continuam'])].join(', '))
 }
 
 // --------------------------------------------------------------- o cenário
