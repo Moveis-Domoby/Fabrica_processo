@@ -157,8 +157,12 @@ export default async function blocoPainelVendedor({ bd, conferir, titulo, MIGRAT
     const CAM = Number((await um(`select id from public.plt_caminhoes where placa = 'TST8282'`)).id)
     const ESC = Number((await um(`select id from public.plt_caminhoes where placa = 'TST8283'`)).id)
     const HOJE = (await um(`select ((now() at time zone 'America/Fortaleza')::date)::text as d`)).d
-    // D = o próximo dia útil (segunda a sexta) a partir de depois de amanhã
-    const D = (await um(`select min(d)::date::text as d from generate_series('${HOJE}'::date + 2, '${HOJE}'::date + 9, interval '1 day') d where extract(isodow from d) between 1 and 5`)).d
+    // D = um dia útil (segunda a sexta) dentro das 3 semanas em que nenhum pedido dos blocos de cima
+    // está previsto nem programado (a bateria inteira deixa pedidos vivos com data)
+    const D = (await um(`select max(d)::date::text as d from generate_series('${HOJE}'::date + 8, '${HOJE}'::date + 20, interval '1 day') d
+      where extract(isodow from d) between 1 and 5
+        and not exists (select 1 from plt_privado.vw_pedidos_para_rota v where plt_privado.fn_data_entrega(v.pedido_id, v.data_prevista) = d::date)
+        and not exists (select 1 from public.plt_programacoes pr where pr.data_entrega = d::date)`)).d
     const DOMINGO = (await um(`select min(d)::date::text as d from generate_series('${HOJE}'::date + 1, '${HOJE}'::date + 8, interval '1 day') d where extract(isodow from d) = 7`)).d
     const brasil = (iso) => iso.split('-').reverse().join('/')
     const j = (o) => `'${JSON.stringify(o).replace(/'/g, "''")}'::jsonb`
