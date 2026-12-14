@@ -13,6 +13,22 @@ import { VARREDURA } from './sessao-69-permissoes.mjs'
 const MIGRATION = '20261208100000_plt_capa_dos_cards.sql'
 const js = (x) => JSON.stringify(x, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
 
+/**
+ * SESSAO-81: o banco principal da bateria antiga tem as colunas antigas pela ponte (a
+ * pessoa nasce pelo nível antigo); o banco irmão da SESSAO-69 não tem ponte — lá a
+ * pessoa nasce pelo cargo (as colunas antigas saíram do banco).
+ */
+async function pessoas73(bd, AUTH) {
+  const temAntigas = (await bd.query(`select count(*)::int as n from information_schema.columns where table_name = 'plt_usuarios' and column_name = 'papel'`)).rows[0].n > 0
+  const gente = [['Capa Ope', 'capa.ope', '973.413.579-11', 'operador', AUTH.ope], ['Capa Col', 'capa.col', '973.852.741-22', 'operador', AUTH.col],
+    ['Capa Fora', 'capa.fora', '973.246.813-33', 'operador', AUTH.fora], ['Capa Adm', 'capa.adm', '973.135.792-44', 'admin', AUTH.adm]]
+  if (temAntigas)
+    return `insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id, modulos) values
+      ${gente.map(([n, u, c, p, a]) => `('${n}', '${u}@teste.com', '${c}', '${u}', '${p}', '${a}', array['fabrica'])`).join(',\n      ')};`
+  return `insert into public.plt_usuarios (nome, email, cpf, usuario, cargo_id, auth_user_id) values
+      ${gente.map(([n, u, c, p, a]) => `('${n}', '${u}@teste.com', '${c}', '${u}', (select k.id from public.plt_cargos k where k.tipo = 'cargo' and k.chave = '${p === 'admin' ? 'admin' : 'operador_producao'}'), '${a}')`).join(',\n      ')};`
+}
+
 /** Setores, pessoas e ajudantes — os mesmos nos dois bancos. */
 async function preparar(bd) {
   const linhas = async (sql) => (await bd.query(sql)).rows
@@ -30,11 +46,7 @@ async function preparar(bd) {
     update public.plt_setores set qualidade_envio_tipos = '{}', qualidade_recebimento_tipos = '{}' where codigo like 'cp73%';
     insert into public.plt_etapas (setor_id, nome, ordem, eh_fila)
       select id, 'A FAZER', 10, true from public.plt_setores where codigo in ('cp73a', 'cp73b');
-    insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id, modulos) values
-      ('Capa Ope', 'capa.ope@teste.com', '973.413.579-11', 'capa.ope', 'operador', '${AUTH.ope}', array['fabrica']),
-      ('Capa Col', 'capa.col@teste.com', '973.852.741-22', 'capa.col', 'operador', '${AUTH.col}', array['fabrica']),
-      ('Capa Fora', 'capa.fora@teste.com', '973.246.813-33', 'capa.fora', 'operador', '${AUTH.fora}', array['fabrica']),
-      ('Capa Adm', 'capa.adm@teste.com', '973.135.792-44', 'capa.adm', 'admin', '${AUTH.adm}', array['fabrica']);
+    ${await pessoas73(bd, AUTH)}
     insert into public.plt_usuario_setores (usuario_id, setor_id)
       select u.id, s.id from public.plt_usuarios u, public.plt_setores s
        where (u.usuario in ('capa.ope', 'capa.col') and s.codigo = 'cp73a') or (u.usuario = 'capa.fora' and s.codigo = 'cp73b');

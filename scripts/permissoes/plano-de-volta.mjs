@@ -22,6 +22,16 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+// ⛔ SESSAO-81 (14/12/2026): ESTE PLANO DEIXOU DE VALER. A limpeza apagou do banco as colunas
+// antigas da pessoa (papel, modulos, super_admin, pode_auxiliar); o arquivo de volta devolveria
+// funções que leem colunas que não existem mais. Fica só como história. Para devolver as colunas,
+// o backup e o roteiro de restaurar estão na máquina do dono (fora do repositório) — ver o
+// handoff da SESSAO-81. Rodar este roteiro de novo exige escrever --mesmo-depois-da-limpeza.
+if (!process.argv.includes('--mesmo-depois-da-limpeza')) {
+  console.error('Este plano de volta deixou de valer com a limpeza das colunas antigas (SESSAO-81, 14/12/2026). Ver o handoff da SESSAO-81.')
+  process.exit(1)
+}
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const { montarBanco } = await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/permissoes/montar-banco.mjs')).href)
 const ANTES = '20261211100000_plt_permissoes_motor'
