@@ -33,7 +33,9 @@ As frentes **1 a 5, 8 e 9** (o caminho que a própria demanda abre quando falta 
 2. A bateria inteira parou no catálogo antigo reaplicado (E-434). Primeira correção (pular os catálogos antigos) quebrou a conversão; a segunda (o corpo do mais novo) passou.
 3. Na bateria inteira, a ponte de teste reconverte quem nasce pelas colunas antigas — o bloco novo reconfirma o cargo das pessoas de teste depois de criar.
 4. Na tela: `Selecao` com valor vazio ficava muda ([[Memoria - Front Telas e React 2#A-329|A-329]]); a busca de endereço fora do ar não abria o mapa para marcar à mão — agora abre na fábrica.
-5. Um `cd` no terceiro comando (para rodar o gerador) — reincidência da E-74, sem efeito (dentro da mesa); depois só caminhos absolutos.
+5. As provas das permissões: (a) a matriz não achou a permissão do painel — a pergunta morava só numa regra privada; as portas do calendário e do dia passaram a perguntar ao motor também (a matriz prova na porta pública); (b) o público "logistica" mudou (o Gabriel e a Géssica saem dos avisos da logística — é o pedido do dono): a prova aceita essa saída e só ela; (c) a prova do espião "sem tabela nova" contava a tabela dos fechamentos (de outra frente, depois do espião) — fica de fora pelo nome; (d) os dois sinais novos ganharam o gesto na prova "de dentro não sai, de fora sai" (o do caminhão zera a marca "já avisei nesta transação", porque a prova roda numa transação só).
+6. Na bateria inteira, um pedido de outro bloco caía no mesmo dia da prova do painel: a prova escolhe um dia útil sem pedido nenhum.
+7. Um `cd` no terceiro comando (para rodar o gerador) — reincidência da E-74, sem efeito (dentro da mesa); depois só caminhos absolutos.
 
 ## Arquivos
 

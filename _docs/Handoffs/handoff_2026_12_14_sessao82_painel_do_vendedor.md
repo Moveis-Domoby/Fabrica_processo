@@ -52,7 +52,7 @@ Prints: `imagens/sessao82-01-capacidade-dos-caminhoes-logistica.png`, `…-03-ve
 - ✅ Tempo real: o sinal sai, levando só o dia (bateria). ⏳ Ver a tela mudar sozinha: o ambiente local não tem o websocket — conferir em produção.
 - ✅ Celular (390) e tablet (768) — prints; 1 requisição na abertura da aba e 1 por toque no dia (rede do ambiente local).
 - ⏳ p95 com ×100 no banco real e o EXPLAIN com dado de produção: não feitos (a fila não toca o banco real); ensaio local: calendário 6,5 ms, dia 20,5 ms, simulação 38 ms, melhores datas 50 ms (saída com 40 paradas).
-- ✅ Catálogo, guarda dos botões, espião e varredura de escrita; `npm run test:banco`, tipos, lint e testes (o resultado final no reporte da fila).
+- ✅ Catálogo, guarda dos botões, espião e varredura de escrita; `npm run test:banco`, tipos, lint e testes — todos verdes.
 - ⏳ ClickUp: não mexido (modo fila — o dono cuida).
 
 ## 5. Decisões
@@ -79,7 +79,7 @@ Nada no ar: tudo no ramo `sessao-82-painel-do-vendedor-rota`. **A ordem de ligar
 
 ## 8. O cofre
 
-Demanda, diário, este handoff, D-622 a D-628 (D-568 revista), lições E-433, E-434, A-328, A-329, o bloco do banco em [[Banco - Logistica ROTAS e Entregas 3]], a Ordem das Sessões. Verificador: o resumo no reporte da fila.
+Demanda, diário, este handoff, D-622 a D-628 (D-568 revista), lições E-433, E-434, A-328, A-329, o bloco do banco em [[Banco - Logistica ROTAS e Entregas 3]], a Ordem das Sessões. Verificador: **zero erro** (20 avisos antigos). Bateria do banco inteira verde (a antiga; permissões 195 conferências e 6227 chamadas; espião 109; varredura de escrita 38); lint, tipos, 1634 testes do site e build verdes.
 
 ## 9. Ficou pendente
 
