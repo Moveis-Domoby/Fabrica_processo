@@ -106,9 +106,9 @@ export function ProgramacaoDaRota() {
             <Selecao
               rotulo="Ver como o vendedor"
               placeholder="Todos (tudo aberto)"
-              opcoes={[{ valor: '', rotulo: 'Todos (tudo aberto)' }, ...(p?.vendedores ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))]}
-              valor={vendedor ?? ''}
-              aoMudar={(v) => setVendedor(v || null)}
+              opcoes={[{ valor: 'todos', rotulo: 'Todos (tudo aberto)' }, ...(p?.vendedores ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))]}
+              valor={vendedor ?? 'todos'}
+              aoMudar={(v) => setVendedor(v === 'todos' ? null : v)}
             />
           </div>
         )}

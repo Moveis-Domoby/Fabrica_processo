@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Minus, Plus, Route, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { Botao, Campo, Modal } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
-import { acharPontoDoEndereco, BuscaSemResposta } from '@/rotas/api'
+import { acharPontoDoEndereco } from '@/rotas/api'
 import { FABRICA } from '@/rotas/rotaRuas'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, nomeDaSaida, simular } from './api'
@@ -187,8 +187,11 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
         r.aproximado ? 'Achei só o bairro ou a cidade: arraste o pino até a casa do cliente.' : 'Confira o pino e arraste se precisar.',
       )
     },
-    onError: (e) =>
-      setAvisoEndereco(e instanceof BuscaSemResposta ? e.message : 'A busca de endereço não respondeu. Marque o ponto no mapa.'),
+    onError: () => {
+      // a busca fora do ar: o mapa abre na fábrica para marcar a casa à mão
+      setPonto((p) => p ?? { latitude: FABRICA.latitude, longitude: FABRICA.longitude })
+      setAvisoEndereco('A busca de endereço não respondeu. Toque no mapa ou arraste o pino até a casa do cliente.')
+    },
   })
 
   const simulacao = useMutation({

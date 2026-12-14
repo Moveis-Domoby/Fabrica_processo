@@ -131,6 +131,8 @@ export default async function blocoPainelVendedor({ bd, conferir, titulo, MIGRAT
       await bd.exec(`insert into public.plt_usuarios (nome, email, cpf, usuario, auth_user_id, cargo_id, nivel, senha_padrao)
                      values ('${nome}', '${nome.replace(/\W/g, '').toLowerCase()}@s82.teste', '82${String(Math.abs(auth.charCodeAt(35) * 97 + auth.charCodeAt(34))).padStart(9, '0')}',
                              '${nome.replace(/\W/g, '').toLowerCase()}', '${auth}', ${await cargo(chave)}, '${nivel}', false)`)
+      // na bateria inteira, a ponte (só do teste) reconverte quem nasce pelas colunas antigas: o cargo de novo
+      await bd.exec(`update public.plt_usuarios set cargo_id = ${await cargo(chave)}, nivel = '${nivel}', permissoes_extra = '{}', permissoes_tiradas = '{}' where auth_user_id = '${auth}'`)
       return (await um(`select id from public.plt_usuarios where auth_user_id = '${auth}'`)).id
     }
     const idA = await pessoa(A, 'Vendedora A 82', 'vendedor', 'administrativo')

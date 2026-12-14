@@ -132,19 +132,19 @@ export function CapacidadeVagas() {
           <Campo rotulo="Dia" type="date" min={hoje} value={dia} onChange={(e) => setDia(e.target.value)} />
           <Selecao
             rotulo="Caminhão"
-            opcoes={[{ valor: '', rotulo: 'Todos os caminhões' }, ...t.caminhoes.map((c) => ({ valor: String(c.id), rotulo: c.nome }))]}
-            valor={caminhao}
+            opcoes={[{ valor: 'todos', rotulo: 'Todos os caminhões' }, ...t.caminhoes.map((c) => ({ valor: String(c.id), rotulo: c.nome }))]}
+            valor={caminhao || 'todos'}
             aoMudar={(v) => {
-              setCaminhao(v)
+              setCaminhao(v === 'todos' ? '' : v)
               setRota('')
             }}
           />
           <Selecao
             rotulo="Saída"
             desabilitado={!caminhao}
-            opcoes={[{ valor: '', rotulo: 'O dia inteiro' }, ...Array.from({ length: saidas }, (_, i) => ({ valor: String(i + 1), rotulo: `Saída ${i + 1}` }))]}
-            valor={rota}
-            aoMudar={setRota}
+            opcoes={[{ valor: 'dia', rotulo: 'O dia inteiro' }, ...Array.from({ length: saidas }, (_, i) => ({ valor: String(i + 1), rotulo: `Saída ${i + 1}` }))]}
+            valor={rota || 'dia'}
+            aoMudar={(v) => setRota(v === 'dia' ? '' : v)}
           />
           <Campo rotulo="Motivo" placeholder="Feriado, caminhão na oficina…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </div>

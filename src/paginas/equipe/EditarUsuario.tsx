@@ -240,15 +240,15 @@ export function EditarUsuario({
                     desabilitado={vendedores.isPending || vendedores.isError}
                     ajuda="No Painel do vendedor, os clientes dos pedidos deste vendedor aparecem inteiros para esta pessoa."
                     opcoes={[
-                      { valor: '', rotulo: 'Nenhum' },
+                      { valor: 'nenhum', rotulo: 'Nenhum' },
                       ...(vendedores.data ?? []).map((v) => ({
                         valor: v.codigo,
                         rotulo: v.pessoa && v.pessoa_id !== pessoa.id ? `${v.nome} (ligado a ${v.pessoa})` : v.nome,
                         desabilitada: v.pessoa_id !== null && v.pessoa_id !== pessoa.id,
                       })),
                     ]}
-                    valor={vendedorEditado ?? vendedorAtual}
-                    aoMudar={setVendedorEditado}
+                    valor={(vendedorEditado ?? vendedorAtual) || 'nenhum'}
+                    aoMudar={(v) => setVendedorEditado(v === 'nenhum' ? '' : v)}
                   />
                 </div>
                 <CamposDeAcesso
