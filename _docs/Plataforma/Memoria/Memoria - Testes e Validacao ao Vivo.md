@@ -220,7 +220,7 @@ tags: [memoria, aprendizado, tema/testes]
 
 - [2026-12-11] **E-428** (Claude Code, SESSAO-76 etapa 76b, fila) · **Ao testar a recusa do ajuste por pessoa, apaguei sem querer o ajuste do Operador Personalizado:** a porta do ajuste SUBSTITUI a lista inteira (acrescentadas e tiradas) — chamei como Gestor, que pode, com uma lista nova e o "+ criar avulso − comentar" dele sumiu. **Correção:** devolvi na hora o ajuste original e conferi. **Regra:** antes de chamar uma porta que grava para provar recusa, confira se a pessoa que chama PODE (então a chamada grava de verdade) e use os valores que já estão lá.
 
-> Nota da 76c (11/12): as etapas 76a, 76b e a SESSAO-80 rodaram ao mesmo tempo e usaram os mesmos números. Ficaram: SESSAO-80 com E-425, E-426 e A-320; 76a com E-427 e A-321; 76b com A-322 e E-428.
+> Nota da 76c (11/12): as etapas 76a, 76b e a SESSAO-80 rodaram ao mesmo tempo e usaram os mesmos números. Ficaram: SESSAO-80 com [[Memoria - Banco e SQL 2#E-425|E-425]], [[Memoria - Git Shell e Windows 2#E-426|E-426]] e [[Memoria - Tiny n8n e Integracoes 2#A-320|A-320]]; 76a com [[Memoria - Testes e Validacao ao Vivo#E-427|E-427]] e [[Memoria - Testes e Validacao ao Vivo#A-321|A-321]]; 76b com [[Memoria - Testes e Validacao ao Vivo#A-322|A-322]] e E-428.
 
 ### A-323
 

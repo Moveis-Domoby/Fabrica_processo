@@ -169,3 +169,15 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-421
 
 - [2026-12-10] **E-421** (Claude Code, SESSAO-75 rodada 3, fila) · **A frente longa ficou para trás da main e os números colidiram de novo** (a segunda vez na mesma frente: a [[Memoria - Git Shell e Windows 2#E-413|E-413]] da 74 já tinha colidido): enquanto a 75 estava em revisão, a 79 entrou na main com 3 atualizações que recriam 8 portas que a 75 também recria, e com [[D-571 - O cliente retira e o pedido de retirada fora da lista sem programacao|D-571]]…[[D-579 - Os selos Nao entregue em e Pronto ha N dias na lista sem programacao|D-579]], [[Memoria - Git Shell e Windows 2#E-418|E-418]], [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#E-419|E-419]] e [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#A-316|A-316]] — os mesmos números que a 75 tinha usado. A trava de impressão digital teria parado a ligação (e, sem ela, a 79 seria desfeita). *Correção:* trazer a main por `cherry-pick`, gerar as portas de novo e renumerar as notas da frente. *Regra:* frente que fica aberta por mais de um dia confere a `origin/main` **a cada rodada** (`git log HEAD..origin/main`), antes de mexer, e pega os números das notas novas depois de trazer a main.
+
+### A-325
+
+- [2026-12-14] **A-325** (Claude Code, SESSAO-81, fila) · **Depois de apagar uma coluna, a bateria que roda TUDO duas vezes precisa do banco de antes da limpeza.** As atualizações de agosto a novembro, rodadas de novo, criam índice e regra na coluna apagada; e os blocos antigos montam gente por ela. **Como ficou:** antes da 2ª rodada o teste devolve as colunas (a limpeza, no fim da rodada, apaga de novo); depois das rodadas, a ponte da bateria antiga devolve as colunas e a regra de reserva **só no banco do teste**, com outro nome (`teste_*`), tirada das próprias atualizações de história; e um bloco antigo que reaplica "todas as seguintes" pula a limpeza. O banco das provas das permissões não tem ponte: lá a limpeza é provada.
+
+### A-326
+
+- [2026-12-14] **A-326** (Claude Code, SESSAO-81, fila) · **Função que uma atualização posterior recria leva a marca "RECRIADA DEPOIS DA TROCA" no corpo.** A atualização das portas de 11/12 (já ligada) tem uma trava de impressão digital que, ao rodar tudo de novo na bateria, recusa qualquer versão diferente da dela. Recriar uma porta depois (o público do aviso da peça pronta) quebrava a 2ª rodada. A trava (no gerador) passou a aceitar a versão marcada — como já aceitava a do espião. No banco real nada muda: aquela atualização já está ligada e não roda de novo. **Regra:** porta recriada depois da troca parte da versão viva e põe a marca na primeira linha do corpo.
+
+### A-327
+
+- [2026-12-14] **A-327** (Claude Code, SESSAO-81, fila) · **Atualização ligada não se reescreve: o gerador do catálogo aponta para o arquivo vivo.** O espelho do catálogo era gerado sempre no arquivo de 11/12 — que já está no banco real; uma permissão nova ali nunca chegaria. Desde a SESSAO-81 o gerador grava num arquivo novo (o nome mora numa constante do gerador); depois que ele for ligado, a próxima mudança troca a constante por outro arquivo novo.

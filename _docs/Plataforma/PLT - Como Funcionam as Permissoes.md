@@ -2,7 +2,7 @@
 titulo: "Como funcionam as permissões (para quem cria tela, botão ou porta)"
 tipo: referencia
 data: 2026-12-09
-atualizado: 2026-12-09
+atualizado: 2026-12-14
 tags: [plataforma, permissoes, acesso, area/acesso-usuarios]
 ---
 
@@ -20,8 +20,8 @@ tags: [plataforma, permissoes, acesso, area/acesso-usuarios]
 
 ## Criar uma tela nova
 
-1. Acrescente a permissão em `src/permissoes/catalogo.ts` (grupo, área, tela, ação em português, nível sugerido, `hoje: ''` porque não existia).
-2. Rode `npm run permissoes:gerar` — grava o espelho no banco (a atualização do catálogo) e reaplica as portas.
+1. Acrescente a permissão em `src/permissoes/catalogo.ts` (grupo, área, tela, ação em português, nível sugerido, `hoje: ''` — o campo é história desde a SESSAO-81).
+2. Rode `npm run permissoes:gerar` — grava o espelho no banco (a atualização do catálogo: o arquivo da constante `ARQ_CATALOGO` do gerador; **se ele já foi ligado no banco real, troque a constante por um arquivo novo antes** — atualização ligada não se reescreve).
 3. Ponha a rota em `src/permissoes/telas.ts` (com `menu` se aparece no menu) e no `App.tsx`. O guarda e o menu saem dessa lista; o teste reprova rota que não esteja nela.
 4. A porta de abertura da tela chama `plt_privado.fn_pode('codigo')` (ou `fn_pode_alguma(array[...])` quando serve a mais de uma tela).
 
@@ -53,7 +53,7 @@ Em política: sempre `(select plt_privado.fn_pode('…'))`. Sem pessoa logada e 
 
 ## Onde está a prova
 
-`npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, "ninguém perdeu nada", a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.
+`npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.
 
 ## As funções do servidor (SESSAO-75)
 
@@ -92,3 +92,12 @@ where (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
 - **Os números do estoque** não contam o teste; os sinais ao vivo têm prova um por um.
 - **Testar no navegador sem tocar a produção:** `npm run teste:permissoes` ([[SESSAO-76-como-testar]]). Desligar só com `npm run teste:permissoes:desligar`.
 - **Na tela:** o guarda dos botões (`src/permissoes/guardaDosBotoes.test.ts`) reprova ação do catálogo sem pergunta de permissão na tela (exceções com motivo, a lista só diminui).
+
+## A limpeza (SESSAO-81, 14/12/2026)
+
+- As colunas antigas da pessoa (`papel`, `modulos`, `super_admin`, `pode_auxiliar`) **não existem mais** ([[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]]). O guarda do banco (`plt_privado.fn_colunas_antigas_citadas()`), o guarda das permissões e o teste do site reprovam qualquer citação nova.
+- **Ficam:** `conta_tablet` (a marca "esta conta é um aparelho") e `lider_do_setor` (a marca "gestor deste setor" — o motor lê).
+- **Pessoa nova nasce com cargo.** Sem cargo, só a conta de aparelho (recebe o cargo de tablet); o resto é recusado com "Escolha o cargo da pessoa." ([[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]]).
+- **Porta recriada depois da troca** parte da versão viva e leva `-- RECRIADA DEPOIS DA TROCA` na primeira linha do corpo (a trava da atualização das portas de 11/12 aceita, ao rodar tudo de novo na bateria — [[Memoria - Migrations Aplicador e Ensaio 2#A-326|A-326]]).
+- **Aviso com público próprio:** um público novo é um ramo em `fn_aviso_publico_de` ligado a uma permissão do grupo Avisos (o exemplo: "Peça pronta na Expedição", [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]]).
+- **A bateria antiga** (os blocos de antes da troca) monta gente pelas colunas antigas: só no banco do teste, a ponte as devolve, com a regra de reserva renomeada (`teste_*`) — [[Memoria - Migrations Aplicador e Ensaio 2#A-325|A-325]].

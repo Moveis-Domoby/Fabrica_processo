@@ -2,13 +2,13 @@
 titulo: "Mapa — Acesso e Usuários"
 tipo: mapa
 area: acesso-usuarios
-atualizado: 2026-11-18
+atualizado: 2026-12-14
 tags: [mapa, moc, area/acesso-usuarios]
 ---
 
 # 🗺️ MOC - Acesso e Usuarios
 
-> Quem entra e o que pode: uma tabela de pessoas, três tipos de usuário (fábrica, comercial, os dois), níveis (operador, líder, produção, logística, admin, super admin), login por e-mail ou nome de usuário, PIN, "esqueci minha senha" liberado por administrador, Meu Perfil e a revisão de segurança. Dado pessoal fica fora da API.
+> Quem entra e o que pode (o modelo no ar desde 14/12/2026): cada pessoa tem um **nível** (Super admin › Admin › Gestor › Administrativo › Operador — quem está acima de quem), uma ou mais **áreas** (rótulo e filtro) e um **cargo** (nível + área + a lista de permissões do catálogo Área › Tela › Ação); por cima, o **ajuste por pessoa** (permissões a mais e a menos, com trilha). Os setores são da pessoa (a ação de produção vale nos setores dela; a de gestor, onde ela tem a marca "gestor deste setor"). Os **modos de tela** (tablet, TV, entregador) prendem a conta de aparelho na tela dela. O **super admin** (o dono) é invisível para quem está abaixo: aparece como Admin. O **modo espião** abre um mundo à parte, dentro da produção, para testar. Login por e-mail ou nome de usuário, PIN, "esqueci minha senha" liberado por administrador, Meu Perfil. Dado pessoal fica fora da API. Desde a SESSAO-81 as colunas antigas (nível antigo, módulos, super admin, "pode ajudar") não existem mais; ficam a marca de aparelho e a de gestor do setor. Como usar: [[PLT - Como Funcionam as Permissoes]].
 
 **No código:** `src/autenticacao/` · `src/perfil/` · `src/admin/` · `src/paginas/Equipe.tsx` · `src/paginas/equipe/` · `src/paginas/Entrar.tsx` · `src/paginas/MeuPerfil.tsx` · `supabase/functions/autenticacao/`
 
@@ -16,6 +16,9 @@ tags: [mapa, moc, area/acesso-usuarios]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **81** · [[SESSAO-81 - Permissoes os Acertos Depois da Publicacao e a Limpeza]] · [[handoff_2026_12_14_sessao81_permissoes_acertos_e_limpeza|handoff]] — os acertos depois da publicação (tablets, peça pronta, a marca do espião, o Painel de recompra) e a limpeza das colunas antigas · o Raphael (Interleads) continua Admin, decisão do dono de 14/12 ([[D-621 - O Raphael da Interleads continua Admin|D-621]])
+- **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] — o juiz e a publicação: 74 + 75 + 76 + 76c no ar em 14/12 (03:45)
+- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] — a dívida do espião zerada e o ambiente de teste local
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] — o Comercial nas permissões e o modo espião · ver [[PLT - Como Funcionam as Permissoes]]
 - **74** · [[SESSAO-74 - Permissoes por Nivel Area e Cargo]] · [[handoff_2026_12_09_sessao74_permissoes|handoff]] — nível, área e cargo
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]]
@@ -27,7 +30,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (27)
+## Decisões vigentes (37)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -48,6 +51,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
 - [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
 - [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
+- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin
 - [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
 - [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
 - [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
@@ -55,15 +59,22 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
 - [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
 - [[D-583 - Os arquivos do teste nao tem pasta propria a limpeza apaga todos|D-583]] · Os arquivos do teste não têm pasta própria; a limpeza apaga todos
+- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota
+- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by
+- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre
+- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar
+- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão
+- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time
 - [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]] · A trava das portas aceita as duas regras de programar sem comentário
+- [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]] · Peça pronta na Expedição tem público próprio, e o João Lucas recebe
+- [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]] · A limpeza das colunas antigas: o que sai e o que fica
+- [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (35)
+## Provisórias ⏳ — valem até o dono dizer o contrário (27)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
-- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza
 - [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão
 - [[D-547 - O admin cria outro admin como hoje so o super admin cria|D-547]] · O admin cria outro admin, como hoje; só o super admin cria super admin
-- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin
 - [[D-549 - O time do gestor|D-549]] · O time do gestor
 - [[D-550 - O gestor ve so o time dele na Equipe e cadastra com|D-550]] · O gestor vê só o time dele na Equipe e cadastra com cargo pronto
 - [[D-551 - Alcance diferente vira permissao separada|D-551]] · Alcance diferente vira permissão separada
@@ -83,21 +94,15 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião
 - [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste
 - [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação
-- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota
-- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by
-- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre
 - [[D-609 - O aviso de erro das automacoes e so do dono|D-609]] · O aviso de erro das automações é só do dono
-- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar
-- [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]] · Peça pronta na Expedição continua só dos administradores
-- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão
 - [[D-613 - Nada sai de dentro de um teste nem pelas funcoes do servidor|D-613]] · Nada sai de dentro de um teste, nem pelas funções do servidor
 - [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português
-- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time
 - [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo
+- [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado
 
-## Revisadas por outra (1) — só para a história
+## Revisadas por outra (3) — só para a história
 
-[[D-137 - SESSAO-32 as respostas do dono tempo logado medicao nos|D-137]]
+[[D-137 - SESSAO-32 as respostas do dono tempo logado medicao nos|D-137]] · [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]]
 
 ## Onde mais ler (só o que a demanda tocar)
 

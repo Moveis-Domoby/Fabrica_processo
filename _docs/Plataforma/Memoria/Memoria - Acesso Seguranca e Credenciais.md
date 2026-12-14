@@ -101,3 +101,11 @@ tags: [memoria, aprendizado, tema/acesso]
 ### A-311
 
 - [2026-12-09] **A-311** (Claude Code, SESSAO-74) · **A matriz de permissões se gera do catálogo:** para cada porta que cita uma permissão, chame-a duas vezes com o cargo "tudo menos esta" e "tudo"; a única diferença entre as chamadas é a permissão, então o resultado TEM que mudar (recusa × passa, ou dados diferentes). Permissão nova entra sozinha; o que a chamada genérica não prova vira um caso montado (`supabase/testes/permissoes/cenarios.mjs`).
+
+### E-431
+
+- [2026-12-14] **E-431** (Claude Code, SESSAO-81, fila) · **A regra de reserva da conversão desfez a decisão do cargo nas contas que caíram nela.** A conversão de 08/12 dava a quem não estava na lista nominal o cargo mais próximo e, como ajuste individual, "tudo o que a pessoa tinha e o cargo não dá". O cargo Tablet do setor tinha sido decidido SEM chat e SEM sugestões ([[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]]) — e a reserva devolveu os 7 códigos às 6 contas de tablet, como ajuste. A bateria provava o cargo, não as contas reais. **Correção:** a atualização que tira exatamente os 7 códigos das contas de aparelho (autorizada pelo dono, 14/12) e a prova no banco das provas: toda conta de tablet sem ajuste individual. **Regra:** regra de "cobrir o antes" na conversão tem que respeitar o que a decisão TIRA do cargo — a lista do que se tira por decisão entra como exceção na própria reserva; e a conferência de depois olha as contas, não só os cargos.
+
+### A-324
+
+- [2026-12-14] **A-324** (Claude Code, SESSAO-81, fila) · **Apagar coluna com guarda dentro da própria atualização:** a atualização que apaga confere, ANTES, que nenhuma função dos esquemas da plataforma nem regra de leitura ainda cita a coluna (sem comentário e sem texto entre aspas; "papel" só quando é o da pessoa — o apelido da tabela, o new/old do gatilho dela, a lista do insert, o set do update) e **falha sem apagar** se achar. O guarda fica no banco (`plt_privado.fn_colunas_antigas_citadas()`) e a bateria das permissões o prova nos dois sentidos (limpo → vazio; com o gatilho antigo de volta → a atualização falha e as colunas ficam).

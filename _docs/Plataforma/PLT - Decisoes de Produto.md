@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**565 decisões** · 195 vigentes · 312 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-618.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**569 decisões** · 205 vigentes · 304 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-622.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -335,7 +335,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
 
-### Acesso e Usuários (59) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (61) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -354,10 +354,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
 - [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
 - [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
-- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza ⏳
 - [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão ⏳
 - [[D-547 - O admin cria outro admin como hoje so o super admin cria|D-547]] · O admin cria outro admin, como hoje; só o super admin cria super admin ⏳
-- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin ⏳
+- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin
 - [[D-549 - O time do gestor|D-549]] · O time do gestor ⏳
 - [[D-550 - O gestor ve so o time dele na Equipe e cadastra com|D-550]] · O gestor vê só o time dele na Equipe e cadastra com cargo pronto ⏳
 - [[D-551 - Alcance diferente vira permissao separada|D-551]] · Alcance diferente vira permissão separada ⏳
@@ -384,18 +383,21 @@ tags: [plataforma, decisoes, produto]
 - [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião ⏳
 - [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste ⏳
 - [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação ⏳
-- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota ⏳
-- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by ⏳
-- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre ⏳
+- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota
+- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by
+- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre
 - [[D-609 - O aviso de erro das automacoes e so do dono|D-609]] · O aviso de erro das automações é só do dono ⏳
-- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar ⏳
-- [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]] · Peça pronta na Expedição continua só dos administradores ⏳
-- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão ⏳
+- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar
+- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão
 - [[D-613 - Nada sai de dentro de um teste nem pelas funcoes do servidor|D-613]] · Nada sai de dentro de um teste, nem pelas funções do servidor ⏳
 - [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português ⏳
-- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time ⏳
+- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time
 - [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo ⏳
 - [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]] · A trava das portas aceita as duas regras de programar sem comentário
+- [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]] · Peça pronta na Expedição tem público próprio, e o João Lucas recebe
+- [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]] · A limpeza das colunas antigas: o que sai e o que fica
+- [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado ⏳
+- [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -571,7 +573,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo estiver…
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 
-### Revisadas por outra decisão (58) — ficam para a história; vale a que revisou
+### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
 - [[D-003 - Destino do card manual hoje automacao via API amanha|D-3]] · Destino do card: manual hoje, automação via API amanhã → [[D-059 - Quadros de producao so por arrasto o unico botao e Concluir|D-59]], [[D-099 - A automacao pode mover o card sozinha e serve para tudo quem|D-99]]
 - [[D-004 - Produtividade e bonificacao|D-4]] · Produtividade e bonificação → [[D-094 - Bonificacao descartada|D-94]]
@@ -631,6 +633,8 @@ tags: [plataforma, decisoes, produto]
 - [[D-467 - Apagar o grupo = arquivar|D-467]] · 'Apagar o grupo' = arquivar → [[D-494 - Arquivar e so pessoal e a conversa fica arquivada|D-494]]
 - [[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]] · Começar chamada em grupo segue a regra de escrever → [[D-501 - Chamadas no grupo todos so administradores ou desligadas|D-501]]
 - [[D-489 - Online agora e digitando mais economicos|D-489]] · “Online agora” e “digitando…” mais econômicos (5 min e 5 s) → [[D-498 - Online segue o temporizador de ausente da plataforma|D-498]]
+- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza → [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]]
+- [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]] · Peça pronta na Expedição continua só dos administradores → [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]]
 
 ### Números sem decisão
 

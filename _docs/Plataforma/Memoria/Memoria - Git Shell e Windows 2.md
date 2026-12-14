@@ -107,3 +107,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-430
 
 - [2026-12-11] **E-430** (Claude Code, SESSAO-76c r2, fila) · **`String.replace(texto, novo)` em JavaScript come o `$$` do texto novo**: o roteiro que acrescentou uma função plpgsql à atualização gravou `as $` e `end $;` no lugar de `as $$` e `end $$;` (no texto de troca, `$$` quer dizer "um cifrão"), e o banco local parou com "syntax error at or near $". **Correção:** em troca com SQL, usar `s.split(a).join(b)` ou `replace(a, () => b)`; e conferir o número de `$$` do arquivo depois de mexer.
+
+### E-432
+
+- [2026-12-14] **E-432** (Claude Code, SESSAO-81, fila) · **Reincidência da [[Memoria - Git Shell e Windows 2#E-429|E-429]] (duas vezes na mesma sessão) e da [[Memoria - Git Shell e Windows 1#E-74|E-74]].** (1) Um roteiro de troca escrito por heredoc com `'\n'` e `/\r/g` gravou um caractere de volta de linha DENTRO da expressão regular da bateria ("Invalid regular expression: missing /"); antes, outra troca por heredoc falhou ao casar e o gerador rodou pela metade, reescrevendo uma atualização ligada (desfeito com `git checkout` do arquivo). (2) Um `cd` para dentro do cofre, numa consulta só de leitura, mudou a pasta da sessão. **Correção:** roteiro de troca com barra invertida vai num arquivo escrito pela ferramenta de arquivo (ou a troca pela ferramenta Edit); sempre caminho absoluto; depois de qualquer troca, `git diff --stat` antes de rodar o gerador.

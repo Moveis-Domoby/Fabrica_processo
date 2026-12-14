@@ -8,7 +8,7 @@ tags: [dados, sessao-74, permissoes]
 
 > GERADO por `node scripts/permissoes/inventario.mjs`. A regra de antes é a da versão viva de cada função antes da troca; a permissão nova é a que a função pergunta ao motor depois dela ("ou" = basta uma). Base do guarda e da prova "ninguém perdeu nada". Diário: [[SESSAO-74]].
 
-**Contagem:** 414 portas públicas · 82 funções privadas · 11 gatilhos · 84 políticas do banco · 18 regras do armário de arquivos · 4 sinais ao vivo · 8 linhas de funções do servidor · 50 telas.
+**Contagem:** 440 portas públicas · 82 funções privadas · 14 gatilhos · 99 políticas do banco · 18 regras do armário de arquivos · 4 sinais ao vivo · 8 linhas de funções do servidor · 53 telas.
 
 ## Telas (rota → permissão → menu)
 | Rota | Permissão | Menu |
@@ -59,9 +59,12 @@ tags: [dados, sessao-74, permissoes]
 | `/configuracoes/chat` | `configuracoes.chat.gerir` | Chat |
 | `/configuracoes/chamadas` | `configuracoes.chat.gerir` | Chamadas |
 | `/configuracoes/api` | `configuracoes.api.gerir` | API e integrações |
+| `/configuracoes/interleads` | `configuracoes.interleads.ver` | Interleads |
+| `/configuracoes/mensagens-entrega` | `configuracoes.mensagens_entrega.gerir` | Mensagens de entrega |
 | `/configuracoes/espaco` | `configuracoes.espaco.ver` | Espaço dos arquivos |
 | `/super-admin/automacoes` | `super.automacoes` | Automações |
 | `/super-admin/auditoria` | `super.auditoria` | Auditoria |
+| `/super-admin/modo-espiao` | `super.espiao` | Modo espião |
 | `/tech/sugestao-de-melhoria` | `inicio.sugestoes.enviar` | Sugestão de melhoria |
 
 ## Funções do servidor
@@ -137,8 +140,6 @@ tags: [dados, sessao-74, permissoes]
 | realtime.messages · plt_chat_transmitir (INSERT) | — | — |
 | realtime.messages · plt_chat_online_ouvir (SELECT) | — | — |
 | public.plt_caminhoes · plt_caminhoes_admin_insere (INSERT) | admin | `configuracoes.caminhoes.gerir` |
-| public.plt_caminhoes · plt_caminhoes_admin_edita (UPDATE) | admin | `configuracoes.caminhoes.gerir` |
-| public.plt_caminhoes · plt_caminhoes_admin_exclui (DELETE) | admin | `configuracoes.caminhoes.gerir` |
 | public.plt_cards · plt_cards_admin_ajusta (UPDATE) | admin | `producao.setor.qualquer` |
 | public.plt_cards · plt_cards_criacao (INSERT) | admin; setores da pessoa | `producao.setor.qualquer` ou `producao.quadro.ver` |
 | public.plt_cards · plt_cards_leitura (SELECT) | admin; setores da pessoa | `producao.setor.qualquer` ou `producao.quadro.ver` |
@@ -147,8 +148,7 @@ tags: [dados, sessao-74, permissoes]
 | public.plt_webhooks · plt_webhooks_admin (ALL) | admin | `configuracoes.api.gerir` |
 | public.plt_webhook_entregas · plt_webhook_entregas_admin (SELECT) | admin | `configuracoes.api.gerir` |
 | public.plt_etapas · plt_etapas_gestao_insere (INSERT) | admin | `configuracoes.setores.etapas` |
-| public.plt_etapas · plt_etapas_gestao_edita (UPDATE) | admin | `configuracoes.setores.etapas` |
-| public.plt_etapas · plt_etapas_gestao_exclui (DELETE) | admin | `configuracoes.setores.etapas` |
+| public.plt_campos_valores · plt_espiao_mundo (ALL) | *nova* | — |
 | public.plt_eventos · plt_eventos_leitura (SELECT) | admin; setores da pessoa | `producao.setor.qualquer` |
 | public.plt_eventos · plt_eventos_registro (INSERT) | admin; setores da pessoa | `producao.setor.qualquer` |
 | public.plt_horarios_funcionamento · plt_horarios_admin_insere (INSERT) | admin | `configuracoes.tempo.regras` |
@@ -160,14 +160,10 @@ tags: [dados, sessao-74, permissoes]
 | public.plt_logs_atividade · plt_logs_atividade_leitura (SELECT) | super admin | `super.auditoria` |
 | public.plt_medicoes_web · plt_medicoes_web_leitura (SELECT) | super admin | `super.auditoria` |
 | public.plt_metas · plt_metas_criacao (INSERT) | admin | `dashboards.metas.ver_todas` ou `dashboards.metas.gerir` |
-| public.plt_metas · plt_metas_edicao (UPDATE) | admin | `dashboards.metas.ver_todas` |
 | public.plt_metas · plt_metas_leitura (SELECT) | admin; setores da pessoa | `dashboards.metas.ver_todas` ou `dashboards.metas.gerir` |
 | public.plt_notificacoes · plt_notificacoes_proprias (SELECT) | admin | `configuracoes.avisos.dos_outros` |
 | public.plt_programacoes · plt_programacoes_leitura (SELECT) | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` |
 | public.plt_setores · plt_setores_admin_insere (INSERT) | admin | `configuracoes.setores.editar` |
-| public.plt_setores · plt_setores_admin_edita (UPDATE) | admin | `configuracoes.setores.editar` |
-| public.plt_setores · plt_setores_admin_exclui (DELETE) | admin | `configuracoes.setores.editar` |
-| public.plt_tarefas · plt_tarefas_atualizacao (UPDATE) | admin | `inicio.afazeres.todos` ou `inicio.afazeres.time` |
 | public.plt_tarefas · plt_tarefas_criacao (INSERT) | admin | `inicio.afazeres.todos` ou `inicio.afazeres.time` |
 | public.plt_tarefas · plt_tarefas_leitura (SELECT) | admin; setores da pessoa | `inicio.afazeres.todos` |
 | public.plt_visualizacoes · plt_visualizacoes_leitura (SELECT) | admin; setores da pessoa | `producao.setor.qualquer` |
@@ -175,22 +171,44 @@ tags: [dados, sessao-74, permissoes]
 | public.plt_visualizacoes · plt_visualizacoes_proprias_edita (UPDATE) | admin | `producao.setor.qualquer` |
 | public.plt_visualizacoes · plt_visualizacoes_proprias_exclui (DELETE) | admin | `producao.setor.qualquer` |
 | public.plt_usuarios · plt_usuarios_admin_exclui (DELETE) | admin | `configuracoes.equipe.excluir` |
+| public.listas_disparo · listas_disparo_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.plt_programacoes · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo_membros · listas_disparo_membros_ver (SELECT) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
+| public.listas_disparo_membros · listas_disparo_membros_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.plt_tarefas · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo_eventos · listas_disparo_eventos_ver (SELECT) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
+| public.listas_disparo_eventos · listas_disparo_eventos_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.listas_disparo_eventos · listas_disparo_eventos_edita (UPDATE) | *nova* | `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.plt_notificacoes · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo_eventos · listas_disparo_eventos_exclui (DELETE) | *nova* | `comercial.listas.apagar` ou `comercial.listas.membros` |
+| public.tarifas_mensagem_whatsapp · tarifas_comercial (ALL) | módulo | `comercial.listas.ver` ou `comercial.dashboard.ver` ou `comercial.listas.custo` |
+| public.webhook_eventos_crm · webhook_eventos_crm_comercial_leitura (SELECT) | módulo | `comercial.listas.ver` ou `comercial.dashboard.ver` |
+| public.plt_cards · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_eventos · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_logs_atividade · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_chat_conversas · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_chat_participantes · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_chat_mensagens · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo_membros · plt_espiao_mundo (ALL) | *nova* | — |
+| public.listas_disparo_eventos · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_metas · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_metas_eventos · plt_espiao_mundo (ALL) | *nova* | — |
+| public.plt_caminhoes · plt_caminhoes_admin_edita (UPDATE) | admin | `configuracoes.caminhoes.gerir` |
+| public.plt_caminhoes · plt_caminhoes_admin_exclui (DELETE) | admin | — |
+| public.plt_setores · plt_setores_admin_edita (UPDATE) | admin | `configuracoes.setores.editar` |
+| public.plt_setores · plt_setores_admin_exclui (DELETE) | admin | — |
+| public.plt_etapas · plt_etapas_gestao_edita (UPDATE) | admin | `configuracoes.setores.etapas` |
+| public.plt_etapas · plt_etapas_gestao_exclui (DELETE) | admin | — |
 | public.plt_usuario_setores · plt_usuario_setores_gestao_edita (UPDATE) | admin | — |
 | public.plt_usuario_setores · plt_usuario_setores_gestao_exclui (DELETE) | admin | — |
+| public.plt_metas · plt_metas_edicao (UPDATE) | admin | `dashboards.metas.ver_todas` |
+| public.listas_disparo · listas_disparo_edita (UPDATE) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` ou `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.listas_disparo · listas_disparo_exclui (DELETE) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
+| public.listas_disparo_membros · listas_disparo_membros_edita (UPDATE) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` ou `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` |
+| public.listas_disparo_membros · listas_disparo_membros_exclui (DELETE) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
+| public.plt_tarefas · plt_tarefas_atualizacao (UPDATE) | admin | `inicio.afazeres.todos` ou `inicio.afazeres.time` |
 | public.listas_disparo · listas_disparo_ver (SELECT) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
-| public.listas_disparo · listas_disparo_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo · listas_disparo_edita (UPDATE) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo · listas_disparo_exclui (DELETE) | *nova* | `comercial.listas.criar` |
-| public.listas_disparo_membros · listas_disparo_membros_ver (SELECT) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
-| public.listas_disparo_membros · listas_disparo_membros_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo_membros · listas_disparo_membros_edita (UPDATE) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo_membros · listas_disparo_membros_exclui (DELETE) | *nova* | `comercial.listas.criar` |
-| public.listas_disparo_eventos · listas_disparo_eventos_ver (SELECT) | *nova* | `comercial.listas.ver` ou `comercial.dashboard.ver` |
-| public.listas_disparo_eventos · listas_disparo_eventos_insere (INSERT) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo_eventos · listas_disparo_eventos_edita (UPDATE) | *nova* | `comercial.listas.criar` ou `comercial.listas.disparar` |
-| public.listas_disparo_eventos · listas_disparo_eventos_exclui (DELETE) | *nova* | `comercial.listas.criar` |
-| public.tarifas_mensagem_whatsapp · tarifas_comercial (ALL) | módulo | `comercial.listas.ver` ou `comercial.dashboard.ver` ou `comercial.listas.criar` |
-| public.webhook_eventos_crm · webhook_eventos_crm_comercial_leitura (SELECT) | módulo | `comercial.listas.ver` ou `comercial.dashboard.ver` |
 
 ## Funções
 | Função | Regra de antes | Permissão nova | Alcance |
@@ -198,7 +216,8 @@ tags: [dados, sessao-74, permissoes]
 | privada · `fn_ajuste_concluir` | setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | — |  |
 | privada · `fn_alcanca_card` | *nova* | `producao.avulso.editar` ou `producao.avulso.editar_meus` ou `producao.card.editar_todos` | livre |
 | privada · `fn_alcanca_entrega` | *nova* | `rotas.entrega.confirmar` ou `rotas.entrega.confirmar_minhas` | livre |
-| privada · `fn_alertar_erro` | nível; super admin | `avisos.admin` | a pessoa do PIN / do aviso |
+| privada · `fn_alertar_erro` | nível; super admin | `avisos.sistema` ou `avisos.admin` | a pessoa do PIN / do aviso |
+| privada · `fn_anexos_do_card` | admin; quem edita o card (admin, logística, líder do setor; no avulso, criador e responsáveis) | `producao.anexo.tirar` | card que alcança |
 | privada · `fn_aparelho_no_setor` | *nova* | `producao.setor.qualquer` | livre |
 | privada · `fn_arquivar_pedido_excluido` | nível | `avisos.admin` | a pessoa do PIN / do aviso |
 | privada · `fn_automacao_acao` | nível; marca de líder | `avisos.admin` | a pessoa do PIN / do aviso |
@@ -207,10 +226,10 @@ tags: [dados, sessao-74, permissoes]
 | privada · `fn_avisar_publico` | público do aviso (admin, liderança, logística, PCP) | — |  |
 | privada · `fn_aviso_ligado` | super admin | `avisos.sistema` | a pessoa do PIN / do aviso |
 | privada · `fn_aviso_pode_ouvir` | logística (admin, nível logística ou setor de entrada/fim de linha); módulo; entregador; Modo TV; setor da pessoa, logística ou admin | `logistica.estoque.ver` ou `logistica.expedicao.ver` ou `pcp.quadro.ver` ou `rotas.programacao.ver` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` ou `rotas.entregas_do_dia.ver_minhas` ou `modos.tv.abrir` ou `logistica.danificados.ver` ou `comercial.listas.ver` | a pessoa do PIN / do aviso |
-| privada · `fn_aviso_publico_de` | logística da pessoa; nível; marca de líder | `avisos.admin` ou `avisos.lideranca` ou `avisos.logistica` ou `avisos.pcp` | a pessoa do PIN / do aviso |
+| privada · `fn_aviso_publico_de` | logística da pessoa; nível; marca de líder | `avisos.admin` ou `avisos.lideranca` ou `avisos.logistica` ou `avisos.pcp` ou `avisos.peca_pronta` ou `avisos.sistema` | a pessoa do PIN / do aviso |
 | privada · `fn_card_esquecido_disparar` | nível | `avisos.admin` | a pessoa do PIN / do aviso |
 | privada · `fn_card_pode_ouvir` | quem vê o card ou a equipe da rota | — |  |
-| privada · `fn_catalogo` | *nova* | `producao.quadro.ver` ou `producao.quadro.ver_todos` ou `producao.quadro.espiar_pin` ou `producao.setor.qualquer` ou `producao.card.executar` ou `producao.card.mover` ou `producao.card.mover_para_fila` ou `producao.card.montar_juntos` ou `producao.qualidade.parecer` ou `producao.card.pausar_outros` ou `producao.card.estornar` ou `producao.auxiliar` ou `producao.pin.qualquer_setor` ou `producao.pin.mover_logistica` ou `producao.card.editar` ou `producao.card.editar_todos` ou `producao.card.priorizar` ou `producao.card.etiquetar` ou `producao.card.responsavel` ou `producao.card.delegar` ou `producao.card.capa` ou `producao.card.arquivar` ou `producao.card.desarquivar` ou `producao.card.voltar_pcp` ou `producao.card.trocar_pecas` ou `producao.card.recuperar` ou `producao.card.comentar` ou `producao.card.mensagem_propria` ou `producao.card.mensagem_outros` ou `producao.card.mensagem_historico` ou `producao.anexo.enviar` ou `producao.anexo.tirar` ou `producao.anexo.ver_tirado` ou `producao.avulso.criar` ou `producao.avulso.editar` ou `producao.avulso.editar_meus` ou `producao.avulso.concluir` ou `producao.avulso.lancar` ou `producao.avulso.lancar_todos` ou `pcp.quadro.ver` ou `pcp.pedido.liberar` ou `pcp.pedido.liberar_parcial` ou `pcp.pedido.standby` ou `pcp.pedido.ocultar` ou `pcp.pedido.remover` ou `pcp.pedido.cancelar` ou `pcp.pedido.devolver` ou `pcp.pedido.ajustar` ou `pcp.pedido.incluir` ou `pcp.avisos.resolver` ou `pcp.ajuste.abrir` ou `pcp.producao.definir_id` ou `pedidos.todos.ver` ou `pedidos.cancelados.ver` ou `pedidos.entrega.mudar_data` ou `pedidos.endereco.editar` ou `pedidos.endereco.editar_entregue` ou `pedidos.pedido.voltar_pcp` ou `pedidos.pedido.devolver` ou `pedidos.tiny.ver` ou `pedidos.campos.preencher` ou `logistica.expedicao.ver` ou `logistica.peca.alocar` ou `logistica.peca.liberar` ou `logistica.destino.decidir` ou `logistica.estoque.ver` ou `logistica.estoque.movimentar` ou `logistica.estoque.repor` ou `logistica.estoque.minimos` ou `logistica.estoque.cobertura` ou `logistica.estoque.imagem` ou `logistica.danificados.ver` ou `logistica.danificados.resolver` ou `logistica.devolucao.ver` ou `logistica.devolucao.decidir` ou `rotas.programacao.ver` ou `rotas.programacao.programar` ou `rotas.programacao.desprogramar` ou `rotas.rota.montar` ou `rotas.rota.equipe` ou `rotas.rota.lancar` ou `rotas.parada.salvar` ou `rotas.parada.concluir` ou `rotas.parada.remover` ou `rotas.mapa.marcar` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` ou `rotas.entregas_do_dia.ver_minhas` ou `rotas.entrega.confirmar` ou `rotas.entrega.confirmar_minhas` ou `rotas.entrega.parcial` ou `rotas.entrega.parcial_ver` ou `rotas.entrega.parcial_revogar` ou `rotas.entrega.nao_realizada` ou `rotas.entrega.desfazer` ou `rotas.entrega.desfazer_antiga` ou `rotas.entrega.corrigir_dia` ou `comercial.recompra.ver` ou `comercial.dashboard.ver` ou `comercial.listas.ver` ou `comercial.listas.criar` ou `comercial.listas.disparar` ou `dashboards.meu_desempenho.ver` ou `dashboards.tempos_pessoas.ver` ou `dashboards.tempos_pessoas.ver_todos` ou `dashboards.tempos_producao.ver` ou `dashboards.tempos_producao.ver_setor` ou `dashboards.tempos_painel.configurar` ou `dashboards.visao_do_dia.ver` ou `dashboards.pessoas.ver` ou `dashboards.qualidade.ver` ou `dashboards.motivos.ver` ou `dashboards.metas.gerir` ou `dashboards.metas.ver_todas` ou `chat.conversar` ou `chat.grupo.criar` ou `chat.grupo.criar_sempre` ou `chat.canal_avisos.criar` ou `chat.mencionar_todos` ou `chat.ligar` ou `chat.gravar` ou `chat.mensagem.fixar` ou `chat.mensagem.apagar_outros` ou `chat.mensagem.historico` ou `chat.grupos.administrar` ou `chat.figurinhas.empresa` ou `chat.grupos_excluidos.ver` ou `inicio.afazeres.time` ou `inicio.afazeres.todos` ou `inicio.sugestoes.enviar` ou `inicio.sugestoes.mover` ou `configuracoes.equipe.ver` ou `configuracoes.equipe.cadastrar` ou `configuracoes.equipe.editar` ou `configuracoes.equipe.vinculos` ou `configuracoes.equipe.arquivar` ou `configuracoes.equipe.excluir` ou `configuracoes.equipe.resetar_senha` ou `configuracoes.equipe.pin` ou `configuracoes.equipe.nascimento` ou `configuracoes.cargos.ver` ou `configuracoes.cargos.gerir` ou `configuracoes.permissoes.ajustar` ou `configuracoes.setores.ver` ou `configuracoes.setores.editar` ou `configuracoes.setores.etapas` ou `configuracoes.setores.limite` ou `configuracoes.setores.qualidade` ou `configuracoes.setores.pin` ou `configuracoes.imagens.enviar` ou `configuracoes.avisos.ver` ou `configuracoes.avisos.dos_outros` ou `configuracoes.tempo.regras` ou `configuracoes.tempo.hora_extra` ou `configuracoes.tempo.decidir` ou `configuracoes.estoque.gerir` ou `configuracoes.produtos.gerir` ou `configuracoes.caminhoes.gerir` ou `configuracoes.motivos.gerir` ou `configuracoes.etiquetas.criar` ou `configuracoes.etiquetas.gerir` ou `configuracoes.campos.gerir` ou `configuracoes.pcp.prazo_ocultos` ou `configuracoes.chat.gerir` ou `configuracoes.api.gerir` ou `configuracoes.espaco.ver` ou `avisos.pcp` ou `avisos.logistica` ou `avisos.lideranca` ou `avisos.admin` ou `avisos.sistema` ou `modos.tablet.so` ou `modos.tablet.abrir` ou `modos.tv.so` ou `modos.tv.abrir` ou `modos.tv.botao` ou `modos.entregador.so` ou `super.automacoes` ou `super.auditoria` ou `super.tiny` ou `super.areas` ou `super.cargos_admin` ou `super.espiao` ou `super.convidados` | livre |
+| privada · `fn_catalogo` | *nova* | `producao.quadro.ver` ou `producao.quadro.ver_todos` ou `producao.quadro.espiar_pin` ou `producao.setor.qualquer` ou `producao.card.executar` ou `producao.card.mover` ou `producao.card.mover_para_fila` ou `producao.card.montar_juntos` ou `producao.qualidade.parecer` ou `producao.card.pausar_outros` ou `producao.card.estornar` ou `producao.auxiliar` ou `producao.pin.qualquer_setor` ou `producao.pin.mover_logistica` ou `producao.card.editar` ou `producao.card.editar_todos` ou `producao.card.priorizar` ou `producao.card.etiquetar` ou `producao.card.responsavel` ou `producao.card.delegar` ou `producao.card.capa` ou `producao.card.arquivar` ou `producao.card.desarquivar` ou `producao.card.voltar_pcp` ou `producao.card.trocar_pecas` ou `producao.card.recuperar` ou `producao.card.comentar` ou `producao.card.mensagem_propria` ou `producao.card.mensagem_outros` ou `producao.card.mensagem_historico` ou `producao.anexo.enviar` ou `producao.anexo.tirar` ou `producao.anexo.ver_tirado` ou `producao.avulso.criar` ou `producao.avulso.editar` ou `producao.avulso.editar_meus` ou `producao.avulso.concluir` ou `producao.avulso.lancar` ou `producao.avulso.lancar_todos` ou `pcp.quadro.ver` ou `pcp.pedido.liberar` ou `pcp.pedido.liberar_parcial` ou `pcp.pedido.standby` ou `pcp.pedido.ocultar` ou `pcp.pedido.remover` ou `pcp.pedido.cancelar` ou `pcp.pedido.devolver` ou `pcp.pedido.ajustar` ou `pcp.pedido.incluir` ou `pcp.avisos.resolver` ou `pcp.ajuste.abrir` ou `pcp.producao.definir_id` ou `pedidos.todos.ver` ou `pedidos.cancelados.ver` ou `pedidos.entrega.mudar_data` ou `pedidos.endereco.editar` ou `pedidos.endereco.editar_entregue` ou `pedidos.pedido.voltar_pcp` ou `pedidos.pedido.devolver` ou `pedidos.tiny.ver` ou `pedidos.campos.preencher` ou `logistica.expedicao.ver` ou `logistica.peca.alocar` ou `logistica.peca.liberar` ou `logistica.destino.decidir` ou `logistica.estoque.ver` ou `logistica.estoque.movimentar` ou `logistica.estoque.repor` ou `logistica.estoque.minimos` ou `logistica.estoque.cobertura` ou `logistica.estoque.imagem` ou `logistica.danificados.ver` ou `logistica.danificados.resolver` ou `logistica.devolucao.ver` ou `logistica.devolucao.decidir` ou `rotas.programacao.ver` ou `rotas.programacao.programar` ou `rotas.programacao.desprogramar` ou `rotas.rota.montar` ou `rotas.rota.equipe` ou `rotas.rota.lancar` ou `rotas.parada.salvar` ou `rotas.parada.concluir` ou `rotas.parada.remover` ou `rotas.mapa.marcar` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` ou `rotas.entregas_do_dia.ver_minhas` ou `rotas.entrega.confirmar` ou `rotas.entrega.confirmar_minhas` ou `rotas.entrega.parcial` ou `rotas.entrega.parcial_ver` ou `rotas.entrega.parcial_revogar` ou `rotas.entrega.nao_realizada` ou `rotas.entrega.desfazer` ou `rotas.entrega.desfazer_antiga` ou `rotas.entrega.corrigir_dia` ou `comercial.recompra.ver` ou `comercial.recompra.exportar` ou `comercial.dashboard.ver` ou `comercial.listas.ver` ou `comercial.listas.exportar` ou `comercial.listas.criar` ou `comercial.listas.renomear` ou `comercial.listas.apagar` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.enviar_membro` ou `comercial.listas.disparar` ou `dashboards.meu_desempenho.ver` ou `dashboards.tempos_pessoas.ver` ou `dashboards.tempos_pessoas.ver_todos` ou `dashboards.tempos_producao.ver` ou `dashboards.tempos_producao.ver_setor` ou `dashboards.tempos_painel.configurar` ou `dashboards.visao_do_dia.ver` ou `dashboards.pessoas.ver` ou `dashboards.qualidade.ver` ou `dashboards.motivos.ver` ou `dashboards.metas.gerir` ou `dashboards.metas.ver_todas` ou `chat.conversar` ou `chat.grupo.criar` ou `chat.grupo.criar_sempre` ou `chat.canal_avisos.criar` ou `chat.mencionar_todos` ou `chat.ligar` ou `chat.gravar` ou `chat.mensagem.fixar` ou `chat.mensagem.apagar_outros` ou `chat.mensagem.historico` ou `chat.grupos.administrar` ou `chat.figurinhas.empresa` ou `chat.grupos_excluidos.ver` ou `inicio.afazeres.time` ou `inicio.afazeres.todos` ou `inicio.sugestoes.enviar` ou `inicio.sugestoes.mover` ou `configuracoes.equipe.ver` ou `configuracoes.equipe.cadastrar` ou `configuracoes.equipe.editar` ou `configuracoes.equipe.vinculos` ou `configuracoes.equipe.arquivar` ou `configuracoes.equipe.excluir` ou `configuracoes.equipe.resetar_senha` ou `configuracoes.equipe.pin` ou `configuracoes.equipe.nascimento` ou `configuracoes.cargos.ver` ou `configuracoes.cargos.gerir` ou `configuracoes.permissoes.ajustar` ou `configuracoes.setores.ver` ou `configuracoes.setores.editar` ou `configuracoes.setores.etapas` ou `configuracoes.setores.limite` ou `configuracoes.setores.qualidade` ou `configuracoes.setores.pin` ou `configuracoes.imagens.enviar` ou `configuracoes.avisos.ver` ou `configuracoes.avisos.dos_outros` ou `configuracoes.tempo.regras` ou `configuracoes.tempo.hora_extra` ou `configuracoes.tempo.decidir` ou `configuracoes.estoque.gerir` ou `configuracoes.produtos.gerir` ou `configuracoes.caminhoes.gerir` ou `configuracoes.motivos.gerir` ou `configuracoes.etiquetas.criar` ou `configuracoes.etiquetas.gerir` ou `configuracoes.campos.gerir` ou `configuracoes.pcp.prazo_ocultos` ou `configuracoes.chat.gerir` ou `configuracoes.api.gerir` ou `configuracoes.interleads.ver` ou `configuracoes.interleads.ligar` ou `configuracoes.mensagens_entrega.gerir` ou `configuracoes.espaco.ver` ou `avisos.pcp` ou `avisos.logistica` ou `avisos.lideranca` ou `avisos.admin` ou `avisos.peca_pronta` ou `avisos.sistema` ou `modos.tablet.so` ou `modos.tablet.abrir` ou `modos.tv.so` ou `modos.tv.abrir` ou `modos.tv.botao` ou `modos.entregador.so` ou `super.automacoes` ou `super.auditoria` ou `super.tiny` ou `super.areas` ou `super.cargos_admin` ou `super.espiao` ou `super.convidados` | livre |
 | privada · `fn_chat_administra` | nível | `chat.grupos.administrar` | a pessoa do PIN / do aviso |
 | privada · `fn_chat_contato_cartao` | nível | — |  |
 | privada · `fn_chat_eh_lider` | nível; marca de líder | `chat.grupo.criar_sempre` | livre |
@@ -235,14 +254,13 @@ tags: [dados, sessao-74, permissoes]
 | privada · `fn_eh_super_admin` | nível; super admin | — |  |
 | privada · `fn_endereco_mudar` | admin; logística (admin, nível logística ou setor de entrada/fim de linha) | `pedidos.endereco.editar` ou `pedidos.endereco.editar_entregue` | livre |
 | privada · `fn_lider_do_setor` | marca de líder | — |  |
-| privada · gatilho · `fn_lista_disparo_conferir` | *nova* | `comercial.listas.disparar` | livre |
+| privada · gatilho · `fn_lista_disparo_conferir` | *nova* | `comercial.listas.criar` ou `comercial.listas.apagar` ou `comercial.listas.disparar` ou `comercial.listas.renomear` ou `comercial.listas.mensagem` ou `comercial.listas.custo` ou `comercial.listas.membros` ou `comercial.listas.corrigir_nome` ou `comercial.listas.enviar_membro` | livre |
 | privada · gatilho · `fn_logar_usuario` | nível | — |  |
 | privada · `fn_motivos_alcance` | setores em que é líder (admin: todos) | `dashboards.motivos.ver` | onde é gestor |
 | privada · `fn_na_equipe_da_rota` | só "pessoa ativa logada" (ou nenhuma) | `rotas.entrega.confirmar_minhas` | livre |
 | privada · `fn_negar_sem_modulo` | módulo | `comercial.recompra.ver` ou `dashboards.tempos_producao.ver` | livre |
 | privada · `fn_pcp_ocultos_linhas` | logística (admin, nível logística ou setor de entrada/fim de linha) | `pcp.quadro.ver` | livre |
 | privada · `fn_pcp_pecas_do_pedido` | nível | — |  |
-| privada · `fn_permissoes_da_regra` | *nova* | `producao.quadro.ver_todos` ou `producao.setor.qualquer` ou `producao.card.executar` ou `producao.card.mover` ou `producao.card.mover_para_fila` ou `producao.card.montar_juntos` ou `producao.card.pausar_outros` ou `producao.card.estornar` ou `producao.auxiliar` ou `producao.pin.qualquer_setor` ou `producao.card.editar_todos` ou `producao.card.delegar` ou `producao.card.arquivar` ou `producao.card.desarquivar` ou `producao.card.voltar_pcp` ou `producao.card.trocar_pecas` ou `producao.card.recuperar` ou `producao.card.mensagem_historico` ou `producao.anexo.ver_tirado` ou `producao.avulso.criar` ou `producao.avulso.editar` ou `producao.avulso.lancar_todos` ou `pcp.quadro.ver` ou `pcp.pedido.liberar` ou `pcp.pedido.liberar_parcial` ou `pcp.pedido.standby` ou `pcp.pedido.ocultar` ou `pcp.pedido.remover` ou `pcp.pedido.cancelar` ou `pcp.pedido.devolver` ou `pcp.pedido.incluir` ou `pcp.avisos.resolver` ou `pcp.ajuste.abrir` ou `pcp.producao.definir_id` ou `pedidos.todos.ver` ou `pedidos.cancelados.ver` ou `pedidos.entrega.mudar_data` ou `pedidos.endereco.editar` ou `pedidos.endereco.editar_entregue` ou `pedidos.pedido.voltar_pcp` ou `pedidos.pedido.devolver` ou `pedidos.tiny.ver` ou `pedidos.campos.preencher` ou `logistica.expedicao.ver` ou `logistica.peca.alocar` ou `logistica.peca.liberar` ou `logistica.destino.decidir` ou `logistica.estoque.ver` ou `logistica.estoque.movimentar` ou `logistica.estoque.repor` ou `logistica.estoque.minimos` ou `logistica.estoque.cobertura` ou `logistica.estoque.imagem` ou `logistica.danificados.ver` ou `logistica.danificados.resolver` ou `logistica.devolucao.ver` ou `logistica.devolucao.decidir` ou `rotas.programacao.ver` ou `rotas.programacao.programar` ou `rotas.programacao.desprogramar` ou `rotas.rota.montar` ou `rotas.rota.equipe` ou `rotas.rota.lancar` ou `rotas.parada.salvar` ou `rotas.parada.concluir` ou `rotas.parada.remover` ou `rotas.mapa.marcar` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` ou `rotas.entrega.confirmar` ou `rotas.entrega.parcial_ver` ou `rotas.entrega.parcial_revogar` ou `rotas.entrega.desfazer_antiga` ou `rotas.entrega.corrigir_dia` ou `comercial.recompra.ver` ou `comercial.dashboard.ver` ou `comercial.listas.ver` ou `comercial.listas.criar` ou `comercial.listas.disparar` ou `dashboards.tempos_pessoas.ver_todos` ou `dashboards.tempos_producao.ver_setor` ou `dashboards.tempos_painel.configurar` ou `dashboards.visao_do_dia.ver` ou `dashboards.pessoas.ver` ou `dashboards.qualidade.ver` ou `dashboards.motivos.ver` ou `dashboards.metas.gerir` ou `dashboards.metas.ver_todas` ou `chat.grupo.criar_sempre` ou `chat.canal_avisos.criar` ou `chat.mensagem.historico` ou `chat.grupos.administrar` ou `chat.figurinhas.empresa` ou `inicio.afazeres.time` ou `inicio.afazeres.todos` ou `configuracoes.equipe.ver` ou `configuracoes.equipe.cadastrar` ou `configuracoes.equipe.editar` ou `configuracoes.equipe.vinculos` ou `configuracoes.equipe.arquivar` ou `configuracoes.equipe.excluir` ou `configuracoes.equipe.resetar_senha` ou `configuracoes.equipe.pin` ou `configuracoes.equipe.nascimento` ou `configuracoes.cargos.ver` ou `configuracoes.cargos.gerir` ou `configuracoes.permissoes.ajustar` ou `configuracoes.setores.ver` ou `configuracoes.setores.editar` ou `configuracoes.setores.etapas` ou `configuracoes.setores.limite` ou `configuracoes.setores.qualidade` ou `configuracoes.setores.pin` ou `configuracoes.imagens.enviar` ou `configuracoes.avisos.ver` ou `configuracoes.avisos.dos_outros` ou `configuracoes.tempo.regras` ou `configuracoes.tempo.hora_extra` ou `configuracoes.tempo.decidir` ou `configuracoes.estoque.gerir` ou `configuracoes.produtos.gerir` ou `configuracoes.caminhoes.gerir` ou `configuracoes.motivos.gerir` ou `configuracoes.etiquetas.criar` ou `configuracoes.etiquetas.gerir` ou `configuracoes.campos.gerir` ou `configuracoes.pcp.prazo_ocultos` ou `configuracoes.chat.gerir` ou `configuracoes.api.gerir` ou `configuracoes.espaco.ver` ou `avisos.pcp` ou `avisos.logistica` ou `avisos.lideranca` ou `avisos.admin` ou `modos.tv.abrir` ou `rotas.entregas_do_dia.ver_minhas` ou `dashboards.meu_desempenho.ver` ou `dashboards.tempos_pessoas.ver` ou `dashboards.tempos_producao.ver` ou `producao.pin.mover_logistica` ou `producao.quadro.espiar_pin` ou `modos.entregador.so` ou `modos.tv.so` ou `pcp.pedido.ajustar` ou `chat.grupos_excluidos.ver` ou `inicio.sugestoes.mover` ou `avisos.sistema` ou `super.automacoes` ou `super.auditoria` ou `super.tiny` ou `modos.tablet.so` ou `producao.quadro.ver` ou `producao.qualidade.parecer` ou `producao.card.editar` ou `producao.card.priorizar` ou `producao.card.etiquetar` ou `producao.card.responsavel` ou `producao.card.comentar` ou `producao.card.mensagem_propria` ou `producao.anexo.enviar` ou `producao.anexo.tirar` ou `producao.avulso.editar_meus` ou `producao.avulso.concluir` ou `producao.avulso.lancar` ou `rotas.entrega.confirmar_minhas` ou `rotas.entrega.parcial` ou `rotas.entrega.nao_realizada` ou `rotas.entrega.desfazer` ou `chat.conversar` ou `chat.grupo.criar` ou `chat.mencionar_todos` ou `chat.ligar` ou `chat.gravar` ou `chat.mensagem.fixar` ou `inicio.sugestoes.enviar` ou `modos.tablet.abrir` ou `modos.tv.botao` | livre |
 | privada · `fn_pode_anexar` | logística ou equipe da rota; setor, executor, participante, logística ou admin | — | entrega que alcança |
 | privada · `fn_pode_criar_avulso` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); líder de algum setor | `producao.avulso.criar` | livre |
 | privada · `fn_pode_editar_card` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); líder do setor | `producao.card.editar` | card que alcança |
@@ -253,14 +271,17 @@ tags: [dados, sessao-74, permissoes]
 | privada · `fn_pode_priorizar` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); quem edita o card (admin, logística, líder do setor; no avulso, criador e responsáveis) | `producao.card.priorizar` ou `producao.card.editar_todos` | card que alcança |
 | privada · `fn_pode_ver_card` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); setores da pessoa | `producao.quadro.ver_todos` ou `producao.quadro.ver` | setores da pessoa |
 | privada · `fn_pode_ver_expedicao` | admin; nível; módulos | `logistica.expedicao.ver` | livre |
-| privada · `fn_pode_ver_quadro` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); setores da pessoa | `producao.quadro.ver_todos` ou `producao.quadro.ver` | setores da pessoa |
+| privada · `fn_pode_ver_quadro` | admin; logística (admin, nível logística ou setor de entrada/fim de linha); setores da pessoa | `producao.quadro.ver_todos` ou `producao.quadro.ver` ou `producao.quadro.espiar_pin` | setores da pessoa |
 | privada · `fn_pode_vincular` | *nova* | `configuracoes.equipe.vinculos` ou `producao.setor.qualquer` | onde é gestor |
 | privada · gatilho · `fn_reagir_pedido` | nível | `avisos.admin` | a pessoa do PIN / do aviso |
-| privada · gatilho · `fn_reagir_qualidade` | nível; marca de líder | `avisos.admin` ou `avisos.lideranca` | onde é gestor, a pessoa do PIN / do aviso |
+| privada · gatilho · `fn_reagir_qualidade` | nível; marca de líder | `avisos.peca_pronta` ou `avisos.admin` ou `avisos.lideranca` | onde é gestor, a pessoa do PIN / do aviso |
+| privada · gatilho · `fn_recusa_em_portugues` | *nova* | `dashboards.metas.ver_todas` ou `dashboards.metas.gerir` | onde é gestor |
 | privada · `fn_rota_aplicar_ordem` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.rota.montar` ou `rotas.parada.salvar` ou `rotas.programacao.programar` ou `rotas.programacao.desprogramar` | livre |
 | privada · `fn_setores_dashboard` | admin; marca de líder | `dashboards.visao_do_dia.ver` | onde é gestor |
 | privada · `fn_setores_que_giro` | *nova* | `producao.setor.qualquer` | livre |
 | privada · `fn_setores_que_lidero` | marca de líder | `configuracoes.equipe.ver` | onde é gestor |
+| privada · gatilho · `fn_tarefa_mudar_recusa` | *nova* | `inicio.afazeres.todos` ou `inicio.afazeres.time` | onde é gestor |
+| privada · gatilho · `fn_tarefa_para_outros` | *nova* | `inicio.afazeres.todos` ou `inicio.afazeres.time` | onde é gestor |
 | privada · `fn_tem_modo_tv` | módulos | `modos.tv.botao` | a pessoa do PIN / do aviso |
 | privada · `fn_tem_modulo` | nível; módulos | `dashboards.tempos_producao.ver` ou `comercial.recompra.ver` ou `rotas.entregas_do_dia.ver` ou `rotas.entregas_do_dia.ver_minhas` ou `modos.tv.botao` | livre |
 | privada · `fn_tempo_calendario_mudou` | nível | — |  |
@@ -303,6 +324,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_aguardo_contagens` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.expedicao.ver` | livre |
 | `plt_fn_ajuste_abrir` | logística (admin, nível logística ou setor de entrada/fim de linha) | `pcp.ajuste.abrir` ou `logistica.devolucao.decidir` | livre |
 | `plt_fn_alocar_peca` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.peca.alocar` ou `pcp.pedido.liberar` ou `logistica.devolucao.decidir` | livre |
+| `plt_fn_anexo_miniatura` | quem vê o card ou a equipe da rota | — |  |
 | `plt_fn_anexo_registrar` | quem vê o card ou a equipe da rota; setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | `producao.anexo.enviar` | a pessoa do PIN / do aviso |
 | `plt_fn_anexo_remover` | admin; quem edita o card (admin, logística, líder do setor; no avulso, criador e responsáveis); setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | `producao.anexo.tirar` | card que alcança, a pessoa do PIN / do aviso |
 | `plt_fn_anexos` | admin; quem vê o card ou a equipe da rota | `producao.anexo.ver_tirado` | livre |
@@ -324,6 +346,16 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_automacoes_abertura` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_auxilio_encerrar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_aviso_definir` | admin; público do aviso (admin, liderança, logística, PCP); super admin | `configuracoes.avisos.dos_outros` ou `avisos.sistema` | time (abaixo), a pessoa do PIN / do aviso |
+| `plt_fn_aviso_entrega_achar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_anotar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_clientes` | admin | `configuracoes.mensagens_entrega.gerir` | livre |
+| `plt_fn_aviso_entrega_config` | admin | `configuracoes.mensagens_entrega.gerir` | livre |
+| `plt_fn_aviso_entrega_falha_whatsapp` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_fim_rodada` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_para_encerrar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_preparar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_responder` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_aviso_entrega_salvar` | admin | `configuracoes.mensagens_entrega.gerir` | livre |
 | `plt_fn_avisos` | admin; público do aviso (admin, liderança, logística, PCP); nível; super admin | `configuracoes.avisos.dos_outros` ou `avisos.sistema` | time (abaixo), a pessoa do PIN / do aviso |
 | `plt_fn_avulso_concluir` | quem edita o card (admin, logística, líder do setor; no avulso, criador e responsáveis); setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | `producao.avulso.concluir` | card que alcança, a pessoa do PIN / do aviso |
 | `plt_fn_avulso_criar` | admin, logística ou líder | — |  |
@@ -337,6 +369,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_campo_excluir` | admin | `configuracoes.campos.gerir` | livre |
 | `plt_fn_campo_salvar` | admin | `configuracoes.campos.gerir` | livre |
 | `plt_fn_card_auxiliar` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_card_capa` | quem vê o card ou a equipe da rota; setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | `producao.card.capa` | a pessoa do PIN / do aviso |
 | `plt_fn_card_comentar` | quem vê o card ou a equipe da rota; setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | `producao.card.comentar` | a pessoa do PIN / do aviso |
 | `plt_fn_card_editar` | quem edita o card (admin, logística, líder do setor; no avulso, criador e responsáveis) | `producao.card.editar` | card que alcança |
 | `plt_fn_card_esquecido_responder` | setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha; nível; marca de líder | `producao.card.pausar_outros` | onde é gestor |
@@ -380,7 +413,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_chat_conversas_v2` | super admin; administrador do grupo ou admin; nível | `chat.grupos_excluidos.ver` | livre |
 | `plt_fn_chat_criar_canal` | admin ou líder; nível | `chat.grupo.criar_sempre` | livre |
 | `plt_fn_chat_criar_canal_avisos` | admin; nível | `chat.canal_avisos.criar` | livre |
-| `plt_fn_chat_criar_grupo` | nível | — |  |
+| `plt_fn_chat_criar_grupo` | nível | `chat.grupo.criar` ou `chat.grupo.criar_sempre` | livre |
 | `plt_fn_chat_dados_conversa` | admin; administrador do grupo ou admin; nível | `chat.canal_avisos.criar` | livre |
 | `plt_fn_chat_definir_config` | admin | `configuracoes.chat.gerir` | livre |
 | `plt_fn_chat_definir_escritor` | admin; nível | `chat.canal_avisos.criar` | livre |
@@ -465,15 +498,15 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_dash_motivos` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_dash_motivos_detalhe` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_dash_pcp_dia` | setores em que é líder (admin: todos) | `dashboards.visao_do_dia.ver` | onde é gestor |
-| `plt_fn_dash_pessoas_abertura` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_dash_pessoas_abertura` | só "pessoa ativa logada" (ou nenhuma) | `dashboards.pessoas.ver` | livre |
 | `plt_fn_dash_producao_hora` | setores em que é líder (admin: todos) | `dashboards.visao_do_dia.ver` | onde é gestor |
 | `plt_fn_dash_qualidade` | setores em que é líder (admin: todos) | `dashboards.qualidade.ver` | onde é gestor |
-| `plt_fn_dash_qualidade_abertura` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_dash_qualidade_abertura` | só "pessoa ativa logada" (ou nenhuma) | `dashboards.qualidade.ver` | livre |
 | `plt_fn_dash_tempos_item` | setores em que é líder (admin: todos) | `dashboards.visao_do_dia.ver` ou `dashboards.pessoas.ver` | onde é gestor |
 | `plt_fn_dash_tempos_pessoa` | setores em que é líder (admin: todos) | `dashboards.pessoas.ver` | onde é gestor |
 | `plt_fn_dash_tempos_setor` | setores em que é líder (admin: todos) | `dashboards.visao_do_dia.ver` ou `dashboards.pessoas.ver` | onde é gestor |
 | `plt_fn_dash_tendencia_semanas` | setores em que é líder (admin: todos) | `dashboards.visao_do_dia.ver` | onde é gestor |
-| `plt_fn_dash_visao_do_dia` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_dash_visao_do_dia` | só "pessoa ativa logada" (ou nenhuma) | `dashboards.visao_do_dia.ver` | livre |
 | `plt_fn_definir_id_producao` | logística (admin, nível logística ou setor de entrada/fim de linha) | `pcp.producao.definir_id` | livre |
 | `plt_fn_definir_limite_execucoes` | admin; líder do setor | `configuracoes.setores.limite` | onde é gestor |
 | `plt_fn_definir_nascimento` | admin | `configuracoes.equipe.nascimento` | time (abaixo) |
@@ -486,9 +519,11 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_devolucao_detalhe` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.devolucao.ver` | livre |
 | `plt_fn_devolucao_realocar_opcoes` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.devolucao.decidir` | livre |
 | `plt_fn_devolucoes` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.devolucao.ver` | livre |
+| `plt_fn_disparo_corrigir_nome` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_disparo_pedidos` | módulo | `comercial.listas.ver` | livre |
 | `plt_fn_entrega_corrigir_dia` | admin | `rotas.entrega.corrigir_dia` | livre |
 | `plt_fn_entrega_desfazer` | admin; logística ou equipe da rota | `rotas.entrega.desfazer_antiga` ou `rotas.entrega.desfazer` | entrega que alcança |
-| `plt_fn_entrega_nao_realizada` | logística ou equipe da rota | `rotas.entrega.nao_realizada` | entrega que alcança |
+| `plt_fn_entrega_nao_realizada` | logística (admin, nível logística ou setor de entrada/fim de linha); logística ou equipe da rota | `rotas.entrega.nao_realizada` | entrega que alcança |
 | `plt_fn_entrega_parcial` | logística (admin, nível logística ou setor de entrada/fim de linha); logística ou equipe da rota | `rotas.entrega.parcial` ou `rotas.entrega.confirmar` | entrega que alcança |
 | `plt_fn_entrega_parcial_abrir` | logística (admin, nível logística ou setor de entrada/fim de linha); logística ou equipe da rota | `rotas.entrega.parcial` ou `rotas.entrega.confirmar` | entrega que alcança |
 | `plt_fn_entrega_parcial_previa` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.entrega.parcial_revogar` | livre |
@@ -500,6 +535,14 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_equipe_abertura` | nível; super admin; módulos; marca de líder; "pode ajudar" | `configuracoes.equipe.ver` ou `configuracoes.equipe.cadastrar` ou `configuracoes.equipe.vinculos` | onde é gestor, time (abaixo) |
 | `plt_fn_equipe_autorizar` | *nova* | `configuracoes.equipe.cadastrar` ou `configuracoes.equipe.editar` ou `configuracoes.equipe.pin` ou `configuracoes.setores.pin` ou `producao.quadro.espiar_pin` ou `producao.setor.qualquer` | onde é gestor, time (abaixo) |
 | `plt_fn_equipe_definir` | logística (admin, nível logística ou setor de entrada/fim de linha); entregador | `rotas.rota.equipe` ou `rotas.entregas_do_dia.ver_minhas` | a pessoa do PIN / do aviso |
+| `plt_fn_espiao_abrir` | *nova* | `super.espiao` | livre |
+| `plt_fn_espiao_conta_registrar` | *nova* | — |  |
+| `plt_fn_espiao_convidar` | *nova* | `super.convidados` | livre |
+| `plt_fn_espiao_copiar` | *nova* | `producao.quadro.ver` ou `producao.quadro.ver_todos` | livre |
+| `plt_fn_espiao_encerrar` | *nova* | — |  |
+| `plt_fn_espiao_entrar` | *nova* | `super.espiao` | livre |
+| `plt_fn_espiao_testes` | *nova* | `super.espiao` | livre |
+| `plt_fn_espiao_voltar` | *nova* | — |  |
 | `plt_fn_estoque` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.estoque.ver` | livre |
 | `plt_fn_estoque_baixar_personalizada` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.estoque.movimentar` | livre |
 | `plt_fn_estoque_config` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.estoque.ver` | livre |
@@ -540,7 +583,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_medir_tela` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_metas_painel` | admin; líder do setor; setores da pessoa | `dashboards.metas.ver_todas` ou `dashboards.metas.gerir` | onde é gestor |
 | `plt_fn_meu_desempenho` | só "pessoa ativa logada" (ou nenhuma) | `dashboards.meu_desempenho.ver` | livre |
-| `plt_fn_meu_desempenho_abertura` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_meu_desempenho_abertura` | só "pessoa ativa logada" (ou nenhuma) | `dashboards.meu_desempenho.ver` | livre |
 | `plt_fn_meu_perfil` | *nova* | — |  |
 | `plt_fn_meu_tempo_dias` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_meu_tempo_tarefas` | só "pessoa ativa logada" (ou nenhuma) | — |  |
@@ -553,9 +596,9 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_motivos_config` | admin | `configuracoes.motivos.gerir` | livre |
 | `plt_fn_mover_card` | admin; setores da pessoa; nível | `producao.card.mover` ou `producao.pin.mover_logistica` ou `producao.setor.qualquer` | setores da pessoa, a pessoa do PIN / do aviso |
 | `plt_fn_ordenar_rota` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.rota.montar` | livre |
-| `plt_fn_parada_avulsa_concluir` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.parada.concluir` | entrega que alcança |
+| `plt_fn_parada_avulsa_concluir` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.parada.concluir` | livre |
 | `plt_fn_parada_avulsa_remover` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.parada.remover` | livre |
-| `plt_fn_parada_avulsa_salvar` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.parada.salvar` ou `rotas.rota.montar` | entrega que alcança |
+| `plt_fn_parada_avulsa_salvar` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.parada.salvar` ou `rotas.rota.montar` | livre |
 | `plt_fn_paradas_avulsas` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` | livre |
 | `plt_fn_pcp_ajustar_pedidos` | super admin | `pcp.pedido.ajustar` | livre |
 | `plt_fn_pcp_aviso` | logística (admin, nível logística ou setor de entrada/fim de linha) | `pcp.avisos.resolver` ou `pcp.quadro.ver` | livre |
@@ -606,6 +649,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_programacao` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` | livre |
 | `plt_fn_programacao_candidatos` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` | livre |
 | `plt_fn_programacao_detalhe` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` | livre |
+| `plt_fn_programacao_nao_avisar` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.programar` | livre |
 | `plt_fn_programadas` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` | livre |
 | `plt_fn_programar_entrega` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.programar` ou `rotas.rota.montar` | livre |
 | `plt_fn_programar_rota` | só "pessoa ativa logada" (ou nenhuma) | — |  |
@@ -620,6 +664,7 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_reposicoes_resumo` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.estoque.ver` ou `pcp.quadro.ver` | livre |
 | `plt_fn_resolver_danificado` | logística (admin, nível logística ou setor de entrada/fim de linha) | `logistica.danificados.resolver` | livre |
 | `plt_fn_rota_ordenar` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.rota.montar` | entrega que alcança |
+| `plt_fn_rota_sai_as` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.programar` | livre |
 | `plt_fn_rotas` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.entregas.ver` | livre |
 | `plt_fn_rotas_calendario` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` | livre |
 | `plt_fn_rotas_do_dia` | logística (admin, nível logística ou setor de entrada/fim de linha) | `rotas.programacao.ver` ou `rotas.entregas.ver` ou `rotas.entregas_do_dia.ver` | livre |
@@ -630,6 +675,8 @@ tags: [dados, sessao-74, permissoes]
 | `plt_fn_senha_situacao` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_senha_solicitar` | nível | `avisos.admin` | a pessoa do PIN / do aviso |
 | `plt_fn_senha_usado` | só "pessoa ativa logada" (ou nenhuma) | — |  |
+| `plt_fn_servidor_pode` | *nova* | — | a pessoa do PIN / do aviso |
+| `plt_fn_servidor_pode_sair` | *nova* | — | a pessoa do PIN / do aviso |
 | `plt_fn_setor_auxiliar_todos` | só "pessoa ativa logada" (ou nenhuma) | — |  |
 | `plt_fn_setor_qualidade_definir` | admin | `configuracoes.setores.qualidade` | livre |
 | `plt_fn_soltar_card` | setor da pessoa (ou admin); pelo PIN, setor ou "pode ajudar"; logística só olha | — |  |

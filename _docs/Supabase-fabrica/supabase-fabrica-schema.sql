@@ -1303,3 +1303,22 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_espiao_marca_da_conta (plt_logs_atividade, plt_notificacoes); plt_privado.fn_ler_ou_recusar na leitura das
 --       listas de disparo — só estrutura)
 -- ✅ 34–41 (as permissões e o modo espião, 20261211100000…400000) LIGADAS no banco real pela fila em 14/12/2026, 03:39–03:41.
+--
+-- SESSAO-81 (14/12/2026 — ⏳ SÓ NO RAMO; publicação autorizada pelo dono na janela da madrugada):
+-- 42. 20261214100000_plt_81_tablets_sem_chat.sql  (DADO, autorizado 14/12: tira de plt_usuarios.permissoes_extra os 7
+--       códigos de chat e sugestões SÓ das contas conta_tablet com o cargo 'tablet'; idempotente)
+-- 43. 20261214110000_plt_81_catalogo.sql  (GERADO: plt_privado.fn_catalogo() com avisos.peca_pronta; recalcula a conta
+--       pronta de quem tem cargo — o Admin ganha a permissão nova pelo "tudo"; não gera mais fn_permissoes_da_regra)
+-- 44. 20261214120000_plt_81_peca_pronta.sql  (fn_aviso_publico_de + o público 'peca_pronta'; fn_avisos_catalogo:
+--       chegada_aguardo → 'peca_pronta'; fn_reagir_qualidade: a peça pronta vai a quem tem avisos.peca_pronta, a do
+--       ESTOQUE continua avisos.admin; DADO autorizado: o João Lucas ganha avisos.peca_pronta como ajuste)
+-- 45. 20261214130000_plt_81_espiao_marca_fechada.sql  (revoke execute de public.plt_espiao_marca() de public e anon;
+--       authenticated e service_role continuam)
+-- 46. 20261214140000_plt_81_limpeza_ninguem_le.sql  (o gatilho fn_usuario_permissoes sem as colunas antigas: sem cargo,
+--       conta de aparelho → 'tablet', o resto recusa "Escolha o cargo da pessoa."; saem fn_converter_pela_reserva,
+--       fn_permissoes_de_hoje, fn_regras_de_hoje, fn_reserva_chave, fn_permissoes_da_regra — só estrutura)
+-- 47. 20261214150000_plt_81_limpeza_apaga_colunas.sql  (DADO, autorizado 14/12 — a ÚNICA que apaga: plt_privado.
+--       fn_colunas_antigas_citadas() (o guarda) e, se ele vier vazio, DROP de plt_usuarios.papel, .modulos,
+--       .super_admin, .pode_auxiliar + plt_usuarios_papel_idx + plt_usuarios_papel_check. Falha sem apagar se alguém
+--       ainda cita. FICAM plt_usuarios.conta_tablet e plt_usuario_setores.lider_do_setor.)
+-- O plano de volta de 14/12 (scripts/permissoes/plano-de-volta.mjs) DEIXA DE VALER depois da 47.

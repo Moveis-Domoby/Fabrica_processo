@@ -41,7 +41,7 @@ Ver o reporte da fila (a contagem final das matrizes, as baterias e o ×100). As
 > - ✅ banco: as 16 atualizações, na ordem, ligadas pela fila em 14/12 03:39–03:41 (conferências de depois: funções 606 → 669; ativos sem nível/cargo/área = 0; super admin só o Wallace; Gabriel Morais e Géssica Vendedor; 4 gatilhos em 14 tabelas; a pergunta "pode sair?" existe)
 > - ✅ funções do servidor: autenticacao, interleads, aviso-entrega, disparar-membro-individual e enviar-proximo-disparo, ligadas pela fila em 14/12 03:42
 > - ✅ medição no banco real (como a conta de teste): abertura ~40 ms (103 ms a frio), lista do chat ~39 ms
-> - site: ver o relatório da publicação
+> - ✅ site: no ar em 14/12 (03:45), com a main da publicação (registrado pela SESSAO-81)
 
 **Antes, tudo só leitura:**
 1. "Ninguém perdeu nada" no banco real (a consulta do reporte da 74): pessoas ativas, papéis, módulos, setores e a marca de líder contra o retrato da conversão; pessoa nova ou mudada cai na regra de reserva — liste quem.
