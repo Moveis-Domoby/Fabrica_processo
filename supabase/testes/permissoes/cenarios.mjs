@@ -292,6 +292,8 @@ export function CENARIOS(C) {
     'avisos.lideranca': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('lideranca', 'EU') as v`, papel: '' },
     'avisos.logistica': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('logistica', 'EU') as v`, papel: '' },
     'avisos.pcp': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('pcp', 'EU') as v`, papel: '' },
+    // SESSAO-81: a peça pronta na Expedição tem público próprio
+    'avisos.peca_pronta': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('peca_pronta', 'EU') as v`, papel: '' },
     'super.cargos_admin': { porta: 'plt_fn_cargo_salvar', sql: `select public.plt_fn_cargo_salvar(null, 'Admin da prova', 'admin', 'loja', array['chat.conversar']) is not null as v` },
   }
 }

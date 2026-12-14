@@ -4,7 +4,7 @@
  *   node scripts/permissoes/gerar.mjs            reescreve os arquivos gerados
  *   node scripts/permissoes/gerar.mjs --conferir  só confere (sai com erro se divergir)
  *
- * 1. src/permissoes/catalogo.ts → supabase/migrations/20261211110000 (o espelho no banco)
+ * 1. src/permissoes/catalogo.ts → ARQ_CATALOGO (o espelho no banco; ver a nota no nome)
  * 2. scripts/permissoes/mapa-portas.mjs + a versão mais nova de cada função
  *    (o banco local montado com todas as migrations ANTERIORES à troca)
  *    → supabase/migrations/20261211120000 (as portas perguntando ao motor)
@@ -23,7 +23,10 @@ const importar = (p) => import(pathToFileURL(path.join(RAIZ, p)).href)
 const { CATALOGO } = await importar('src/permissoes/catalogo.ts')
 const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.mjs')
 
-const ARQ_CATALOGO = 'supabase/migrations/20261211110000_plt_permissoes_catalogo.sql'
+// O arquivo de 20261211110000 é história (já ligado no banco real). Depois que este for
+// LIGADO, a próxima mudança do catálogo troca o nome aqui por um arquivo novo: atualização
+// ligada não se reescreve (SESSAO-81).
+const ARQ_CATALOGO = 'supabase/migrations/20261214110000_plt_81_catalogo.sql'
 const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
 const PRIMEIRA_DA_TROCA = '20261211100000_plt_permissoes_motor'
 
@@ -36,10 +39,8 @@ function sqlDoCatalogo() {
     (p) =>
       `    (${[p.codigo, p.grupo, p.area, p.tela, p.acao, p.nivel].map(q).join(', ')}, ${b(p.soSuper)}, ${b(p.explicita)}, ${q(p.modo)}${p.modo ? '' : '::text'}, ${b(p.reservada)})`,
   )
-  const regras = [...new Set(CATALOGO.flatMap((p) => p.hoje))].sort()
-  const porRegra = regras.map((r) => `           when ${q(r)} then array[${CATALOGO.filter((p) => p.hoje.includes(r)).map((p) => q(p.codigo)).join(', ')}]::text[]`)
   return `-- ============================================================================
--- SESSAO-74 · 2 de 5 · O CATÁLOGO NO BANCO
+-- O CATÁLOGO NO BANCO (SESSAO-74; desde a SESSAO-81, neste arquivo)
 -- GERADO por scripts/permissoes/gerar.mjs a partir de src/permissoes/catalogo.ts.
 -- NÃO EDITE À MÃO: mude o .ts e gere de novo (um teste reprova se divergirem).
 -- ============================================================================
@@ -51,15 +52,9 @@ language sql immutable set search_path = '' as $catalogo$
 ${linhas.join(',\n')}
 $catalogo$;
 
--- Quem tinha o quê ANTES da troca: cada regra antiga e as permissões que ela dava.
--- Serve à regra de reserva da conversão e ao teste "ninguém perdeu nada".
-create or replace function plt_privado.fn_permissoes_da_regra(p_regra text) returns text[]
-language sql immutable set search_path = '' as $regra$
-  select case p_regra
-${porRegra.join('\n')}
-           else '{}'::text[] end
-$regra$;
-revoke all on function plt_privado.fn_catalogo(), plt_privado.fn_permissoes_da_regra(text) from public, anon, authenticated;
+revoke all on function plt_privado.fn_catalogo() from public, anon, authenticated;
+-- (SESSAO-81: "quem tinha o quê antes da troca" servia só à conversão e não se gera
+-- mais; a atualização da limpeza apaga a função que guardava esse retrato)
 
 -- O catálogo mudou: a conta pronta de quem já tem cargo acompanha (o Admin
 -- completo e o dono ganham sozinhos a permissão nova).
@@ -213,7 +208,10 @@ ${impressoes.map(([a, v, n]) => `    (${q(a)}, '${v}', '${n}')`).join(',\n')}
     end if;
     if v_hoje is null or (v_hoje not in (v_f.antes, v_f.depois)
         and not exists (select 1 from pg_proc p where p.oid = to_regprocedure(v_f.assinatura)
-                         and p.prosrc ~ '(fn_espiao_atual|\.espiao is null|SESSAO-75: )')) then
+                         -- (SESSAO-81: e a versão que uma atualização LIGADA DEPOIS desta recriou,
+                         -- marcada no corpo; só pesa ao rodar tudo de novo, na bateria — no banco
+                         -- real esta atualização já está ligada e não roda outra vez)
+                         and p.prosrc ~ '(fn_espiao_atual|\.espiao is null|SESSAO-75: |RECRIADA DEPOIS DA TROCA)')) then
       raise exception 'A função % mudou depois que esta atualização foi gerada. Rode scripts/permissoes/gerar.mjs de novo.', v_f.assinatura;
     end if;
   end loop;

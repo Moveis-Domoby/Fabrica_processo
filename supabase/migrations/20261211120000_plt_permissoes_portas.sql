@@ -355,7 +355,10 @@ begin
     end if;
     if v_hoje is null or (v_hoje not in (v_f.antes, v_f.depois)
         and not exists (select 1 from pg_proc p where p.oid = to_regprocedure(v_f.assinatura)
-                         and p.prosrc ~ '(fn_espiao_atual|.espiao is null|SESSAO-75: )')) then
+                         -- (SESSAO-81: e a versão que uma atualização LIGADA DEPOIS desta recriou,
+                         -- marcada no corpo; só pesa ao rodar tudo de novo, na bateria — no banco
+                         -- real esta atualização já está ligada e não roda outra vez)
+                         and p.prosrc ~ '(fn_espiao_atual|.espiao is null|SESSAO-75: |RECRIADA DEPOIS DA TROCA)')) then
       raise exception 'A função % mudou depois que esta atualização foi gerada. Rode scripts/permissoes/gerar.mjs de novo.', v_f.assinatura;
     end if;
   end loop;

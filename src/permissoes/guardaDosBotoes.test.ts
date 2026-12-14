@@ -49,6 +49,7 @@ export const EXCECOES: Record<string, string> = {
   'avisos.logistica': AVISO,
   'avisos.lideranca': AVISO,
   'avisos.admin': AVISO,
+  'avisos.peca_pronta': AVISO,
   'avisos.sistema': AVISO,
   'chat.ligar': `${BANCO} (o "pode ligar" da conversa)`,
   'chat.gravar': `${BANCO} (a gravação da chamada)`,

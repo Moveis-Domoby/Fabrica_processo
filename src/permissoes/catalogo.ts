@@ -5,9 +5,9 @@
  * O banco tem um espelho (plt_privado.fn_catalogo), gerado por
  * `node scripts/permissoes/gerar.mjs`; um teste reprova se os dois divergirem.
  *
- * `hoje` é a regra que valia ANTES da troca (quem tinha isto em 08/12/2026):
- * é dela que saem a conversão de reserva e o teste "ninguém perdeu nada".
- * Permissão nova, que não existia, usa `''`.
+ * `hoje` é HISTÓRIA: o retrato de 08/12/2026 (quem tinha isto antes da troca).
+ * Serviu à conversão e à prova "ninguém perdeu nada"; desde a SESSAO-81 (a limpeza
+ * das colunas antigas) nada mais lê. Permissão nova usa `''`.
  */
 
 export type Nivel = 'super_admin' | 'admin' | 'gestor' | 'administrativo' | 'operador'
@@ -395,6 +395,8 @@ export const CATALOGO: readonly Permissao[] = [
     ['avisos.logistica', 'Recebe os avisos da logística', 'Devolução, pedido cancelado com móveis e o cliente que respondeu à mensagem da entrega.', 'D', 'admin logistica'],
     ['avisos.lideranca', 'Recebe os avisos da liderança', 'Qualidade e tempo dos setores dela.', 'G', 'admin lider'],
     ['avisos.admin', 'Recebe os avisos de admin', 'Pedidos de senha e o que precisa de decisão.', 'A', 'admin'],
+    // SESSAO-81 (o dono, 14/12/2026): o aviso "Peça pronta na Expedição" ganha um público próprio — quem cuida da Expedição recebe sem receber os outros avisos de admin
+    ['avisos.peca_pronta', 'Recebe o aviso de peça pronta na Expedição', 'Cada peça de pedido que fica pronta e chega à Expedição.', 'D', 'admin'],
     ['avisos.sistema', 'Recebe os erros das automações sem precisar ligar', 'Já nasce ligado.', 'S', 'super', { soSuper: true }],
   ]),
 
