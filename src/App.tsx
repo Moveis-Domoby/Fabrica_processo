@@ -78,6 +78,8 @@ const RedirecionarSetorAntigo = pagina(
   'RedirecionarSetorAntigo',
 )
 const PainelRecompra = pagina(() => import('@/comercial/paginas/PainelRecompra'), 'PainelRecompra')
+// SESSAO-82: a tela dos vendedores (a programação da rota anônima e a simulação)
+const PainelVendedor = pagina(() => import('@/comercial/paginas/PainelVendedor'), 'PainelVendedor')
 const DashboardComercial = pagina(
   () => import('@/comercial/paginas/DashboardComercial'),
   'DashboardComercial',
@@ -260,6 +262,7 @@ export function App() {
                   <Route path="/dashboards/modo-tv" element={<ModoTv />} />
 
                 {/* Comercial (D-46) — o Painel de Recompra dentro da plataforma */}
+                  <Route path="/comercial/painel-do-vendedor" element={<PainelVendedor />} />
                   <Route path="/comercial/recompra" element={<PainelRecompra />} />
                   <Route path="/comercial/dashboard" element={<DashboardComercial />} />
                   <Route path="/comercial/listas" element={<ListasDisparoIndice />} />

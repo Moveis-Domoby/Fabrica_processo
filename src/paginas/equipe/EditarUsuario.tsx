@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, Cake, Check, Eye, IdCard, ImageUp, KeyRound, ListChecks, RotateCcw, Trash2 } from 'lucide-react'
-import { Abas, AvatarPessoa, Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Abas, AvatarPessoa, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
+import { ligarVendedorTiny, listarVendedoresTiny } from '@/admin/vendedorTiny'
 import { editarUsuario, pinDefinir } from '@/autenticacao/api'
 import { definirNascimento, enviarFotoPerfil, lerNascimento } from '@/perfil/api'
 import { reduzirImagem } from '@/lib/imagem'
@@ -61,6 +62,8 @@ export function EditarUsuario({
   )
   const [pin, setPin] = useState('')
   const [nascimentoEditado, setNascimentoEditado] = useState<string | null>(null)
+  // SESSAO-82: o vendedor do Tiny desta pessoa (o Painel do vendedor)
+  const [vendedorEditado, setVendedorEditado] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const entradaFoto = useRef<HTMLInputElement>(null)
 
@@ -70,6 +73,15 @@ export function EditarUsuario({
     enabled: podeNascimento,
     gcTime: 0,
   })
+
+  // SESSAO-82: uma leitura traz a lista e quem está ligado a cada código
+  const vendedores = useQuery({
+    queryKey: ['equipe', 'vendedores-tiny'],
+    queryFn: listarVendedoresTiny,
+    enabled: podeEditar,
+    gcTime: 0,
+  })
+  const vendedorAtual = vendedores.data?.find((v) => v.pessoa_id === pessoa.id)?.codigo ?? ''
 
   const reler = () => cliente.invalidateQueries({ queryKey: ['equipe'] })
   const falhou = (titulo: string) => (e: unknown) =>
@@ -88,6 +100,7 @@ export function EditarUsuario({
         setores: [...vinculos.entries()].map(([setor_id, gestor]) => ({ setor_id, gestor })),
       })
       if (nascimentoEditado !== null) await definirNascimento(pessoa.id, nascimentoEditado || null)
+      if (vendedorEditado !== null && vendedorEditado !== vendedorAtual) await ligarVendedorTiny(pessoa.id, vendedorEditado || null)
     },
     onSuccess: async () => {
       notificar({ titulo: `Cadastro de ${nome.trim()} salvo`, tom: 'perfeito' })
@@ -221,6 +234,22 @@ export function EditarUsuario({
                       onChange={(e) => setNascimentoEditado(e.target.value)}
                     />
                   )}
+                  <Selecao
+                    rotulo="Vendedor no Tiny"
+                    placeholder={vendedores.isPending ? 'Carregando…' : 'Nenhum'}
+                    desabilitado={vendedores.isPending || vendedores.isError}
+                    ajuda="No Painel do vendedor, os clientes dos pedidos deste vendedor aparecem inteiros para esta pessoa."
+                    opcoes={[
+                      { valor: '', rotulo: 'Nenhum' },
+                      ...(vendedores.data ?? []).map((v) => ({
+                        valor: v.codigo,
+                        rotulo: v.pessoa && v.pessoa_id !== pessoa.id ? `${v.nome} (ligado a ${v.pessoa})` : v.nome,
+                        desabilitada: v.pessoa_id !== null && v.pessoa_id !== pessoa.id,
+                      })),
+                    ]}
+                    valor={vendedorEditado ?? vendedorAtual}
+                    aoMudar={setVendedorEditado}
+                  />
                 </div>
                 <CamposDeAcesso
                   tela={tela}

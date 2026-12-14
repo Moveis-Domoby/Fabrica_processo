@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Image, Pencil, Plus, Trash2, Truck } from 'lucide-react'
-import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Archive, ArchiveRestore, Gauge, Image, Pencil, Plus, Trash2, Truck } from 'lucide-react'
+import { Abas, Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { usePermissao } from '@/permissoes/usePermissao'
+import { CapacidadeVagas } from './caminhoes/CapacidadeVagas'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -25,7 +28,49 @@ import { CartaoEntregaTiny } from '@/rotas/CartaoEntregaTiny'
  * entrega programada não se exclui: o banco recusa e a tela oferece arquivar
  * (some das escolhas, a história fica).
  */
+type AbaCaminhoes = 'cadastro' | 'capacidade'
+
+/**
+ * SESSAO-82: Configurações › Caminhões ganha a aba "Capacidade e vagas" (o que os
+ * vendedores veem). Quem só define a capacidade (a logística) vê só essa aba; quem
+ * cuida do cadastro vê as duas.
+ */
 export function Caminhoes() {
+  const { pode } = usePermissao()
+  const podeCadastro = pode('configuracoes.caminhoes.gerir')
+  const podeCapacidade = pode('rotas.capacidade.definir')
+  const [aba, setAba] = useState<AbaCaminhoes>(podeCadastro ? 'cadastro' : 'capacidade')
+  const abas =
+    podeCadastro && podeCapacidade ? (
+      <Abas
+        idBase="caminhoes"
+        rotulo="O que ver dos caminhões"
+        valor={aba}
+        aoMudar={(v) => setAba(v as AbaCaminhoes)}
+        abas={[
+          { valor: 'cadastro', rotulo: 'Cadastro', icone: <Truck aria-hidden /> },
+          { valor: 'capacidade', rotulo: 'Capacidade e vagas', icone: <Gauge aria-hidden /> },
+        ]}
+      />
+    ) : null
+  if (podeCadastro && aba === 'cadastro') return <CadastroDosCaminhoes abas={abas} />
+  return (
+    <div className="flex flex-col gap-4">
+      <CabecalhoDaTela
+        titulo="Caminhões"
+        icone={<Truck />}
+        rotuloAjuda="Sobre a capacidade"
+        ajuda="O limite de carga por saída, as saídas de cada dia e quais caminhões aparecem para os vendedores no Painel do vendedor."
+      />
+      {abas}
+      <div role="tabpanel" id="caminhoes-painel">
+        <CapacidadeVagas />
+      </div>
+    </div>
+  )
+}
+
+function CadastroDosCaminhoes({ abas }: { abas: ReactNode }) {
   const { perfil } = useSessao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
@@ -102,6 +147,7 @@ export function Caminhoes() {
           Novo caminhão
         </Botao>
       </CabecalhoDaTela>
+      {abas}
 
       {/* SESSAO-30 (D-113): a chave da entrega no Tiny mora junto dos caminhões. */}
       <CartaoEntregaTiny pronto={isFetched} />

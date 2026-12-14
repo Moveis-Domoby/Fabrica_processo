@@ -82,7 +82,6 @@ export const EXCECOES_ARQUIVO: Record<string, string> = {
   'dashboards/componentes/Visualizacoes.tsx': `${DA_PESSOA} (as visões salvas de cada um)`,
   'paginas/Automacoes.tsx': TELA_DA_ROTA,
   'paginas/Avisos.tsx': DA_PESSOA,
-  'paginas/Caminhoes.tsx': TELA_DA_ROTA,
   'paginas/ClassificacaoProdutos.tsx': TELA_DA_ROTA,
   'paginas/ConfigChamadas.tsx': TELA_DA_ROTA,
   'paginas/ConfigChat.tsx': TELA_DA_ROTA,

@@ -672,8 +672,9 @@ $$;
 
 -- 5e · os pontos de uma saída, para a função do servidor (km e minutos pelas
 -- ruas). SÓ A MÁQUINA chama (nunca o navegador): a função devolve à tela apenas
--- os números. Confere de novo a permissão da pessoa que a função identificou.
-create or replace function public.plt_fn_vagas_pontos(p_auth uuid, p_dia date, p_caminhao_id bigint, p_rota integer,
+-- os números. Confere de novo a permissão da pessoa que a função identificou
+-- (o id dela na plataforma, que plt_fn_servidor_pode devolveu).
+create or replace function public.plt_fn_vagas_pontos(p_pessoa uuid, p_dia date, p_caminhao_id bigint, p_rota integer,
                                                      p_latitude double precision, p_longitude double precision)
 returns jsonb
 language plpgsql
@@ -687,7 +688,7 @@ declare
   v_e      record;
   v_aberta boolean;
 begin
-  select u.id into v_pessoa from public.plt_usuarios u where u.auth_user_id = p_auth and u.ativo;
+  select u.id into v_pessoa from public.plt_usuarios u where u.id = p_pessoa and u.ativo;
   if v_pessoa is null or not plt_privado.fn_usuario_pode(v_pessoa, 'comercial.painel_vendedor.ver')
                          and not plt_privado.fn_usuario_pode(v_pessoa, 'comercial.painel_vendedor.ver_todos') then
     return null;

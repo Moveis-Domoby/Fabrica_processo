@@ -8755,9 +8755,17 @@ const SQL51 = (await readFile(path.join(MIGRATIONS, '20261002120000_plt_automaco
 if (!SQL51.includes("'entrega_desfeita'")) throw new Error('a lista de fatos da 51 mudou — rever a reaplicação')
 // as migrations DEPOIS da 51 recriam funções dela (a 52 a porta da Auditoria, a 53
 // a trilha dos campos) — reaplicar na ordem de produção, 51 → as seguintes (E-81)
+// SESSAO-82: um catálogo ANTIGO reaplicado depois que um cargo ganhou permissão nova (a do
+// painel do vendedor) recusaria o cargo no recálculo do fim do arquivo. Em produção o catálogo
+// vigente é sempre o do arquivo mais novo: na reaplicação, cada arquivo de catálogo recria a
+// função com o corpo do mais novo (o resto de cada arquivo roda como está).
+const ARQ_CATALOGO_NOVO = arquivos.filter((x) => /_catalogo\.sql$/.test(x)).sort().at(-1)
+const CORPO_CATALOGO = /create or replace function plt_privado\.fn_catalogo\(\)[\s\S]*?\$catalogo\$;/
+const CATALOGO_NOVO = (await readFile(path.join(MIGRATIONS, ARQ_CATALOGO_NOVO), 'utf8')).match(CORPO_CATALOGO)[0]
+const catalogoVigente = (sql) => sql.replace(CORPO_CATALOGO, () => CATALOGO_NOVO)
 const DEPOIS51 = await Promise.all(
   arquivos.filter((f) => f > '20261002120000_plt_automacoes_canvas.sql')
-    .map(async (f) => aceitaDestino48(await readFile(path.join(MIGRATIONS, f), 'utf8'))),   // ↪️ SESSAO-48 · frente 3
+    .map(async (f) => catalogoVigente(aceitaDestino48(await readFile(path.join(MIGRATIONS, f), 'utf8')))),   // ↪️ SESSAO-48 · frente 3
 )
 await bd.exec(SQL51)
 for (const sql of DEPOIS51) await bd.exec(sql)
@@ -26505,8 +26513,10 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   const camA = (await logado(ADM, `select public.plt_fn_caminhoes_abertura() as r`)).r
   const camO = (await logado(OPE, `select public.plt_fn_caminhoes_abertura() as r`)).r
   conferir(!camA.caminhoes.some((c) => c.placa === 'TST5502') && camA.tiny_entrega !== null && 'esperando' in camA.tiny_entrega
-    && 'tiny_entrega' in camO && camO.tiny_entrega === null && camO.caminhoes.some((c) => c.placa === 'TST5501'),
-    'Caminhões (padrão): sem os arquivados; o admin recebe a situação do Tiny, o operador recebe a lista e o cartão vazio')
+    // ↪️ SESSAO-82 (o mapa sem vazamento): a leitura dos caminhões passou a pedir uma permissão de
+    // Rotas, das entregas ou dos caminhões — o operador sem nenhuma delas recebe a lista vazia
+    && 'tiny_entrega' in camO && camO.tiny_entrega === null && camO.caminhoes.length === 0,
+    'Caminhões (padrão): sem os arquivados; o admin recebe a situação do Tiny; o operador sem Rotas recebe a lista e o cartão vazios')
   await igual(ADM, `public.plt_fn_automacoes_abertura() -> 'lista'`, lista(`public.plt_fn_automacoes(30, 0, false)`), 'Automações (dono): a lista = a porta da lista')
   await igual(ADM, `public.plt_fn_automacoes_abertura(p_id => ${AUT}) -> 'automacao'`, `public.plt_fn_automacao(${AUT})`, 'Automações (dono): a automação aberta = a porta dela')
   await igual(ADM, `public.plt_fn_automacoes_abertura() -> 'etapas'`,
