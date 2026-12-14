@@ -203,6 +203,14 @@ ${impressoes.map(([a, v, n]) => `    (${q(a)}, '${v}', '${n}')`).join(',\n')}
     select md5(replace(p.prosrc, chr(13), '')) into v_hoje from pg_proc p where p.oid = to_regprocedure(v_f.assinatura);
     -- (SESSAO-75: a versão que o modo espião recriou depois — o filtro do espião — também
     -- vale: rodar tudo de novo, na ordem, devolve a dela logo em seguida)
+    -- (14/12/2026 03:22, OK do dono: programar entrega e programar a rota com paradas
+    -- estão no banco real sem os comentários da versão de 24/11 — o mesmo corpo, sem
+    -- comentário; a trava aceita as duas versões. Nenhuma outra diferença passa.)
+    if (v_f.assinatura, v_hoje) in (
+        ('plt_fn_programar_entrega(bigint,date,bigint,integer,jsonb)', '9e86587bba2802ac7bbac72473c93802'),
+        ('plt_fn_programar_rota_paradas(date,bigint,integer,bigint[],jsonb,jsonb)', 'a145e74d8522a8b8e4e9dd8d4631bea6')) then
+      continue;
+    end if;
     if v_hoje is null or (v_hoje not in (v_f.antes, v_f.depois)
         and not exists (select 1 from pg_proc p where p.oid = to_regprocedure(v_f.assinatura)
                          and p.prosrc ~ '(fn_espiao_atual|\.espiao is null|SESSAO-75: )')) then
