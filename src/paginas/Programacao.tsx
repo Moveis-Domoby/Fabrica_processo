@@ -1,16 +1,21 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
-import { CalendarCheck, CalendarDays, Route, Truck } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CalendarCheck, CalendarDays, Inbox, Route, Truck } from 'lucide-react'
 import { Abas } from '@/componentes/ui'
 import type { Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { useAcesso } from '@/logistica/acesso'
+import { ouvirCanal } from '@/chat/canais'
+import { usePermissao } from '@/permissoes/usePermissao'
+import { AbaPedidosDeVaga } from '@/rotas/AbaPedidosDeVaga'
+import { contarPedidosDeVaga } from '@/rotas/pedidosDeVaga'
 import { AbaCalendario } from '@/rotas/AbaCalendario'
 import { AbaJaProgramadas } from '@/rotas/AbaJaProgramadas'
 import { AbaProgramar } from '@/rotas/AbaProgramar'
 import { FaixaBuscaFora } from '@/rotas/FaixaBuscaFora'
 
-type AbaProgramacao = 'programar' | 'programadas' | 'calendario'
+type AbaProgramacao = 'programar' | 'programadas' | 'calendario' | 'vagas'
 
 const ABAS: Aba<AbaProgramacao>[] = [
   { valor: 'programar', rotulo: 'Programar', icone: <Truck /> },
@@ -43,10 +48,32 @@ const ABAS: Aba<AbaProgramacao>[] = [
  */
 export function Programacao() {
   const { perfil, semAcesso, tenhoAcesso } = useAcesso('rotas.programacao.ver')
+  const { pode } = usePermissao()
+  const clienteQuery = useQueryClient()
+  // SESSAO-82b: a aba "Pedidos de vaga" (só para quem vê os pedidos de vaga), com o contador
+  const veVagas = tenhoAcesso && pode('rotas.vagas.ver')
+  const contador = useQuery({ queryKey: ['vagas', 'contador'], queryFn: contarPedidosDeVaga, enabled: veVagas })
+  // o pedido de vaga novo muda o contador sem recarregar (o sinal "o dia mudou", sem dado)
+  useEffect(() => {
+    if (!veVagas) return undefined
+    return ouvirCanal('plt-aviso:vagas', (evento) => {
+      if (evento === 'mudou') void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+    })
+  }, [veVagas, clienteQuery])
   const [parametros, setParametros] = useSearchParams()
   const pedida = parametros.get('aba')
   const aba: AbaProgramacao =
-    pedida === 'programadas' || pedida === 'calendario' ? pedida : 'programar'
+    pedida === 'programadas' || pedida === 'calendario' || (pedida === 'vagas' && veVagas) ? pedida : 'programar'
+  const abas: Aba<AbaProgramacao>[] = veVagas
+    ? [
+        ...ABAS,
+        {
+          valor: 'vagas',
+          rotulo: contador.data ? `Pedidos de vaga (${contador.data})` : 'Pedidos de vaga',
+          icone: <Inbox />,
+        },
+      ]
+    : ABAS
   const diaFoco = parametros.get('dia')
   const caminhaoFoco = Number(parametros.get('caminhao'))
   const rotaFoco = Math.max(1, Number(parametros.get('rota')) || 1)
@@ -91,12 +118,14 @@ export function Programacao() {
             ? 'Marque os pedidos que vão, arraste para acertar a ordem, veja a rota pelas ruas (é só sugestão — a decisão é sua) e confirme com o dia, o caminhão e a rota.'
             : aba === 'calendario'
               ? 'A programação no calendário: cada pedido no dia da rota ou, sem rota, no dia da previsão de entrega — na cor da situação. Toque num pedido na rota para abrir a rota.'
-              : 'Tudo o que já está programado, por dia, caminhão e rota. Escolha uma rota para ver no mapa e acertar a ordem.'
+              : aba === 'vagas'
+                ? 'Os pedidos de vaga dos vendedores: aprove (dá para trocar o dia, o caminhão ou a saída), recuse com o motivo e até 3 sugestões, ou desfaça uma reserva. A reserva aprovada conta na ocupação da saída.'
+                : 'Tudo o que já está programado, por dia, caminhão e rota. Escolha uma rota para ver no mapa e acertar a ordem.'
         }
       >
         <Abas
           rotulo="Programação"
-          abas={ABAS}
+          abas={abas}
           valor={aba}
           aoMudar={(v) => irPara(v)}
           idBase="programacao"
@@ -107,7 +136,9 @@ export function Programacao() {
       <FaixaBuscaFora />
 
       <div role="tabpanel" id="programacao-painel" aria-labelledby={`programacao-aba-${aba}`}>
-        {aba === 'programar' ? (
+        {aba === 'vagas' ? (
+          <AbaPedidosDeVaga ativa={veVagas} />
+        ) : aba === 'programar' ? (
           <AbaProgramar ativa={tenhoAcesso} aoProgramar={focar} />
         ) : aba === 'calendario' ? (
           <AbaCalendario

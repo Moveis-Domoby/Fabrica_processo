@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import {
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Columns3,
@@ -15,7 +16,7 @@ import { cn } from '@/lib/cn'
 import { useAoVivo } from '@/lib/aoVivo'
 import { useAbrirCard } from '@/kanban/janela/abrirCard'
 import { calendarioRotas, nomeDaRota } from './api'
-import type { DiaCalendario, ItemCalendario } from './api'
+import type { DiaCalendario, ItemCalendario, ReservaNoCalendario } from './api'
 import {
   DIAS_DA_SEMANA,
   SITUACOES,
@@ -191,6 +192,12 @@ export function AbaCalendario({
 
   const dados = consulta.data
   const hoje = dados?.hoje ?? hojeLocal()
+  // SESSAO-82b: as reservas dos vendedores (contam na ocupação, mas não são parada)
+  const reservasPorDia = useMemo(() => {
+    const m = new Map<string, ReservaNoCalendario[]>()
+    for (const r of dados?.reservas ?? []) m.set(r.dia, [...(m.get(r.dia) ?? []), r])
+    return m
+  }, [dados])
   const porData = useMemo(
     () => new Map((dados?.dias ?? []).map((d) => [d.dia, d] as const)),
     [dados],
@@ -390,6 +397,7 @@ export function AbaCalendario({
 
       {dados && modo === 'semana' && (
         <Semana
+          reservas={reservasPorDia}
           dias={diasDaSemana(referencia)}
           hoje={hoje}
           porData={porData}
@@ -515,10 +523,13 @@ function Semana({
   aoVerMais,
   aoTocar,
   colunas,
+  reservas,
 }: {
   dias: string[]
   hoje: string
   porData: Map<string, DiaCalendario>
+  /** SESSAO-82b: "Reserva · vendedor · N volumes · bairro" */
+  reservas: Map<string, ReservaNoCalendario[]>
   extras: Record<string, ItemCalendario[]>
   visivel: (s: SituacaoCalendario) => boolean
   carregandoDia?: string
@@ -593,6 +604,19 @@ function Semana({
                       dia={dia}
                       aoTocar={() => aoTocar(dia, item)}
                     />
+                  ))}
+                  {(reservas.get(dia) ?? []).map((r) => (
+                    <span
+                      key={`r${r.id}`}
+                      className="flex items-center gap-1 rounded-sm border border-dashed border-borda px-1.5 py-1 text-xs text-texto-suave"
+                      title={`${r.caminhao_nome ?? 'Caminhão'} · Saída ${r.rota}`}
+                    >
+                      <Bookmark aria-hidden className="size-3 shrink-0" />
+                      <span className="truncate">
+                        Reserva · {r.vendedor ?? 'vendedor'} · {r.volumes} {Number(r.volumes) === 1 ? 'volume' : 'volumes'}
+                        {r.bairro ? ` · ${r.bairro}` : ''}
+                      </span>
+                    </span>
                   ))}
                   {faltam > 0 && (
                     <button

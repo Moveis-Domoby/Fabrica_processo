@@ -208,7 +208,7 @@ export type TipoMotivo = 'nao_entregue' | 'desfazer_entrega' | 'devolucao' | 'pa
  * da entrega fazem um registro por TipoMotivo — o stand-by não é da entrega).
  * SESSAO-39 (D-173): + os motivos do botão MOVER, pelo mesmo motivo.
  */
-export type TipoMotivoComStandby = TipoMotivo | 'standby' | 'mover' | 'entrega_parcial' | 'conferencia'
+export type TipoMotivoComStandby = TipoMotivo | 'standby' | 'mover' | 'entrega_parcial' | 'conferencia' | 'vaga_recusa'
 
 export interface Motivo {
   id: number
@@ -1258,6 +1258,21 @@ export interface CalendarioRotas {
   dias: DiaCalendario[]
   /** O que não cabe em dia nenhum: sem rota com a previsão vencida e sem previsão. */
   fora: { atrasados_sem_rota: number; sem_previsao: number }
+  /** SESSAO-82b: as reservas dos vendedores que valem no período (ausente = o banco de antes). */
+  reservas?: ReservaNoCalendario[]
+}
+
+/** SESSAO-82b: "Reserva · vendedor · N volumes · bairro" — conta na ocupação, mas não é parada. */
+export interface ReservaNoCalendario {
+  id: number
+  dia: string
+  caminhao_id: number
+  caminhao_nome: string | null
+  rota: number
+  vendedor: string | null
+  bairro: string | null
+  cidade: string | null
+  volumes: number
 }
 
 export async function calendarioRotas(parametros: {
@@ -1589,4 +1604,6 @@ export interface ParadaAvulsa {
 export interface PedidoProgramacao {
   /** O endereço foi mudado na plataforma: o original do Tiny, para o selo do cartão. */
   endereco_plataforma?: import('./enderecoDoPedido').SeloEndereco | null
+  /** SESSAO-82b: o pedido ligado a uma reserva de vendedor que vale — o selo e o "Programar na reserva". */
+  reserva?: { id: number; dia: string; caminhao_id: number; caminhao_nome: string | null; rota: number; vendedor: string | null } | null
 }

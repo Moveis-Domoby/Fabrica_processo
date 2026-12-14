@@ -2,12 +2,52 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarX2, Check, RotateCcw } from 'lucide-react'
 import { Botao, Campo, Interruptor, Selecao, useNotificacao } from '@/componentes/ui'
-import { abrirCapacidade, fecharSaida, oQueFechou, reabrirSaida, salvarCapacidade } from '@/admin/capacidade'
+import { abrirCapacidade, fecharSaida, oQueFechou, reabrirSaida, salvarCapacidade, salvarValidadeDaReserva } from '@/admin/capacidade'
 import type { CaminhaoCapacidade } from '@/admin/capacidade'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { diaCurto } from '@/comercial/vagas/api'
 
 const CHAVE = ['caminhoes', 'capacidade'] as const
+
+/** SESSAO-82b: por quantas horas a reserva aprovada vale sem pedido ligado (ajuste geral). */
+function ValidadeDaReserva({ horas }: { horas: number }) {
+  const notificar = useNotificacao()
+  const cliente = useQueryClient()
+  const [valor, setValor] = useState(String(horas))
+  const salvar = useMutation({
+    mutationFn: () => salvarValidadeDaReserva(Number(valor)),
+    onSuccess: async () => {
+      notificar({ titulo: 'Validade salva', tom: 'perfeito' })
+      await cliente.invalidateQueries({ queryKey: CHAVE })
+    },
+    onError: (e) => notificar({ titulo: 'Não deu para salvar', descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' }),
+  })
+  const n = Number(valor)
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-semibold text-texto">A reserva dos vendedores</h2>
+      <p className="text-sm text-texto-suave">
+        Depois de aprovado, o pedido de vaga vira reserva. Sem pedido do Tiny ligado, ela vale por estas horas; com o pedido ligado, vale
+        até o dia da entrega.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-40">
+          <Campo rotulo="Validade (horas)" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/D/g, '').slice(0, 3))} />
+        </div>
+        <Botao
+          variante="secundaria"
+          className="min-h-11"
+          icone={<Check />}
+          carregando={salvar.isPending}
+          disabled={!(n >= 1 && n <= 720) || n === horas}
+          onClick={() => salvar.mutate()}
+        >
+          Salvar
+        </Botao>
+      </div>
+    </section>
+  )
+}
 
 function LinhaCaminhao({ c, unidade }: { c: CaminhaoCapacidade; unidade: string }) {
   const notificar = useNotificacao()
@@ -125,6 +165,8 @@ export function CapacidadeVagas() {
           ))}
         </ul>
       </section>
+
+      <ValidadeDaReserva key={t.validade_horas ?? 48} horas={t.validade_horas ?? 48} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold text-texto">Fechar um dia ou uma saída</h2>

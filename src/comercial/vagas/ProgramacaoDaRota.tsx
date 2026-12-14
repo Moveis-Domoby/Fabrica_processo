@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Info, Truck, XCircle } from 'lucide-react'
+import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Info, ListChecks, Truck, XCircle } from 'lucide-react'
 import { Botao, Selecao } from '@/componentes/ui'
 import { ouvirCanal } from '@/chat/canais'
 import { cn } from '@/lib/cn'
@@ -9,6 +10,8 @@ import { abrirPainel, comUnidade, diaCurto, partesDaBarra, ROTULO_DIA } from './
 import type { DiaDeVagas, RotuloDia } from './api'
 import { JanelaDoDia } from './JanelaDoDia'
 import { ModalSimular } from './ModalSimular'
+import type { SimulacaoInicial } from './ModalSimular'
+import { MeusPedidosDeVaga } from './MeusPedidosDeVaga'
 
 const ICONE: Record<RotuloDia, typeof CheckCircle2> = {
   folgado: CheckCircle2,
@@ -76,7 +79,18 @@ export function ProgramacaoDaRota() {
   const { pode } = usePermissao()
   const [vendedor, setVendedor] = useState<string | null>(null)
   const [diaAberto, setDiaAberto] = useState<string | null>(null)
-  const [simulando, setSimulando] = useState(false)
+  const [simulando, setSimulando] = useState<{ inicial?: SimulacaoInicial } | null>(null)
+  // SESSAO-82b: "Meus pedidos de vaga" abre no toque (o aviso do sino abre direto: ?vagas=1)
+  const [busca, setBusca] = useSearchParams()
+  const [vendoMeus, setVendoMeus] = useState(busca.get('vagas') === '1')
+  const fecharMeus = () => {
+    setVendoMeus(false)
+    if (busca.get('vagas')) {
+      const novos = new URLSearchParams(busca)
+      novos.delete('vagas')
+      setBusca(novos, { replace: true })
+    }
+  }
 
   const painel = useQuery({
     queryKey: ['vagas', 'painel', vendedor],
@@ -112,8 +126,11 @@ export function ProgramacaoDaRota() {
             />
           </div>
         )}
-        <Botao className="min-h-11" icone={<Truck />} onClick={() => setSimulando(true)} disabled={!p?.algum_caminhao}>
+        <Botao className="min-h-11" icone={<Truck />} onClick={() => setSimulando({})} disabled={!p?.algum_caminhao}>
           Simular um pedido
+        </Botao>
+        <Botao variante="secundaria" className="min-h-11" icone={<ListChecks />} onClick={() => setVendoMeus(true)}>
+          Meus pedidos de vaga
         </Botao>
       </div>
 
@@ -161,7 +178,7 @@ export function ProgramacaoDaRota() {
                   <span className="text-xs text-texto-suave tabular-nums">
                     {d.fechado
                       ? d.motivo ?? 'Sem saída neste dia'
-                      : `${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)} · ${comUnidade(d.na_rota, p.unidade)} na rota${Number(d.previsto) > 0 ? ` · ${comUnidade(d.previsto, p.unidade)} previstos` : ''}`}
+                      : `${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)} · ${comUnidade(d.na_rota, p.unidade)} na rota${Number(d.reservado) > 0 ? ` · ${comUnidade(d.reservado, p.unidade)} reservados` : ''}${Number(d.previsto) > 0 ? ` · ${comUnidade(d.previsto, p.unidade)} previstos` : ''}`}
                   </span>
                 </button>
               </li>
@@ -172,7 +189,17 @@ export function ProgramacaoDaRota() {
       )}
 
       {diaAberto && <JanelaDoDia dia={diaAberto} vendedor={vendedor} aoFechar={() => setDiaAberto(null)} />}
-      {simulando && <ModalSimular aoFechar={() => setSimulando(false)} />}
+      {simulando && <ModalSimular inicial={simulando.inicial} aoFechar={() => setSimulando(null)} />}
+      {vendoMeus && (
+        <MeusPedidosDeVaga
+          vendedor={vendedor}
+          aoFechar={fecharMeus}
+          aoPedirOutra={(inicial) => {
+            fecharMeus()
+            setSimulando({ inicial })
+          }}
+        />
+      )}
     </div>
   )
 }
