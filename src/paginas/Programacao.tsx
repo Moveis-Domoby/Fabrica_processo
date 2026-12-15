@@ -10,6 +10,7 @@ import { ouvirCanal } from '@/chat/canais'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { AbaPedidosDeVaga } from '@/rotas/AbaPedidosDeVaga'
 import { contarPedidosDeVaga } from '@/rotas/pedidosDeVaga'
+import { ehEcoDoMeuGesto } from '@/comercial/vagas/api'
 import { AbaCalendario } from '@/rotas/AbaCalendario'
 import { AbaJaProgramadas } from '@/rotas/AbaJaProgramadas'
 import { AbaProgramar } from '@/rotas/AbaProgramar'
@@ -52,16 +53,20 @@ export function Programacao() {
   const clienteQuery = useQueryClient()
   // SESSAO-82b: a aba "Pedidos de vaga" (só para quem vê os pedidos de vaga), com o contador
   const veVagas = tenhoAcesso && pode('rotas.vagas.ver')
-  const contador = useQuery({ queryKey: ['vagas', 'contador'], queryFn: contarPedidosDeVaga, enabled: veVagas })
-  // o pedido de vaga novo muda o contador sem recarregar (o sinal "o dia mudou", sem dado)
+  const contador = useQuery({ queryKey: ['vagas', 'contador'], queryFn: contarPedidosDeVaga, enabled: veVagas, staleTime: Infinity })
+  const [parametros, setParametros] = useSearchParams()
+  const pedida = parametros.get('aba')
+  // o pedido de vaga novo muda o contador sem recarregar (o sinal "o dia mudou", sem dado).
+  // R2: o eco do próprio gesto não relê; com a aba aberta relê só a lista (que traz a contagem
+  // e atualiza o contador); nas outras abas, só o contador.
+  const naAbaVagas = pedida === 'vagas'
   useEffect(() => {
     if (!veVagas) return undefined
     return ouvirCanal('plt-aviso:vagas', (evento) => {
-      if (evento === 'mudou') void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+      if (evento !== 'mudou' || ehEcoDoMeuGesto()) return
+      void clienteQuery.invalidateQueries({ queryKey: naAbaVagas ? ['vagas', 'lista'] : ['vagas', 'contador'] })
     })
-  }, [veVagas, clienteQuery])
-  const [parametros, setParametros] = useSearchParams()
-  const pedida = parametros.get('aba')
+  }, [veVagas, naAbaVagas, clienteQuery])
   const aba: AbaProgramacao =
     pedida === 'programadas' || pedida === 'calendario' || (pedida === 'vagas' && veVagas) ? pedida : 'programar'
   const abas: Aba<AbaProgramacao>[] = veVagas

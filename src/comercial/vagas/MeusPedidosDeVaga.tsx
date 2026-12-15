@@ -12,6 +12,7 @@ import {
   comUnidade,
   diaCurto,
   ligarAoPedido,
+  marcarMeuGesto,
   meusPedidosDeVaga,
   pedidosParaLigar,
   quandoCurto,
@@ -49,15 +50,27 @@ const saidaTexto = (s: { dia: string; caminhao_nome: string | null; rota: number
   `${diaCurto(s.dia)} · ${s.caminhao_nome ?? 'Caminhão'} · Saída ${s.rota}`
 
 /** "Ligar ao pedido do Tiny": os pedidos dele, vivos e sem programação (uma requisição ao abrir). */
-function ModalLigar({ vaga, aoFechar }: { vaga: PedidoDeVaga; aoFechar: () => void }) {
+/** R2: o gesto relê só "Meus pedidos de vaga"; o calendário de trás relê uma vez, ao fechar. */
+function useReler(aoMudar: () => void) {
   const clienteQuery = useQueryClient()
+  return () => {
+    aoMudar()
+    void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'minhas'] })
+  }
+}
+
+function ModalLigar({ vaga, aoFechar, aoMudar }: { vaga: PedidoDeVaga; aoFechar: () => void; aoMudar: () => void }) {
   const notificar = useNotificacao()
+  const reler = useReler(aoMudar)
   const q = useQuery({ queryKey: ['vagas', 'para-ligar', vaga.id], queryFn: () => pedidosParaLigar(vaga.id) })
   const ligar = useMutation({
-    mutationFn: (pedidoId: number) => ligarAoPedido(vaga.id, pedidoId),
+    mutationFn: (pedidoId: number) => {
+      marcarMeuGesto()
+      return ligarAoPedido(vaga.id, pedidoId)
+    },
     onSuccess: () => {
       notificar({ tom: 'perfeito', titulo: 'Reserva ligada ao pedido', descricao: 'Agora ela vale até o dia da entrega.' })
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+      reler()
       aoFechar()
     },
   })
@@ -121,31 +134,41 @@ function CartaoDaVaga({
   podeMexer,
   aoLigar,
   aoPedirOutra,
+  aoMudar,
 }: {
   v: PedidoDeVaga
   podeMexer: boolean
   aoLigar: (v: PedidoDeVaga) => void
   aoPedirOutra: (v: PedidoDeVaga) => void
+  aoMudar: () => void
 }) {
-  const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
+  const reler = useReler(aoMudar)
   const [chave] = useState(() => chaveDoGesto())
   const cancelar = useMutation({
-    mutationFn: () => cancelarPedidoDeVaga(v.id),
-    onSuccess: () => void clienteQuery.invalidateQueries({ queryKey: ['vagas'] }),
+    mutationFn: () => {
+      marcarMeuGesto()
+      return cancelarPedidoDeVaga(v.id)
+    },
+    onSuccess: reler,
   })
   const aceitar = useMutation({
-    mutationFn: (indice: number) => aceitarDataSugerida(v.id, indice, chave),
+    mutationFn: (indice: number) => {
+      marcarMeuGesto()
+      return aceitarDataSugerida(v.id, indice, chave)
+    },
     onSuccess: (r) => {
       notificar(
         r.estado === 'aprovada'
           ? { tom: 'perfeito', titulo: 'Vaga reservada', descricao: 'A data sugerida ainda cabia: virou reserva.' }
           : { tom: 'atencao', titulo: 'Pedido de vaga enviado', descricao: 'A data sugerida não cabe mais: a logística vai avaliar de novo.' },
       )
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+      reler()
     },
   })
   const erro = cancelar.error ?? aceitar.error
+  // R2: a recusa que já tem um pedido seguinte não oferece aceitar nem pedir de novo
+  const seguiu = v.estado === 'recusada' && !!v.tem_seguinte
   return (
     <li className="flex flex-col gap-1.5 rounded-dm border border-borda bg-superficie p-3 text-sm">
       <span className="flex flex-wrap items-center justify-between gap-2">
@@ -185,7 +208,8 @@ function CartaoDaVaga({
           Ligar ao pedido do Tiny
         </Botao>
       )}
-      {v.estado === 'recusada' && v.sugestoes.length > 0 && (
+      {seguiu && <span className="font-semibold text-texto">Data aceita: veja o pedido novo.</span>}
+      {!seguiu && v.estado === 'recusada' && v.sugestoes.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-texto-suave">A logística sugeriu:</span>
           {v.sugestoes.map((s, i) => (
@@ -200,7 +224,7 @@ function CartaoDaVaga({
           ))}
         </div>
       )}
-      {podeMexer && v.estado === 'recusada' && (
+      {podeMexer && !seguiu && v.estado === 'recusada' && (
         <Botao variante="secundaria" tamanho="sm" className="min-h-11 self-start" icone={<CalendarPlus />} onClick={() => aoPedirOutra(v)}>
           Pedir outra data
         </Botao>
@@ -231,7 +255,18 @@ export function MeusPedidosDeVaga({
   aoPedirOutra: (inicial: SimulacaoInicial) => void
 }) {
   const { pode } = usePermissao()
+  const clienteQuery = useQueryClient()
   const [ligando, setLigando] = useState<PedidoDeVaga | null>(null)
+  // R2: o calendário de trás relê uma vez só, ao fechar — e só se algo mudou aqui
+  const [mudou, setMudou] = useState(false)
+  const fechar = () => {
+    if (mudou) {
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'painel'] })
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'dia'], refetchType: 'none' })
+    }
+    aoFechar()
+  }
+  const aoMudar = () => setMudou(true)
   const q = useInfiniteQuery({
     queryKey: ['vagas', 'minhas', vendedor],
     queryFn: ({ pageParam }) => meusPedidosDeVaga(vendedor, pageParam),
@@ -244,12 +279,12 @@ export function MeusPedidosDeVaga({
   return (
     <Modal
       aberto
-      aoFechar={(v) => !v && aoFechar()}
+      aoFechar={(v) => !v && fechar()}
       titulo="Meus pedidos de vaga"
       descricao="Os pedidos de vaga mandados para a logística e as reservas aprovadas."
       tamanho="tela"
       rodape={
-        <Botao variante="secundaria" onClick={aoFechar}>
+        <Botao variante="secundaria" onClick={fechar}>
           Fechar
         </Botao>
       }
@@ -271,6 +306,7 @@ export function MeusPedidosDeVaga({
               v={v}
               podeMexer={podeMexer}
               aoLigar={setLigando}
+              aoMudar={aoMudar}
               aoPedirOutra={(x) =>
                 aoPedirOutra({
                   anteriorId: x.id,
@@ -294,7 +330,7 @@ export function MeusPedidosDeVaga({
           </Botao>
         )}
       </div>
-      {ligando && <ModalLigar vaga={ligando} aoFechar={() => setLigando(null)} />}
+      {ligando && <ModalLigar vaga={ligando} aoFechar={() => setLigando(null)} aoMudar={aoMudar} />}
     </Modal>
   )
 }

@@ -308,6 +308,8 @@ export interface PedidoDeVaga {
   anterior_id: number | null
   sugestoes: SugestaoDeVaga[]
   pedido: { id: number; numero: number } | null
+  /** R2: a recusa que já tem um pedido seguinte (a data aceita ou outra pedida) */
+  tem_seguinte?: boolean
   programacao: { dia: string; caminhao_id: number; rota: number } | null
   criado_em: string
   respondido_em: string | null
@@ -440,6 +442,18 @@ export function quandoCurto(iso: string): string {
   const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Fortaleza' })
   const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Fortaleza' })
   return `${dia} às ${hora}`
+}
+
+// R2 (a lei: uma leitura por toque): o gesto desta tela muda o banco, e o banco manda o
+// sinal ao vivo "o dia mudou" — o ECO do próprio gesto. A tela já relê o que precisa no fim
+// do gesto; o eco que chega logo depois é ignorado (não é relógio: só compara a hora do
+// gesto com a do sinal).
+let ultimoGesto = 0
+export function marcarMeuGesto(): void {
+  ultimoGesto = Date.now()
+}
+export function ehEcoDoMeuGesto(agora = Date.now(), janelaMs = 5000): boolean {
+  return agora - ultimoGesto < janelaMs
 }
 
 /** "Simular" só libera com o endereço achado ou o pino mexido (o pino parado na fábrica dá "0 km a mais"). */

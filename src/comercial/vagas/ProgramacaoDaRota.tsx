@@ -6,7 +6,7 @@ import { Botao, Selecao } from '@/componentes/ui'
 import { ouvirCanal } from '@/chat/canais'
 import { cn } from '@/lib/cn'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { abrirPainel, comUnidade, diaCurto, partesDaBarra, ROTULO_DIA } from './api'
+import { abrirPainel, comUnidade, diaCurto, ehEcoDoMeuGesto, partesDaBarra, ROTULO_DIA } from './api'
 import type { DiaDeVagas, RotuloDia } from './api'
 import { JanelaDoDia } from './JanelaDoDia'
 import { ModalSimular } from './ModalSimular'
@@ -83,6 +83,11 @@ export function ProgramacaoDaRota() {
   // SESSAO-82b: "Meus pedidos de vaga" abre no toque (o aviso do sino abre direto: ?vagas=1)
   const [busca, setBusca] = useSearchParams()
   const [vendoMeus, setVendoMeus] = useState(busca.get('vagas') === '1')
+  // R2: o aviso do sino pede "Meus pedidos de vaga" (?vagas=1) também com o painel já aberto
+  const pedeMeus = busca.get('vagas') === '1'
+  useEffect(() => {
+    if (pedeMeus) setVendoMeus(true)
+  }, [pedeMeus])
   const fecharMeus = () => {
     setVendoMeus(false)
     if (busca.get('vagas')) {
@@ -102,6 +107,8 @@ export function ProgramacaoDaRota() {
     () =>
       ouvirCanal('plt-aviso:vagas', (evento, dados) => {
         if (evento !== 'mudou') return
+        // R2: o eco do próprio gesto não relê (o gesto já releu o que estava na tela)
+        if (ehEcoDoMeuGesto()) return
         void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'painel'] })
         const dia = typeof dados.dia === 'string' ? dados.dia : null
         void clienteQuery.invalidateQueries({ queryKey: dia ? ['vagas', 'dia', dia] : ['vagas', 'dia'] })

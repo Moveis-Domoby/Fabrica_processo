@@ -1,10 +1,10 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, Bookmark, CheckCircle2, Eye, Hourglass, MapPin, Plus, Trash2, Undo2, XCircle } from 'lucide-react'
 import { Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { comUnidade, diaCurto, quandoCurto, ROTULO_ESTADO_VAGA } from '@/comercial/vagas/api'
+import { comUnidade, diaCurto, marcarMeuGesto, quandoCurto, ROTULO_ESTADO_VAGA } from '@/comercial/vagas/api'
 import { listarMotivos } from './api'
 import {
   aprovarPedidoDeVaga,
@@ -64,9 +64,22 @@ function EscolhaDoMotivo({
 
 const motivoValido = (motivo: string, texto: string) => (motivo === OUTRO ? texto.trim().length >= 2 : motivo !== '')
 
-/** Aprovar (com troca de dia, caminhão ou saída) — a confirmação acima do limite vem do banco. */
-function ModalAprovar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void }) {
+/**
+ * R2 (uma leitura por toque): depois de responder, relê só a lista que está na tela (ela
+ * traz a contagem dos que aguardam, que atualiza o contador da aba) e esquece o detalhe
+ * do pedido respondido (não se relê o que fechou).
+ */
+function useDepoisDeResponder() {
   const clienteQuery = useQueryClient()
+  return (id: number) => {
+    clienteQuery.removeQueries({ queryKey: ['vagas', 'detalhe', id] })
+    void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'lista'] })
+  }
+}
+
+/** Aprovar (com troca de dia, caminhão ou saída) — a confirmação acima do limite vem do banco. */
+function ModalAprovar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar: () => void; aoResolvido: () => void }) {
+  const depois = useDepoisDeResponder()
   const notificar = useNotificacao()
   const atual = chaveDaSaida({ dia: d.dia, caminhao_id: d.caminhao_id, rota: d.rota })
   const [escolha, setEscolha] = useState(atual)
@@ -76,6 +89,7 @@ function ModalAprovar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void 
     : [{ dia: d.dia, caminhao_id: d.caminhao_id, caminhao_nome: d.vaga.caminhao_nome ?? 'Caminhão', rota: d.rota, limite: d.limite ?? 0 }, ...d.saidas]
   const aprovar = useMutation({
     mutationFn: (comConfirmacao: boolean) => {
+      marcarMeuGesto()
       const s = saidaDaChave(escolha)!
       return aprovarPedidoDeVaga({ id: d.vaga.id, dia: s.dia, caminhaoId: s.caminhao_id, rota: s.rota, confirmar: comConfirmacao })
     },
@@ -85,8 +99,8 @@ function ModalAprovar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void 
         return
       }
       notificar({ tom: 'perfeito', titulo: 'Pedido de vaga aprovado', descricao: 'Virou reserva. O vendedor foi avisado.' })
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
-      aoFechar()
+      depois(d.vaga.id)
+      aoResolvido()
     },
   })
   return (
@@ -138,25 +152,27 @@ function ModalAprovar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void 
 }
 
 /** Recusar: o motivo é obrigatório; até 3 sugestões de dia, caminhão e saída. */
-function ModalRecusar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void }) {
-  const clienteQuery = useQueryClient()
+function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar: () => void; aoResolvido: () => void }) {
+  const depois = useDepoisDeResponder()
   const notificar = useNotificacao()
   const [motivo, setMotivo] = useState('')
   const [texto, setTexto] = useState('')
   const [sugestoes, setSugestoes] = useState<string[]>([])
   const [nova, setNova] = useState('')
   const recusar = useMutation({
-    mutationFn: () =>
-      recusarPedidoDeVaga({
+    mutationFn: () => {
+      marcarMeuGesto()
+      return recusarPedidoDeVaga({
         id: d.vaga.id,
         motivoId: motivo === OUTRO ? null : Number(motivo),
         texto: texto.trim() || null,
         sugestoes: sugestoes.map((c) => saidaDaChave(c)!),
-      }),
+      })
+    },
     onSuccess: () => {
       notificar({ tom: 'perfeito', titulo: 'Pedido de vaga recusado', descricao: 'O vendedor foi avisado, com as sugestões.' })
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
-      aoFechar()
+      depois(d.vaga.id)
+      aoResolvido()
     },
   })
   const porChave = new Map(d.saidas.map((s) => [chaveDaSaida(s), s]))
@@ -232,15 +248,18 @@ function ModalRecusar({ d, aoFechar }: { d: DetalheDaVaga; aoFechar: () => void 
 
 /** Desfazer uma reserva aprovada: o motivo (a mesma lista) e o aviso ao vendedor. */
 function ModalDesfazer({ v, aoFechar }: { v: VagaDaLista; aoFechar: () => void }) {
-  const clienteQuery = useQueryClient()
+  const depois = useDepoisDeResponder()
   const notificar = useNotificacao()
   const [motivo, setMotivo] = useState('')
   const [texto, setTexto] = useState('')
   const desfazer = useMutation({
-    mutationFn: () => desfazerReserva({ id: v.id, motivoId: motivo === OUTRO ? null : Number(motivo), texto: texto.trim() || null }),
+    mutationFn: () => {
+      marcarMeuGesto()
+      return desfazerReserva({ id: v.id, motivoId: motivo === OUTRO ? null : Number(motivo), texto: texto.trim() || null })
+    },
     onSuccess: () => {
       notificar({ tom: 'perfeito', titulo: 'Reserva desfeita', descricao: 'O vendedor foi avisado.' })
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+      depois(v.id)
       aoFechar()
     },
   })
@@ -363,8 +382,8 @@ function ModalDetalhe({ v, podeResponder, aoFechar }: { v: VagaDaLista; podeResp
           </>
         )}
       </div>
-      {acao === 'aprovar' && d && <ModalAprovar d={d} aoFechar={() => setAcao(null)} />}
-      {acao === 'recusar' && d && <ModalRecusar d={d} aoFechar={() => setAcao(null)} />}
+      {acao === 'aprovar' && d && <ModalAprovar d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
+      {acao === 'recusar' && d && <ModalRecusar d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
     </Modal>
   )
 }
@@ -452,6 +471,11 @@ export function AbaPedidosDeVaga({ ativa }: { ativa: boolean }) {
   const primeira = q.data?.pages[0]
   const itens = q.data?.pages.flatMap((p) => p.itens) ?? []
   const podeResponder = pode('rotas.vagas.responder') && (primeira?.pode_responder ?? false)
+  const clienteQuery = useQueryClient()
+  const aguardando = primeira?.aguardando
+  useEffect(() => {
+    if (aguardando !== undefined) clienteQuery.setQueryData(['vagas', 'contador'], aguardando)
+  }, [aguardando, clienteQuery])
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Quais pedidos de vaga">

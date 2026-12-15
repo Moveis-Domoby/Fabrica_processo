@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 import { acharPontoDoEndereco, chaveDoGesto } from '@/rotas/api'
 import { FABRICA } from '@/rotas/rotaRuas'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, nomeDaSaida, pedirVaga, pinoPronto, simular } from './api'
+import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, marcarMeuGesto, nomeDaSaida, pedirVaga, pinoPronto, simular } from './api'
 import type { Acrescimo, MovelDaVaga, MovelDoCatalogo, OpcaoSimulada } from './api'
 
 const MapaPino = lazy(() => import('@/rotas/MapaPinoParada'))
@@ -250,8 +250,9 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
   const pinoOk = !!ponto && pinoPronto({ achado: pinoAchado, mexido: pinoMexido })
 
   const pedido = useMutation({
-    mutationFn: (p: { o: OpcaoSimulada; ruas: Acrescimo | null; chave: string }) =>
-      pedirVaga({
+    mutationFn: (p: { o: OpcaoSimulada; ruas: Acrescimo | null; chave: string }) => {
+      marcarMeuGesto()
+      return pedirVaga({
         chave: p.chave,
         dia: p.o.dia,
         caminhaoId: p.o.caminhao_id,
@@ -268,10 +269,15 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
         kmMais: p.ruas ? p.ruas.km_a_mais : null,
         minMais: p.ruas ? p.ruas.min_a_mais : null,
         anteriorId: inicial?.anteriorId ?? null,
-      }),
+      })
+    },
     onSuccess: () => {
       notificar({ tom: 'perfeito', titulo: 'Pedido de vaga enviado', descricao: 'A logística vai avaliar. Acompanhe em "Meus pedidos de vaga".' })
-      void clienteQuery.invalidateQueries({ queryKey: ['vagas'] })
+      // R2: relê só o calendário (o que está na tela); "Meus pedidos" e os dias ficam velhos
+      // e só se buscam quando abrirem
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'painel'] })
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'minhas'], refetchType: 'none' })
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'dia'], refetchType: 'none' })
       setPedindo(null)
       aoFechar()
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { partesDaBarra, pinoPronto, ROTULO_ESTADO_VAGA } from './api'
+import { ehEcoDoMeuGesto, marcarMeuGesto, partesDaBarra, pinoPronto, ROTULO_ESTADO_VAGA } from './api'
 import { chaveDaSaida, saidaDaChave, textoDaReserva } from '@/rotas/pedidosDeVaga'
 import { destinoDoAviso } from '@/notificacoes/api'
 
@@ -42,5 +42,14 @@ describe('SESSAO-82b · as saídas e os textos', () => {
   it('os avisos novos abrem onde se resolve', () => {
     expect(destinoDoAviso({ tipo: 'vaga_pedido', card_id: null })).toBe('/fabrica/rotas/programacao?aba=vagas')
     expect(destinoDoAviso({ tipo: 'vaga_resposta', card_id: null })).toBe('/comercial/painel-do-vendedor?vagas=1')
+  })
+})
+
+describe('SESSAO-82b · R2 · o eco do próprio gesto não relê', () => {
+  it('o sinal que chega logo depois do gesto é eco; o que chega bem depois, não', () => {
+    marcarMeuGesto()
+    const agora = Date.now()
+    expect(ehEcoDoMeuGesto(agora + 1000)).toBe(true)
+    expect(ehEcoDoMeuGesto(agora + 60_000)).toBe(false)
   })
 })
