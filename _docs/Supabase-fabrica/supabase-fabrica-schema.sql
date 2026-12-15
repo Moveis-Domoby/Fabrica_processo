@@ -1336,3 +1336,16 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 50. 20261214180000_plt_82_cargos.sql  (DADO, autorizado pelo dono 14/12 04:52: o cargo vendedor só com 9 permissões
 --       (o chat, as sugestões e o painel); adm_logistica, adm_pcp_logistica e operador_rotas ganham rotas.vagas.ver,
 --       rotas.vagas.responder e rotas.capacidade.definir; recalcula a conta pronta dessas pessoas)
+--
+-- SESSAO-82b (14/12/2026 — o pedido de vaga e a reserva com prazo; ✅ LIGADAS no banco real pela fila em 15/12/2026, 00:00–00:05):
+-- 51. 20261214190000_plt_82b_catalogo.sql  (GERADO: fn_catalogo() sem as reservadas — comercial.painel_vendedor.pedir_vaga,
+--       rotas.vagas.ver e rotas.vagas.responder passam a valer; recalcula a conta pronta de quem tem cargo)
+-- 52. 20261214195000_plt_82b_motivo_tipo.sql  (plt_motivos_tipo_ck com o tipo 'vaga_recusa', validado)
+-- 53. 20261214200000_plt_82b_pedidos_de_vaga.sql  (as tabelas plt_vagas (projeção) e plt_vagas_fatos (fatos, append-only),
+--       as duas do modo espião; plt_tempo_config.vaga_reserva_horas (padrão 48, 1–720); as portas plt_fn_vaga_* e
+--       plt_fn_vagas_* (pedir, cancelar, minhas, ligar, aceitar a sugestão, contador, lista, detalhe, aprovar com a trava
+--       da saída, recusar, desfazer, reservas, validade); o fechamento ao programar (cumprida/remarcada) por gatilho no
+--       fato; os avisos vaga_pedido e vaga_resposta; as portas da 82 com as reservas)
+-- 54. 20261214210000_plt_82b_motivos_recusa.sql  (DADO, autorizado nos pedidos da 82 e da 82b: os 4 motivos iniciais de
+--       recusa — Saída lotada, Fora da região da rota, O móvel não fica pronto até a data, Dia sem saída)
+-- (20261116010000, 20261211320000 e 20261211370000 só mudaram para rodar de novo na bateria: NÃO reaplicadas.)
