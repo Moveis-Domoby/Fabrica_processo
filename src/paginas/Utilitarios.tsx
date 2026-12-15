@@ -782,6 +782,13 @@ const MOTIVOS_ENTREGA: ListaDeMotivos[] = [
     explica:
       'Escolhido ao marcar uma entrega parcial (parte dos móveis voltou para a fábrica). Também dá para escrever uma observação no lugar.',
   },
+  {
+    // SESSAO-82b: a logística recusa (ou desfaz) o pedido de vaga do vendedor com um destes
+    tipo: 'vaga_recusa',
+    titulo: 'Recusa do pedido de vaga',
+    explica:
+      'Escolhido pela logística ao recusar um pedido de vaga de um vendedor ou ao desfazer uma reserva (Rotas › Programação › Pedidos de vaga). A opção "Outro", escrita na hora, sempre aparece junto.',
+  },
 ]
 
 // SESSAO-31 (§4): pausar um card em execução — e parar na etapa que pede o motivo.

@@ -1322,3 +1322,30 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       .super_admin, .pode_auxiliar + plt_usuarios_papel_idx + plt_usuarios_papel_check. Falha sem apagar se alguém
 --       ainda cita. FICAM plt_usuarios.conta_tablet e plt_usuario_setores.lider_do_setor.)
 -- O plano de volta de 14/12 (scripts/permissoes/plano-de-volta.mjs) DEIXA DE VALER depois da 47.
+--
+-- SESSAO-82 (14/12/2026 — o Painel do vendedor, parte 1; ✅ LIGADAS no banco real pela fila em 14/12/2026, 23:28–23:31):
+-- 48. 20261214160000_plt_82_catalogo.sql  (GERADO: plt_privado.fn_catalogo() com comercial.painel_vendedor.ver/
+--       .ver_todos/.pedir_vaga, rotas.vagas.ver/.responder (reservadas até a 82b) e rotas.capacidade.definir; recalcula
+--       a conta pronta de quem tem cargo)
+-- 49. 20261214170000_plt_82_painel_vendedor.sql  (plt_caminhoes.carga_limite/carga_unidade/saidas_semana/saidas_sabado/
+--       visivel_vendedores; a tabela plt_saidas_fechadas (RLS, sem acesso direto); plt_usuarios.vendedor_tiny_id (único,
+--       sem leitura direta — E-50); plt_privado.fn_carga_*; as portas plt_fn_vendedor_painel/_dia/_simular/_moveis,
+--       plt_fn_capacidade_abertura, plt_fn_caminhao_capacidade_salvar, plt_fn_saida_fechar/_reabrir,
+--       plt_fn_vendedores_tiny, plt_fn_pessoa_vendedor_tiny(_definir); plt_fn_vagas_pontos só para a chave de serviço;
+--       os gatilhos do sinal 'plt-aviso:vagas'; plt_geocache e plt_caminhoes só para quem tem Rotas/entregas/endereço)
+-- 50. 20261214180000_plt_82_cargos.sql  (DADO, autorizado pelo dono 14/12 04:52: o cargo vendedor só com 9 permissões
+--       (o chat, as sugestões e o painel); adm_logistica, adm_pcp_logistica e operador_rotas ganham rotas.vagas.ver,
+--       rotas.vagas.responder e rotas.capacidade.definir; recalcula a conta pronta dessas pessoas)
+--
+-- SESSAO-82b (14/12/2026 — o pedido de vaga e a reserva com prazo; ✅ LIGADAS no banco real pela fila em 15/12/2026, 00:00–00:05):
+-- 51. 20261214190000_plt_82b_catalogo.sql  (GERADO: fn_catalogo() sem as reservadas — comercial.painel_vendedor.pedir_vaga,
+--       rotas.vagas.ver e rotas.vagas.responder passam a valer; recalcula a conta pronta de quem tem cargo)
+-- 52. 20261214195000_plt_82b_motivo_tipo.sql  (plt_motivos_tipo_ck com o tipo 'vaga_recusa', validado)
+-- 53. 20261214200000_plt_82b_pedidos_de_vaga.sql  (as tabelas plt_vagas (projeção) e plt_vagas_fatos (fatos, append-only),
+--       as duas do modo espião; plt_tempo_config.vaga_reserva_horas (padrão 48, 1–720); as portas plt_fn_vaga_* e
+--       plt_fn_vagas_* (pedir, cancelar, minhas, ligar, aceitar a sugestão, contador, lista, detalhe, aprovar com a trava
+--       da saída, recusar, desfazer, reservas, validade); o fechamento ao programar (cumprida/remarcada) por gatilho no
+--       fato; os avisos vaga_pedido e vaga_resposta; as portas da 82 com as reservas)
+-- 54. 20261214210000_plt_82b_motivos_recusa.sql  (DADO, autorizado nos pedidos da 82 e da 82b: os 4 motivos iniciais de
+--       recusa — Saída lotada, Fora da região da rota, O móvel não fica pronto até a data, Dia sem saída)
+-- (20261116010000, 20261211320000 e 20261211370000 só mudaram para rodar de novo na bateria: NÃO reaplicadas.)

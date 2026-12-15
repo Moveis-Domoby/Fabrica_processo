@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import {
+  Bookmark,
   CalendarDays,
   MapPin,
   MapPinOff,
@@ -38,6 +39,7 @@ import {
   removerParadaAvulsa,
   salvarParadaAvulsa,
 } from './api'
+import { reservasDoPeriodo, textoDaReserva } from './pedidosDeVaga'
 import type { DadosParadaAvulsa, ItemDaOrdem, ParadaAvulsa, PedidoProgramado } from './api'
 import { BotaoRotaGoogleMaps } from './BotoesNavegacao'
 import { CartaoParadaAvulsa, NumeroParadaAvulsa } from './CartaoParadaAvulsa'
@@ -335,6 +337,14 @@ export function AbaJaProgramadas({
     enabled: ativa && !entregues && janela !== null,
   })
   const paradas = consultaParadas.data ?? SEM_PARADAS
+  // SESSAO-82b: as reservas dos vendedores nas saídas (contam na ocupação, mas não são parada)
+  const consultaReservas = useQuery({
+    queryKey: ['vagas', 'reservas', janela?.de ?? null, janela?.ate ?? null],
+    queryFn: () => reservasDoPeriodo(janela!.de, janela!.ate),
+    enabled: ativa && !entregues && janela !== null,
+  })
+  const reservasDaSaida = (dia: string, caminhaoId: number, rota: number) =>
+    (consultaReservas.data ?? []).filter((r) => r.dia === dia && r.caminhao_id === caminhaoId && r.rota === rota)
   // SESSAO-57 (frente 3): os pedidos de hoje em diante com o pino a conferir — conta na
   // tela, com o que a página já trouxe (nenhuma leitura a mais); o toque mostra só as rotas deles
   const [soPinoAConferir, setSoPinoAConferir] = useState(false)
@@ -1077,6 +1087,17 @@ export function AbaJaProgramadas({
                       )}
                     </div>
                     {!entregues && <AvisosDaRota rotaAviso={rotaAviso} />}
+                    {!entregues && reservasDaSaida(g.dia, g.caminhaoId, g.rota).length > 0 && (
+                      <ul className="flex flex-col gap-1" aria-label="Reservas dos vendedores nesta saída">
+                        {reservasDaSaida(g.dia, g.caminhaoId, g.rota).map((r) => (
+                          <li key={r.id} className="flex items-center gap-1.5 rounded-dm border border-dashed border-borda px-2 py-1 text-sm text-texto-suave">
+                            <Bookmark aria-hidden className="size-4 shrink-0" />
+                            {textoDaReserva(r, (n) => `${n} ${Number(n) === 1 ? 'volume' : 'volumes'}`)}
+                            {r.numero ? ` · pedido ${r.numero}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {/* SESSAO-39 (D-174): a rota como está na tela (com o rascunho), no
                         Google Maps — numa linha própria, para o cabeçalho não espremer.
                         SESSAO-41 (D-196): + pôr parada avulsa nesta rota. */}

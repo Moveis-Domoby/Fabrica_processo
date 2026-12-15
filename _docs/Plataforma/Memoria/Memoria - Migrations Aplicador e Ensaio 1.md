@@ -135,3 +135,7 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-289
 
 - [2026-11-17] **E-289** (Claude Code, SESSAO-51) · O [[Memoria - Migrations Aplicador e Ensaio 1#E-235|E-235]] de novo: li a saída inteira de uma rodada da bateria do banco (centenas de linhas) para achar o resumo do fim. → **Correção:** da bateria só o `tail`/`grep` dos ✘ e do total; a saída inteira fica no arquivo do scratchpad.
+
+### A-330
+
+- [2026-12-14] **A-330** (Claude Code, SESSAO-82b, fila) · **Tipo novo num check que a base de outra sessão valida: um arquivo pequeno logo depois.** O check dos tipos de motivo era validado pela base da SESSAO-51; com o tipo novo da recusa do pedido de vaga (e as linhas semeadas), a 2ª rodada da bateria quebrava nela ("violated by some row"). O validate saiu da base (E-19), o check novo mora num arquivo pequeno só dele (`…195000_plt_82b_motivo_tipo`), e as cadeias da bateria que reaplicam a base da 51 reaplicam esse arquivo logo depois (as provas "o check está validado" continuam valendo). **Regra:** mudar um check validado por atualização antiga = arquivo pequeno + pôr esse arquivo em toda cadeia da bateria que reaplica a antiga.

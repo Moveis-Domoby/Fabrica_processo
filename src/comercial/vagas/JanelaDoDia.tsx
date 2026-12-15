@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock, MapPin, Star } from 'lucide-react'
+import { Bookmark, Clock, Hourglass, MapPin, Star } from 'lucide-react'
 import { Botao, Modal } from '@/componentes/ui'
 import { comUnidade, diaCurto, lerDia, nomeDaSaida, ROTULO_ESTADO } from './api'
-import type { ParadaDaSaida, SaidaDoDia } from './api'
+import type { ParadaDaSaida, ReservaDaSaida, SaidaDoDia } from './api'
 
 const moeda = (v: number | null | undefined) =>
   v == null ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -59,6 +59,43 @@ function Parada({ p, unidade }: { p: ParadaDaSaida; unidade: string }) {
   )
 }
 
+/** SESSAO-82b: a reserva na saída — conta na ocupação, mas não é parada. A de outro vendedor chega só com bairro, cidade e volumes. */
+function Reserva({ r, unidade }: { r: ReservaDaSaida; unidade: string }) {
+  const lugar = [r.bairro, r.cidade].filter(Boolean).join(', ') || 'Bairro não informado'
+  if (r.cliente === undefined) {
+    return (
+      <li className="flex items-center gap-3 py-2 text-sm">
+        <Bookmark className="size-4 shrink-0 text-texto-suave" aria-hidden />
+        <span className="flex-1 text-texto">Reserva · {lugar}</span>
+        <span className="tabular-nums text-texto-suave">{comUnidade(r.volumes, unidade)}</span>
+      </li>
+    )
+  }
+  return (
+    <li className="flex gap-3 rounded-dm bg-superficie-sutil px-2 py-2 text-sm">
+      <Bookmark className="mt-0.5 size-4 shrink-0 text-texto-suave" aria-hidden />
+      <div className="flex flex-1 flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-2 font-semibold text-texto">
+          Reserva · {r.cliente || 'Cliente sem nome'}
+          {r.numero ? ` · Nº ${r.numero}` : ''}
+          {r.seu && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-perfeito-fundo px-2 py-0.5 text-xs text-perfeito-texto">
+              <Star className="size-3" aria-hidden />
+              Sua reserva
+            </span>
+          )}
+        </span>
+        <span className="text-texto-suave">{[r.endereco, lugar].filter(Boolean).join(' · ')}</span>
+        <span className="text-texto-suave">{(r.moveis ?? []).map((m) => `${m.quantidade}× ${m.nome}`).join(' · ')}</span>
+        <span className="tabular-nums text-texto-suave">
+          {comUnidade(r.volumes, unidade)}
+          {r.valor != null ? ` · ${moeda(r.valor)}` : ''}
+        </span>
+      </div>
+    </li>
+  )
+}
+
 function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
   return (
     <section className="rounded-dm border border-borda p-3">
@@ -73,6 +110,12 @@ function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
           {s.fechada ? (s.motivo ?? 'Saída fechada') : `${comUnidade(s.ocupado, unidade)} de ${comUnidade(s.limite, unidade)}`}
         </span>
       </header>
+      {!s.fechada && Number(s.aguardando ?? 0) > 0 && (
+        <p className="mb-1 flex items-center gap-1.5 text-xs text-texto-suave">
+          <Hourglass className="size-3.5" aria-hidden />
+          {s.aguardando} {s.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística (ainda não {s.aguardando === 1 ? 'ocupa' : 'ocupam'} vaga)
+        </p>
+      )}
       {!s.fechada &&
         (s.paradas.length === 0 ? (
           <p className="text-sm text-texto-suave">Nenhuma parada ainda.</p>
@@ -83,6 +126,13 @@ function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
             ))}
           </ol>
         ))}
+      {!s.fechada && (s.reservas?.length ?? 0) > 0 && (
+        <ul className="mt-1 divide-y divide-borda border-t border-dashed border-borda" aria-label="Reservas desta saída">
+          {s.reservas!.map((r, i) => (
+            <Reserva key={r.id ?? `r${i}`} r={r} unidade={unidade} />
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

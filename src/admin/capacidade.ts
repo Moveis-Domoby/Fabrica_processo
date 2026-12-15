@@ -31,6 +31,8 @@ export interface Fechamento {
 
 export interface TelaCapacidade {
   unidade: string
+  /** SESSAO-82b: por quantas horas a reserva aprovada vale sem pedido ligado (padrão 48) */
+  validade_horas?: number
   caminhoes: CaminhaoCapacidade[]
   fechadas: Fechamento[]
 }
@@ -77,4 +79,10 @@ export async function reabrirSaida(id: number): Promise<void> {
 export function oQueFechou(f: Pick<Fechamento, 'caminhao_nome' | 'rota'>): string {
   if (!f.caminhao_nome) return 'Todos os caminhões · o dia inteiro'
   return f.rota ? `${f.caminhao_nome} · Saída ${f.rota}` : `${f.caminhao_nome} · o dia inteiro`
+}
+
+/** SESSAO-82b: a validade da reserva sem pedido ligado (ajuste geral, em horas). */
+export async function salvarValidadeDaReserva(horas: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_vagas_validade_salvar', { p_horas: horas })
+  if (error) throw new Error(error.message)
 }

@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Minus, Plus, Route, Search, Sparkles, Trash2, X } from 'lucide-react'
-import { Botao, Campo, Modal } from '@/componentes/ui'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Hand, Minus, Plus, Route, Search, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
-import { acharPontoDoEndereco } from '@/rotas/api'
+import { acharPontoDoEndereco, chaveDoGesto } from '@/rotas/api'
 import { FABRICA } from '@/rotas/rotaRuas'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, nomeDaSaida, simular } from './api'
-import type { Acrescimo, MovelDoCatalogo, OpcaoSimulada } from './api'
+import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, marcarMeuGesto, nomeDaSaida, pedirVaga, pinoPronto, simular } from './api'
+import type { Acrescimo, MovelDaVaga, MovelDoCatalogo, OpcaoSimulada } from './api'
 
 const MapaPino = lazy(() => import('@/rotas/MapaPinoParada'))
 
@@ -88,14 +88,31 @@ function BuscaDeMoveis({ aoEscolher }: { aoEscolher: (m: MovelDoCatalogo) => voi
   )
 }
 
+/** SESSAO-82b: o que "Pedir outra data" traz do pedido recusado (a simulação já preenchida). */
+export interface SimulacaoInicial {
+  anteriorId: number
+  endereco: string
+  bairro: string | null
+  cidade: string | null
+  latitude: number
+  longitude: number
+  moveis: MovelDaVaga[]
+  valor: number
+  cliente: string | null
+  observacao: string | null
+}
+
 function OpcaoDaSimulacao({
   o,
   unidade,
   ponto,
+  aoPedir,
 }: {
   o: OpcaoSimulada
   unidade: string
   ponto: { latitude: number; longitude: number }
+  /** SESSAO-82b: "Pedir esta vaga" (só para quem tem a permissão) */
+  aoPedir: ((o: OpcaoSimulada, ruas: Acrescimo | null) => void) | null
 }) {
   const ruas = useMutation<Acrescimo, Error>({
     mutationFn: () => calcularAcrescimo({ dia: o.dia, caminhaoId: o.caminhao_id, rota: o.rota, ...ponto }),
@@ -145,6 +162,16 @@ function OpcaoDaSimulacao({
           {ruas.error.message}
         </span>
       )}
+      {Number(o.aguardando ?? 0) > 0 && (
+        <span className="text-xs text-texto-suave">
+          {o.aguardando} {o.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística nesta saída
+        </span>
+      )}
+      {aoPedir && (
+        <Botao className="min-h-11 self-start" icone={<Send />} onClick={() => aoPedir(o, ruas.data ?? null)}>
+          Pedir esta vaga
+        </Botao>
+      )}
     </li>
   )
 }
@@ -152,21 +179,42 @@ function OpcaoDaSimulacao({
 /**
  * SESSAO-82 · "Simular um pedido": o endereço (a busca da Programação, com o pino),
  * os móveis (do catálogo ou de nome livre, com os volumes), o valor da venda e a
- * data desejada (ou "melhores datas"). A simulação NÃO GRAVA NADA. O pedido de vaga
- * para a logística vem na continuação desta frente.
+ * data desejada (ou "melhores datas"). A simulação NÃO GRAVA NADA.
+ * SESSAO-82b: em cada saída, "Pedir esta vaga" manda para a logística avaliar
+ * (aguardando: não segura vaga). "Simular" só libera depois que o endereço foi
+ * achado ou o pino foi mexido (o pino parado na fábrica dá "0 km a mais").
  */
-export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
-  const { podeAlguma } = usePermissao()
+export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inicial?: SimulacaoInicial }) {
+  const { pode, podeAlguma } = usePermissao()
+  const notificar = useNotificacao()
+  const clienteQuery = useQueryClient()
   const podeSimular = podeAlguma('comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos')
-  const [endereco, setEndereco] = useState('')
-  const [ponto, setPonto] = useState<{ latitude: number; longitude: number } | null>(null)
+  const podePedir = pode('comercial.painel_vendedor.pedir_vaga')
+  const [endereco, setEndereco] = useState(inicial?.endereco ?? '')
+  const [bairro, setBairro] = useState(inicial?.bairro ?? '')
+  const [cidade, setCidade] = useState(inicial?.cidade ?? 'Natal')
+  const [ponto, setPonto] = useState<{ latitude: number; longitude: number } | null>(
+    inicial ? { latitude: inicial.latitude, longitude: inicial.longitude } : null,
+  )
+  // o pino só vale depois de achado pela busca ou mexido à mão (o da fábrica não é casa de ninguém)
+  const [pinoAchado, setPinoAchado] = useState(!!inicial)
+  const [pinoMexido, setPinoMexido] = useState(false)
   const [avisoEndereco, setAvisoEndereco] = useState('')
-  const [itens, setItens] = useState<ItemSimulado[]>([])
+  const [itens, setItens] = useState<ItemSimulado[]>(
+    (inicial?.moveis ?? []).map((m, i) => ({
+      chave: `i${i}`,
+      nome: m.nome,
+      carga: Number(m.carga),
+      quantidade: m.quantidade,
+      tinyId: m.tiny_id,
+    })),
+  )
   const [livreNome, setLivreNome] = useState('')
   const [livreVolumes, setLivreVolumes] = useState('')
-  const [valor, setValor] = useState('')
-  const [cliente, setCliente] = useState('')
-  const [observacao, setObservacao] = useState('')
+  const [valor, setValor] = useState(inicial ? String(inicial.valor).replace('.', ',') : '')
+  const [cliente, setCliente] = useState(inicial?.cliente ?? '')
+  const [observacao, setObservacao] = useState(inicial?.observacao ?? '')
+  const [pedindo, setPedindo] = useState<{ o: OpcaoSimulada; ruas: Acrescimo | null; chave: string } | null>(null)
   const [quando, setQuando] = useState<'melhores' | 'dia'>('melhores')
   const [dia, setDia] = useState('')
   const [erro, setErro] = useState('')
@@ -183,6 +231,7 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
         return
       }
       setPonto({ latitude: r.latitude, longitude: r.longitude })
+      setPinoAchado(true)
       setAvisoEndereco(
         r.aproximado ? 'Achei só o bairro ou a cidade: arraste o pino até a casa do cliente.' : 'Confira o pino e arraste se precisar.',
       )
@@ -198,10 +247,55 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
     mutationFn: () => simular({ latitude: ponto!.latitude, longitude: ponto!.longitude, carga, dia: quando === 'dia' ? dia : null }),
   })
 
+  const pinoOk = !!ponto && pinoPronto({ achado: pinoAchado, mexido: pinoMexido })
+
+  const pedido = useMutation({
+    mutationFn: (p: { o: OpcaoSimulada; ruas: Acrescimo | null; chave: string }) => {
+      marcarMeuGesto()
+      return pedirVaga({
+        chave: p.chave,
+        dia: p.o.dia,
+        caminhaoId: p.o.caminhao_id,
+        rota: p.o.rota,
+        latitude: ponto!.latitude,
+        longitude: ponto!.longitude,
+        endereco: endereco.trim(),
+        bairro: bairro.trim(),
+        cidade: cidade.trim(),
+        moveis: itens.map((i) => ({ tiny_id: i.tinyId, nome: i.nome, quantidade: i.quantidade, carga: i.carga })),
+        valor: Number(valor.replace(/\./g, '').replace(',', '.')),
+        cliente: cliente.trim() || null,
+        observacao: observacao.trim() || null,
+        kmMais: p.ruas ? p.ruas.km_a_mais : null,
+        minMais: p.ruas ? p.ruas.min_a_mais : null,
+        anteriorId: inicial?.anteriorId ?? null,
+      })
+    },
+    onSuccess: () => {
+      notificar({ tom: 'perfeito', titulo: 'Pedido de vaga enviado', descricao: 'A logística vai avaliar. Acompanhe em "Meus pedidos de vaga".' })
+      // R2: relê só o calendário (o que está na tela); "Meus pedidos" e os dias ficam velhos
+      // e só se buscam quando abrirem
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'painel'] })
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'minhas'], refetchType: 'none' })
+      void clienteQuery.invalidateQueries({ queryKey: ['vagas', 'dia'], refetchType: 'none' })
+      setPedindo(null)
+      aoFechar()
+    },
+  })
+
+  function abrirPedido(o: OpcaoSimulada, ruas: Acrescimo | null) {
+    setErro('')
+    if (endereco.trim().length < 3) return setErro('Escreva o endereço do cliente (rua e número) para pedir a vaga.')
+    if (bairro.trim().length < 2 || cidade.trim().length < 2) return setErro('Escreva o bairro e a cidade do cliente para pedir a vaga.')
+    pedido.reset()
+    setPedindo({ o, ruas, chave: chaveDoGesto() })
+  }
+
   function aoSimular() {
     setErro('')
     if (!podeSimular) return setErro('Você não tem a permissão de ver o painel do vendedor.')
     if (!ponto) return setErro('Ache o endereço do cliente no mapa.')
+    if (!pinoOk) return setErro('O pino ainda está na fábrica: arraste até a casa do cliente (ou ache o endereço).')
     if (itens.length === 0 || carga <= 0) return setErro('Escolha pelo menos um móvel.')
     if (!(Number(valor.replace(',', '.')) > 0)) return setErro('Informe o valor da venda.')
     if (quando === 'dia' && !dia) return setErro('Escolha a data desejada ou "Melhores datas".')
@@ -229,7 +323,7 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
           <Botao variante="secundaria" onClick={aoFechar}>
             Fechar
           </Botao>
-          <Botao icone={<Route />} carregando={simulacao.isPending} onClick={aoSimular}>
+          <Botao icone={<Route />} carregando={simulacao.isPending} disabled={!pinoOk} onClick={aoSimular}>
             Simular
           </Botao>
         </>
@@ -258,11 +352,25 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
               Achar no mapa
             </Botao>
           </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Campo rotulo="Bairro" value={bairro} onChange={(e) => setBairro(e.target.value.slice(0, 120))} />
+            <Campo rotulo="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value.slice(0, 120))} />
+          </div>
           {avisoEndereco && <p className="text-sm text-texto-suave">{avisoEndereco}</p>}
+          {ponto && !pinoOk && (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-atencao-texto" role="status">
+              <Hand className="size-4" aria-hidden />
+              O pino está na fábrica. Arraste até a casa do cliente para liberar o "Simular".
+            </p>
+          )}
           {ponto && (
             <div className="h-56 overflow-hidden rounded-dm border border-borda">
               <Suspense fallback={<p className="p-2 text-sm text-texto-suave">Abrindo o mapa…</p>}>
-                <MapaPino latitude={ponto.latitude} longitude={ponto.longitude} aoMover={(latitude, longitude) => setPonto({ latitude, longitude })} />
+                <MapaPino latitude={ponto.latitude} longitude={ponto.longitude} aoMover={(latitude, longitude) => {
+                    setPonto({ latitude, longitude })
+                    setPinoMexido(true)
+                  }}
+                />
               </Suspense>
             </div>
           )}
@@ -395,16 +503,71 @@ export function ModalSimular({ aoFechar }: { aoFechar: () => void }) {
             ) : (
               <ul className="flex flex-col gap-2">
                 {simulacao.data.opcoes.map((o) => (
-                  <OpcaoDaSimulacao key={`${o.dia}-${o.caminhao_id}-${o.rota}`} o={o} unidade={simulacao.data.unidade} ponto={ponto} />
+                  <OpcaoDaSimulacao
+                    key={`${o.dia}-${o.caminhao_id}-${o.rota}`}
+                    o={o}
+                    unidade={simulacao.data.unidade}
+                    ponto={ponto}
+                    aoPedir={podePedir ? abrirPedido : null}
+                  />
                 ))}
               </ul>
             )}
             <p className="text-xs text-texto-fraco">
-              Para reservar a vaga, fale com a logística. O pedido de vaga pela plataforma chega em breve.
+              {podePedir
+                ? 'Gostou de uma saída? Toque em "Pedir esta vaga": a logística avalia e responde no sino. Até a resposta, a vaga não fica guardada.'
+                : 'Para reservar a vaga, fale com a logística.'}
             </p>
           </section>
         )}
       </div>
+      {pedindo && ponto && (
+        <Modal
+          aberto
+          aoFechar={(v) => !v && setPedindo(null)}
+          titulo="Pedir esta vaga"
+          descricao="A logística avalia e responde no sino. Até a resposta, a vaga não fica guardada para você."
+          rodape={
+            <>
+              <Botao variante="secundaria" onClick={() => setPedindo(null)}>
+                Voltar
+              </Botao>
+              <Botao icone={<Send />} carregando={pedido.isPending} onClick={() => pedido.mutate(pedindo)}>
+                Pedir a vaga
+              </Botao>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="font-semibold capitalize text-texto">
+              {diaCurto(pedindo.o.dia)} · {nomeDaSaida(pedindo.o)} · posição {pedindo.o.posicao}
+            </p>
+            <p className="text-texto-suave">
+              {[endereco.trim(), [bairro.trim(), cidade.trim()].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
+            </p>
+            <p className="text-texto-suave">{itens.map((i) => `${i.quantidade}× ${i.nome}`).join(' · ')}</p>
+            <p className="tabular-nums text-texto">
+              {comUnidade(carga, unidade)} · {Number(valor.replace(/\./g, '').replace(',', '.')).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+              {cliente.trim() ? ` · ${cliente.trim()}` : ''}
+            </p>
+            {pedindo.ruas && (
+              <p className="tabular-nums text-texto-suave">
+                Pelas ruas: +{pedindo.ruas.km_a_mais.toLocaleString('pt-BR')} km e +{pedindo.ruas.min_a_mais} min
+              </p>
+            )}
+            {!pedindo.o.cabe && (
+              <p className="rounded-dm border border-atencao-forte bg-atencao-fundo p-2 font-semibold text-atencao-texto" role="alert">
+                Esta saída passa do limite em {comUnidade(pedindo.o.passa_em, unidade)}. Você pode pedir mesmo assim: a logística decide.
+              </p>
+            )}
+            {pedido.isError && (
+              <p className="text-danificado-texto" role="alert">
+                {pedido.error instanceof Error ? pedido.error.message : 'Não deu para pedir a vaga.'}
+              </p>
+            )}
+          </div>
+        </Modal>
+      )}
     </Modal>
   )
 }

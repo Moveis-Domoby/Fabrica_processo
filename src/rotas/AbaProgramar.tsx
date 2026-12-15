@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPinPlus, Pencil, Route, Truck, X } from 'lucide-react'
+import { Bookmark, MapPinPlus, Pencil, Route, Truck, X } from 'lucide-react'
 import { Botao, Dica, useNotificacao } from '@/componentes/ui'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
 import { filtroAplicavel } from '@/kanban/filtroQuadro'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { listarCaminhoes } from '@/admin/caminhoes'
 import {
   chaveDoGesto,
+  dataLegivel,
   listarCandidatos,
   listarParadasAvulsas,
   listarProgramadas,
@@ -158,6 +159,29 @@ export function AbaProgramar({
   const permissao = usePermissao()
   const podeMarcarNoMapa = permissao.podeAlguma('rotas.mapa.marcar', 'pedidos.endereco.editar')
   const podeEditarEndereco = permissao.podeAlguma('pedidos.endereco.editar', 'pedidos.endereco.editar_entregue')
+  // SESSAO-82b: "Programar na reserva" — a porta de programar que já existe, no dia, caminhão e saída
+  // da reserva do vendedor; o gatilho no fato da programação fecha a reserva como "cumprida"
+  const podeProgramar = permissao.pode('rotas.programacao.programar')
+  const naReserva = useMutation({
+    mutationFn: (p: PedidoProgramacao) =>
+      programarEntrega({ cardId: p.card_id, data: p.reserva!.dia, caminhaoId: p.reserva!.caminhao_id, rota: p.reserva!.rota }),
+    onSuccess: async (_r, p) => {
+      notificar({ titulo: `Pedido ${p.numero} programado na reserva`, tom: 'perfeito' })
+      await Promise.all([
+        clienteQuery.invalidateQueries({ queryKey: ['programacao'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['programadas'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['rotas'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['vagas'] }),
+      ])
+      aoProgramar(p.reserva!.dia, p.reserva!.caminhao_id, p.reserva!.rota)
+    },
+    onError: (excecao) =>
+      notificar({
+        titulo: 'Não deu para programar na reserva',
+        descricao: excecao instanceof Error ? excecao.message : undefined,
+        tom: 'danificado',
+      }),
+  })
   // SESSAO-50 (bloco C): editar a parada da montagem (o rascunho, ainda fora do
   // banco — muda só na tela) e o endereço de entrega do pedido
   const [editandoRascunho, setEditandoRascunho] = useState<number | null>(null)
@@ -692,6 +716,27 @@ export function AbaProgramar({
                         }
                       />
                     </label>
+                    {p.reserva && (
+                      <div className="-mt-1 flex flex-wrap items-center gap-2 rounded-b-dm-lg border border-t-0 border-borda bg-superficie-sutil px-3 py-2 text-sm">
+                        <span className="inline-flex items-center gap-1 font-semibold text-texto">
+                          <Bookmark className="size-4" aria-hidden />
+                          Reservado: {dataLegivel(p.reserva.dia)} · {p.reserva.caminhao_nome ?? 'caminhão'} · Saída {p.reserva.rota}
+                        </span>
+                        {p.reserva.vendedor && <span className="text-texto-suave">({p.reserva.vendedor})</span>}
+                        {podeProgramar && (
+                          <Botao
+                            tamanho="sm"
+                            variante="secundaria"
+                            className="min-h-11"
+                            icone={<Truck />}
+                            carregando={naReserva.isPending && naReserva.variables?.card_id === p.card_id}
+                            onClick={() => naReserva.mutate(p)}
+                          >
+                            Programar na reserva
+                          </Botao>
+                        )}
+                      </div>
+                    )}
                   </li>
                 )
               })}

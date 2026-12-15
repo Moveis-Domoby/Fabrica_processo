@@ -58,6 +58,9 @@ export function destinoDoAviso(
   if (aviso.tipo === 'prontos_sem_programacao') return '/fabrica/rotas/programacao?previsao=atrasados'
   // SESSAO-80: a resposta do cliente à mensagem da véspera abre a rota programada
   if (aviso.tipo === 'cliente_aviso_entrega') return '/fabrica/rotas/programacao?aba=programadas'
+  // SESSAO-82b: o pedido de vaga abre a aba da logística; a resposta, os pedidos de vaga do vendedor
+  if (aviso.tipo === 'vaga_pedido') return '/fabrica/rotas/programacao?aba=vagas'
+  if (aviso.tipo === 'vaga_resposta') return '/comercial/painel-do-vendedor?vagas=1'
   // SESSAO-31 (§3): responsável e menção abrem a janela do card, ali mesmo.
   // SESSAO-42: "Móvel pulou a montagem" (saiu do setor sem ninguém iniciar) também.
   if (

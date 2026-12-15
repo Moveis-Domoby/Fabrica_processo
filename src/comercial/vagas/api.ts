@@ -69,7 +69,13 @@ export interface SaidaDoDia {
   fechada: boolean
   motivo: string | null
   limite: number
+  /** SESSAO-82b: o programado + as reservas que valem */
   ocupado: number
+  na_rota?: number
+  reservado?: number
+  /** SESSAO-82b: "N pedidos de vaga aguardando" (sem dizer de quem; não segura vaga) */
+  aguardando?: number
+  reservas?: ReservaDaSaida[]
   paradas: ParadaDaSaida[]
 }
 
@@ -101,6 +107,8 @@ export interface OpcaoSimulada {
   entre: [string, string]
   km_reta: number
   melhor?: boolean
+  /** SESSAO-82b: os pedidos de vaga aguardando nesta saída */
+  aguardando?: number
 }
 
 export interface Simulacao {
@@ -243,4 +251,212 @@ export function diaCurto(iso: string): string {
 
 export function nomeDaSaida(s: { caminhao_nome: string; rota: number }): string {
   return `${s.caminhao_nome} · Saída ${s.rota}`
+}
+
+// ---------------------------------------------------------------------------
+// SESSAO-82b · O pedido de vaga e a reserva com prazo (o lado do vendedor)
+// ---------------------------------------------------------------------------
+
+export type EstadoVaga =
+  | 'aguardando'
+  | 'aprovada'
+  | 'recusada'
+  | 'vencida'
+  | 'cumprida'
+  | 'remarcada'
+  | 'desfeita'
+  | 'cancelada'
+
+export interface MovelDaVaga {
+  tiny_id: number | null
+  nome: string
+  quantidade: number
+  /** a carga de UMA unidade */
+  carga: number
+}
+
+export interface SugestaoDeVaga {
+  dia: string
+  caminhao_id: number
+  caminhao_nome: string | null
+  rota: number
+}
+
+export interface PedidoDeVaga {
+  id: number
+  estado: EstadoVaga
+  dia: string
+  caminhao_id: number
+  caminhao_nome: string | null
+  rota: number
+  posicao: number | null
+  moveis: MovelDaVaga[]
+  carga: number
+  unidade: string
+  valor: number
+  endereco: string
+  bairro: string | null
+  cidade: string | null
+  latitude: number
+  longitude: number
+  cliente_nome: string | null
+  observacao: string | null
+  km_mais: number | null
+  min_mais: number | null
+  validade_ate: string | null
+  motivo: string | null
+  anterior_id: number | null
+  sugestoes: SugestaoDeVaga[]
+  pedido: { id: number; numero: number } | null
+  /** R2: a recusa que já tem um pedido seguinte (a data aceita ou outra pedida) */
+  tem_seguinte?: boolean
+  programacao: { dia: string; caminhao_id: number; rota: number } | null
+  criado_em: string
+  respondido_em: string | null
+  respondido_por: string | null
+}
+
+export interface ReservaDaSaida {
+  tipo: 'reserva'
+  seu: boolean
+  bairro: string | null
+  cidade: string | null
+  volumes: number
+  // só na reserva do próprio vendedor (ou para quem vê tudo)
+  id?: number
+  cliente?: string
+  valor?: number
+  endereco?: string
+  moveis?: MovelDaVaga[]
+  validade_ate?: string | null
+  numero?: number | null
+}
+
+/** Pedir esta vaga (aguardando: não segura vaga). A chave do gesto: o toque repetido não dobra. */
+export async function pedirVaga(p: {
+  chave: string
+  dia: string
+  caminhaoId: number
+  rota: number
+  latitude: number
+  longitude: number
+  endereco: string
+  bairro: string
+  cidade: string
+  moveis: { tiny_id: number | null; nome: string; quantidade: number; carga: number }[]
+  valor: number
+  cliente: string | null
+  observacao: string | null
+  kmMais: number | null
+  minMais: number | null
+  anteriorId: number | null
+}): Promise<{ id: number; repetido: boolean; passa_em?: number }> {
+  const { data, error } = await supabase.rpc('plt_fn_vaga_pedir', {
+    p_chave: p.chave,
+    p_dia: p.dia,
+    p_caminhao_id: p.caminhaoId,
+    p_rota: p.rota,
+    p_latitude: p.latitude,
+    p_longitude: p.longitude,
+    p_endereco: p.endereco,
+    p_bairro: p.bairro,
+    p_cidade: p.cidade,
+    p_moveis: p.moveis,
+    p_valor: p.valor,
+    p_cliente: p.cliente,
+    p_observacao: p.observacao,
+    p_km_mais: p.kmMais,
+    p_min_mais: p.minMais,
+    p_anterior_id: p.anteriorId,
+  })
+  if (error) throw falha('Não deu para pedir a vaga', error.message)
+  return data as { id: number; repetido: boolean; passa_em?: number }
+}
+
+/** "Meus pedidos de vaga" — paginado no servidor por cursor (o id). */
+export async function meusPedidosDeVaga(
+  vendedor: string | null,
+  antesId: number | null,
+): Promise<{ itens: PedidoDeVaga[]; tem_mais: boolean; unidade: string; meus: boolean }> {
+  const { data, error } = await supabase.rpc('plt_fn_vagas_minhas', {
+    p_vendedor: vendedor,
+    p_antes_id: antesId,
+    p_limite: 20,
+  })
+  if (error) throw falha('Não deu para abrir os pedidos de vaga', error.message)
+  return data as { itens: PedidoDeVaga[]; tem_mais: boolean; unidade: string; meus: boolean }
+}
+
+export async function cancelarPedidoDeVaga(id: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_vaga_cancelar', { p_id: id })
+  if (error) throw falha('Não deu para cancelar', error.message)
+}
+
+export interface PedidoParaLigar {
+  pedido_id: number
+  numero: number
+  cliente: string
+  bairro: string | null
+  cidade: string | null
+  data_prevista: string | null
+  volumes: number
+}
+
+/** Os pedidos do vendedor, vivos e sem programação (no toque de "Ligar ao pedido do Tiny"). */
+export async function pedidosParaLigar(id: number): Promise<{ ligado: boolean; unidade?: string; itens: PedidoParaLigar[] }> {
+  const { data, error } = await supabase.rpc('plt_fn_vaga_pedidos_para_ligar', { p_id: id })
+  if (error) throw falha('Não deu para buscar os seus pedidos', error.message)
+  return data as { ligado: boolean; unidade?: string; itens: PedidoParaLigar[] }
+}
+
+export async function ligarAoPedido(id: number, pedidoId: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_vaga_ligar', { p_id: id, p_pedido_id: pedidoId })
+  if (error) throw falha('Não deu para ligar ao pedido', error.message)
+}
+
+/** "Aceitar esta data": vira reserva na hora se ainda couber; senão, pedido novo aguardando. */
+export async function aceitarDataSugerida(
+  id: number,
+  indice: number,
+  chave: string,
+): Promise<{ id: number; estado?: 'aprovada' | 'aguardando'; repetido: boolean; passa_em?: number }> {
+  const { data, error } = await supabase.rpc('plt_fn_vaga_aceitar_sugestao', { p_id: id, p_indice: indice, p_chave: chave })
+  if (error) throw falha('Não deu para aceitar a data', error.message)
+  return data as { id: number; estado?: 'aprovada' | 'aguardando'; repetido: boolean; passa_em?: number }
+}
+
+export const ROTULO_ESTADO_VAGA: Record<EstadoVaga, string> = {
+  aguardando: 'Aguardando a logística',
+  aprovada: 'Reservada',
+  recusada: 'Recusada',
+  vencida: 'Vencida',
+  cumprida: 'Cumprida',
+  remarcada: 'Remarcada',
+  desfeita: 'Desfeita pela logística',
+  cancelada: 'Cancelada',
+}
+
+/** "16/12 às 14:30" (hora de Natal) */
+export function quandoCurto(iso: string): string {
+  const d = new Date(iso)
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Fortaleza' })
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Fortaleza' })
+  return `${dia} às ${hora}`
+}
+
+// R2 (a lei: uma leitura por toque): o gesto desta tela muda o banco, e o banco manda o
+// sinal ao vivo "o dia mudou" — o ECO do próprio gesto. A tela já relê o que precisa no fim
+// do gesto; o eco que chega logo depois é ignorado (não é relógio: só compara a hora do
+// gesto com a do sinal).
+let ultimoGesto = 0
+export function marcarMeuGesto(): void {
+  ultimoGesto = Date.now()
+}
+export function ehEcoDoMeuGesto(agora = Date.now(), janelaMs = 5000): boolean {
+  return agora - ultimoGesto < janelaMs
+}
+
+/** "Simular" só libera com o endereço achado ou o pino mexido (o pino parado na fábrica dá "0 km a mais"). */
+export function pinoPronto(p: { achado: boolean; mexido: boolean }): boolean {
+  return p.achado || p.mexido
 }
