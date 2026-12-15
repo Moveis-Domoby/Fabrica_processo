@@ -42,3 +42,10 @@ Ramo `sessao-82b-painel-do-vendedor-vagas`, nascido da 82 (aprovada, não public
 - Ensaio local (o bloco, 60+ pedidos de vaga, mediana de 5): a lista da logística ~52 ms antes do ajuste (a conta da ocupação passou a ser só para os que aguardam); o contador 2,2 ms; o detalhe 15,6 ms; os demais no handoff. **O ×100 e o EXPLAIN no banco real** ficam para o publicador.
 - Rede (ambiente local): a aba do vendedor abre com 1 requisição (o calendário); "Meus pedidos de vaga", 1 no toque; o dia, 1 no toque; pedir, 1 (e o calendário relê). A aba da logística: a lista + o contador (a dívida); o detalhe, 1 no toque.
 - Pacote: JS inicial 175,6 KB comprimido (igual); a tela do vendedor 6,8 → 10,1 KB; a Programação 36,8 KB.
+
+## Rodada 2 (revisão r1, 14/12 noite)
+
+1. **Uma leitura por toque.** O gesto relê só o que está na tela: na logística, a lista (que traz a contagem e atualiza o contador da aba) — o detalhe respondido é esquecido e fecha junto; no vendedor, o calendário depois de pedir, e "Meus pedidos" depois de cancelar/aceitar/ligar (o calendário de trás relê UMA vez, ao fechar a janela, se algo mudou). O **eco** do sinal ao vivo do próprio gesto é ignorado (a tela guarda a hora do último gesto; o sinal que chega até 5 s depois não relê — não é relógio). Medido na rede (ambiente local): pedir = escrita + 1 leitura (era 3); recusar = escrita + 1 (era 9); aceitar = escrita + 1 (era 4); fechar "Meus pedidos" = 1.
+2. **A lista dentro dos 50 ms.** A linha a mais só conta (não é montada); a ocupação é somada **por conjunto**, só das saídas da página com pedido aguardando (a mesma conta de `fn_vagas_ocupacao` — a bateria compara); o item é montado na mesma consulta (sem uma chamada por linha). Perfil local (70 pedidos em 20 saídas): 38 → 7,5 ms; na bateria (60+ pedidos): p95 **12,7 ms** (era 80,8).
+3. **O aviso do sino** abre "Meus pedidos de vaga" também com o painel já aberto (a tela observa o `?vagas=1`).
+4. **A recusa já aceita**: "Meus pedidos" traz `tem_seguinte`; a tela troca os botões por "Data aceita: veja o pedido novo." O banco recusa outra data se houver um pedido seguinte que não foi cancelado.

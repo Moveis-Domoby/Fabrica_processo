@@ -41,8 +41,8 @@ Prints: `imagens/sessao82b-02-simular-bloqueado-com-o-pino-na-fabrica-celular.pn
 - ✅ "Simular" bloqueado com o pino na fábrica e sem endereço achado (tela local + teste).
 - ✅ Bateria do banco: **TUDO VERDE**, **PERMISSÕES VERDES** (195 conferências, 6499 chamadas da matriz), **ESPIÃO VERDE** (109), **VARREDURA DE ESCRITA VERDE** (38).
 - ✅ Lint, tipos, testes (196 arquivos, 1641 testes) e build verdes.
-- ✅ Telas no ambiente local, celular (390) e tablet (768); 1 requisição na abertura da aba do vendedor e 1 por toque. ⚠️ A aba da logística abre com 2 (a lista + o contador) e "Já programadas" ganhou 1 — **dívidas registradas**.
-- ⏳ p95 no banco real (×100 + EXPLAIN): não feito (a fila não toca o banco real). Ensaio local (mediana): contador 2,6 ms; detalhe 14,8; meus pedidos 5,3; calendário do vendedor 11,7; o dia 26,6; **a lista da logística 52–71 ms** (60 pedidos aguardando; ela conta a ocupação da saída de cada um que aguarda — o publicador mede no ×100).
+- ✅ Telas no ambiente local, celular (390) e tablet (768); 1 requisição na abertura da aba do vendedor e 1 por toque. ↪️ Rodada 2: depois de cada gesto, a escrita + 1 leitura (pedir, recusar, aceitar; fechar "Meus pedidos" = 1). ⚠️ A aba da logística abre com 2 (a lista + o contador) e "Já programadas" ganhou 1 — **dívidas registradas**.
+- ⏳ p95 no banco real (×100 + EXPLAIN): não feito (a fila não toca o banco real). Ensaio local (mediana): contador 2,6 ms; detalhe 14,8; meus pedidos 5,3; calendário do vendedor 11,7; o dia 26,6; ↪️ rodada 2: **a lista da logística p95 12,7 ms** (a ocupação somada por saída, numa consulta só).
 - ✅ Verificador do cofre: ver o reporte (zero erro).
 
 ## 4. Decisões (todas ⏳ provisórias)
@@ -64,6 +64,10 @@ Prints: `imagens/sessao82b-02-simular-bloqueado-com-o-pino-na-fabrica-celular.pn
 ## 6. Desempenho
 
 Vendedor: 1 requisição na abertura; "Meus pedidos de vaga", o dia, ligar e o detalhe: 1 no toque; nenhum relógio; nenhum `postgres_changes`; listas por cursor (teto 50); escrita idempotente (a chave do gesto). Dívidas novas: o contador da aba (+1 na Programação para quem vê os pedidos de vaga) e as reservas em "Já programadas" (+1) — [[PLT - Lei de Desempenho - Dividas e Andamento 4]]. JS inicial 175,6 KB (igual); a tela do vendedor 10,1 KB.
+
+## 6b. Rodada 2 (a revisão)
+
+Uma leitura por toque (o eco ao vivo do próprio gesto não relê); a lista da logística dentro dos 50 ms; o aviso do sino abre "Meus pedidos de vaga" com o painel aberto; a recusa já aceita mostra "Data aceita: veja o pedido novo." no lugar dos botões. Detalhe no diário.
 
 ## 7. Ficou pendente
 
