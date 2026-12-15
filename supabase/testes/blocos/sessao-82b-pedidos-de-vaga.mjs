@@ -314,6 +314,9 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
     conferir(novaRes.dia === D2 && novaRes.rota === 1 && novaRes.anterior_id === p4.id, 'a reserva nova fica no dia sugerido, ligada ao pedido recusado', JSON.stringify(novaRes))
     const deNovo = await erroDe(A, `select public.plt_fn_vaga_aceitar_sugestao(${p4.id}, 1, '${chave()}') as r`)
     conferir(/já aceitou uma data/.test(deNovo ?? ''), 'a mesma recusa não vira duas reservas (uma data aceita por recusa)', deNovo)
+    const recusadaAceita = (await logado(A, `select public.plt_fn_vagas_minhas() as r`)).r.itens.find((i) => i.id === p4.id)
+    conferir(recusadaAceita.tem_seguinte === true && novaRes.tem_seguinte === false,
+             'R2: "Meus pedidos de vaga" diz que a recusa já tem um pedido seguinte (a tela troca os botões)', JSON.stringify([recusadaAceita.tem_seguinte, novaRes.tem_seguinte]))
     // a outra sugestão, com a saída cheia: vira pedido novo aguardando
     const grande = [{ nome: 'Guarda-roupa enorme TESTE', carga: 11, quantidade: 1 }]
     const p5 = (await pedir(A, chave(), { moveis: grande, dia: D2 })).r
@@ -458,6 +461,23 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
       t.sort((a, b) => a - b)
       conferir(t[2] < teto, `${rotulo}: mediana ${t[2].toFixed(1)} ms (teto do ensaio local ${teto} ms)`)
     }
+    // R2: a ocupação é contada UMA vez por saída da página — e bate com a conta da saída
+    const listaEnsaio = (await logado(LOG, `select public.plt_fn_vagas_lista('aguardando') as r`)).r
+    const umaSaida = listaEnsaio.itens.filter((i) => i.dia === D && i.rota === 1)
+    const ocupD = Number((await um(`select plt_privado.fn_vagas_ocupacao('${D}', ${CAM}, 1) as v`)).v)
+    conferir(listaEnsaio.itens.length === 20 && listaEnsaio.tem_mais && umaSaida.length > 1 && umaSaida.every((i) => Number(i.ocupado) === ocupD),
+             `R2: a lista mostra 20, sabe que há mais, e todos os da mesma saída trazem a mesma ocupação (${ocupD})`)
+    const medirP95 = async (rotulo, auth, sql, teto) => {
+      const t = []
+      for (let i = 0; i < 20; i += 1) {
+        const ini = performance.now()
+        await logado(auth, sql)
+        t.push(performance.now() - ini)
+      }
+      t.sort((a, b) => a - b)
+      conferir(t[18] <= teto, `${rotulo}: mediana ${t[10].toFixed(1)} ms, p95 ${t[18].toFixed(1)} ms (teto ${teto} ms)`)
+    }
+    await medirP95('a lista da logística (20 aguardando por página, 60+ pedidos)', LOG, `select public.plt_fn_vagas_lista('aguardando') as r`, 50)
     await medir('a lista da logística (20 por página)', LOG, `select public.plt_fn_vagas_lista('todas') as r`, 1500)
     await medir('o contador da aba', LOG, `select public.plt_fn_vagas_contador() as r`, 500)
     await medir('o detalhe (a saída encaixada)', LOG, `select public.plt_fn_vaga_detalhe(${x1.id}) as r`, 1500)

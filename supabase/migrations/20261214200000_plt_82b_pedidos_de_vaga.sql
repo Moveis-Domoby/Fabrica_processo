@@ -650,7 +650,12 @@ begin
      order by x.id desc
      limit v_lim + 1
   )
-  select coalesce(jsonb_agg(plt_privado.fn_vaga_json(pg) order by pg.id desc), '[]'::jsonb), count(*)::int
+  select coalesce(jsonb_agg(plt_privado.fn_vaga_json(pg)
+                            -- R2: a recusa que já tem um pedido seguinte (não cancelado) não oferece aceitar de novo
+                            || jsonb_build_object('tem_seguinte', pg.estado = 'recusada' and exists (
+                                 select 1 from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) sg
+                                  where sg.anterior_id = pg.id and sg.estado <> 'cancelada'))
+                            order by pg.id desc), '[]'::jsonb), count(*)::int
     into v_itens, v_n
     from pagina pg;
   if v_n > v_lim then
@@ -796,7 +801,7 @@ begin
   end if;
   -- uma data aceita por recusa (o pedido novo que nasceu dela ainda vale: não dobra)
   if exists (select 1 from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) x
-              where x.anterior_id = p_id and x.estado in ('aguardando', 'aprovada')) then
+              where x.anterior_id = p_id and x.estado <> 'cancelada') then
     raise exception 'Você já aceitou uma data (ou pediu outra) para este pedido: veja o pedido novo.' using errcode = 'check_violation';
   end if;
   v_s := v_v.sugestoes -> p_indice;
@@ -880,6 +885,16 @@ begin
   if coalesce(p_filtro, 'aguardando') not in ('aguardando', 'reservas', 'todas') then
     raise exception 'Filtro desconhecido.' using errcode = 'check_violation';
   end if;
+  -- a linha a mais só diz se há próxima página (não é montada)
+  select count(*)::int into v_n
+    from (select 1 from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) x
+           where (case coalesce(p_filtro, 'aguardando')
+                    when 'aguardando' then x.estado = 'aguardando'
+                    when 'reservas' then x.estado = 'aprovada'
+                    else true end)
+             and (p_antes_id is null or x.id < p_antes_id)
+           order by x.id desc
+           limit v_lim + 1) z;
   with pagina as (
     select x.* from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) x
      where (case coalesce(p_filtro, 'aguardando')
@@ -888,21 +903,58 @@ begin
               else true end)
        and (p_antes_id is null or x.id < p_antes_id)
      order by x.id desc
-     limit v_lim + 1
+     limit v_lim
+  ),
+  -- R2 (o orçamento de 50 ms): a ocupação das saídas da página que têm pedido aguardando,
+  -- somada POR CONJUNTO (uma leitura das programações e uma das reservas, pelo índice da
+  -- saída) — a mesma conta de fn_vagas_ocupacao (a parada avulsa conta 0; a bateria prova
+  -- que bate). O aguardando não segura vaga: a conta da saída é a mesma para todos os dela.
+  saidas as (
+    select distinct pg.dia, pg.caminhao_id, pg.rota from pagina pg where pg.estado = 'aguardando'
+  ),
+  na_rota as (
+    select pr.data_entrega as dia, pr.caminhao_id, pr.rota, sum(plt_privado.fn_carga_pedido(pc.pedido_id)) as carga
+      from (select * from public.plt_programacoes where (plt_programacoes.espiao is null or plt_programacoes.espiao = plt_privado.fn_espiao_atual())) pr
+      join saidas s on s.dia = pr.data_entrega and s.caminhao_id = pr.caminhao_id and s.rota = pr.rota
+      join (select * from public.plt_cards where (plt_cards.espiao is null or plt_cards.espiao = plt_privado.fn_espiao_atual())) pc
+        on pc.id = pr.card_id and pc.tipo = 'pedido'
+     where (pc.arquivado_em is null or pc.entrega_evento_id is not null)
+     group by 1, 2, 3
+  ),
+  reservado as (
+    select r.dia, r.caminhao_id, r.rota,
+           sum(case when r.pedido_id is not null then plt_privado.fn_carga_pedido(r.pedido_id) else r.carga end) as carga
+      from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) r
+      join saidas s on s.dia = r.dia and s.caminhao_id = r.caminhao_id and s.rota = r.rota
+     where r.estado = 'aprovada' and plt_privado.fn_vaga_ativa(r.estado, r.dia, r.pedido_id, r.validade_ate)
+     group by 1, 2, 3
   )
-  select coalesce(jsonb_agg(plt_privado.fn_vaga_json(pg)
-                            || jsonb_build_object('vendedor', (select u.nome from public.plt_usuarios u where u.id = pg.vendedor_id),
-                                                  'limite', (select c.carga_limite from public.plt_caminhoes c where c.id = pg.caminhao_id),
-                                                  -- a ocupação da saída só para quem ainda espera a resposta (a conta custa)
-                                                  'ocupado', case when pg.estado = 'aguardando'
-                                                                  then plt_privado.fn_vagas_ocupacao(pg.dia, pg.caminhao_id, pg.rota, pg.id) end)
-                            order by pg.id desc), '[]'::jsonb),
-         count(*)::int
-    into v_itens, v_n
-    from pagina pg;
-  if v_n > v_lim then
-    v_itens := v_itens - v_lim;
-  end if;
+  -- o item montado aqui mesmo (o mesmo desenho de fn_vaga_json, sem uma chamada por linha)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', pg.id, 'estado', plt_privado.fn_vaga_estado(pg.estado, pg.dia, pg.pedido_id, pg.validade_ate),
+           'dia', pg.dia, 'caminhao_id', pg.caminhao_id, 'caminhao_nome', c.nome,
+           'rota', pg.rota, 'posicao', pg.posicao, 'moveis', pg.moveis, 'carga', pg.carga, 'unidade', pg.unidade,
+           'valor', pg.valor, 'endereco', pg.endereco, 'bairro', pg.bairro, 'cidade', pg.cidade,
+           'latitude', pg.latitude, 'longitude', pg.longitude,
+           'cliente_nome', pg.cliente_nome, 'observacao', pg.observacao, 'km_mais', pg.km_mais, 'min_mais', pg.min_mais,
+           'validade_ate', pg.validade_ate, 'motivo', pg.motivo, 'anterior_id', pg.anterior_id,
+           'sugestoes', case when jsonb_array_length(coalesce(pg.sugestoes, '[]'::jsonb)) = 0 then '[]'::jsonb
+                             else (select jsonb_agg(sg || jsonb_build_object('caminhao_nome', (select cs.nome from public.plt_caminhoes cs where cs.id = (sg ->> 'caminhao_id')::bigint)))
+                                     from jsonb_array_elements(pg.sugestoes) sg) end,
+           'pedido', case when pg.pedido_id is null then null else jsonb_build_object('id', p.id, 'numero', p.numero) end,
+           'programacao', pg.programacao, 'criado_em', pg.criado_em, 'respondido_em', pg.respondido_em,
+           'respondido_por', ur.nome,
+           'vendedor', u.nome, 'limite', c.carga_limite,
+           'ocupado', case when pg.estado = 'aguardando' then coalesce(nr.carga, 0) + coalesce(rs.carga, 0) end)
+         order by pg.id desc), '[]'::jsonb)
+    into v_itens
+    from pagina pg
+    left join public.plt_usuarios u on u.id = pg.vendedor_id
+    left join public.plt_usuarios ur on ur.id = pg.respondido_por
+    left join public.plt_caminhoes c on c.id = pg.caminhao_id
+    left join public.pedidos p on p.id = pg.pedido_id
+    left join na_rota nr on nr.dia = pg.dia and nr.caminhao_id = pg.caminhao_id and nr.rota = pg.rota
+    left join reservado rs on rs.dia = pg.dia and rs.caminhao_id = pg.caminhao_id and rs.rota = pg.rota;
   select count(*)::int into v_agu from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) x
    where x.estado = 'aguardando';
   return jsonb_build_object('itens', v_itens, 'tem_mais', v_n > v_lim, 'aguardando', v_agu, 'unidade', plt_privado.fn_carga_unidade(),
