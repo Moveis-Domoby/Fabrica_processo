@@ -39,7 +39,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Setores Etapas e Execucao]] (13.4 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
-- [[Banco - Usuarios Acesso e Logs]] (31.9 KB)
+- [[Banco - Usuarios Acesso e Logs]] (32.5 KB)
 
 ## Tabela → nota (125 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
