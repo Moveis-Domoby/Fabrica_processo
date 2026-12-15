@@ -23,7 +23,11 @@ Ramo `sessao-82c-vendedores-ligados-ao-tiny`, nascido da 82 (`9c09147`). Modo fi
 - O retrato do teste (`retrato.mjs`) ganhou o **nome real** das duas pessoas (`nome` opcional; o login continua o mesmo); as três provas que montam o retrato (`provas`, `espiao`, `espiao-escrita`) gravam `r.nome ?? r.usuario`.
 
 ## Resultados
-Ver o handoff (seção 8) — bateria do banco, lint, tipos, testes, verificador.
+- `npm run test:banco`: TUDO VERDE · PERMISSÕES VERDES 207 (+12) / 6227 chamadas · ESPIÃO VERDE 109 · VARREDURA DE ESCRITA VERDE 38.
+- `npm run lint` verde · `npm test` 1634 verdes (195 arquivos) · `npm run build` verde.
+- As consultas do handoff rodadas no banco local: todas executam.
+- Verificador: zero erro, 20 avisos antigos.
+- Revisão r1: o resumo dos resultados faltava no handoff (só apontava para o reporte da fila) — corrigido; as consultas do handoff passaram a juntar espaço repetido, como a atualização.
 
 ## Erros e correções
 - O primeiro rascunho reordenava os extras da Géssica (`array(... order by x)`); trocado por `array_remove`, para "nenhum outro ajuste muda" valer até na ordem.

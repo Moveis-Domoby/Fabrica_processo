@@ -38,10 +38,10 @@ Nada no ar: tudo no ramo. **A ordem de ligar (o publicador):**
 
 **Conferências de antes** (`consultar`, só leitura):
 1. As duas pessoas, uma vez cada, ativas e Vendedor, sem código e a Géssica com o ajuste:
-   `select u.nome, u.ativo, c.chave, u.vendedor_tiny_id, 'modos.tablet.abrir' = any(u.permissoes_extra) as tablet_extra, 'modos.tablet.abrir' = any(u.permissoes_efetivas) as tablet_conta from plt_usuarios u join plt_cargos c on c.id = u.cargo_id where translate(lower(u.nome),'áéíóúâêôãõç','aeiouaeoaoc') in ('gabriel ferreira de morais','lisandra gessica')`
+   `select u.nome, u.ativo, c.chave, u.vendedor_tiny_id, 'modos.tablet.abrir' = any(u.permissoes_extra) as tablet_extra, 'modos.tablet.abrir' = any(u.permissoes_efetivas) as tablet_conta from plt_usuarios u join plt_cargos c on c.id = u.cargo_id where translate(lower(btrim(regexp_replace(u.nome,'\s+',' ','g'))),'áéíóúâêôãõç','aeiouaeoaoc') in ('gabriel ferreira de morais','lisandra gessica')`
    → **2 linhas**, `ativo` true, `vendedor`, código vazio; a Géssica `tablet_extra` = true. (Outra coisa → pare.)
 2. Ninguém com os dois códigos: `select count(*) from plt_usuarios where vendedor_tiny_id in ('968751856','1041888907')` = **0**.
-3. Guardar a foto das **outras** pessoas e da trilha: `select count(*) as outras, md5(string_agg(id::text||'/'||coalesce(vendedor_tiny_id,'')||'/'||array_to_string(permissoes_extra,',')||'/'||array_to_string(permissoes_efetivas,','), '|' order by id)) as impressao from plt_usuarios where translate(lower(nome),'áéíóúâêôãõç','aeiouaeoaoc') not in ('gabriel ferreira de morais','lisandra gessica')`; `select count(vendedor_tiny_id) as ligados from plt_usuarios`; `select acao, count(*) from plt_logs_atividade where acao in ('usuario_vendedor_tiny','permissoes_da_pessoa') group by 1`.
+3. Guardar a foto das **outras** pessoas e da trilha: `select count(*) as outras, md5(string_agg(id::text||'/'||coalesce(vendedor_tiny_id,'')||'/'||array_to_string(permissoes_extra,',')||'/'||array_to_string(permissoes_efetivas,','), '|' order by id)) as impressao from plt_usuarios where translate(lower(btrim(regexp_replace(nome,'\s+',' ','g'))),'áéíóúâêôãõç','aeiouaeoaoc') not in ('gabriel ferreira de morais','lisandra gessica')`; `select count(vendedor_tiny_id) as ligados from plt_usuarios`; `select acao, count(*) from plt_logs_atividade where acao in ('usuario_vendedor_tiny','permissoes_da_pessoa') group by 1`.
 
 **Banco** — com `--so 20261214230000_plt_82c_vendedores_tiny.sql --dados-autorizados` citando "o pedido da SESSAO-82c, seção 'A autorização do dono' (14/12/2026, 22:15: '2 - Faz voces mesmo' / '3 - Pode tirar')". **Muda dado:** grava o código do Tiny em duas pessoas, tira um ajuste de uma e grava 3 linhas na trilha. Nenhuma estrutura.
 - Se falhar com "Não achei…", "Há N pessoas…" ou "…já está ligado a…": **nada mudou**; pare e relate a frase.
@@ -58,7 +58,14 @@ Nada no ar: tudo no ramo. **A ordem de ligar (o publicador):**
 Sem tela nem porta nova. A atualização toca 2 linhas pela chave do cargo e pelo nome (tabela de ~30 pessoas), com `lock_timeout` de 5 s.
 
 ## 8. O cofre
-Demanda, diário, este handoff, a linha em [[MOC - Sessoes e Handoffs]], a Ordem das Sessões e o bloco do banco em [[Banco - Usuarios Acesso e Logs]]. Resultados: ver o reporte da fila (bateria do banco, lint, tipos, testes e o verificador).
+Demanda, diário, este handoff, a linha em [[MOC - Sessoes e Handoffs]], a Ordem das Sessões e o bloco do banco em [[Banco - Usuarios Acesso e Logs]]. 
+
+**Resultados (14/12):**
+- `npm run test:banco` **verde**: TUDO VERDE (as atualizações duas vezes, integração intacta) · PERMISSÕES VERDES 207 conferências e 6227 chamadas da matriz (eram 195; +12 do bloco 11) · ESPIÃO VERDE 109 · VARREDURA DE ESCRITA VERDE 38.
+- `npm run lint` verde · `npm test` 195 arquivos, 1634 testes verdes · `npm run build` (com os tipos) verde.
+- As consultas de antes e depois deste handoff rodadas no banco local: todas executam.
+- Verificador: **zero erro** (20 avisos antigos; a nota do banco de usuários já estava acima do teto).
+- Na revisão, a bateria antiga deu 2 falhas sensíveis à carga da máquina (o tempo da lista da Programação e a ordem das conversas fixadas do chat), fora do que esta frente toca; aqui, com a máquina livre, ela deu verde. **O publicador roda `npm run test:banco` de novo com a máquina livre antes de ligar.**
 
 ## 9. Ficou pendente
 Nada desta demanda.
