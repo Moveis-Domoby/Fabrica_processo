@@ -47,8 +47,8 @@ for (const r of RETRATO) {
   const n = RETRATO.indexOf(r)
   await bd.query(
     `insert into public.plt_usuarios (id, auth_user_id, nome, email, cpf, usuario, papel, super_admin, modulos, conta_tablet, pode_auxiliar, ativo, senha_padrao)
-     values ($1, $2, $3, $4, $5, $3, $6, $7, $8, $9, $10, $11, false)`,
-    [r.id, login(r.usuario), r.usuario, `${r.usuario}@retrato.teste`, r.conta_tablet ? null : `760000000${String(n).padStart(2, '0')}`, r.papel, r.super_admin, r.modulos, r.conta_tablet, r.pode_auxiliar, r.ativo])
+     values ($1, $2, $12, $4, $5, $3, $6, $7, $8, $9, $10, $11, false)`,
+    [r.id, login(r.usuario), r.usuario, `${r.usuario}@retrato.teste`, r.conta_tablet ? null : `760000000${String(n).padStart(2, '0')}`, r.papel, r.super_admin, r.modulos, r.conta_tablet, r.pode_auxiliar, r.ativo, r.nome ?? r.usuario])
   for (const s of r.setores)
     await bd.query(`insert into public.plt_usuario_setores (usuario_id, setor_id, lider_do_setor) select $1, id, $3 from public.plt_setores where codigo = $2`, [r.id, s.codigo, s.gestor])
 }

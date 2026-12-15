@@ -50,8 +50,8 @@ for (const r of RETRATO) {
   const n = RETRATO.indexOf(r)
   await bd.query(
     `insert into public.plt_usuarios (id, auth_user_id, nome, email, cpf, usuario, papel, super_admin, modulos, conta_tablet, pode_auxiliar, ativo, senha_padrao)
-     values ($1, $2, $3, $4, $5, $3, $6, $7, $8, $9, $10, $11, false)`,
-    [r.id, login(r.usuario), r.usuario, `${r.usuario}@retrato.teste`, r.conta_tablet ? null : `740000000${String(n).padStart(2, '0')}`, r.papel, r.super_admin, r.modulos, r.conta_tablet, r.pode_auxiliar, r.ativo])
+     values ($1, $2, $12, $4, $5, $3, $6, $7, $8, $9, $10, $11, false)`,
+    [r.id, login(r.usuario), r.usuario, `${r.usuario}@retrato.teste`, r.conta_tablet ? null : `740000000${String(n).padStart(2, '0')}`, r.papel, r.super_admin, r.modulos, r.conta_tablet, r.pode_auxiliar, r.ativo, r.nome ?? r.usuario])
   for (const s of r.setores)
     await bd.query(`insert into public.plt_usuario_setores (usuario_id, setor_id, lider_do_setor) select $1, id, $3 from public.plt_setores where codigo = $2`, [r.id, s.codigo, s.gestor])
 }
@@ -89,7 +89,7 @@ const FUNCOES_DE_ANTES = new Set((await linhas(`select p.oid::regprocedure::text
   where n.nspname in ('public', 'plt_privado')`)).map((x) => x.f))
 
 // ----------------------------------------------------------------- a troca
-for (const a of (await readdir(path.join(RAIZ, 'supabase/migrations'))).filter((f) => f >= PRIMEIRA).sort())
+for (const a of (await readdir(path.join(RAIZ, 'supabase/migrations'))).filter((f) => f >= PRIMEIRA && !f.includes('plt_82c_vendedores_tiny')).sort())
   await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
 
 titulo('1 · O GUARDA: nenhuma regra fora do motor')
@@ -136,6 +136,8 @@ const politicas74 = await readFile(path.join(RAIZ, 'supabase/migrations', migr.f
 const migr81 = async (pedaco) => (await readFile(path.join(RAIZ, 'supabase/migrations', migr.find((f) => f.includes(pedaco))), 'utf8')).replace(/\r/g, '')
 const TABLETS_SEM_CHAT = await migr81('plt_81_tablets_sem_chat')
 const LIMPEZA_APAGA = await migr81('plt_81_limpeza_apaga_colunas')
+// SESSAO-82c: a atualização dos vendedores roda no bloco 11 (fora da montagem, para provar o antes e o depois)
+const VENDEDORES_TINY = await migr81('plt_82c_vendedores_tiny')
 const MOTOR_DE_1112 = (await migr81('plt_permissoes_motor')).split('create or replace function plt_privado.fn_usuario_permissoes() returns trigger')[1].split('-- Mudou o cargo')[0]
 const armarioVelho = []
 for (const a of migr.filter((f) => f < PRIMEIRA).sort()) {
@@ -718,6 +720,80 @@ titulo('10 · SESSAO-81: OS ACERTOS DEPOIS DA PUBLICAÇÃO E A LIMPEZA')
   conferir(novasAbertas.length === 0, `nenhuma função security definer nova (das sessões 74 em diante) executável pelo visitante sem login`, novasAbertas.join(', '))
   const regraComMarca = await linhas(`select policyname from pg_policies where coalesce(qual, '') || coalesce(with_check, '') ~ 'plt_espiao_marca'`)
   conferir(regraComMarca.length === 0, 'nenhuma regra de leitura depende da marca (ela é só o valor padrão da coluna)', JSON.stringify(regraComMarca))
+}
+
+titulo('11 · SESSAO-82c: OS DOIS VENDEDORES LIGADOS AO TINY E A GÉSSICA SEM O TABLET (o dono, 14/12, 22:15)')
+{
+  await como('') // a atualização roda como o publicador: sem pessoa logada
+  const GAB = ids.gabrielmorais, GES82 = ids.gessica
+  const TODOS = `select id, nome, ativo, cargo_id, nivel, vendedor_tiny_id, permissoes_extra, permissoes_tiradas, permissoes_efetivas from public.plt_usuarios order by id`
+  const fotoTodos = async () => JSON.stringify(await linhas(TODOS))
+  const trilhas = async () => (await um(`select count(*)::int as n from public.plt_logs_atividade where acao in ('permissoes_da_pessoa', 'usuario_vendedor_tiny')`)).n
+  const pessoa = (id) => um(`select u.vendedor_tiny_id as v, u.permissoes_extra as extra, u.permissoes_tiradas as tiradas, u.permissoes_efetivas as ef,
+      (select c.chave from public.plt_cargos c where c.id = u.cargo_id) as cargo,
+      plt_privado.fn_permissoes_calcular(u.nivel, c.permissoes, u.permissoes_extra, u.permissoes_tiradas) as conta
+    from public.plt_usuarios u join public.plt_cargos c on c.id = u.cargo_id where u.id = $1`, [id])
+  const gAntes = await pessoa(GAB), eAntes = await pessoa(GES82)
+  conferir(gAntes.cargo === 'vendedor' && eAntes.cargo === 'vendedor' && !gAntes.v && !eAntes.v
+    && eAntes.extra.includes('modos.tablet.abrir') && eAntes.ef.includes('modos.tablet.abrir'),
+    'antes: as duas pessoas (que imitam o cadastro real) são Vendedor, sem código do Tiny, e a Géssica abre o modo tablet por ajuste pessoal', JSON.stringify({ gAntes, eAntes }))
+
+  // os casos que falham: a frase clara e nada muda
+  const falha = async (oque, preparo, frase) => {
+    await bd.exec('savepoint prep82c')
+    if (preparo) await bd.exec(preparo)
+    const foto = await fotoTodos(), nTrilha = await trilhas()
+    await bd.exec('savepoint roda82c')
+    let erro = null
+    try { await bd.exec(VENDEDORES_TINY) } catch (e) { erro = e.message }
+    await bd.exec('rollback to savepoint roda82c; release savepoint roda82c')
+    const igual = (await fotoTodos()) === foto && (await trilhas()) === nTrilha
+    await bd.exec('rollback to savepoint prep82c; release savepoint prep82c')
+    conferir(frase.test(erro ?? '') && igual, `${oque}: falha com a frase e não muda nada`, `${erro} / igual: ${igual}`)
+  }
+  const VENDEDOR_ID = `(select id from public.plt_cargos where tipo = 'cargo' and chave = 'vendedor')`
+  await falha('duas pessoas com o mesmo nome (com acento e espaço a mais)',
+    `insert into public.plt_usuarios (auth_user_id, nome, email, usuario, cpf, senha_padrao, cargo_id)
+       values ('82c00000-0000-4000-8000-0000000000a1', 'Lisandra  Géssica', 'dupla@prova82c.teste', 'dupla82c', '82000000001', true, ${VENDEDOR_ID})`,
+    /Há 2 pessoas "Lisandra Gessica" com o cargo Vendedor e ativas: não sei qual ligar\. Nada foi mudado\./)
+  await falha('a pessoa não está no cadastro com esse nome',
+    `update public.plt_usuarios set nome = 'Gabriel Morais' where id = '${GAB}'`,
+    /Não achei "Gabriel Ferreira de Morais" com o cargo Vendedor e ativa\. Nada foi mudado\./)
+  await falha('a pessoa existe mas não é Vendedor',
+    `update public.plt_usuarios set cargo_id = (select id from public.plt_cargos where tipo = 'cargo' and chave = 'adm_logistica') where id = '${GES82}'`,
+    /Não achei "Lisandra Gessica" com o cargo Vendedor e ativa\./)
+  await falha('o código já está em outra pessoa',
+    `update public.plt_usuarios set vendedor_tiny_id = '968751856' where id = '${ids.augusto}'`,
+    /O vendedor do Tiny 968751856 já está ligado a augusto\. Nada foi mudado\./)
+
+  // a de verdade
+  const outrosAntes = JSON.stringify((await linhas(TODOS)).filter((x) => x.id !== GAB && x.id !== GES82))
+  const nPerm = (await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'permissoes_da_pessoa'`)).n
+  await bd.exec(VENDEDORES_TINY)
+  const g = await pessoa(GAB), e = await pessoa(GES82)
+  conferir(g.v === '968751856' && e.v === '1041888907', 'os códigos ficam ligados: o Gabriel ao "Morais", a Géssica à "Gessica"', JSON.stringify({ g: g.v, e: e.v }))
+  conferir(JSON.stringify(e.extra) === JSON.stringify(eAntes.extra.filter((x) => x !== 'modos.tablet.abrir'))
+    && JSON.stringify(e.tiradas) === JSON.stringify(eAntes.tiradas)
+    && JSON.stringify(g.extra) === JSON.stringify(gAntes.extra) && JSON.stringify(g.tiradas) === JSON.stringify(gAntes.tiradas),
+    'a Géssica perde SÓ o "abrir o modo tablet" (os outros ajustes dela e os do Gabriel ficam iguais)', JSON.stringify({ antes: eAntes.extra, depois: e.extra }))
+  conferir(!e.ef.includes('modos.tablet.abrir') && JSON.stringify([...e.ef].sort()) === JSON.stringify([...e.conta].sort())
+    && !(await um(`select plt_privado.fn_usuario_pode($1, 'modos.tablet.abrir') as v`, [GES82])).v,
+    'a conta pronta dela é recalculada pelo gatilho (= a conta do motor) e o motor responde que ela não abre o modo tablet', JSON.stringify(e.ef))
+  const trilhaGes = await linhas(`select contexto from public.plt_logs_atividade where acao = 'permissoes_da_pessoa' and contexto ->> 'alvo_id' = $1 and contexto ->> 'motivo' like 'SESSAO-82c%'`, [GES82])
+  const trilhaTiny = await linhas(`select contexto ->> 'alvo_id' as alvo, contexto ->> 'depois' as depois, contexto ->> 'motivo' as motivo from public.plt_logs_atividade where acao = 'usuario_vendedor_tiny' order by 1`)
+  conferir(trilhaGes.length === 1 && trilhaGes[0].contexto.antes.extra.includes('modos.tablet.abrir') && !trilhaGes[0].contexto.depois.extra.includes('modos.tablet.abrir')
+    && /Pode tirar/.test(trilhaGes[0].contexto.motivo)
+    && (await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'permissoes_da_pessoa'`)).n === nPerm + 1,
+    'a trilha registra a tirada do tablet (o antes, o depois e a frase do dono como motivo) — uma linha, só dela', JSON.stringify(trilhaGes))
+  conferir(trilhaTiny.length === 2 && trilhaTiny.every((t) => /Faz voces mesmo/.test(t.motivo))
+    && trilhaTiny.some((t) => t.alvo === GAB && t.depois === '968751856') && trilhaTiny.some((t) => t.alvo === GES82 && t.depois === '1041888907'),
+    'a trilha registra as duas ligações ao Tiny (como a porta da Equipe), com a frase do dono', JSON.stringify(trilhaTiny))
+  conferir(JSON.stringify((await linhas(TODOS)).filter((x) => x.id !== GAB && x.id !== GES82)) === outrosAntes, 'nenhuma outra pessoa mudou')
+
+  // de novo: nada muda, nada na trilha
+  const foto = await fotoTodos(), nTrilha = await trilhas()
+  await bd.exec(VENDEDORES_TINY)
+  conferir((await fotoTodos()) === foto && (await trilhas()) === nTrilha, 'rodada de novo: não muda nada nem grava trilha (idempotente)')
 }
 
 titulo('9 · O SISTEMA PASSA, O VISITANTE NÃO')

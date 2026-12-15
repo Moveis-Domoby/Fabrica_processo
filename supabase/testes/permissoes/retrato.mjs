@@ -29,8 +29,9 @@ export const RETRATO = [
   p('036f5561-bfeb-4fb6-a733-965ec24c5702', 'viniciusmarcolino', 'operador', 'fabrica', 'fitamento limpeza_embalagem rotas', aux),
   p('280ab52e-aa24-4def-8f93-dee7525ab35c', 'joaolucas', 'operador', 'fabrica', TODOS, aux),
   p('30c8e29a-ebce-4103-9b4b-b17d71e5b41c', 'andsonfabio', 'logistica', 'fabrica', 'limpeza_embalagem rotas', aux),
-  p('325039f2-61ac-47a6-bccc-35c1051f420f', 'gabrielmorais', 'logistica', 'fabrica', 'estoque rotas'),
-  p('13b8a602-fa8a-4222-aecb-8901054f6e9a', 'gessica', 'logistica', 'fabrica', 'estoque rotas'),
+  // SESSAO-82c: os dois vendedores com o nome do cadastro real (a atualização que os liga ao Tiny acha pelo nome)
+  p('325039f2-61ac-47a6-bccc-35c1051f420f', 'gabrielmorais', 'logistica', 'fabrica', 'estoque rotas', { nome: 'Gabriel Ferreira de Morais' }),
+  p('13b8a602-fa8a-4222-aecb-8901054f6e9a', 'gessica', 'logistica', 'fabrica', 'estoque rotas', { nome: 'Lisandra Gessica' }),
   p('712cad40-a3d0-4ae6-941c-351ae6cf07d8', 'tablet-s2', 'operador', 'fabrica', 'secc', tab),
   p('2809df6d-55a6-4453-85a4-9c8dad4879d6', 'tablet-s3', 'operador', 'fabrica', 'cnc', tab),
   p('337c2854-9f46-4efd-8bea-be57ae6af0b5', 'tablet-s4', 'operador', 'fabrica', 'fitamento', tab),
