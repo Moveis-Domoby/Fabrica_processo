@@ -62,14 +62,14 @@ Prints: `imagens/sessao82-01-capacidade-dos-caminhoes-logistica.png`, `…-03-ve
 
 ## 6. O que está no ar e o que não está
 
-Nada no ar: tudo no ramo `sessao-82-painel-do-vendedor-rota`. **A ordem de ligar (o publicador, só depois da 81 no ar e só entre 22h e 5h):**
+**Ligado pela fila em 14/12/2026:** ✅ as três atualizações do banco (23:28–23:31), ✅ a função de rotas, ✅ o site (a main). Conferências: antes — a 81 no ar (0 colunas antigas), a lista do cargo Vendedor guardada (94 permissões, no arquivo de publicação da fila); depois — vendedor = 9, adm_logistica 83, adm_pcp_logistica 90, operador_rotas 63, caminhões visíveis aos vendedores = 0, a regra da carga = volumes. O vendedor do Tiny NÃO foi ligado (falta o OK do dono). **A ordem de ligar (o publicador, só depois da 81 no ar e só entre 22h e 5h):**
 
 1. **Conferir antes** (só leitura): a 81 aplicada (`select count(*) from information_schema.columns where table_name = 'plt_usuarios' and column_name in ('papel','modulos','super_admin','pode_auxiliar')` = 0) e o cargo Vendedor como está hoje (`select permissoes from plt_cargos where chave = 'vendedor'` — guardar a lista).
-2. **Banco**, uma de cada vez, com `--so`: `20261214160000_plt_82_catalogo` → `20261214170000_plt_82_painel_vendedor` → `20261214180000_plt_82_cargos`.
+2. ✅ ligado pela fila em 14/12/2026, 23:28–23:31 — **Banco**, uma de cada vez, com `--so`: `20261214160000_plt_82_catalogo` → `20261214170000_plt_82_painel_vendedor` → `20261214180000_plt_82_cargos`.
    - A terceira **muda dado** (autorizado pelo dono no pedido de 14/12, 04:52: o cargo Vendedor só com o painel, o chat e o pessoal; e as permissões novas nos três cargos da logística). Os motivos de recusa são da 82b (não entram agora).
    - **Depois:** `select chave, array_length(permissoes,1) from plt_cargos where chave in ('vendedor','adm_logistica','adm_pcp_logistica','operador_rotas')` (vendedor = 9); `select count(*) from plt_caminhoes where visivel_vendedores` = 0; `select plt_privado.fn_carga_unidade()` = volumes; como o Gabriel (ver como) o menu enxuto.
-3. **Função do servidor** `calcular-rota` (o arquivo inteiro). **Depois:** a Programação da logística continua desenhando a rota pelas ruas.
-4. **Site** (a main). **Depois:** o Painel do vendedor abre com "A logística ainda não abriu vagas…"; Rotas › Programação e Entregas do dia seguem iguais.
+3. ✅ ligado pela fila em 14/12/2026, 23:33 — **Função do servidor** `calcular-rota` (o arquivo inteiro). **Depois:** a Programação da logística continua desenhando a rota pelas ruas.
+4. ✅ ligado pela fila em 14/12/2026 (envio logo após a função) — **Site** (a main). **Depois:** o Painel do vendedor abre com "A logística ainda não abriu vagas…"; Rotas › Programação e Entregas do dia seguem iguais.
 - **Não** preencher limites nem ligar caminhões (é a logística, na tela). **Ligar o vendedor do Tiny** do Gabriel (968751856) e da Géssica (1041888907): só com o OK do dono, ou ele faz na Equipe.
 - **Plano de volta** (se precisar): voltar o site; o cargo Vendedor recebe de volta a lista guardada no passo 1 (pela tela de Cargos); as colunas e a tabela novas podem ficar (ninguém lê sem as portas).
 
