@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**576 decisões** · 206 vigentes · 310 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-629.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**580 decisões** · 206 vigentes · 314 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-633.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -133,7 +133,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (102) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (104) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -237,6 +237,8 @@ tags: [plataforma, decisoes, produto]
 - [[D-624 - A capacidade dos caminhoes e o dia ou a saida fechada|D-624]] · A capacidade dos caminhões e o dia ou a saída fechada ⏳
 - [[D-625 - A regra unica da carga e a ocupacao do dia somando os previstos|D-625]] · A regra única da carga e a ocupação do dia somando os previstos ⏳
 - [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido ⏳
+- [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data… ⏳
+- [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -311,7 +313,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (25) — [[MOC - Comercial]]
+### Comercial (27) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -338,6 +340,8 @@ tags: [plataforma, decisoes, produto]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
 - [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores ⏳
+- [[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]] · O pedido de vaga e a reserva com prazo: duas tabelas, a validade geral e a vencida na leitura ⏳
+- [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no toque ⏳
 
 ### Acesso e Usuários (64) — [[MOC - Acesso e Usuarios]]
 

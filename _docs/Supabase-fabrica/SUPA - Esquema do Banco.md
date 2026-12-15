@@ -31,7 +31,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 2]] (29.1 KB)
-- [[Banco - Logistica ROTAS e Entregas 3]] (8.0 KB)
+- [[Banco - Logistica ROTAS e Entregas 3]] (12.3 KB)
 - [[Banco - PCP e Liberacao 1]] (13.8 KB)
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
@@ -41,7 +41,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (31.9 KB)
 
-## Tabela → nota (125 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (127 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -113,7 +113,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_notificacoes` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_paradas_avulsas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_pausas_tempo` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]]
-- `plt_pedido_datas` → [[Banco - Logistica ROTAS e Entregas 2]]
+- `plt_pedido_datas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_pedido_enderecos` → [[Banco - PCP e Liberacao 2]]
 - `plt_pedidos_excluidos_tiny` → [[Banco - Filas e Integracoes Tiny e n8n 1]] · também em [[Banco - Logistica ROTAS e Entregas 1]]
 - `plt_pessoa_pausas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Setores Etapas e Execucao]]
@@ -135,7 +135,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_sugestao_fatos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_sugestoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_tarefas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
-- `plt_tempo_config` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Tempos e Paineis]]
+- `plt_tempo_config` → [[Banco - Logistica ROTAS e Entregas 3]] · também em [[Banco - PCP e Liberacao 2]], [[Banco - Tempos e Paineis]]
 - `plt_tempo_equipe` → [[Banco - PCP e Liberacao 2]] · também em [[Banco - Tempos e Paineis]]
 - `plt_tempo_excecoes` → [[Banco - Tempos e Paineis]]
 - `plt_tempo_horas_extras` → [[Banco - Tempos e Paineis]]
@@ -162,6 +162,8 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_tiny_registros_mes` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_usuario_setores` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_usuarios` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Comercial]], [[Banco - Plataforma - Visao Geral das Tabelas plt]] e mais 4
+- `plt_vagas` → [[Banco - Logistica ROTAS e Entregas 3]]
+- `plt_vagas_fatos` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_visualizacoes` → [[Banco - Plataforma - Visao Geral das Tabelas plt]] · também em [[Banco - Tempos e Paineis]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_webhook_entregas` → [[Banco - Filas e Integracoes Tiny e n8n 1]]
 - `plt_webhooks` → [[Banco - Filas e Integracoes Tiny e n8n 1]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat 2.0]], [[Banco - Logistica ROTAS e Entregas 1]] e mais 1
