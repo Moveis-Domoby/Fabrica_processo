@@ -113,7 +113,7 @@ function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
       {!s.fechada && Number(s.aguardando ?? 0) > 0 && (
         <p className="mb-1 flex items-center gap-1.5 text-xs text-texto-suave">
           <Hourglass className="size-3.5" aria-hidden />
-          {s.aguardando} {s.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística (ainda não ocupam vaga)
+          {s.aguardando} {s.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística (ainda não {s.aguardando === 1 ? 'ocupa' : 'ocupam'} vaga)
         </p>
       )}
       {!s.fechada &&

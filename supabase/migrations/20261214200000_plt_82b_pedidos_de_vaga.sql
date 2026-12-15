@@ -794,6 +794,11 @@ begin
   if not found or v_v.estado <> 'recusada' then
     raise exception 'Só dá para aceitar a data sugerida de um pedido seu que foi recusado.' using errcode = 'check_violation';
   end if;
+  -- uma data aceita por recusa (o pedido novo que nasceu dela ainda vale: não dobra)
+  if exists (select 1 from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) x
+              where x.anterior_id = p_id and x.estado in ('aguardando', 'aprovada')) then
+    raise exception 'Você já aceitou uma data (ou pediu outra) para este pedido: veja o pedido novo.' using errcode = 'check_violation';
+  end if;
   v_s := v_v.sugestoes -> p_indice;
   if v_s is null or p_chave is null then
     raise exception 'Escolha uma das datas sugeridas.' using errcode = 'check_violation';

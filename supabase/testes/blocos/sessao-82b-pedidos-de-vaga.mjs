@@ -312,6 +312,8 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
     conferir(ac.estado === 'aprovada', '"Aceitar esta data": ainda cabe — vira reserva na hora', JSON.stringify(ac))
     const novaRes = (await logado(A, `select public.plt_fn_vagas_minhas() as r`)).r.itens.find((i) => i.id === ac.id)
     conferir(novaRes.dia === D2 && novaRes.rota === 1 && novaRes.anterior_id === p4.id, 'a reserva nova fica no dia sugerido, ligada ao pedido recusado', JSON.stringify(novaRes))
+    const deNovo = await erroDe(A, `select public.plt_fn_vaga_aceitar_sugestao(${p4.id}, 1, '${chave()}') as r`)
+    conferir(/já aceitou uma data/.test(deNovo ?? ''), 'a mesma recusa não vira duas reservas (uma data aceita por recusa)', deNovo)
     // a outra sugestão, com a saída cheia: vira pedido novo aguardando
     const grande = [{ nome: 'Guarda-roupa enorme TESTE', carga: 11, quantidade: 1 }]
     const p5 = (await pedir(A, chave(), { moveis: grande, dia: D2 })).r

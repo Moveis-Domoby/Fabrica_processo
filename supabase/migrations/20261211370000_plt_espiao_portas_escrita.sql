@@ -186,7 +186,11 @@ begin
     ('plt_fn_trocar_pecas(bigint,bigint,text,text,text,integer,integer)', '33eae480d3fac907d1800b8784b71ae7', 'd202eda07c11c989563b65fa43b36154')
   ) as t (assinatura, antes, depois) loop
     select md5(replace(p.prosrc, chr(13), '')) into v_hoje from pg_proc p where p.oid = to_regprocedure(v_f.assinatura);
-    if v_hoje is null or v_hoje not in (v_f.antes, v_f.depois) then
+    -- (SESSAO-82b: e a versão que uma atualização LIGADA DEPOIS desta recriou, marcada no corpo
+    -- "RECRIADA DEPOIS DA TROCA" — A-326; só pesa ao rodar tudo de novo, na bateria)
+    if v_hoje is null or (v_hoje not in (v_f.antes, v_f.depois)
+        and not exists (select 1 from pg_proc p where p.oid = to_regprocedure(v_f.assinatura)
+                         and p.prosrc ~ 'RECRIADA DEPOIS DA TROCA')) then
       raise exception 'A função % mudou depois que esta atualização foi gerada. Rode scripts/permissoes/espiao-filtro.mjs de novo.', v_f.assinatura;
     end if;
   end loop;
