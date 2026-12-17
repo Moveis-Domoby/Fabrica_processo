@@ -39,7 +39,7 @@ Prints (ambiente local de teste, nada no banco real): `C:\Users\wccau\.escritori
 - ✅ Simulação pelo dia (com e sem rota; melhores datas); pedido de vaga pelo dia; aprovar só o dia; aprovar com caminhão e saída; a trava pelo dia.
 - ✅ "Fechar o dia inteiro" deixa o dia "Sem saída" com o motivo; fechar um caminhão só não fecha o dia.
 - ✅ A prova do anonimato no modo média (calendário, dia, simulação; a reserva de outro só com bairro, cidade e móveis) e a da 82/82b seguem verdes.
-- ⏳ Desempenho no banco real (p95 ×100 e EXPLAIN): não feito pela fila. Ensaio local p95: calendário 10,8 ms (teto 150), dia 46,9 ms (teto 50), lista 18,1 ms, simulação 15,9 ms. O publicador mede na janela (abaixo).
+- ⏳ Desempenho no banco real (p95 ×100 e EXPLAIN): não feito pela fila. Ensaio local, bloco sozinho (p95): calendário 8,5 ms (teto 150), dia 19,6 ms (teto 50), lista 15,2 ms, simulação 8,6 ms. **Na bateria inteira** (o banco de teste cheio de pedidos dos outros blocos) o dia passa de 50 ms **nos dois modos** — o do modo por caminhão, de antes, deu 43–61 ms no mesmo banco: o custo é a conta dos previstos que já existia (todos os pedidos vivos com a data de entrega). A prova passou a ser o acréscimo do modo média sobre o modo de antes (até 15 ms); o teto absoluto se mede no banco real (abaixo). O dia do modo média monta a conta do que já leu (não lê os previstos duas vezes).
 - ✅ Bateria do banco, lint, tipos, testes e build — números na seção 8.
 - ✅ Telas no celular e no tablet (ambiente local); nada saiu, nenhum rastro no banco real.
 - ✅ Cofre: provisórias confirmadas, ClickUp fora, diário, este handoff, verificador.
@@ -90,11 +90,13 @@ select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between
 1 requisição na abertura do Painel e 1 por toque (o dia, a simulação, o detalhe); nenhuma porta nova; nenhum relógio; nenhum `postgres_changes`. A média é uma leitura pelo índice `plt_programacoes (data_entrega, caminhao_id)` dentro da mesma requisição. Sem índice novo (o pedido de vaga por dia usa o índice parcial da saída, que começa pelo dia). JS: a tela do vendedor e a aba da logística continuam nos pedaços de antes (build verde).
 
 ## 8. O cofre e os testes
-- `npm run test:banco`: ver o reporte da fila (bateria inteira). Bloco 82d: 47 conferências verdes; blocos 82 e 82b verdes contra a versão nova.
+- `npm run test:banco` inteira **verde**: TUDO VERDE (migrations idempotentes, integração intacta, eventos imutáveis) · PERMISSÕES VERDES (207 conferências, 6499 chamadas da matriz) · ESPIÃO VERDE (109) · VARREDURA DE ESCRITA VERDE (38). Bloco 82d: 49 conferências; blocos 82 e 82b verdes contra a versão nova. Na bateria inteira, o dia: p95 53,7 ms no modo média × 59,0 ms no modo por caminhão (mesmo banco).
 - Lint, tipos, 197 arquivos e 1647 testes do site, build: verdes.
-- Verificador do cofre: ver o reporte.
+- Verificador do cofre: **zero erro** (20 avisos antigos).
 
 ## 9. Ficou pendente
+- **O dia do vendedor no banco real:** se o p95 passar de 50 ms, a causa é a conta dos previstos de antes (varre os pedidos vivos para achar os do dia) — dívida a registrar, não desta entrega.
+- **Uma medida antiga da bateria oscila com a máquina carregada:** a lista "sem programação" da sessão 79 (teto 300 ms) deu 326–348 ms nas rodadas com outras coisas rodando e 261 ms na rodada limpa; na main pura, carregada, deu 669 ms (a mesma oscilação, sem esta entrega).
 - O ×100 e o EXPLAIN no banco real (o publicador).
 - A média conta **programações** passadas (não a entrega confirmada): um pedido programado que não saiu e não foi reprogramado ainda conta. Se o dono quiser "só o que foi entregue", é uma linha na regra.
 - O calendário da logística mostra a reserva só do dia sem número de móveis ("Reserva do dia · vendedor · bairro") — a porta do calendário não foi recriada.

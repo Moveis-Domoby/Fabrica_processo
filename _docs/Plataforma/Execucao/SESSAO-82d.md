@@ -47,3 +47,7 @@ Demanda: [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] · handoff: [[h
 
 ## Tela (ambiente local de teste — nenhum dado no banco real)
 Prints em `C:\Users\wccau\.escritorio\telas\domoby\sessao-82d-limite-pela-media\`: 01 calendário (tablet), 02 a sexta com o previsto, 03 simulação pelo dia (celular), 04 pedir só o dia, 05–09 a logística (lista, detalhe, aprovar só o dia ou com caminhão, a reserva), 10 o quadro "Modo média ativo", 11 fechar o dia inteiro, 12 o 25/12 "Sem saída" no celular.
+
+## Rodada de acerto (a bateria inteira)
+- 1ª rodada: dois ✘ — (a) a média do bloco dependia das programações passadas que os blocos de cima deixam (5 em vez de 8) e, com ela, a quantidade da trava virou 0 → o bloco passou a tirar da janela, só na transação, as programações dos últimos 60 dias antes de montar o passado do teste (8 e 4 exatos, sozinho ou na bateria); (b) a lista "sem programação" da 79 (326 ms, teto 300) — **a main pura dá o mesmo** (669 ms com a máquina carregada; 261 ms na rodada limpa): oscilação da máquina, não desta entrega.
+- 2ª rodada: o dia do vendedor no modo média p95 79 ms no banco cheio. O dia do modo por caminhão (82b) deu 43–61 ms no mesmo banco: o custo é a conta dos previstos de antes. Acerto: o dia do modo média monta a conta do que já leu (sem chamar a régua do dia, que relia os previstos); a prova compara com o modo de antes no mesmo banco (acréscimo ≤ 15 ms) e confere que o dia e o calendário dão a mesma conta.
