@@ -79,9 +79,9 @@ Prints (pasta da sala): rodada 2 — bloqueado pelo Mac no Safari (computador e 
 **Nada no ar.** **Só o site** — nenhuma atualização do banco, nenhuma função do servidor, nenhum dado gravado, mudado ou apagado.
 
 **Para o publicador (só entre 22h e 5h; fora disso, parar e dizer "fora da janela"):**
-1. **Antes (só leitura):** `select count(*) from plt_chat_chamadas where situacao in ('tocando','em_andamento')` → **0**. Diferente de 0: esperar ou parar.
-2. **Conferir que a entrega não traz banco:** o ramo não tem arquivo novo em `supabase/` (`git diff --stat origin/main...sessao-85-ligacoes-janela-e-camera -- supabase` vazio). Se trouxer, **parar**.
-3. **Subir o site** (o ramo na main).
+1. **Antes (só leitura):** `select count(*) from plt_chat_chamadas where situacao in ('tocando','em_andamento')` → **0**. Diferente de 0: esperar ou parar. ✅ ligado pela fila em 17/12/2026 02:23 (0 ligações em curso).
+2. **Conferir que a entrega não traz banco:** o ramo não tem arquivo novo em `supabase/` (`git diff --stat origin/main...sessao-85-ligacoes-janela-e-camera -- supabase` vazio). Se trouxer, **parar**. ✅ ligado pela fila em 17/12/2026 02:23 (nenhuma atualização do banco nem função).
+3. **Subir o site** (o ramo na main). ✅ ligado pela fila em 17/12/2026 ~02:35.
 4. **Depois, no ar:** entrar com o usuário de teste, abrir o chat, derrubar e voltar a conexão da aba (desligar a rede da aba nas ferramentas do navegador por ~10 s) e conferir que nenhuma janela de ligação aparece e que o console está sem erro. **Não ligar para ninguém.** Repetir a consulta do passo 1 → 0.
 5. **Plano de volta:** subir de novo a versão anterior do site (nada no banco a desfazer).
 
