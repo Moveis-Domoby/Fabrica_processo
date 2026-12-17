@@ -4,6 +4,7 @@
 // Sem Deno, sem rede, sem banco: as funções do servidor, a tela (a prévia) e o
 // `npm test` usam este MESMO arquivo. A Interleads roda sobre o Chatwoot.
 // ============================================================================
+import { ROTULO_DATA_ENVIO, diasValidos, valorDaDataDoEnvio } from './data-envio-puro.ts'
 
 /** SESSAO-78: as do pedido vêm do ÚLTIMO pedido do cliente, lido na hora do envio. */
 export type FontePedido =
@@ -15,10 +16,13 @@ export type FontePedido =
   | 'pedido_produtos'
 /** SESSAO-80: o nome NO SISTEMA (o da lista, que veio das vendas) e o nome NA INTERLEADS (o do contato lá). */
 export type FonteNome = 'primeiro_nome' | 'nome_completo' | 'primeiro_nome_interleads' | 'nome_completo_interleads'
-export type FonteVariavel = FonteNome | 'texto' | FontePedido
+/** SESSAO-84: 'data_envio' = a data D+`dias` contada do dia em que a mensagem sai. */
+export type FonteVariavel = FonteNome | 'texto' | FontePedido | 'data_envio'
 export interface Variavel {
   fonte: FonteVariavel
   valor?: string
+  /** SESSAO-84: só na 'data_envio' — 0 (D, hoje) a 30 (D+30). */
+  dias?: number
 }
 
 /** As opções da variável, na ordem da tela. */
@@ -33,6 +37,7 @@ export const FONTES: { valor: FonteVariavel; rotulo: string }[] = [
   { valor: 'pedido_previsao', rotulo: 'Previsão de entrega do último pedido' },
   { valor: 'pedido_valor', rotulo: 'Valor do último pedido' },
   { valor: 'pedido_produtos', rotulo: 'Produtos do último pedido' },
+  { valor: 'data_envio', rotulo: ROTULO_DATA_ENVIO },
   { valor: 'texto', rotulo: 'Texto fixo' },
 ]
 const FONTES_DO_PEDIDO = new Set<string>([
@@ -375,6 +380,16 @@ export function resolverNomeInterleads(
 }
 export const usaPedido = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>) => fontesUsadas(modelo).some(ehDoPedido)
 
+/** SESSAO-84: os dias (D+n) das variáveis de data que o texto usa ([] = nenhuma). */
+export const diasDoModelo = (modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>): number[] =>
+  variaveisDoTexto(modelo.texto)
+    .map((v) => escolhaDe(modelo, v))
+    .filter((e): e is Variavel => e?.fonte === 'data_envio' && diasValidos(e.dias))
+    .map((e) => e.dias!)
+
+/** SESSAO-84: a variável de data está sem o dia (a tela recusa salvar assim). */
+export const semDia = (v: Variavel | undefined) => v?.fonte === 'data_envio' && !diasValidos(v.dias)
+
 /** O valor de cada variável para este cliente ('' = falta o dado). */
 export function valoresDasVariaveis(
   modelo: Pick<ModeloDaLista, 'texto' | 'variaveis'>,
@@ -382,6 +397,8 @@ export function valoresDasVariaveis(
   pedido?: PedidoDoMembro | null,
   /** SESSAO-80: o nome na Interleads JÁ resolvido (resolverNomeInterleads); sem ele, vale o do sistema. */
   nomeInterleads?: string | null,
+  /** SESSAO-84: a hora do envio (a data D+n conta daqui); null = ainda sem dia de envio ("D+1 do dia do envio"). */
+  agora: number | null = Date.now(),
 ): Record<string, string> {
   const valores: Record<string, string> = {}
   const naInterleads = nomeInterleads ?? nomeCliente
@@ -398,7 +415,9 @@ export function valoresDasVariaveis(
               ? umaLinha(naInterleads)
               : ehDoPedido(escolha?.fonte)
             ? valorDoPedido(escolha.fonte, pedido)
-            : umaLinha(escolha?.valor)
+            : escolha?.fonte === 'data_envio'
+              ? valorDaDataDoEnvio(escolha.dias, agora)
+              : umaLinha(escolha?.valor)
   }
   return valores
 }
@@ -468,6 +487,9 @@ export function lerModelo(bruto: unknown): ModeloDaLista | null {
     if (!objeto(e)) return null
     if (e.fonte === 'texto') {
       if (typeof e.valor !== 'string' || !e.valor.trim()) return null
+    } else if (e.fonte === 'data_envio') {
+      // SESSAO-84: o dia é um inteiro de 0 a 30; fora disso, o modelo é inválido
+      if (!diasValidos(e.dias)) return null
     } else if (!ehFonteDeNome(e.fonte) && !ehDoPedido(e.fonte)) return null
   }
   return { nome, idioma, categoria, texto, variaveis: variaveis as Record<string, Variavel> }
