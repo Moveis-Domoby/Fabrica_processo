@@ -93,6 +93,8 @@ select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between
 - A main de 17/12 (a 84 publicada, com a atualização `20261217100000` — vem antes desta) foi trazida para o ramo; a bateria roda o bloco da 84 antes do da 82d.
 - **As decisões desta sessão foram renumeradas para D-645…D-648** (a 84 e a 85 usaram D-640…D-644). Nenhum número repetido no cofre (verificador).
 - A prova de tempo do dia aquece os dois modos e compara pelas medianas (o p95 de 20 amostras oscilava).
+- Testes depois da junção: lint, tipos, build, 201 arquivos / 1712 testes do site; PERMISSÕES (207 / 6499), ESPIÃO (109) e VARREDURA DE ESCRITA (38) verdes; bloco 82d verde. A bateria principal parou numa **medida antiga de tempo da sessão 79** (a lista "sem programação", teto 300 ms): 307–366 ms nas rodadas desta noite. **Na main pura, na mesma sequência, deu 392 ms** (e 208 ms em outra hora) e no ramo 308 ms logo depois: é a máquina, não esta entrega (o bloco da 79 reaplica a versão dele da lista). Fica para o dono/revisor rodar de novo numa hora calma.
+- Tela conferida de novo no ambiente local depois da junção (prints `r2-01…r2-03`).
 
 ## 8. O cofre e os testes
 - `npm run test:banco` inteira **verde**: TUDO VERDE (migrations idempotentes, integração intacta, eventos imutáveis) · PERMISSÕES VERDES (207 conferências, 6499 chamadas da matriz) · ESPIÃO VERDE (109) · VARREDURA DE ESCRITA VERDE (38). Bloco 82d: 49 conferências; blocos 82 e 82b verdes contra a versão nova. Na bateria inteira, o dia: p95 53,7 ms no modo média × 59,0 ms no modo por caminhão (mesmo banco).
