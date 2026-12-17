@@ -24,10 +24,15 @@
  * chamadas; a sala (que tem a biblioteca) pega as faixas prontas.
  */
 export type Aparelho = 'microfone' | 'camera'
-/** negado = bloqueado no navegador · windows = bloqueado pelo sistema. */
-export type Motivo = 'negado' | 'windows' | 'sem_aparelho' | 'ocupado' | 'outro'
+/**
+ * negado = bloqueado no navegador · sistema = bloqueado pelo sistema do
+ * computador (Windows ou Mac — o texto da tela segue o computador da pessoa).
+ */
+export type Motivo = 'negado' | 'sistema' | 'sem_aparelho' | 'ocupado' | 'outro'
 export type MotivoRegistro = Motivo | 'sem_resposta'
 export type Navegador = 'Chrome' | 'Edge' | 'Opera' | 'Firefox' | 'Safari'
+/** SESSAO-85 (adendo do Mac, 17/12): o sistema do computador da pessoa. */
+export type Sistema = 'Windows' | 'Mac'
 
 /** O que a pergunta do navegador pode demorar antes de a tela explicar. */
 export const ESPERA_RESPOSTA_MS = 2_000
@@ -53,14 +58,27 @@ export function nomeDoNavegador(ua: string = typeof navigator === 'undefined' ? 
 }
 
 /**
+ * O sistema do computador pelo texto de identificação do navegador. Mac =
+ * "Macintosh"/"Mac OS X" (Safari, Chrome, Edge e Firefox no Mac dizem assim).
+ * iPhone/iPad e Android não são "computador": null (a tela usa o texto geral).
+ */
+export function nomeDoSistema(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): Sistema | null {
+  if (/\bWindows\b/.test(ua)) return 'Windows'
+  if (/iPhone|iPad|iPod|Android/.test(ua)) return null
+  if (/Macintosh|Mac OS X/.test(ua)) return 'Mac'
+  return null
+}
+
+/**
  * O motivo de verdade. `permissao` = o que o navegador diz da permissão do
- * site: "liberada" e mesmo assim recusou = quem bloqueou foi o Windows.
+ * site: "liberada" e mesmo assim recusou = quem bloqueou foi o sistema do
+ * computador (as configurações de privacidade do Windows ou do Mac).
  */
 export function motivoDaFalha(e: unknown, permissao?: PermissionState | null): Motivo {
   const nome = (e as { name?: string } | null)?.name ?? ''
   const texto = (e as { message?: string } | null)?.message ?? ''
   if (nome === 'NotAllowedError' || nome === 'PermissionDeniedError' || nome === 'SecurityError') {
-    if (/system|sistema|operating/i.test(texto) || permissao === 'granted') return 'windows'
+    if (/system|sistema|operating/i.test(texto) || permissao === 'granted') return 'sistema'
     return 'negado'
   }
   if (nome === 'NotFoundError' || nome === 'DevicesNotFoundError') return 'sem_aparelho'
@@ -77,6 +95,8 @@ export interface RegistroAparelho {
   aparelho: Aparelho
   motivo: MotivoRegistro
   navegador: string
+  /** O sistema do computador (Windows, Mac ou outro) — SESSAO-85, adendo do Mac. */
+  sistema: string
 }
 
 export interface FotoCaptura {
@@ -94,6 +114,7 @@ interface Dependencias {
   permissoes?: Permissions | null
   registrar?: (r: RegistroAparelho) => void
   navegador?: string
+  sistema?: string
   /** Janela para ouvir o foco (a pessoa voltou do outro programa / do Windows). */
   janela?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null
 }
@@ -107,6 +128,7 @@ export class Captura {
   private readonly permissoes: Permissions | null
   private readonly registrar: (r: RegistroAparelho) => void
   private readonly navegador: string
+  private readonly sistema: string
   private readonly janela: Dependencias['janela']
   private readonly toque: boolean
   private pedindo = new Set<Aparelho>()
@@ -129,6 +151,7 @@ export class Captura {
       deps.permissoes !== undefined ? deps.permissoes : (typeof navigator !== 'undefined' ? navigator.permissions ?? null : null)
     this.registrar = deps.registrar ?? (() => undefined)
     this.navegador = deps.navegador ?? nomeDoNavegador() ?? 'outro'
+    this.sistema = deps.sistema ?? nomeDoSistema() ?? 'outro'
     this.janela = deps.janela !== undefined ? deps.janela : (typeof window !== 'undefined' ? window : null)
     this.toque = opcoes.toque === true
     this.desejado = { microfone: true, camera: opcoes.video }
@@ -324,7 +347,7 @@ export class Captura {
     if (this.registrados.has(chave)) return
     this.registrados.add(chave)
     try {
-      this.registrar({ chamada_id: this.chamadaId, aparelho, motivo, navegador: this.navegador })
+      this.registrar({ chamada_id: this.chamadaId, aparelho, motivo, navegador: this.navegador, sistema: this.sistema })
     } catch {
       /* o registro nunca derruba a ligação */
     }
@@ -349,7 +372,7 @@ export class Captura {
         .then((status) => {
           if (this.encerrada) return
           const mudou = () => {
-            if (status.state === 'granted') tentar(['negado', 'windows', 'outro'], a)
+            if (status.state === 'granted') tentar(['negado', 'sistema', 'outro'], a)
           }
           status.addEventListener?.('change', mudou)
           this.soltar.push(() => status.removeEventListener?.('change', mudou))
@@ -362,8 +385,8 @@ export class Captura {
       this.soltar.push(() => this.midia?.removeEventListener('devicechange', aparelhosMudaram))
     }
     if (this.janela) {
-      // bloqueado no navegador NÃO entra aqui: no Firefox isso perguntaria de novo a cada clique na janela
-      const voltou = () => tentar(['ocupado', 'windows', 'outro'])
+      // (o Windows/Mac liberado volta pelo foco) bloqueado no navegador NÃO entra aqui: no Firefox isso perguntaria de novo a cada clique na janela
+      const voltou = () => tentar(['ocupado', 'sistema', 'outro'])
       this.janela.addEventListener('focus', voltou)
       this.soltar.push(() => this.janela?.removeEventListener('focus', voltou))
     }

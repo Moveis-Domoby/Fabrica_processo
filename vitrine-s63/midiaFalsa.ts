@@ -60,10 +60,19 @@ function erroPermissao() {
  *   pergunta   → a pergunta fica ABERTA (sem resposta) até tocar em "Permitir"
  *                ou "Bloquear" no painel da simulação (canto de baixo);
  *                "Liberar no cadeado" muda a permissão do site para liberada
- *   windows    → bloqueado pelo sistema · sem_camera → PC sem câmera
+ *   sistema (ou windows) → bloqueado pelo sistema do computador · sem_camera → PC sem câmera
  *   sem_aparelho → sem microfone nem câmera · ocupado → câmera em outro programa
  *   outro      → a câmera falha por outro motivo
+ * ?so=mac (adendo do Mac) → o navegador se apresenta como um Mac: Safari
+ * (?so=mac&nav=chrome → Chrome no Mac). Sem isso, Windows com Chrome.
  */
+const UA_MAC: Record<string, string> = {
+  safari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+  chrome: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+}
+const UA_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const uaSimulado = params.get('so') === 'mac' ? (UA_MAC[params.get('nav') ?? 'safari'] ?? UA_MAC.safari) : UA_WINDOWS
+Object.defineProperty(navigator, 'userAgent', { get: () => uaSimulado, configurable: true })
 const modo = params.get('midia') ?? ''
 const permissao: Record<string, PermissionState> = { camera: 'prompt', microphone: 'prompt' }
 const alvosPermissao: Record<string, EventTarget & { state: PermissionState }> = {}
@@ -113,7 +122,7 @@ if (md) {
       const r = await new Promise<'permitir' | 'bloquear'>((ok) => esperando.push(ok))
       if (r === 'bloquear') throw erroPermissao()
     }
-    if (modo === 'windows') throw erroDe('NotAllowedError', 'Permission denied by system')
+    if (modo === 'windows' || modo === 'sistema') throw erroDe('NotAllowedError', 'Permission denied by system')
     if (modo === 'sem_aparelho') throw erroDe('NotFoundError', 'Requested device not found')
     if (c?.video && modo === 'sem_camera') throw erroDe('NotFoundError', 'Requested device not found')
     if (c?.video && modo === 'ocupado') throw erroDe('NotReadableError', 'Could not start video source')

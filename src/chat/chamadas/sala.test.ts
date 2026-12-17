@@ -139,18 +139,18 @@ const midiaFalsa = {
   },
 } as unknown as MediaDevices
 const registros: RegistroAparelho[] = []
-const novaCaptura = (video: boolean) =>
-  new Captura({ video }, { midia: midiaFalsa, permissoes: null, janela: null, registrar: (r) => registros.push(r), navegador: 'Chrome' })
+const novaCaptura = (video: boolean, nav: { navegador: string; sistema: string } = { navegador: 'Chrome', sistema: 'Windows' }) =>
+  new Captura({ video }, { midia: midiaFalsa, permissoes: null, janela: null, registrar: (r) => registros.push(r), ...nav })
 
 function remotoComVideo() {
   const pub = { setSubscribed: vi.fn() }
   return { pub, participante: { videoTrackPublications: new Map([['v1', pub]]) } }
 }
 
-async function montar(comCamera = true) {
+async function montar(comCamera = true, nav?: { navegador: string; sistema: string }) {
   const aoFalhar = vi.fn()
   // como o motor: a captura nasce NO CLIQUE, antes da sala
-  const captura = novaCaptura(comCamera)
+  const captura = novaCaptura(comCamera, nav)
   const r = renderHook(({ emEspera }: { emEspera: boolean }) => useSala(CONEXAO, { comCamera, aoFalhar, emEspera, captura }), {
     initialProps: { emEspera: false },
   })
@@ -306,11 +306,21 @@ describe('a sala da chamada (LiveKit simulado)', () => {
   it('SESSAO-85 · o motivo certo: Windows, outra falha (nunca "o navegador bloqueou")', async () => {
     lk.falhas.microfone = Object.assign(new Error('Permission denied by system'), { name: 'NotAllowedError' })
     const a = await montar(false)
-    expect(a.r.result.current.microfone).toBe('windows')
+    expect(a.r.result.current.microfone).toBe('sistema')
     a.r.unmount()
     lk.falhas.microfone = Object.assign(new Error('Starting audio failed'), { name: 'AbortError' })
     const b = await montar(false)
     expect(b.r.result.current.microfone).toBe('outro')
+  })
+
+  it('SESSAO-85 · Mac simulado (Safari): bloqueado pelo sistema → "sistema", a chamada segue; o registro leva Safari e Mac', async () => {
+    lk.falhas.microfone = Object.assign(new Error('Permission denied by system'), { name: 'NotAllowedError' })
+    const { r, captura } = await montar(true, { navegador: 'Safari', sistema: 'Mac' })
+    expect(r.result.current.estado).toBe('conectada')
+    expect(r.result.current.microfone).toBe('sistema')
+    expect(r.result.current.camera).toBe('sistema')
+    captura.definirChamada(77)
+    expect(registros).toContainEqual({ chamada_id: 77, aparelho: 'microfone', motivo: 'sistema', navegador: 'Safari', sistema: 'Mac' })
   })
 
   it('SESSAO-85 · o registro: uma vez por ligação, por aparelho e por motivo — com o navegador, sem nome de aparelho', async () => {
@@ -322,7 +332,7 @@ describe('a sala da chamada (LiveKit simulado)', () => {
       await r.result.current.tentarDeNovo('camera')
       await vi.advanceTimersByTimeAsync(0)
     })
-    expect(registros).toEqual([{ chamada_id: 42, aparelho: 'camera', motivo: 'negado', navegador: 'Chrome' }])
+    expect(registros).toEqual([{ chamada_id: 42, aparelho: 'camera', motivo: 'negado', navegador: 'Chrome', sistema: 'Windows' }])
   })
 
   it('SESSAO-85 · encerrar com a pergunta aberta: nada fica ligado, nem se a pessoa permitir depois', async () => {

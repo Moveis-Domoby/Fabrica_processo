@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { nomeDoNavegador } from './captura'
-import type { Aparelho, Navegador } from './captura'
+import { nomeDoNavegador, nomeDoSistema } from './captura'
+import type { Aparelho, Navegador, Sistema } from './captura'
 import type { EstadoPermissao } from './sala'
 
 /**
@@ -66,9 +66,10 @@ export interface EstadoAparelhos {
 export function avisosDosAparelhos(
   s: EstadoAparelhos,
   tentar: (a: Aparelho) => void,
-  opcoes: { navegador?: Navegador | null; computador?: boolean; link?: string } = {},
+  opcoes: { navegador?: Navegador | null; sistema?: Sistema | null; computador?: boolean; link?: string } = {},
 ): { chave: string; forte?: boolean; conteudo: ReactNode }[] {
   const n = opcoes.navegador === undefined ? nomeDoNavegador() : opcoes.navegador
+  const so = opcoes.sistema === undefined ? nomeDoSistema() : opcoes.sistema
   const onde = opcoes.computador === false ? 'neste aparelho' : 'neste computador'
   const link = opcoes.link ?? 'toque-seguro underline'
   const linhas: { chave: string; forte?: boolean; conteudo: ReactNode }[] = []
@@ -111,18 +112,33 @@ export function avisosDosAparelhos(
       ),
     })
   }
-  const doWindows = (['microfone', 'camera'] as const).filter((a) => s[a] === 'windows')
-  if (doWindows.length) {
-    const tela = doWindows.length === 2 ? 'Câmera e depois Microfone' : doWindows[0] === 'camera' ? 'Câmera' : 'Microfone'
+  // SESSAO-85 (adendo do Mac, 17/12): o bloqueio pelo SISTEMA segue o computador
+  // da pessoa — quem está no Mac nunca lê "Windows", e o contrário
+  const doSistema = (['microfone', 'camera'] as const).filter((a) => s[a] === 'sistema')
+  if (doSistema.length) {
+    const tela = doSistema.length === 2 ? 'Câmera e depois Microfone' : doSistema[0] === 'camera' ? 'Câmera' : 'Microfone'
+    const nav = n ?? 'navegador'
     linhas.push({
-      chave: 'windows',
-      conteudo: (
-        <>
-          O Windows está bloqueando {juntar(doWindows)}. Abra as <b>Configurações do Windows</b> → Privacidade e
-          segurança → {tela}, ative o acesso para os aplicativos e para o navegador, e volte para a chamada (ou toque
-          em {botao(doWindows[0])}).
-        </>
-      ),
+      chave: 'sistema',
+      conteudo:
+        so === 'Mac' ? (
+          <>
+            O Mac está bloqueando {juntar(doSistema)}. Abra os <b>Ajustes do Sistema</b> → Privacidade e Segurança →{' '}
+            {tela}, ligue o {nav} e <b>abra o {nav} de novo</b> (o Mac pede para fechar e abrir). Depois volte para a
+            chamada.
+          </>
+        ) : so === 'Windows' ? (
+          <>
+            O Windows está bloqueando {juntar(doSistema)}. Abra as <b>Configurações do Windows</b> → Privacidade e
+            segurança → {tela}, ative o acesso para os aplicativos e para o navegador, e volte para a chamada (ou toque
+            em {botao(doSistema[0])}).
+          </>
+        ) : (
+          <>
+            O sistema do aparelho está bloqueando {juntar(doSistema)}. Abra os ajustes de privacidade do aparelho, libere{' '}
+            {tela} para o {nav} e volte para a chamada (ou toque em {botao(doSistema[0])}).
+          </>
+        ),
     })
   }
   for (const a of ['microfone', 'camera'] as const) {

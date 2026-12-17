@@ -63,7 +63,7 @@ export function criarSala(): Room {
 export type EstadoConexao = 'conectando' | 'conectada' | 'reconectando'
 /**
  * SESSAO-67 (auditoria): 'ocupado' = outro programa está usando o microfone/câmera.
- * SESSAO-85: 'esperando' = a pergunta do navegador está aberta; 'windows' =
+ * SESSAO-85: 'esperando' = a pergunta do navegador está aberta; 'sistema' =
  * bloqueado pelo sistema; 'outro' = falhou por outro motivo (nunca "bloqueou").
  */
 export type EstadoPermissao = 'ok' | 'desligado' | 'esperando' | Motivo
