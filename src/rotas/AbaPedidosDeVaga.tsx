@@ -322,7 +322,7 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
           </span>
           {sugestoes.map((c) => (
             <span key={c} className="flex items-center justify-between gap-2 rounded-dm bg-superficie-sutil px-2 py-1">
-              <span className="capitalize">{rotuloSug.get(c) ?? c}</span>
+              <span>{rotuloSug.get(c) ?? c}</span>
               <button
                 type="button"
                 className="toque-seguro inline-flex size-11 items-center justify-center text-danificado-texto"
@@ -586,7 +586,7 @@ function CartaoDoPedido({
   return (
     <li className="flex flex-col gap-1.5 rounded-dm border border-borda bg-superficie p-3 text-sm">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold capitalize text-texto">{nomeSaida(v)}</span>
+        <span className="font-semibold text-texto">{nomeSaida(v)}</span>
         <span className={cn('inline-flex items-center gap-1 font-semibold', v.estado === 'aguardando' ? 'text-info-texto' : 'text-texto-suave')}>
           {v.estado === 'aguardando' ? <Hourglass className="size-4" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
           {ROTULO_ESTADO_VAGA[v.estado]}

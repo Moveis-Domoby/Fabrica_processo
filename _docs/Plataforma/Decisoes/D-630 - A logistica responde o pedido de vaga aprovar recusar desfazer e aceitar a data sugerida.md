@@ -4,14 +4,16 @@ aliases: [D-630]
 titulo: "A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data sugerida"
 tipo: decisao
 data: 2026-12-14
-status: provisoria
+status: vigente
 revisa: []
 revisada_por: []
 complementa: [D-627, D-629]
 area: [logistica-rotas, comercial]
-tags: [decisao, area/logistica-rotas, area/comercial, provisoria]
+tags: [decisao, area/logistica-rotas, area/comercial]
 ---
-# D-630 · ⏳ PROVISÓRIA — A logística responde o pedido de vaga (14/12/2026, SESSAO-82b)
+# D-630 · ✅ A logística responde o pedido de vaga (14/12/2026, SESSAO-82b)
+
+**✅ Confirmada pelo dono em 17/12/2026, 01:16** (chat do Cowork, sobre as decisões provisórias do plano do Painel do vendedor): *"J revisei e estou de acordo"*. Registrado na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]]. O "⏳" do texto abaixo é a história da escolha; ela vale como está. O modo média (a [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]) vale por cima dela enquanto nenhum caminhão estiver liberado.
 
 ⏳ Escolhas da 82b, esperando a revisão do dono.
 

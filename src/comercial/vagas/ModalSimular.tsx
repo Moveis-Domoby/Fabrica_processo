@@ -123,7 +123,7 @@ function OpcaoDaSimulacao({
   return (
     <li className={cn('flex flex-col gap-1 rounded-dm border p-3', o.melhor ? 'border-acao bg-superficie-sutil' : 'border-borda')}>
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold capitalize text-texto">
+        <span className="font-semibold text-texto">
           {diaCurto(o.dia)}
           {media ? (temRota ? ` · na rota ${nomeDaSaida(o)}` : '') : ` · ${nomeDaSaida(o)}`}
         </span>
@@ -571,7 +571,7 @@ export function ModalSimular({
           }
         >
           <div className="flex flex-col gap-2 text-sm">
-            <p className="font-semibold capitalize text-texto">
+            <p className="font-semibold text-texto">
               {pedindo.o.modo === 'media'
                 ? `${diaCurto(pedindo.o.dia)} · ${saidaOuDia({ caminhao_id: null, caminhao_nome: null, rota: null })}`
                 : `${diaCurto(pedindo.o.dia)} · ${nomeDaSaida(pedindo.o)} · posição ${pedindo.o.posicao}`}

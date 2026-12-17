@@ -4,14 +4,16 @@ aliases: [D-632]
 titulo: "A tela do vendedor: o \"Pedir esta vaga\", o pino na fábrica e \"Meus pedidos de vaga\" no toque"
 tipo: decisao
 data: 2026-12-14
-status: provisoria
+status: vigente
 revisa: []
 revisada_por: []
 complementa: [D-623, D-629]
 area: [comercial]
-tags: [decisao, area/comercial, provisoria]
+tags: [decisao, area/comercial]
 ---
-# D-632 · ⏳ PROVISÓRIA — A tela do vendedor com o pedido de vaga (14/12/2026, SESSAO-82b)
+# D-632 · ✅ A tela do vendedor com o pedido de vaga (14/12/2026, SESSAO-82b)
+
+**✅ Confirmada pelo dono em 17/12/2026, 01:16** (chat do Cowork, sobre as decisões provisórias do plano do Painel do vendedor): *"J revisei e estou de acordo"*. Registrado na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]]. O "⏳" do texto abaixo é a história da escolha; ela vale como está. O modo média (a [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]) vale por cima dela enquanto nenhum caminhão estiver liberado.
 
 ⏳ Escolhas da 82b, esperando a revisão do dono.
 

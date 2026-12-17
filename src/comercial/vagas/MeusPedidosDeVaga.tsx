@@ -174,7 +174,7 @@ function CartaoDaVaga({
   return (
     <li className="flex flex-col gap-1.5 rounded-dm border border-borda bg-superficie p-3 text-sm">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold capitalize text-texto">{saidaTexto(v)}</span>
+        <span className="font-semibold text-texto">{saidaTexto(v)}</span>
         <SeloEstado estado={v.estado} />
       </span>
       <span className="text-texto">
@@ -216,7 +216,7 @@ function CartaoDaVaga({
           <span className="text-texto-suave">A logística sugeriu:</span>
           {v.sugestoes.map((s, i) => (
             <span key={`${s.dia}-${s.caminhao_id}-${s.rota}`} className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold capitalize text-texto">{saidaTexto(s)}</span>
+              <span className="font-semibold text-texto">{saidaTexto(s)}</span>
               {podeMexer && (
                 <Botao tamanho="sm" className="min-h-11" icone={<CheckCircle2 />} carregando={aceitar.isPending && aceitar.variables === i} onClick={() => aceitar.mutate(i)}>
                   Aceitar esta data

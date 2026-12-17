@@ -189,3 +189,7 @@ tags: [memoria, aprendizado, tema/migrations]
 ### A-328
 
 - [2026-12-14] **A-328** (Claude Code, SESSAO-82, fila) · **A prova do anonimato: serializar tudo e procurar os segredos.** Para provar que uma porta não vaza: montar dois donos (A e B) com dados ÚNICOS e fáceis de achar (nome, número, valor com centavos, rua, número da casa, telefone, coordenada com 5 casas), chamar TODAS as portas como A, juntar as respostas num texto só e reprovar se qualquer dado de B aparecer; conferir também as CHAVES que nunca podem sair (`card_id`, `pedido_id`, telefone) e o formato exato do item anônimo (a lista das chaves). Os ids de banco de teste são pequenos e colidem com posição e volumes — a prova dos ids é pela chave, não pelo número.
+
+### A-340
+
+- [2026-12-17] **A-340** (Claude Code, SESSAO-82d, fila) · **Um modo novo numa porta que já existe: ramo no começo, o resto intacto, e os blocos antigos reaplicam a nova.** Para o "modo média" recriei as portas a partir da versão viva (copiadas por intervalo de linhas da migration que as criou por último) e pus o ramo novo no começo, com `return` próprio — o caminho antigo ficou byte a byte igual. Os blocos da bateria que reaplicam as migrations antigas (82 e 82b) passaram a reaplicar a nova logo depois das suas ([[Memoria - Migrations Aplicador e Ensaio 1#E-81|E-81]]): assim as provas antigas rodam contra a versão de produção e provam que o modo de antes não mudou. Em plpgsql, variável `record` que pode não ser preenchida (o "melhor" de um laço vazio) quebra ao ler o campo — usar variáveis simples.

@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**580 decisões** · 206 vigentes · 314 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-633.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**584 decisões** · 218 vigentes · 306 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-644.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -133,7 +133,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (104) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (105) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -234,11 +234,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-599 - Nao avisar por pedido e os lembretes de quem ja foi avisado|D-599]] · "Não avisar" por pedido e o lembrete de quem já foi avisado ⏳
 - [[D-600 - Vale a ultima resposta e o sistema nunca devolve a rota|D-600]] · Vale a última resposta; o sistema nunca devolve o pedido à rota ⏳
 - [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h ⏳
-- [[D-624 - A capacidade dos caminhoes e o dia ou a saida fechada|D-624]] · A capacidade dos caminhões e o dia ou a saída fechada ⏳
-- [[D-625 - A regra unica da carga e a ocupacao do dia somando os previstos|D-625]] · A regra única da carga e a ocupação do dia somando os previstos ⏳
-- [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido ⏳
-- [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data… ⏳
-- [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo ⏳
+- [[D-624 - A capacidade dos caminhoes e o dia ou a saida fechada|D-624]] · A capacidade dos caminhões e o dia ou a saída fechada
+- [[D-625 - A regra unica da carga e a ocupacao do dia somando os previstos|D-625]] · A regra única da carga e a ocupação do dia somando os previstos
+- [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido
+- [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data…
+- [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo
+- [[D-642 - Fechar o dia inteiro e o fechamento sem caminhao|D-642]] · "Fechar o dia inteiro" é o fechamento sem caminhão (a tabela que já existe) ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -313,7 +314,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (27) — [[MOC - Comercial]]
+### Comercial (29) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -339,9 +340,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-602 - Falar com a loja volta ao atendimento e Falar com logistica vai ao time|D-602]] · "Falar com a loja" volta ao atendimento; "Falar com logística" vai ao time Logística ⏳
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
-- [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores ⏳
-- [[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]] · O pedido de vaga e a reserva com prazo: duas tabelas, a validade geral e a vencida na leitura ⏳
-- [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no toque ⏳
+- [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores
+- [[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]] · O pedido de vaga e a reserva com prazo: duas tabelas, a validade geral e a vencida na leitura
+- [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no toque
+- [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
+- [[D-641 - O pedido de vaga e a aprovacao pelo dia no modo media|D-641]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
 
 ### Acesso e Usuários (64) — [[MOC - Acesso e Usuarios]]
 
@@ -407,8 +410,8 @@ tags: [plataforma, decisoes, produto]
 - [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado ⏳
 - [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
 - [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
-- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código ⏳
-- [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade ⏳
+- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código
+- [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -567,7 +570,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-188 - A BUSCA GERAL a lupa ao lado do sino acha os cards de TODOS|D-188]] · A BUSCA GERAL: a lupa ao lado do sino acha os cards de TODOS os setores e diz onde cada um está
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega ⏳
 
-### Processo de Trabalho (14) — [[MOC - Processo de Trabalho]]
+### Processo de Trabalho (15) — [[MOC - Processo de Trabalho]]
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-016 - Bloco 1 de construcao Sessoes 01 05|D-16]] · Bloco 1 de construção = Sessões 01→05
@@ -583,6 +586,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo estiver…
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
+- [[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
@@ -649,7 +653,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 · D-633…D-639 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

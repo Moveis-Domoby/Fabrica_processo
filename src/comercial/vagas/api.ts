@@ -297,7 +297,8 @@ export function textoDoDiaMedia(d: Pick<DiaDeVagas, 'ocupado' | 'capacidade' | '
 export function diaCurto(iso: string): string {
   const [a, m, d] = iso.split('-').map(Number)
   const data = new Date(a, m - 1, d)
-  const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' })
+  // SESSAO-82d: a maiúscula só no dia da semana (o "capitalize" da tela punha maiúscula em tudo o que vem depois)
+  const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace(/^./, (c) => c.toUpperCase())
   return `${semana} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
 }
 

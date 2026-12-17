@@ -183,7 +183,7 @@ const ONDE_LER = {
   interface: { banco: [], memoria: ['Front Telas', 'Testes e Validacao'], design: ['Design - '] },
   processo: { banco: [], memoria: ['Processo de Sessao', 'Git Shell', 'Modelos Formulas'], design: [] },
 };
-// compacto = as provisórias só com a ligação (sem o título), quando o mapa com os títulos passaria do teto
+// compacto = as provisórias só com a ligação (sem o título) e as vigentes com o título curto (SESSAO-82d), quando o mapa passaria do teto
 // (subida de 25/11: a Logística passou de 50 provisórias; o título de cada uma está no índice das decisões)
 function gerarMapa(c, area, compacto = false) {
   const todas = [...c.decisoes.values()].filter((d) => d.area.includes(area)).sort(porNumero);
@@ -192,7 +192,7 @@ function gerarMapa(c, area, compacto = false) {
   const rev = todas.filter((d) => d.status === 'revisada');
   const o = ONDE_LER[area];
   const lista = (rotulo, itens) => (itens.length ? `- **${rotulo}:** ${itens.join(' · ')}\n` : '');
-  let s = `## Decisões vigentes (${vig.length})\n\n${vig.map((d) => linhaDecisao(d, 88)).join('\n') || '—'}\n`;
+  let s = `## Decisões vigentes (${vig.length})\n\n${vig.map((d) => linhaDecisao(d, compacto ? 60 : 88)).join('\n') || '—'}\n`;
   if (prov.length && compacto) s += `\n## Provisórias ⏳ — valem até o dono dizer o contrário (${prov.length})\n\nCom os títulos o mapa passaria do teto: o título de cada uma está em [[PLT - Decisoes de Produto]].\n\n${prov.map((d) => `[[${d.nome}|${d.id}]]`).join(' · ')}\n`;
   else if (prov.length) s += `\n## Provisórias ⏳ — valem até o dono dizer o contrário (${prov.length})\n\n${prov.map((d) => `- [[${d.nome}|${d.id}]] · ${curto(d.titulo, 88)}`).join('\n')}\n`;
   if (rev.length) s += `\n## Revisadas por outra (${rev.length}) — só para a história\n\n${rev.map((d) => `[[${d.nome}|${d.id}]]`).join(' · ')}\n`;

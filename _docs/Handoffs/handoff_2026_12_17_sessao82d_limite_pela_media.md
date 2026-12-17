@@ -1,0 +1,104 @@
+---
+titulo: Handoff — 2026-12-17 — SESSAO-82d O limite do dia pela média de móveis
+tipo: handoff
+data: 2026-12-17
+atualizado: 2026-12-17
+tags: [handoff, sessao, area/comercial, area/logistica-rotas]
+---
+
+# 📋 Handoff — 17/12/2026 — SESSAO-82d · O limite do dia pela média de móveis (o modo média)
+
+Demanda: [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] · diário: [[SESSAO-82d]] · a parte 1 e 2: [[handoff_2026_12_14_sessao82_painel_do_vendedor]], [[handoff_2026_12_14_sessao82b_pedidos_de_vaga]].
+
+## 1. O que o dono pediu
+17/12, 01:16: *"a media de moveis que realmente saem em uma entrega é o limite para os vendedores, pedidos que ainda nao foram programados devem ocupar a tela dos vendedores no dia da data de entregas"* — por dia, sábado à parte, só a média de móveis. *"J revisei e estou de acordo"* (as provisórias do plano). *"Fodase o clickup, para de usar isso ai"*.
+
+## 2. O que foi feito
+- **O modo média** ([[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]): enquanto nenhum caminhão está liberado aos vendedores, o calendário mostra **segunda a sábado** das 3 semanas com **"X de Y móveis"**; o limite é a média de móveis que saiu por dia nos últimos 60 dias (todos os caminhões; segunda a sexta e sábado à parte). A ocupação soma o programado em qualquer caminhão, as reservas do dia e os **previstos sem programação na data de entrega** (o caso do dono). Liberar um caminhão volta ao modo por caminhão; desligar volta à média.
+- **O dia num toque**: "X de Y móveis no dia", as rotas já programadas (anônimas, em móveis), as reservas do dia e os previstos.
+- **A simulação pelo dia**: "Cabe no dia" / "Passa da média do dia em N móveis"; com rota no dia, a melhor rota existente (posição e km); "Melhores datas" = os 5 próximos dias com folga.
+- **O pedido de vaga pelo dia**; na logística, **aprovar só o dia ou com caminhão e saída**, a **trava pelo dia** (o segundo não passa da média sem "Aprovar mesmo assim"), **recusar sugerindo dias** ([[D-641 - O pedido de vaga e a aprovacao pelo dia no modo media|D-641]]).
+- **Configurações › Caminhões › Capacidade e vagas**: o quadro **"Modo média ativo"** (as duas médias e de quantos dias) e **"Fechar o dia inteiro"** — o fechamento sem caminhão da tabela que já existia ([[D-642 - Fechar o dia inteiro e o fechamento sem caminhao|D-642]]).
+- **Cofre**: as provisórias D-623…D-632 confirmadas pelo dono (17/12, 01:16); o ClickUp fora do `CLAUDE.md` da raiz, da nota do repositório, do `CLAUDE.md` do cofre, das Regras de Ouro e do modelo de demanda ([[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]]).
+
+Prints (ambiente local de teste, nada no banco real): `C:\Users\wccau\.escritorio\telas\domoby\sessao-82d-limite-pela-media\` — 01 calendário (tablet), 02 a sexta com o previsto, 03 simulação (celular), 04 pedir só o dia, 05–09 a logística, 10 "Modo média ativo", 11–12 o dia fechado e o "Sem saída" no celular.
+
+## 3. Como testar, passo a passo (depois de ligado)
+1. **Configurações › Caminhões › Capacidade e vagas**: no alto, "Modo média ativo" com os móveis por dia de segunda a sexta e de sábado.
+2. Como vendedor (ou "Ver como" do Gabriel): **Comercial › Painel do vendedor** — as 3 semanas de segunda a sábado com "X de Y móveis" e a linha "Limite pela média…". Não aparece mais "a logística ainda não abriu vagas".
+3. Ache um dia com "previstos": toque — "Previstos para este dia, ainda sem caminhão" com os bairros (os seus clientes completos).
+4. **Simular um pedido** › endereço, móveis, valor › Melhores datas › Simular: "Cabe no dia", e, se o dia já tem rota, "na rota … Saída N" com a posição. **Pedir esta vaga** › o resumo diz "o dia (caminhão a definir)".
+5. Como a logística: **Rotas › Programação › Pedidos de vaga** — o pedido com "O dia ficaria com X de Y móveis". **Ver e responder › Aprovar**: deixe "Só o dia" ou escolha o caminhão e a saída. Com o dia cheio, aparece "Passa da média do dia em N móveis" e "Aprovar mesmo assim".
+6. Em Capacidade e vagas, **Fechar o dia inteiro** 25/12 com "Natal": no Painel do vendedor o 25/12 fica "Sem saída · Natal". (Para testar e desfazer: **Reabrir** na lista.)
+7. Libere um caminhão (limite, saídas e "Aparece para os vendedores"): o Painel volta ao modo por caminhão (volumes, por saída). Desligue: volta à média.
+
+## 4. Critérios de aceite
+- ✅ Sem caminhão liberado: as 3 semanas de segunda a sábado com "X de Y móveis"; as duas médias batem com a consulta direta (bloco 82d; local: 8 e 4 com o passado do teste).
+- ✅ O caso do dono: o pedido sem programação ocupa a sexta em "previsto" (2 móveis, não os 6 volumes); para outro vendedor, anônimo; programado em caminhão que nem aparece para os vendedores, vira "na rota" sem contar duas vezes.
+- ✅ Liberar um caminhão volta ao modo configurado; desligar volta à média.
+- ✅ Simulação pelo dia (com e sem rota; melhores datas); pedido de vaga pelo dia; aprovar só o dia; aprovar com caminhão e saída; a trava pelo dia.
+- ✅ "Fechar o dia inteiro" deixa o dia "Sem saída" com o motivo; fechar um caminhão só não fecha o dia.
+- ✅ A prova do anonimato no modo média (calendário, dia, simulação; a reserva de outro só com bairro, cidade e móveis) e a da 82/82b seguem verdes.
+- ⏳ Desempenho no banco real (p95 ×100 e EXPLAIN): não feito pela fila. Ensaio local p95: calendário 10,8 ms (teto 150), dia 46,9 ms (teto 50), lista 18,1 ms, simulação 15,9 ms. O publicador mede na janela (abaixo).
+- ✅ Bateria do banco, lint, tipos, testes e build — números na seção 8.
+- ✅ Telas no celular e no tablet (ambiente local); nada saiu, nenhum rastro no banco real.
+- ✅ Cofre: provisórias confirmadas, ClickUp fora, diário, este handoff, verificador.
+
+## 5. Decisões
+**Do dono:** [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]] (menos o "volta sozinho ao liberar um caminhão", ⏳) e [[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]]. **Provisórias (⏳):** D-641 (os detalhes do pedido de vaga e da aprovação pelo dia), D-642 (fechar o dia = fechamento sem caminhão). **Confirmadas:** D-623…D-632.
+
+## 6. A ordem de ligar (o publicador — só entre 22h e 5h; só depois da 82b no ar)
+**Nenhuma mudança de dado existente.** A atualização só acrescenta estrutura (o caminhão e a saída do pedido de vaga passam a aceitar vazio, com uma regra de "os dois ou nenhum" que valida as linhas existentes sem mudá-las) e recria funções.
+
+1. **Conferir antes** (só leitura):
+   - a 82b no ar: `select to_regclass('public.plt_vagas') is not null` = true;
+   - os três caminhões desligados: `select count(*) from plt_caminhoes where arquivado_em is null and visivel_vendedores and carga_limite is not null and (coalesce(saidas_semana,0) > 0 or coalesce(saidas_sabado,0) > 0)` = **0**;
+   - os pedidos de vaga com caminhão: `select count(*), count(caminhao_id) from plt_vagas` (os dois iguais — guardar);
+   - **a consulta direta da média** (guardar o resultado):
+```sql
+with por_dia as (
+  select pr.data_entrega as dia, sum(round(pi.quantidade))::numeric as moveis
+    from plt_programacoes pr
+    join plt_cards pc on pc.id = pr.card_id and pc.tipo = 'pedido'
+    join pedido_itens pi on pi.pedido_id = pc.pedido_id
+   where pr.espiao is null and pc.espiao is null
+     and pr.data_entrega between (now() at time zone 'America/Fortaleza')::date - 60
+                             and (now() at time zone 'America/Fortaleza')::date - 1
+     and (pc.arquivado_em is null or pc.entrega_evento_id is not null)
+     and not plt_privado.fn_eh_frete(pi.descricao) and round(coalesce(pi.quantidade, 0)) >= 1
+   group by 1)
+select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between 1 and 5)), 0)::int as semana,
+       coalesce(floor(avg(moveis) filter (where extract(isodow from dia) = 6)), 0)::int as sabado,
+       (count(*) filter (where extract(isodow from dia) between 1 and 5))::int as dias_semana,
+       (count(*) filter (where extract(isodow from dia) = 6))::int as dias_sabado
+  from por_dia;
+```
+   (o Cowork tinha visto cerca de 15 a 16 de segunda a sexta e 12 no sábado — a régua dele não descontava o card cancelado sem entrega; diferença pequena é esperada.)
+2. **Banco**, com `--so 20261217200000_plt_82d_limite_pela_media.sql` (só estrutura e funções).
+3. **Conferir depois** (só leitura):
+   - `select * from plt_privado.fn_vagas_media()` → `semana`, `sabado`, `dias_semana`, `dias_sabado` **iguais** à consulta direta do passo 1 (rodar as duas de novo, no mesmo minuto);
+   - `select plt_privado.fn_vagas_modo_media()` = **true** (os três caminhões seguem desligados → o modo média vale);
+   - `select count(*), count(caminhao_id) from plt_vagas` = o guardado (nada mudou);
+   - `select convalidated from pg_constraint where conname = 'plt_vagas_saida_ou_dia_ck'` = true;
+   - `select count(*) from plt_privado.fn_vagas_dias_media((now() at time zone 'America/Fortaleza')::date, (now() at time zone 'America/Fortaleza')::date + 20)` = 18.
+4. **Funções do servidor:** nenhuma.
+5. **Site** (a main). **Depois:** o Painel do vendedor abre com os dias de segunda a sábado e "X de Y móveis" (pelo "ver como" do Gabriel, sem gravar nada); Configurações › Caminhões › Capacidade e vagas mostra "Modo média ativo"; Rotas › Programação › Pedidos de vaga abre.
+6. **Desempenho (na janela, só leitura, com pessoa logada se o ensaio permitir):** `plt_fn_vendedor_painel()` p95 ≤ 150 ms e `plt_fn_vendedor_dia(<uma sexta>)` ≤ 50 ms; `EXPLAIN (ANALYZE, BUFFERS)` de `select * from plt_privado.fn_vagas_media()` sem varredura grande (usa o índice da data da programação).
+- **Plano de volta:** voltar o site; as funções voltam reaplicando a `20261214200000` (que recria as portas da 82b — atenção: ela também recria tabelas com "se não existir" e não desfaz o caminhão opcional, o que é inofensivo). Ou: liberar um caminhão pela tela de Capacidade, que tira o modo média na hora.
+
+## 7. Desempenho
+1 requisição na abertura do Painel e 1 por toque (o dia, a simulação, o detalhe); nenhuma porta nova; nenhum relógio; nenhum `postgres_changes`. A média é uma leitura pelo índice `plt_programacoes (data_entrega, caminhao_id)` dentro da mesma requisição. Sem índice novo (o pedido de vaga por dia usa o índice parcial da saída, que começa pelo dia). JS: a tela do vendedor e a aba da logística continuam nos pedaços de antes (build verde).
+
+## 8. O cofre e os testes
+- `npm run test:banco`: ver o reporte da fila (bateria inteira). Bloco 82d: 47 conferências verdes; blocos 82 e 82b verdes contra a versão nova.
+- Lint, tipos, 197 arquivos e 1647 testes do site, build: verdes.
+- Verificador do cofre: ver o reporte.
+
+## 9. Ficou pendente
+- O ×100 e o EXPLAIN no banco real (o publicador).
+- A média conta **programações** passadas (não a entrega confirmada): um pedido programado que não saiu e não foi reprogramado ainda conta. Se o dono quiser "só o que foi entregue", é uma linha na regra.
+- O calendário da logística mostra a reserva só do dia sem número de móveis ("Reserva do dia · vendedor · bairro") — a porta do calendário não foi recriada.
+- Um defeito antigo, fora do escopo: o campo "Validade (horas)" da reserva tira a letra "D" em vez de tirar o que não é número (só aparece se alguém digitar letras).
+
+### Aguardando decisão do dono
+As provisórias D-641 e D-642, e o "volta sozinho" da D-640.

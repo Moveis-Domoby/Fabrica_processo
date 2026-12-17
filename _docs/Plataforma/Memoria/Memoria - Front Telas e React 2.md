@@ -121,3 +121,7 @@ tags: [memoria, aprendizado, tema/front-react]
 ### A-329
 
 - [2026-12-14] **A-329** (Claude Code, SESSAO-82, fila) · **A `Selecao` (Radix) não aceita opção com valor vazio.** "Todos", "Nenhum" e "O dia inteiro" com `valor: ''` deixam o seletor mudo (o Radix reserva o vazio para "sem escolha" e mostra o "Selecione…"). **Padrão:** um valor sentinela (`'todos'`, `'nenhum'`, `'dia'`) e a troca na borda: `valor={x || 'todos'}` e `aoMudar={(v) => setX(v === 'todos' ? '' : v)}`.
+
+### E-440
+
+- [2026-12-17] **E-440** (Claude Code, SESSAO-82d, fila) · **O `capitalize` da tela pôs maiúscula em tudo o que veio depois do dia da semana:** "Sex. 18/12 · O Dia (Caminhão A Definir)", "Na Rota TESTE…". A classe valia para a linha inteira, pensada só para "qui., 17/12". Só apareceu com o texto novo na mesma linha (o print pegou). **Correção:** a maiúscula mora na função do dia curto (só a primeira letra) e a classe sai dessas linhas. Texto livre nunca vai dentro de `capitalize`.

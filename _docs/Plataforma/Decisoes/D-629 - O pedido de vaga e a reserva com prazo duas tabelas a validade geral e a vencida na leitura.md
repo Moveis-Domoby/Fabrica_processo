@@ -4,14 +4,16 @@ aliases: [D-629]
 titulo: "O pedido de vaga e a reserva com prazo: duas tabelas, a validade geral e a vencida na leitura"
 tipo: decisao
 data: 2026-12-14
-status: provisoria
+status: vigente
 revisa: []
 revisada_por: []
 complementa: [D-623, D-625]
 area: [comercial, logistica-rotas]
-tags: [decisao, area/comercial, area/logistica-rotas, provisoria]
+tags: [decisao, area/comercial, area/logistica-rotas]
 ---
-# D-629 · ⏳ PROVISÓRIA — O pedido de vaga e a reserva com prazo (14/12/2026, SESSAO-82b)
+# D-629 · ✅ O pedido de vaga e a reserva com prazo (14/12/2026, SESSAO-82b)
+
+**✅ Confirmada pelo dono em 17/12/2026, 01:16** (chat do Cowork, sobre as decisões provisórias do plano do Painel do vendedor): *"J revisei e estou de acordo"*. Registrado na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]]. O "⏳" do texto abaixo é a história da escolha; ela vale como está. O modo média (a [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]) vale por cima dela enquanto nenhum caminhão estiver liberado.
 
 ⏳ Escolhas da 82b ([[SESSAO-82 - Painel do Vendedor - Programacao da Rota]], frentes 6 e 7) a partir do pedido do dono (*"aprovada pela logística → vira reserva com prazo"*), esperando a revisão.
 

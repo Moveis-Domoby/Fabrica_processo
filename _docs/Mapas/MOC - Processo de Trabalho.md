@@ -21,7 +21,7 @@ tags: [mapa, moc, area/processo]
 - **49** · [[SESSAO-49 - Dieta da Documentacao - Cofre no Padrao de Mapas do Obsidian]] · [[handoff_2026_11_18_sessao49_dieta_da_documentacao|handoff]] — ✅ no ar (25/11)
 
 <!-- gerado:inicio -->
-## Decisões vigentes (10)
+## Decisões vigentes (11)
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-015 - Stack escolhida pelo Claude Code e imutavel depois|D-15]] · Stack escolhida pelo Claude Code, e imutável depois
@@ -33,6 +33,7 @@ tags: [mapa, moc, area/processo]
 - [[D-141 - As respostas do dono sobre o que ficou da SESSAO-32 e|D-141]] · As respostas do dono sobre o que ficou da SESSAO-32 e as pendências antigas
 - [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo…
+- [[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (6)
 

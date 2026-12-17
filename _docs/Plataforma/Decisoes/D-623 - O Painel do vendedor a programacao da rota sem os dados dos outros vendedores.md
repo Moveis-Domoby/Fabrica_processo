@@ -4,14 +4,16 @@ aliases: [D-623]
 titulo: "O Painel do vendedor: a programação da rota sem os dados dos outros vendedores"
 tipo: decisao
 data: 2026-12-14
-status: provisoria
+status: vigente
 revisa: []
 revisada_por: []
 complementa: []
 area: [comercial, logistica-rotas]
-tags: [decisao, area/comercial, area/logistica-rotas, provisoria]
+tags: [decisao, area/comercial, area/logistica-rotas]
 ---
-# D-623 · ⏳ PROVISÓRIA — O Painel do vendedor: a programação da rota sem os dados dos outros vendedores (14/12/2026, SESSAO-82)
+# D-623 · ✅ O Painel do vendedor: a programação da rota sem os dados dos outros vendedores (14/12/2026, SESSAO-82)
+
+**✅ Confirmada pelo dono em 17/12/2026, 01:16** (chat do Cowork, sobre as decisões provisórias do plano do Painel do vendedor): *"J revisei e estou de acordo"*. Registrado na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]]. O "⏳" do texto abaixo é a história da escolha; ela vale como está. O modo média (a [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]) vale por cima dela enquanto nenhum caminhão estiver liberado.
 
 ⏳ Escolhas da [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] a partir do pedido do dono (bairro e cidade, sem endereço — *dele*, 05:00), esperando a revisão.
 
