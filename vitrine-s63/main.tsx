@@ -22,6 +22,10 @@ import { AvatarChat } from '../src/chat/componentes/AvatarChat'
 import { CONVERSAS, PESSOAS, criarServicoFalso } from './servicoFalso'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { definirRecursos } from '../src/chat/recursos'
+import { acertarRelogio } from '../src/chat/canais'
+
+// SESSAO-85: a hora do "servidor" (na vitrine, a deste computador) — a conferência dos 45 s usa
+acertarRelogio(Date.now())
 
 // SESSAO-68: as chamadas só montam com a chave "Chamadas" ligada (Configurações → Chat);
 // a vitrine liga as três (o app recebe isto na abertura). ?tablet=1 = a conta do tablet do setor.
@@ -98,6 +102,14 @@ function Vitrine() {
                 <nav className="flex gap-2 text-sm">
                   <Link className="rounded bg-grafite-800 px-2 py-1" to="/">Conversas</Link>
                   <Link className="rounded bg-grafite-800 px-2 py-1" to="/outra-tela">Outra tela</Link>
+                  {/* SESSAO-85: a reprise do canal depois de uma queda de internet */}
+                  <button
+                    type="button"
+                    className="rounded bg-grafite-800 px-2 py-1"
+                    onClick={() => (window as unknown as { quedaEVolta: () => void }).quedaEVolta()}
+                  >
+                    Simular queda e volta da internet
+                  </button>
                 </nav>
               </header>
               <main className="mx-auto max-w-xl p-4">

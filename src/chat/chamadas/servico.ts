@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/supabase'
 import { ouvirCanal, topicoDaPessoa } from '../canais'
 import { mensagemDeErro } from '../rede'
+import { registrarAtividade } from '@/logs/registro'
+import type { RegistroAparelho } from './captura'
 import type { ChamadaDaFuncao, LinhaHistorico, SinalChamada } from './tipos'
 
 /**
@@ -26,6 +28,17 @@ export interface ServicoChamadas {
   pedir(pedido: Extract<PedidoChamada, { acao: 'recusar' | 'encerrar' }>): Promise<unknown>
   /** Ouve o evento 'chamada' do canal da pessoa; devolve a função de parar. */
   ouvir(eu: string, aoSinal: (s: SinalChamada) => void): () => void
+  /**
+   * SESSAO-85: a minha ligação mais recente (a mesma porta do histórico,
+   * limite 1) — para conferir, depois de uma reprise, se aquela ligação ainda
+   * está tocando para mim. Erro ou sem resposta = rejeita (a janela não abre).
+   */
+  ultimaChamada?(): Promise<LinhaHistorico | null>
+  /**
+   * SESSAO-85: o motivo de o microfone ou a câmera não ligar vai para o
+   * registro de atividade que já existe (sem mídia, sem nome do aparelho).
+   */
+  registrar?(r: RegistroAparelho): void
 }
 
 const SEM_REDE = 'Sem conexão com a plataforma. Confira a internet e tente de novo.'
@@ -59,14 +72,22 @@ async function pedirAFuncao(pedido: PedidoChamada): Promise<never> {
 export const servicoReal: ServicoChamadas = {
   pedir: pedirAFuncao as ServicoChamadas['pedir'],
   ouvir: (eu, aoSinal) =>
-    ouvirCanal(topicoDaPessoa(eu), (evento, dados) => {
+    ouvirCanal(topicoDaPessoa(eu), (evento, dados, info) => {
       if (evento !== 'chamada') return
       aoSinal({
         ...(dados as unknown as SinalChamada),
         chamada_id: Number(dados.chamada_id),
         conversa_id: Number(dados.conversa_id),
+        reprise: info.reprise,
       })
     }),
+  ultimaChamada: async () => {
+    const { data, error } = await supabase.rpc('plt_fn_chat_minhas_chamadas', { p_antes_id: null, p_limite: 1 })
+    if (error) throw new Error(mensagemDeErro(error.message))
+    const linha = ((data ?? []) as LinhaHistorico[])[0]
+    return linha ? { ...linha, chamada_id: Number(linha.chamada_id), conversa_id: Number(linha.conversa_id) } : null
+  },
+  registrar: (r) => registrarAtividade('chat_chamada_aparelho', undefined, { ...r }),
 }
 
 /**
