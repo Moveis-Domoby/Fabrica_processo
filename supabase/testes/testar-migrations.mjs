@@ -29198,6 +29198,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-82b · o pedido de vaga e a reserva com prazo (aprovar, recusar, desfazer, cumprida/remarcada, dois aprovados, anonimato e espião)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-82d · o modo média (o limite do dia pela média de móveis, sem caminhão liberado; o caso do dono, a trava do dia, o anonimato)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
