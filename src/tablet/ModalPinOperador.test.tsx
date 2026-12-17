@@ -38,7 +38,7 @@ describe('ModalPinOperador — a queda do servidor (SESSAO-58)', () => {
   it('aviso âmbar, o PIN fica e o "Tentar de novo" reenvia o mesmo PIN', async () => {
     vi.mocked(pinIdentificar)
       .mockRejectedValueOnce(new ErroInstabilidade(FRASE))
-      .mockResolvedValueOnce({ usuario_id: 'u1', nome: 'Pessoa', matricula: 'MDM-1', papel: 'operador' })
+      .mockResolvedValueOnce({ usuario_id: 'u1', nome: 'Pessoa', matricula: 'MDM-1' })
     const { aoIdentificado } = desenhar()
     digitar('1234')
     const aviso = await screen.findByRole('alert')

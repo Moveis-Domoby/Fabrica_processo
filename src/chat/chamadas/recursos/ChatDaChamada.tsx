@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, memo, useState, useSyncExternalStore } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { ContextoChat, ponteChat } from '../../contexto'
@@ -17,8 +17,18 @@ const ConteudoDoBalao = lazy(() => import('../../componentes/ConteudoDoBalao'))
  */
 export const ID_CHAT_CHAMADA = 'chamada-painel-chat'
 
-export default function ChatDaChamada({ conversaId, aoFechar }: { conversaId: number; aoFechar: () => void }) {
-  const estado = ponteChat.v
+/**
+ * SESSAO-72b (a revisão 3 da 72: o chat da chamada COMIA LETRAS): a tela da
+ * chamada se redesenha a cada segundo (o tempo), a cada troca de quem fala, a
+ * cada reação, mão e mudança de rede. Se a letra chega no meio de um desses
+ * redesenhos, o campo a recebe mas o rascunho não — e o React devolve o texto
+ * anterior. Por isso a conversa é `memo` (só se redesenha se a conversa ou o
+ * "fechar" mudarem — a tela passa um "fechar" estável) e lê o estado do chat
+ * pela ponte, ASSINANDO: mensagem nova, "digitando" e não lidas continuam
+ * chegando sozinhos (pelo cache e pelo estado do chat), sem o relógio.
+ */
+function ChatDaChamada({ conversaId, aoFechar }: { conversaId: number; aoFechar: () => void }) {
+  const estado = useSyncExternalStore(ponteChat.assinar, () => ponteChat.v)
   // "Mandar mensagem" a alguém do grupo abre a conversa dele aqui; voltar = a da chamada
   const [aberta, setAberta] = useState(conversaId)
   return (
@@ -53,3 +63,5 @@ export default function ChatDaChamada({ conversaId, aoFechar }: { conversaId: nu
     </section>
   )
 }
+
+export default memo(ChatDaChamada)

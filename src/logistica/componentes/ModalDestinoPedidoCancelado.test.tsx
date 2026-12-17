@@ -13,6 +13,10 @@ import type { DetalheDestino, PecaEsperandoDestino, PedidoCandidato } from '@/lo
  * mesmo móvel (desligada com o porquê); as vagas que as peças iguais dividem.
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// SESSAO-76c: "Aplicar a decisão" pergunta a permissão — aqui, quem pode
+vi.mock('@/autenticacao/sessao-contexto', () => ({
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'administrativo', permissoes: ['logistica.destino.decidir'] }, vinculos: [] }),
+}))
 const { detalheDestino, decidirDestino } = vi.hoisted(() => ({
   detalheDestino: vi.fn(),
   decidirDestino: vi.fn(),

@@ -29,7 +29,7 @@ import { linkDoAnexo, linkWhatsApp } from '@/rotas/api'
 import { diaNaFabrica, entregueEmOutroDia, registradaHoje } from '@/rotas/diaDaEntrega'
 import type { SeloEndereco } from '@/rotas/enderecoDoPedido'
 import { SeloEnderecoAlterado } from '@/rotas/SeloEnderecoAlterado'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { ModalDevolvido, ModalMotivoEntrega } from '@/rotas/ModaisEntrega'
 import { ModalComprovantes } from '@/rotas/ModalComprovantes'
 import { useComprovantes } from '@/rotas/useComprovantes'
@@ -51,6 +51,7 @@ const ModalRevogarParcial = lazy(() =>
   })),
 )
 import { data, diaEHora, moeda, valorDoTiny } from './formato'
+import { pode } from '@/permissoes/motor'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -154,6 +155,8 @@ function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
  */
 export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
   const [abertas, setAbertas] = useState<Set<Parte>>(() => new Set())
+  // SESSAO-76c: pagamento, nota e observações do Tiny são de quem pode vê-los
+  const { tenhoAcesso: veTiny } = useAcesso('pedidos.tiny.ver')
   const consulta = useQuery({
     queryKey: ['pedido-ficha', pedidoId],
     queryFn: () => detalhePedidoPcp(pedidoId),
@@ -194,7 +197,7 @@ export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
       {d.entrega_parcial && <EntregaParcialDaFicha estado={d.entrega_parcial} />}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Ver mais do pedido">
-        {PARTES.map((p) => {
+        {PARTES.filter((p) => p.valor !== 'tiny' || veTiny).map((p) => {
           const aberta = abertas.has(p.valor)
           return (
             <button
@@ -227,7 +230,7 @@ export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
         </Painel>
       )}
       {abertas.has('entrega') && <PainelEntrega d={d} aoMudar={() => void consulta.refetch()} />}
-      {abertas.has('tiny') && (
+      {abertas.has('tiny') && veTiny && (
         <Painel titulo="Dados do Tiny">
           <DadosDoTinyPainel pedidoId={pedidoId} />
         </Painel>
@@ -244,7 +247,7 @@ export function FichaDoPedido({ pedidoId }: { pedidoId: number }) {
  * ficha diz o porquê em vez de esconder.
  */
 function EntregaParcialDaFicha({ estado: e }: { estado: EstadoParcial }) {
-  const { tenhoAcesso } = useAcessoLogistica()
+  const { tenhoAcesso } = useAcesso('rotas.entrega.parcial_revogar')
   const [revogando, setRevogando] = useState(false)
   const naFabrica = e.n_producao + e.vagas
   return (
@@ -427,7 +430,7 @@ function Resumo({ d }: { d: FichaComDiaReal }) {
 
 function PainelItens({ d }: { d: FichaComDiaReal }) {
   const { pedido: p } = d
-  const souAdmin = useSessao().perfil?.papel === 'admin'
+  const { perfil } = useSessao()
   return (
     <Painel titulo="Itens e pagamento">
       <ul className="flex flex-col divide-y divide-borda/70 text-sm">
@@ -561,7 +564,7 @@ function PainelItens({ d }: { d: FichaComDiaReal }) {
       )}
 
       {/* SESSAO-27 (D-101): os campos customizados do pedido — o admin preenche aqui. */}
-      <CamposDoCard pedidoId={p.id} podeEditar={souAdmin} />
+      <CamposDoCard pedidoId={p.id} podeEditar={pode(perfil, 'pedidos.campos.preencher')} />
     </Painel>
   )
 }
@@ -569,7 +572,7 @@ function PainelItens({ d }: { d: FichaComDiaReal }) {
 /** A entrega: programação, quando e por quem, o comprovante e os gestos da logística. */
 function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void }) {
   const notificar = useNotificacao()
-  const souAdmin = useSessao().perfil?.papel === 'admin'
+  const { perfil } = useSessao()
   const [desfazendo, setDesfazendo] = useState(false)
   const [devolvendo, setDevolvendo] = useState(false)
   const [decidindo, setDecidindo] = useState(false)
@@ -618,10 +621,10 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
     (d as FichaComDiaReal & { endereco_plataforma?: SeloEndereco | null }).endereco_plataforma ??
     null
   const enderecoCadastro = onde.de_entrega && !enderecoPlataforma ? juntar(c) : ''
-  const { tenhoAcesso } = useAcessoLogistica()
+  const { tenhoAcesso } = useAcesso('pedidos.endereco.editar')
   const [janelaEndereco, setJanelaEndereco] = useState<'editar' | 'restaurar' | null>(null)
   // a logística e o admin; pedido já entregue, só o admin (o banco confere de novo)
-  const podeMudarEndereco = tenhoAcesso && d.plataforma.card_id !== null && (!d.entrega || souAdmin)
+  const podeMudarEndereco = tenhoAcesso && d.plataforma.card_id !== null && (!d.entrega || pode(perfil, 'pedidos.endereco.editar_entregue'))
 
   // SESSAO-44 (D-213): o desfazer do dia (entrega feita aqui, hoje) é de todos
   // os que mexem na entrega; fora disso, só o administrador reabre — e a ficha
@@ -632,7 +635,7 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
   const temCard = d.plataforma.card_id !== null
   const doDia = !!entrega?.por_gente && registradaHoje(entrega.registrada_em, entrega.em)
   const podeDesfazer = !!entrega && !entrega.parcial && doDia && temCard
-  const podeReabrir = !!entrega && !entrega.parcial && !doDia && temCard && souAdmin
+  const podeReabrir = !!entrega && !entrega.parcial && !doDia && temCard && pode(perfil, 'rotas.entrega.desfazer_antiga')
   const semDesfazer = !entrega
     ? null
     : entrega.parcial
@@ -783,14 +786,16 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
                 {d.devolucao.motivo ? ` · ${d.devolucao.motivo}` : ''}
               </p>
               {d.devolucao.observacao && <p>{d.devolucao.observacao}</p>}
-              <Botao
-                tamanho="sm"
-                icone={<ClipboardList />}
-                className="self-start"
-                onClick={() => setDecidindo(true)}
-              >
-                Decidir situação
-              </Botao>
+              {pode(perfil, 'logistica.devolucao.decidir') && (
+                <Botao
+                  tamanho="sm"
+                  icone={<ClipboardList />}
+                  className="self-start"
+                  onClick={() => setDecidindo(true)}
+                >
+                  Decidir situação
+                </Botao>
+              )}
             </div>
           )}
           {semDesfazer && <p className="text-xs text-texto-suave">{semDesfazer}</p>}
@@ -807,7 +812,7 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
             )}
             {/* SESSAO-47 (resposta do dono): corrigir o dia depois de registrada é só do
                 administrador — a logística e o entregador não veem o botão (o banco confere). */}
-            {entrega && souAdmin && d.plataforma.card_id !== null && (
+            {entrega && pode(perfil, 'rotas.entrega.corrigir_dia') && d.plataforma.card_id !== null && (
               <AlterarDataDaEntrega
                 cardId={d.plataforma.card_id}
                 numero={p.numero}
@@ -817,7 +822,7 @@ function PainelEntrega({ d, aoMudar }: { d: FichaComDiaReal; aoMudar: () => void
               />
             )}
             {/* SESSAO-31 (D-129): "devolução de peça já entregue pode ocorrer também". */}
-            {d.entrega && !d.devolucao && d.plataforma.card_id !== null && (
+            {d.entrega && !d.devolucao && d.plataforma.card_id !== null && pode(perfil, 'pedidos.pedido.devolver') && (
               <Botao
                 variante="secundaria"
                 tamanho="sm"

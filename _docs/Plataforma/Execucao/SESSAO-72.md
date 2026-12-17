@@ -62,3 +62,25 @@ Três pessoas na chamada de voz. O "enviado": `00:46 256 kB · 01:26 512 kB · 0
 - `livekit-server.exe --dev --bind 127.0.0.1` (v1.13.11, fora do repositório) · `node vitrine-s64/servidorGoogleFalso.ts 8764 <pasta>` · `npx vite build/preview --config vite.vitrine72.config.ts --port 5172`
 - `ffmpeg` pelo `imageio-ffmpeg` numa pasta de rascunho (nada instalado no sistema).
 - Medida exata do pacote: soma gzip dos arquivos iniciais do `dist` (base x ramo, mesmo `.env.local`).
+
+---
+
+## 72b — 17/12/2026 (fila): a junção com a 85 e o chat que comia letras
+
+Pedido: `_escritorio/handoffs/sessao-72b-ligacoes-recursos-prompt-claude-code.md`. A 85 está `publicado` (`fila/feitos/…85….status`). Mesma frente; a main trazida por merge (180 commits atrás).
+
+**Junção (Frente 1)**
+- Conflitos de código: `sala.ts` (o microfone), `TelaChamada.tsx` (as importações, o "Iniciando", os rótulos dos botões), `testar-migrations.mjs` (os blocos da 73…84 + o da 72). O resto juntou sozinho (`ProvedorLigado`, `ProvedorChat`, `contexto`, `servico`, `sala.test`, a vitrine).
+- `sala.ts`: a 85 manda na captura (o publicar do que o navegador entregou, `alternar` da câmera, `tentarDeNovo`, a espera); a fila do microfone da 72 (`definirMicrofone`/`microfoneVaiFicar`, o Espaço) passou a ir pela captura quando o microfone ainda não subiu (ligar = "quero" + pedir; desligar = "não quero"). Saíram o `permissaoDaFalha` e o `MediaDevicesError` (a 85 já tinha tirado). O nível do console continua só erro (a 72). O `ehAparelhoDeToque` mora em `toque.ts` (85).
+- Cofre: as lições da 72 (E-398…E-403, A-302/303) somadas às da main; os índices regerados; a Ordem e o mapa com as duas linhas. Os números D-522…D-527 constavam na main como "reservados e nunca usados" — continuam da 72 (o índice gerado deixa de listá-los).
+- Banco: `20261204100000` → **`20261217210000`** (depois da 84 e da 82d `20261217200000`). Gravar parte da viva (20261211120000, com `chat.gravar`); as duas recusam de dentro de um teste do espião (`fn_espiao_de(p_auth)`); o filtro do espião nas leituras de conversa e participantes. Bloco da bateria: +`chat.gravar`, +espião, +"sem auth.uid()", +a permissão de administrar grupos.
+- `npm ci` (a main trouxe o `pdfjs-dist`: o tsc não achava o módulo — E-414 de novo, sem custo).
+
+**Frente 2** — `Cronometro` (o tempo numa peça só), `ChatDaChamada` com `memo` + "fechar" estável, `ponteChat` assinável (`assinar`/`definir` + `useSyncExternalStore`). Teste com a conversa simulada contando os desenhos (sem o `memo`: 6; com: 0). Lição E-442.
+
+**Frente 3** — `silenciadoPorAdministrador` (o recado "silenciou" → "não quero" + desliga; o aviso só para quem estava ligado, ia ligar, ou foi posto no mudo pelo servidor há < 10 s); `TrackMuted` da faixa local → "não quero"; "silenciar todos" manda o recado a todos (quem decide o aviso é o aparelho); o "Esperando você permitir o microfone" no Espaço/Ctrl+D; "Você está no mudo" só com `microfone === 'desligado'`; `falhou` marca a ligação como terminada (a reprise não toca). Testes em `TelaChamada.test.tsx` e `tiradoDaChamada.test.tsx` (sem a marca: a janela volta). Lição E-443.
+- Achado na vitrine: o aviso "Fulano silenciou o seu microfone" sumiu na primeira versão — o servidor põe no mudo ANTES de o recado chegar, e o "estava ligado?" já dava não. Corrigido com a hora do mudo pelo servidor; teste acrescentado.
+
+**Frente 4** — `atalhosDoComputador` (a lista do Mac: ⌘, Control, Option), `falhaDaTela.ts` (o sistema bloqueou × desistiu; o texto do Mac/Windows); `?tela=sistema` na mídia falsa da vitrine. As teclas já iam por `e.code`.
+
+**Medidas** — vitest 205 arquivos / 1.782 testes ✔ (+ os novos depois); JS inicial 248,8 KB (a 85 mediu 248,7; teto 250); vitrine (LiveKit local 1.13.11): 40 textos a 4× com a Bia reagindo e ligando/desligando o microfone (289 ações) → 0 perdas; 10 no celular 390 → 0; silenciar, silenciar todos com a pergunta aberta + permitir depois → mudo; tirar; Mac (Chrome) com a tela bloqueada; ⌘+D, Control+Option+H e a lista do "?". Console sem erro nem aviso.

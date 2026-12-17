@@ -86,7 +86,8 @@ function servicoComModeracao(): ServicoChamadas {
     if (r.status !== 200) throw new Error((r.corpo as { erro: string }).erro)
     return r.corpo
   }
-  return { pedir: pedir as ServicoChamadas['pedir'], ouvir: base.ouvir }
+  // SESSAO-72b: a conferência da reprise e o registro do motivo (da 85) passam direto
+  return { ...base, pedir: pedir as ServicoChamadas['pedir'] }
 }
 
 const sessao: EstadoSessao = {

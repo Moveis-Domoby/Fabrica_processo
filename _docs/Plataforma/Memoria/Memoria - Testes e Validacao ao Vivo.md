@@ -173,3 +173,55 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-298
 
 - [2026-12-03] **A-298** (Claude Code, SESSAO-69) · **O áudio provado decodificando o arquivo enviado:** `scripts/teste-audio/gravacao-audio.mjs` sobe a vitrine, abre um Chrome com microfone falso alimentado por um WAV de bipes que começa no instante zero (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), injeta um "microfone que acorda devagar" (900 ms de silêncio digital num `GainNode`), percorre 4 caminhos (enviar direto, segurar e soltar, pausar→ouvir→enviar, pausar→retomar) e decodifica (`decodeAudioData`) o que a vitrine "subiu": energia nos primeiros 300 ms, duração × tempo na tela ±150 ms, começo do trecho retomado. **O tempo "na tela" se mede DENTRO da página** (observador do atributo `data-gravacao` + o clique/soltura em captura): o clique do robô leva centenas de ms para sair do Node e falseava a diferença. Não editar a vitrine durante a rodada (a recarga automática derruba o teste).
+
+### A-304
+
+- [2026-12-08] **A-304** (Claude Code, SESSAO-73) · **A vitrine com o banco LOCAL no lugar do banco de mentira:** `vitrine-s73/bancoLocal.mjs` põe o PGlite com todas as migrations atrás do servidor da vitrine (portas como `authenticated`, armário em memória com a regra de leitura de verdade, avisos ao vivo por SSE). As telas de verdade falam com o SQL de verdade: duas abas com pessoas diferentes provaram o ao vivo, e a contagem de idas sai do servidor. Cuidado: tela em branco também dá "zero capas" — conferir o texto da tela antes de aceitar uma contagem zero.
+### E-407
+
+- [2026-12-09] **E-407** (Claude Code, SESSAO-77) · **A bateria do banco falha entre 00:00 e 00:30 em testes que recuam o relógio e contam "hoje":** "o código vencido sem uso conta" (chat, recua 20 min) e "o tempo não conta à parte" (tempos por pessoa, recua 30 min) caem no dia anterior. *Correção:* não é defeito do produto; rodar de novo depois das 00:30. Teste que recua o relógio precisa de um horário fixo no meio do dia.
+### E-411
+
+- [2026-12-09] **E-411** (Claude Code, SESSAO-74) · **O banco local (PGlite) perde pilha a cada erro:** depois de alguns milhares de recusas seguidas (a matriz de permissões), qualquer comando simples falha com "stack depth limit exceeded". **Correção:** a cada ~1.500 chamadas, copiar o banco (`dumpDataDir`) e reabrir num motor novo (`renovar` em `supabase/testes/permissoes/montar-banco.mjs`).
+
+### E-412
+
+- [2026-12-09] **E-412** (Claude Code, SESSAO-74) · **Os blocos antigos reaplicam a migration DELES no meio da bateria** e trazem de volta portas com a regra velha: a bateria deixava de provar a troca no meio do caminho, e uma abertura antiga lia colunas que a troca fechou. **Correção:** depois de cada migration antiga reaplicada, a ponte reaplica a troca só nas funções que voltaram à versão de onde a troca partiu (a impressão digital), deixando em paz as que o bloco deixou mais antigas de propósito.
+
+### E-415
+
+- [2026-12-09] **E-415** (Claude Code, SESSAO-74; renumerada na SESSAO-75 — o número antigo colidiu com uma lição da SESSAO-78) · **O número de testes de tela do reporte saiu de uma rodada anterior à última mudança:** os rótulos novos da Auditoria (cargo e permissões) entraram depois, sem grupo no filtro, e o teste "toda ação cai em um tipo do filtro" ficou vermelho, mas o reporte dizia "1.366 verdes". Quem pegou foi a revisão. **Correção:** as cinco ações entraram no grupo "Equipe, cargos e permissões"; e a regra: o número que vai no reporte é o da ÚLTIMA rodada inteira, feita depois do último commit de código (rodar `npm test` de novo no fim, nunca copiar de um arquivo de rascunho).
+
+### A-318
+
+- [2026-12-11] **A-318** (Claude Code, SESSAO-76, fila) · **A varredura de escrita**: chamar **toda** porta que grava, como uma pessoa dentro de um teste do modo espião, com os ids reais — e, depois de cada chamada, comparar a impressão de **todas** as tabelas (contagem + o resumo do conteúdo, só as linhas reais), desfazendo com ponto de volta. E o caminho contrário: de fora, com os ids do teste, nada do teste muda. Achou 11 portas de configuração que não liam tabela marcada (portanto fora da dívida de leitura) e gravavam o real. Duas coisas a juntar sempre: (1) a varredura chega só onde os argumentos passam da primeira conferência — por isso há também a **busca estática** (a porta, e as funções que ela chama, gravam tabela sem marca? então tem que estar numa lista com o motivo); (2) a prova da prova: rodar **sem** as atualizações novas (`--sem-correcao`) e ver falhar. O teste do estoque mede a cada passo (entra, muda, sai), não só no fim — no fim, entrou e saiu dá zero.
+
+### A-319
+
+- [2026-12-11] **A-319** (Claude Code, SESSAO-76, fila) · **Um ambiente local que imita a Supabase, com a função de login de verdade**, achou um defeito que a bateria não achava: o gatilho novo "o navegador não grava direto de dentro do teste" usava `if <não é o navegador> or <pergunta o teste> then` — o banco não promete a ordem do `or`, e a chave de serviço (a função de login, ao gravar o PIN) caía em "sem permissão para a função". Na bateria, a chave de serviço não passava por ali. **Regra:** em gatilho/regra, quando a segunda condição só pode ser perguntada por um papel, use dois `if` separados (nunca confie no curto-circuito do `or` no SQL). O ambiente (`npm run teste:permissoes`) roda a função `autenticacao` de verdade em Node, com o banco local atrás de um servidor que fala a língua do supabase-js.
+
+### E-424
+
+- [2026-12-11] **E-424** (Claude Code, SESSAO-76 rodada 2, fila) · **O ambiente que imita a Supabase recusava o que a de verdade aceita**: o servidor de mentira punha `returning` em toda gravação, e quem grava passou a precisar ler a linha inteira — em tabela lida por coluna (`plt_usuarios`), o tema do Meu Perfil dava "permissão negada" até fora do teste. A revisão pegou; eu tinha visto o sintoma (um 403 no console) e não investigado. **Correção:** imitar o PostgREST também no que ele NÃO faz (sem `Prefer: return=representation`, nada volta) e pôr no `--conferir` as gravações diretas reais do app. **Regra:** erro de console num ambiente de teste novo é defeito até prova em contrário — não "ruído".
+
+### E-427
+
+- [2026-12-11] **E-427** (Claude Code, SESSAO-76a, fila) · **Chamar a porta com um id que não existe não prova a recusa**: na primeira varredura da metade A, quase todas as portas da produção responderam "Card 999999 não existe." para todas as pessoas, porque muitas conferem a existência antes da permissão. Pior: `plt_fn_parada_avulsa_remover` com um id inexistente responde "ok" para qualquer pessoa. E, de quebra, o print e o resultado salvos com nome relativo pelo navegador da fila caíram na raiz da mesa, e não na pasta de telas. **Correção:** a recusa se prova com os ids de mentira de verdade e só com quem NÃO pode (assim, um defeito grava no dado de mentira e não no real); o print vai sempre com o caminho absoluto da pasta de telas.
+
+### A-321
+
+- [2026-12-11] **A-321** (Claude Code, SESSAO-76a, fila) · **Testar 13 pessoas × 112 linhas sem colar código grande no navegador:** no app local (Vite), `await import('/src/lib/supabase.ts')` devolve o MESMO cliente das telas, e um módulo de roteiro guardado numa pasta ignorada pelo git, dentro da mesa (`.teste-permissoes/agente/*.js`), é importado do mesmo jeito. Um roteiro troca de pessoa (`signInWithPassword`), outro varre o menu e os endereços (`history.pushState` + `popstate`), e um terceiro chama as portas e grava o resultado num arquivo. A tabela "linha × pessoa" sai de um script local. Recarregar a página depois de trocar de pessoa, para o menu acompanhar.
+
+### A-322
+
+- [2026-12-11] **A-322** (Claude Code, SESSAO-76 etapa 76b, fila) · **Provar a recusa do banco sem adivinhar os argumentos:** logado como quem PODE, fazer a ação na tela gravando as chamadas que ela faz (o nome da porta e o corpo, pelo `page.on('request')` do navegador); depois, logado como quem NÃO pode, repetir a mesma chamada pela biblioteca da tela (`const { supabase } = await import('/src/lib/supabase.ts')` no app local). Assim a recusa é da mesma porta e com argumentos que passam da primeira conferência. Junto: **dar a uma pessoa só UM botão de um grupo** (ajuste por pessoa) separa "a regra da tabela esconde" de "o gatilho recusa com a frase" — sem nenhum botão, a mudança volta "ok, 0 linhas" sem frase; com um, o gatilho fala.
+
+### E-428
+
+- [2026-12-11] **E-428** (Claude Code, SESSAO-76 etapa 76b, fila) · **Ao testar a recusa do ajuste por pessoa, apaguei sem querer o ajuste do Operador Personalizado:** a porta do ajuste SUBSTITUI a lista inteira (acrescentadas e tiradas) — chamei como Gestor, que pode, com uma lista nova e o "+ criar avulso − comentar" dele sumiu. **Correção:** devolvi na hora o ajuste original e conferi. **Regra:** antes de chamar uma porta que grava para provar recusa, confira se a pessoa que chama PODE (então a chamada grava de verdade) e use os valores que já estão lá.
+
+> Nota da 76c (11/12): as etapas 76a, 76b e a SESSAO-80 rodaram ao mesmo tempo e usaram os mesmos números. Ficaram: SESSAO-80 com [[Memoria - Banco e SQL 2#E-425|E-425]], [[Memoria - Git Shell e Windows 2#E-426|E-426]] e [[Memoria - Tiny n8n e Integracoes 2#A-320|A-320]]; 76a com [[Memoria - Testes e Validacao ao Vivo#E-427|E-427]] e [[Memoria - Testes e Validacao ao Vivo#A-321|A-321]]; 76b com [[Memoria - Testes e Validacao ao Vivo#A-322|A-322]] e E-428.
+
+### A-323
+
+- [2026-12-11] **A-323** (Claude Code, SESSAO-76c, fila) · **O juiz confere a linha da matriz contra a decisão e o dado de mentira antes de consertar o sistema**: três ❌ da 76b eram a matriz ou a semente, não o sistema — o dono aparece como Admin para quem está abaixo (decisão da 74), o "ver como" acompanha a permissão de ajustar (o catálogo) e o grupo de teste nascia com "qualquer membro edita os dados" (a semente). **Regra:** antes de mudar o sistema por um ❌, procurar a decisão vigente e olhar como o dado de teste nasceu; se a matriz errou, corrige-se a matriz (registrado como decisão) e o dado.

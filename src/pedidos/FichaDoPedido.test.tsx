@@ -18,15 +18,21 @@ import type { FichaComDiaReal } from './entregaNaFicha'
  * do dia" conta pelo dia em que a entrega foi registrada.
  */
 const sessao = vi.hoisted(() => ({ papel: 'admin' }))
+// SESSAO-74: o "admin" de antes é o dono (pode tudo); a "logística", as permissões dela
+const perfilDo = (papel: string) =>
+  papel === 'admin'
+    ? { id: 'u1', nivel: 'super_admin', permissoes: [] }
+    : { id: 'u1', nivel: 'administrativo', permissoes: CATALOGO.filter((c) => c.hoje.includes('logistica') && !c.hoje.includes('super') && c.nivel !== 'admin').map((c) => c.codigo) }
+
+import { CATALOGO } from '@/permissoes/catalogo'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: sessao.papel } }),
+  useSessao: () => ({ perfil: perfilDo(sessao.papel) }),
 }))
 vi.mock('@/logistica/acesso', () => ({
-  useAcessoLogistica: () => ({
-    perfil: { id: 'u1', papel: sessao.papel },
-    souAdmin: sessao.papel === 'admin',
+  useAcesso: () => ({
+    perfil: perfilDo(sessao.papel),
     tenhoAcesso: true,
     semAcesso: false,
     setores: [],

@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-10-01
 status: vigente
 revisa: []
-revisada_por: []
+revisada_por: ["[[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]]"]
 complementa: ["[[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]]", "[[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]]", "[[D-095 - Auditoria no Painel admin o rastro de tudo quem quando onde|D-95]]"]
 area: [interface, acesso-usuarios]
 tags: [decisao, area/interface, area/acesso-usuarios]
 ---
 # D-100 · O "Painel admin" vira Configurações; nasce o Painel super admin (só o dono): Automações e Auditoria; a engrenagem do rodapé vira o seletor de tema (01/10/2026) — ↪️ D-36, D-46, D-95
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 **Decidido (pedido do dono, mesma conversa):** *"Esse canvas será para apenas super admin … o atual painel admin será as configurações; na parte de baixo, o símbolo de configurações será agora um símbolo de tema para escolher o tema com um campinho pequeno de select; as configurações atuais e o meu perfil são a mesma coisa, não faz muito sentido; o painel admin vira configurações e a partir de hoje é criado um painel de super admin que só o meu usuário tem permissão de acessar, por enquanto, dentro dele deve ficar a auditoria e o canvas"*.
 

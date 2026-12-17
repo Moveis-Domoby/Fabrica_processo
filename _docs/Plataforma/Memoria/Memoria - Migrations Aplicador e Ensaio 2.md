@@ -153,3 +153,43 @@ tags: [memoria, aprendizado, tema/migrations]
 ### E-398
 
 - [2026-12-04] **E-398** (Claude Code, SESSAO-72) · **Parâmetro novo com valor padrão numa função que a bateria reaplica cria DUAS funções com o mesmo nome — e o banco recusa a chamada ("function … is not unique"):** a porta de iniciar a gravação ganharia `p_video default null`; mas os blocos das chamadas e da gravação reaplicam as migrations antigas (E-81), que recriam a assinatura de 4 parâmetros ao lado da de 5. Provado no PGlite: `f(1,2)` com as duas versões dá erro de ambiguidade. *Correção:* porta NOVA com nome próprio (`plt_fn_chat_gravacao_iniciar_v2`, recriada da viva), a antiga fica intacta (a função do servidor de antes continua funcionando até a nova subir); a limpeza da antiga vai para uma sessão futura. Regra: mudar a assinatura de uma porta que outro bloco reaplica = nome novo, nunca parâmetro a mais.
+
+### A-314
+
+- [2026-12-10] **A-314** (Claude Code, SESSAO-75, fila) · **Apagar um conjunto marcado em muitas tabelas que apontam umas para as outras (card ↔ evento, mensagem ↔ resposta), sem ordem fixa:** em vez de escrever a ordem "filhos antes" à mão (que quebra quando uma sessão nova põe uma chave), a limpeza do modo espião roda **em voltas**: em cada volta, um `delete … where espiao = $1` por tabela, cada um no seu próprio `begin … exception when foreign_key_violation` (a tabela que ainda tem quem aponte para ela fica para a volta seguinte), até a contagem zerar (2 voltas na bateria). Antes das voltas, o que a máquina gravou **sem** a marca mas pendurado no que vai sumir sai pelas chaves estrangeiras lidas do próprio catálogo (`pg_constraint`), não de uma lista escrita. Idempotente de graça: rodar de novo acha zero.
+
+### A-315
+
+- [2026-12-10] **A-315** (Claude Code, SESSAO-75, fila) · **Coluna nova com valor padrão numa tabela grande e viva, sem reescrever a tabela:** `add column … uuid` (sem padrão) e, em outro comando, `alter column … set default <função>` — o padrão só vale para as linhas novas; as antigas ficam nulas sem tocar em disco. Com a função no padrão, quem grava precisa executar a função: ela mora em `public` com `grant execute … to public` (a chave de serviço e o n8n também gravam), devolvendo só o que é de quem grava.
+
+### E-420
+
+- [2026-12-10] **E-420** (Claude Code, SESSAO-75 rodada 2, fila; renumerada na rodada 3 — o número colidiu com uma lição da SESSAO-79) · **A trava de impressão digital de uma atualização gerada parou a bateria** quando uma atualização POSTERIOR recriou algumas das mesmas funções (o filtro do modo espião): a bateria roda todas as atualizações de novo, na ordem, e a trava da primeira não reconhecia nem a versão "de antes" nem a "dela" — era a da seguinte. *Correção:* a trava aceita também a versão marcada pela atualização posterior (o corpo traz a marca dela), porque rodar tudo de novo, na ordem, devolve a versão posterior logo em seguida. *Regra:* atualização que recria função de outra atualização gerada conta com a trava dela — marque o corpo e ensine a trava.
+
+### A-317
+
+- [2026-12-10] **A-317** (Claude Code, SESSAO-75 rodada 2, fila; renumerada na rodada 3 — o número colidiu com uma lição da SESSAO-79) · **Pôr um filtro em centenas de portas sem reescrever cada uma à mão:** um gerador lê a versão viva de cada porta de leitura e troca `from/join public.<tabela> a` por `from/join (select * from public.<tabela> where <filtro>) a` (o banco achata a subconsulta: o plano e os índices ficam os mesmos). Com a trava de impressão digital, como as portas da SESSAO-74. E a prova não confere a porta, confere o **resultado**: chama todas as portas como gente de fora, com os ids do que deveria estar escondido, e procura o rastro no que voltou — sem a atualização, a prova falha (conferido).
+
+### E-421
+
+- [2026-12-10] **E-421** (Claude Code, SESSAO-75 rodada 3, fila) · **A frente longa ficou para trás da main e os números colidiram de novo** (a segunda vez na mesma frente: a [[Memoria - Git Shell e Windows 2#E-413|E-413]] da 74 já tinha colidido): enquanto a 75 estava em revisão, a 79 entrou na main com 3 atualizações que recriam 8 portas que a 75 também recria, e com [[D-571 - O cliente retira e o pedido de retirada fora da lista sem programacao|D-571]]…[[D-579 - Os selos Nao entregue em e Pronto ha N dias na lista sem programacao|D-579]], [[Memoria - Git Shell e Windows 2#E-418|E-418]], [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#E-419|E-419]] e [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#A-316|A-316]] — os mesmos números que a 75 tinha usado. A trava de impressão digital teria parado a ligação (e, sem ela, a 79 seria desfeita). *Correção:* trazer a main por `cherry-pick`, gerar as portas de novo e renumerar as notas da frente. *Regra:* frente que fica aberta por mais de um dia confere a `origin/main` **a cada rodada** (`git log HEAD..origin/main`), antes de mexer, e pega os números das notas novas depois de trazer a main.
+
+### A-325
+
+- [2026-12-14] **A-325** (Claude Code, SESSAO-81, fila) · **Depois de apagar uma coluna, a bateria que roda TUDO duas vezes precisa do banco de antes da limpeza.** As atualizações de agosto a novembro, rodadas de novo, criam índice e regra na coluna apagada; e os blocos antigos montam gente por ela. **Como ficou:** antes da 2ª rodada o teste devolve as colunas (a limpeza, no fim da rodada, apaga de novo); depois das rodadas, a ponte da bateria antiga devolve as colunas e a regra de reserva **só no banco do teste**, com outro nome (`teste_*`), tirada das próprias atualizações de história; e um bloco antigo que reaplica "todas as seguintes" pula a limpeza. O banco das provas das permissões não tem ponte: lá a limpeza é provada.
+
+### A-326
+
+- [2026-12-14] **A-326** (Claude Code, SESSAO-81, fila) · **Função que uma atualização posterior recria leva a marca "RECRIADA DEPOIS DA TROCA" no corpo.** A atualização das portas de 11/12 (já ligada) tem uma trava de impressão digital que, ao rodar tudo de novo na bateria, recusa qualquer versão diferente da dela. Recriar uma porta depois (o público do aviso da peça pronta) quebrava a 2ª rodada. A trava (no gerador) passou a aceitar a versão marcada — como já aceitava a do espião. No banco real nada muda: aquela atualização já está ligada e não roda de novo. **Regra:** porta recriada depois da troca parte da versão viva e põe a marca na primeira linha do corpo.
+
+### A-327
+
+- [2026-12-14] **A-327** (Claude Code, SESSAO-81, fila) · **Atualização ligada não se reescreve: o gerador do catálogo aponta para o arquivo vivo.** O espelho do catálogo era gerado sempre no arquivo de 11/12 — que já está no banco real; uma permissão nova ali nunca chegaria. Desde a SESSAO-81 o gerador grava num arquivo novo (o nome mora numa constante do gerador); depois que ele for ligado, a próxima mudança troca a constante por outro arquivo novo.
+
+### E-434
+
+- [2026-12-14] **E-434** (Claude Code, SESSAO-82, fila) · **Um catálogo antigo reaplicado na bateria recusa o cargo que ganhou permissão nova.** O bloco da SESSAO-27 reaplica "todas as atualizações depois da minha", na ordem — e o catálogo de 11/12 (sem as permissões da 82) rodou depois que a atualização dos cargos já tinha dado ao Vendedor o "ver o painel": o recálculo do fim do arquivo parou em "A permissão … não existe no catálogo". Tirar os catálogos antigos da reaplicação quebrou outra coisa (a conversão de 11/12 usa uma função que só o catálogo de 11/12 cria). **Correção:** na reaplicação, cada arquivo de catálogo roda inteiro, mas com o corpo de `fn_catalogo` do arquivo MAIS NOVO (em produção o catálogo vigente é sempre o do mais novo). Permissão nova num cargo padrão = rodar a bateria inteira, não só o bloco.
+
+### A-328
+
+- [2026-12-14] **A-328** (Claude Code, SESSAO-82, fila) · **A prova do anonimato: serializar tudo e procurar os segredos.** Para provar que uma porta não vaza: montar dois donos (A e B) com dados ÚNICOS e fáceis de achar (nome, número, valor com centavos, rua, número da casa, telefone, coordenada com 5 casas), chamar TODAS as portas como A, juntar as respostas num texto só e reprovar se qualquer dado de B aparecer; conferir também as CHAVES que nunca podem sair (`card_id`, `pedido_id`, telefone) e o formato exato do item anônimo (a lista das chaves). Os ids de banco de teste são pequenos e colidem com posição e volumes — a prova dos ids é pela chave, não pelo número.

@@ -71,6 +71,7 @@ import { podeLigarNaConversa } from '../chamadas/regras'
 import { useRecursosChat } from '../recursos'
 import { useFolgaDoChat } from '@/lib/folgaDoChat'
 import { estadoAtual as estadoDoReprodutor, fechar as fecharReprodutor } from '../midia/reprodutor'
+import { pode } from '@/permissoes/motor'
 
 /** SESSAO-68: o áudio apagado para de tocar (o arquivo some do armário). */
 function pararAudioApagado(mensagemId: number) {
@@ -145,7 +146,11 @@ function PainelConversaAberta({
 }: PropsPainel & { soLeitura?: boolean }) {
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
-  const souAdmin = perfil?.papel === 'admin'
+  const podeConfigurarChat = pode(perfil, 'configuracoes.chat.gerir')
+  const veHistorico = pode(perfil, 'chat.mensagem.historico')
+  // SESSAO-76: os gestos do chat perguntam ao catálogo (o banco confere de novo)
+  const fixaMensagem = pode(perfil, 'chat.mensagem.fixar')
+  const mencionaTodos = pode(perfil, 'chat.mencionar_todos')
   // SESSAO-69: com a chave "Chamadas" desligada, só o administrador vê o telefone apagado
   const chamadasLigadas = useRecursosChat().chamadas
   const folgaDoChat = useFolgaDoChat()
@@ -638,6 +643,10 @@ function PainelConversaAberta({
     trocarEnquete: (id, enquete) => mexer((c) => trocarEnquete(c, id, enquete)),
     titulo: resumo?.titulo ?? 'Chamada',
     foto: resumo?.foto_caminho ?? null,
+    // SESSAO-70: o cartão do evento (editar, cancelar) e o do contato (Conversar)
+    administra: Boolean(resumo?.administra),
+    trocarMensagem: (parcial) => mexer((c) => trocarMensagem(c, parcial)),
+    abrirConversa: aoAbrirConversa,
   }
 
   function editarUltimaMinha(): boolean {
@@ -684,7 +693,7 @@ function PainelConversaAberta({
   // SESSAO-65: grupo e canal de avisos têm o painel "Dados do grupo/canal"
   const mostraPessoas = resumo && (resumo.tipo === 'canal' || resumo.tipo === 'avisos')
   const rotuloDados = resumo?.tipo === 'avisos' ? 'Dados do canal' : 'Dados do grupo'
-  const podeFixar = !resumo
+  const podeFixar = !resumo || !fixaMensagem
     ? false
     : resumo.tipo === 'particular'
       ? true
@@ -743,7 +752,7 @@ function PainelConversaAberta({
             {digitando || ''}
           </span>
         </div>
-        {!soLeitura && souAdmin && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
+        {!soLeitura && podeConfigurarChat && !chamadasLigadas && podeLigarNaConversa(resumo?.tipo) && !perfil?.conta_tablet && (
           <ChamadasDesligadasAdmin compacto={compacto} />
         )}
         {!soLeitura && <BotoesChamada
@@ -876,7 +885,7 @@ function PainelConversaAberta({
                 minha={m.autor_id === eu}
                 mostrarAutor={!emSequencia && resumo?.tipo !== 'particular'}
                 mostrarAvatar={!emSequencia}
-                souAdmin={souAdmin}
+                souAdmin={veHistorico}
                 minLida={minLida}
                 podeFixar={podeFixar}
                 fixada={idsFixadas.has(m.id)}
@@ -941,9 +950,10 @@ function PainelConversaAberta({
           }
           tipoConversa={resumo?.tipo}
           podeMencionarTodos={
-            resumo?.tipo === 'avisos'
+            mencionaTodos &&
+            (resumo?.tipo === 'avisos'
               ? Boolean(resumo.pode_escrever)
-              : resumo?.tipo === 'canal' && (resumo.membros <= 10 || resumo.administra)
+              : resumo?.tipo === 'canal' && (resumo.membros <= 10 || resumo.administra))
           }
           podePedirCiencia={resumo?.tipo === 'avisos' && Boolean(resumo.pode_escrever)}
           enviarDoEncaixe={(envio: EnvioDoEncaixe) =>

@@ -1,5 +1,5 @@
 import { Modal } from '@/componentes/ui'
-import { ATALHOS } from './atalhos'
+import { atalhosDoComputador } from './atalhos'
 
 /**
  * SESSAO-72 — a tela "?" da chamada: os atalhos de teclado e o que cada
@@ -13,7 +13,7 @@ export function AjudaChamada({ aoFechar }: { aoFechar: () => void }) {
         <section aria-label="Atalhos de teclado">
           <h3 className="mb-1 font-semibold">Atalhos de teclado</h3>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {ATALHOS.map((a) => (
+            {atalhosDoComputador().map((a) => (
               <div key={a.teclas} className="contents">
                 <dt>
                   <kbd className="rounded border border-borda bg-superficie-sutil px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap">{a.teclas}</kbd>

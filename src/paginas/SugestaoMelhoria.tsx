@@ -19,6 +19,7 @@ import { cn } from '@/lib/cn'
 import { useAoVivo } from '@/lib/aoVivo'
 import { SensorDoMouse } from '@/kanban/componentes/arrastarQuadro'
 import { useAlturaAteOFim } from '@/kanban/componentes/alturaDoQuadro'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { buscarMaisDaColuna, buscarQuadro, moverSugestao } from '@/tech/api'
 import type { CartaoSugestao, ColunaDoQuadro, QuadroSugestoes } from '@/tech/api'
 import { useAbrirSugestao } from '@/tech/abrirSugestao'
@@ -230,7 +231,9 @@ export function SugestaoMelhoria() {
 
   const quadro = useQuery({ queryKey: CHAVE_QUADRO, queryFn: buscarQuadro, staleTime: Infinity })
   useAoVivo('sugestoes', [['tech']])
-  const movivel = quadro.data?.eu_movo ?? false
+  // SESSAO-76: arrastar pergunta ao catálogo também (o banco confere de novo)
+  const { pode } = usePermissao()
+  const movivel = (quadro.data?.eu_movo ?? false) && pode('inicio.sugestoes.mover')
   const colunas = useMemo(() => {
     const extras = mais.base === quadro.dataUpdatedAt ? mais.colunas : {}
     const porChave = new Map((quadro.data?.colunas ?? []).map((c) => [c.coluna, c]))

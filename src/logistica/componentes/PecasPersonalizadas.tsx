@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { ChevronDown, Clock, PackageMinus, Sparkles } from 'lucide-react'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { formatarDuracao } from '@/kanban/tempo'
@@ -26,6 +27,8 @@ export function PecasPersonalizadas({
 }) {
   const [aberto, setAberto] = useState(false)
   const [baixando, setBaixando] = useState<PecaPersonalizada | null>(null)
+  // SESSAO-76c: dar baixa na peça é movimentar o estoque (a mesma pergunta da porta)
+  const podeBaixar = usePermissao().pode('logistica.estoque.movimentar') && podeMexer
   const { data, isPending, isFetchingNextPage, fetchNextPage, isError, error } = useInfiniteQuery({
     queryKey: ['estoque', 'personalizadas'],
     queryFn: ({ pageParam }) => listarPecasPersonalizadas({ antesId: pageParam, limite: POR_VEZ }),
@@ -93,7 +96,7 @@ export function PecasPersonalizadas({
                         <Clock aria-hidden className="size-3.5" />
                         {formatarDuracao(peca.desde, agora)}
                       </span>
-                      {podeMexer && (
+                      {podeBaixar && (
                         <Botao
                           variante="secundaria"
                           tamanho="sm"

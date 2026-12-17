@@ -18,6 +18,8 @@ tags: [mapa, moc, area/kanban-producao]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] — o destaque no mouse e a faixa da capa que rola junto
+- **73** · [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · [[handoff_2026_12_08_sessao73_capa_dos_cards|handoff]] — a capa do card e o visualizador dos anexos
 - **51** · [[SESSAO-51 - Entrega Parcial Mantem a Producao e Mover Card para o PCP]] · [[handoff_2026_11_17_sessao51_entrega_parcial_mover_pcp|handoff]]
 - **50** · [[SESSAO-50 - Observacao do Item Cancelar e Ocultar no PCP e Editar Endereco da Parada]] · [[handoff_2026_11_12_sessao50_observacao_cancelar_ocultar_endereco|handoff]]
 - **48** · [[SESSAO-48 - Cancelar Fabricacao de Verdade - Peca de Pedido Pergunta o Destino]] · [[handoff_2026_11_11_cowork_sessao48_cancelamento_e_recargas|handoff 1]] · [[handoff_2026_11_11_sessao48_cancelar_fabricacao_recargas|handoff 2]]
@@ -58,7 +60,7 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-325 - Na entrega parcial o que ainda esta na fabrica CONTINUA|D-325]] · Na entrega parcial, o que ainda está na fábrica CONTINUA em produção; "Limpar da…
 - [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (20)
+## Provisórias ⏳ — valem até o dono dizer o contrário (26)
 
 - [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]] · O prazo e a PRIORIDADE do card de produção
 - [[D-151 - Quem muda a prioridade|D-151]] · Quem muda a prioridade
@@ -80,6 +82,12 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-317 - Como a observacao aparece|D-317]] · Como a observação aparece
 - [[D-318 - O preenchimento das observacoes antigas|D-318]] · O preenchimento das observações antigas
 - [[D-326 - Os detalhes da peca que sai e volta pela entrega parcial|D-326]] · Os detalhes da peça que sai e volta pela entrega parcial
+- [[D-528 - A capa do card a regra quem muda e nunca no PCP|D-528]] · A capa do card: a regra, quem muda e nunca no PCP
+- [[D-529 - A janela do card mostra os anexos direto|D-529]] · A janela do card mostra os anexos direto, sem 'Ver os anexos'
+- [[D-530 - A miniatura nasce no aparelho e o PDF antigo ganha ao abrir|D-530]] · A miniatura nasce no aparelho; o PDF antigo ganha a dele na primeira vez que alguém abre
+- [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello
+- [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça
+- [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia
 
 ## Revisadas por outra (10) — só para a história
 

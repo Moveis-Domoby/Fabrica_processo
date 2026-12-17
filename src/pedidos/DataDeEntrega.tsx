@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { CalendarClock, CalendarX } from 'lucide-react'
 import { Botao, Campo, useNotificacao } from '@/componentes/ui'
 import { supabase } from '@/lib/supabase'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import type { DetalhePedido } from '@/kanban/api'
 import { data } from './formato'
 
@@ -32,7 +32,7 @@ export function DataDeEntrega({
   aoMudar: () => void
 }) {
   const notificar = useNotificacao()
-  const { tenhoAcesso } = useAcessoLogistica()
+  const { tenhoAcesso } = useAcesso('pedidos.entrega.mudar_data')
   const [editando, setEditando] = useState(false)
   const [dia, setDia] = useState(p.data_prevista ?? '')
 

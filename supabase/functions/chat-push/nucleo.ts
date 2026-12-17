@@ -127,6 +127,11 @@ export function previaDoAviso(tipo: string, texto: string | null, d: PreviaDados
       return `📊 Enquete: ${texto ?? ''}`.trim()
     case 'mencao':
       return `📌 ${texto ?? ''}`.trim()
+    // SESSAO-70: o contato (o da plataforma traz o nome na prévia; o de fora é o texto) e o evento
+    case 'contato':
+      return `👤 Contato: ${(dados.nome as string) || texto || ''}`.trim()
+    case 'evento':
+      return dados.situacao === 'cancelado' ? `📅 Evento cancelado: ${texto ?? ''}`.trim() : `📅 Evento: ${texto ?? ''}`.trim()
     default:
       // a formatação do WhatsApp (*negrito* _itálico_ ~tachado~ ```código```) sai crua no aviso
       return (texto ?? '').replace(/```/g, '').replace(/(^|\s)[*_~]([^*_~\n]+)[*_~](?=\s|$)/g, '$1$2').trim()

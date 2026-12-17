@@ -1,12 +1,88 @@
-import { useState } from 'react';
-import { Send, Clock, Users, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Send, Clock, MessageSquareText, Users, X, Zap, TriangleAlert } from 'lucide-react';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
+import { buscarTarifaVigente } from '../../lib/disparo/interleads';
+import {
+  diasDoModelo,
+  lerModelo,
+  nomeLegivel,
+  textoFinal,
+  valoresDasVariaveis,
+} from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type { ModeloDaLista, PedidoDoMembro } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { avisosDoDisparo } from '../../../../supabase/functions/_shared/data-envio-puro.ts';
+import { linhaNaoRecebem } from '../../lib/disparo/pedidosDaLista';
+import type { ListaDisparo } from '../../types';
+import { Previa } from './CartaoMensagem';
 
 interface DispararModalProps {
   isOpen: boolean;
+  /** SESSAO-75: sem a permissão do custo, o valor só aparece (quem dispara usa a tarifa vigente). */
+  podeMudarCusto?: boolean;
   onClose: () => void;
   onConfirm: (intervaloSegundos: number, tarifaAplicada: number) => Promise<void>;
   totalAguardandoEnvio: number;
+  lista: ListaDisparo;
+  nomeExemplo: string | null;
+  /** SESSAO-78: o pedido do membro da prévia e quantos não vão receber (o aviso da lista). */
+  pedidoExemplo?: PedidoDoMembro | null;
+  /** SESSAO-80: o nome na Interleads do mesmo cliente (já com a reserva do sistema). */
+  nomeInterleadsExemplo?: string | null;
+  naoRecebem?: number;
+  aoVerClientes?: () => void;
+}
+
+/**
+ * SESSAO-84 · a prévia com a data "como sairia hoje". Monta só com o modal
+ * aberto: a hora é lida uma vez, na abertura (fora do desenho).
+ */
+function PreviaDoDisparo({
+  modelo,
+  nomeExemplo,
+  pedidoExemplo,
+  nomeInterleadsExemplo,
+  semEnvio,
+}: {
+  modelo: ModeloDaLista;
+  nomeExemplo: string | null;
+  pedidoExemplo: PedidoDoMembro | null;
+  nomeInterleadsExemplo: string | null;
+  semEnvio: boolean;
+}) {
+  const [agora] = useState(() => Date.now());
+  return (
+    <Previa
+      texto={textoFinal(
+        modelo.texto,
+        valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo, semEnvio ? null : agora),
+      )}
+    />
+  );
+}
+
+/**
+ * SESSAO-84 · o que o "Iniciar Disparo" avisa, sem bloquear: passar da
+ * meia-noite (a data muda de um cliente para o outro) e a data de domingo
+ * (a logística será avisada). Ritmo real: o maior entre o intervalo e 1 minuto.
+ */
+function AvisosDaData({ dias, total, intervaloSegundos }: { dias: number[]; total: number; intervaloSegundos: number }) {
+  const [agora] = useState(() => Date.now());
+  const { meiaNoite, domingo } = avisosDoDisparo(dias, agora, total, intervaloSegundos);
+  if (!meiaNoite && !domingo) return null;
+  return (
+    <>
+      {[meiaNoite, domingo].filter(Boolean).map((t) => (
+        <p
+          key={t}
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto"
+        >
+          <TriangleAlert aria-hidden size={14} className="mt-0.5 shrink-0" />
+          {t}
+        </p>
+      ))}
+    </>
+  );
 }
 
 function formatarTempoTotal(totalSegundos: number): string {
@@ -21,14 +97,45 @@ function formatarTempoTotal(totalSegundos: number): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
-export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio }: DispararModalProps) {
+export function DispararModal({
+  isOpen,
+  podeMudarCusto = true,
+  onClose,
+  onConfirm,
+  totalAguardandoEnvio,
+  lista,
+  nomeExemplo,
+  pedidoExemplo = null,
+  nomeInterleadsExemplo = null,
+  naoRecebem = 0,
+  aoVerClientes,
+}: DispararModalProps) {
   const [usarMinutos, setUsarMinutos] = useState(false);
   const [valorInput, setValorInput] = useState('60');
   const [isConfirming, setIsConfirming] = useState(false);
   const [erro, setErro] = useState('');
   const [custoMensagem, setCustoMensagem] = useState('0.35');
 
+  // SESSAO-77: o custo vem da tarifa vigente da categoria do modelo (uma leitura,
+  // ao abrir) e continua editável; o que a pessoa digitou não é trocado. Sem
+  // tarifa, ou sem resposta, fica o valor de sempre.
+  const categoria = lista.categoria_mensagem;
+  useEffect(() => {
+    if (!isOpen || !categoria) return;
+    let vale = true;
+    const antes = custoMensagem;
+    buscarTarifaVigente(categoria)
+      .then((tarifa) => {
+        if (vale && tarifa !== null) setCustoMensagem((atual) => (atual === antes ? String(tarifa) : atual));
+      })
+      .catch(() => {});
+    return () => {
+      vale = false;
+    };
+  }, [isOpen, categoria]);
+
   if (!isOpen) return null;
+  const modelo = lerModelo(lista.modelo);
 
   const valorNumerico = Math.max(1, parseInt(valorInput) || 1);
   const intervaloSegundos = usarMinutos ? valorNumerico * 60 : valorNumerico;
@@ -59,7 +166,7 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto">
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between bg-primary/5">
           <div className="flex items-center gap-3">
@@ -138,6 +245,7 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
                   step="0.01"
                   min="0"
                   value={custoMensagem}
+                  readOnly={!podeMudarCusto}
                   onChange={e => setCustoMensagem(e.target.value)}
                   className="w-full bg-background border border-input rounded-lg pl-9 pr-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none"
                 />
@@ -150,6 +258,25 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
           <div className="bg-muted/40 border border-border rounded-xl p-4 space-y-3">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Resumo do disparo</p>
 
+            {modelo && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm text-foreground">
+                    <MessageSquareText size={14} className="text-primary" />
+                    <span>Modelo</span>
+                  </div>
+                  <span className="font-medium text-foreground text-right">{nomeLegivel(modelo.nome)}</span>
+                </div>
+                <PreviaDoDisparo
+                  modelo={modelo}
+                  nomeExemplo={nomeExemplo}
+                  pedidoExemplo={pedidoExemplo}
+                  nomeInterleadsExemplo={nomeInterleadsExemplo}
+                  semEnvio={totalAguardandoEnvio === 0}
+                />
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-foreground">
                 <Users size={14} className="text-primary" />
@@ -157,6 +284,26 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
               </div>
               <span className="font-bold text-foreground">{totalAguardandoEnvio}</span>
             </div>
+
+            {/* SESSAO-78: quem está no aviso da lista fica como erro no envio, sem
+                custo — o disparo continua permitido: quem dispara decide */}
+            {linhaNaoRecebem(naoRecebem) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
+                <span className="flex items-start gap-2">
+                  <TriangleAlert aria-hidden size={14} className="mt-0.5 shrink-0" />
+                  {linhaNaoRecebem(naoRecebem)}
+                </span>
+                {aoVerClientes && (
+                  <button
+                    type="button"
+                    onClick={aoVerClientes}
+                    className="min-h-9 rounded-md px-2 font-medium underline underline-offset-2 hover:no-underline"
+                  >
+                    Ver clientes
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-foreground">
@@ -179,6 +326,10 @@ export function DispararModal({ isOpen, onClose, onConfirm, totalAguardandoEnvio
               </span>
             </div>
           </div>
+
+          {modelo && (
+            <AvisosDaData dias={diasDoModelo(modelo)} total={totalAguardandoEnvio} intervaloSegundos={intervaloSegundos} />
+          )}
 
           {totalAguardandoEnvio === 0 && (
             <p className="text-sm text-yellow-500 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2">

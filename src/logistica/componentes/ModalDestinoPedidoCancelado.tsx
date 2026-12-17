@@ -14,6 +14,7 @@ import {
   vagasQueSobram,
 } from '../destino'
 import type { DestinoMovel, PecaEsperandoDestino, PedidoCandidato } from '../destino'
+import { Pode } from '@/permissoes/Pode'
 
 const OPCOES: DestinoMovel[] = ['estoque', 'outro_pedido', 'cancelar']
 
@@ -177,13 +178,16 @@ export function ModalDestinoPedidoCancelado({
             Fechar
           </Botao>
           {pecas.length > 0 && (
-            <Botao
-              disabled={!pronto}
-              carregando={aplicar.isPending}
-              onClick={() => aplicar.mutate()}
-            >
-              Aplicar a decisão
-            </Botao>
+            // SESSAO-76c: decidir o destino das peças é uma permissão própria
+            <Pode permissao="logistica.destino.decidir">
+              <Botao
+                disabled={!pronto}
+                carregando={aplicar.isPending}
+                onClick={() => aplicar.mutate()}
+              >
+                Aplicar a decisão
+              </Botao>
+            </Pode>
           )}
         </>
       }

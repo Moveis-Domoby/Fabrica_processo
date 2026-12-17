@@ -5,11 +5,12 @@ import { Layers, Package, PackagePlus, Search, Settings2, Trophy } from 'lucide-
 import { Abas, Botao, Campo } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import type { Aba } from '@/componentes/ui'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { configEstoque } from '@/logistica/api'
 import { PainelConfiguracoes } from '@/logistica/componentes/PainelConfiguracoes'
 import { PainelInsumos } from '@/logistica/componentes/PainelInsumos'
 import { PainelTop20 } from '@/logistica/componentes/PainelTop20'
+import { Pode } from '@/permissoes/Pode'
 
 // SESSAO-48 (frente 3): a janela "Para onde vai este móvel?" — pedaço próprio, só
 // baixa quando o endereço pede (`?destino=`, o caminho do aviso do sino — Lei §9).
@@ -41,7 +42,7 @@ function abaDaUrl(valor: string | null): AbaEstoque {
  * Tudo paginado no servidor — a tela só requisita o que mostra (regra 17).
  */
 export function Estoque() {
-  const { perfil, semAcesso, tenhoAcesso } = useAcessoLogistica()
+  const { perfil, semAcesso, tenhoAcesso } = useAcesso('logistica.estoque.ver')
   const [parametros, setParametros] = useSearchParams()
   const aba = abaDaUrl(parametros.get('aba'))
   // SESSAO-48 (frente 3): o pedido cancelado no Tiny com móveis em produção — a
@@ -141,13 +142,15 @@ export function Estoque() {
           </div>
         )}
         {aba === 'top20' && tenhoAcesso && (
-          <Botao
-            icone={<PackagePlus />}
-            className="shrink-0 whitespace-nowrap"
-            onClick={() => setCadastrando(true)}
-          >
-            Cadastrar produto ao estoque
-          </Botao>
+          <Pode permissao="logistica.estoque.movimentar">
+            <Botao
+              icone={<PackagePlus />}
+              className="shrink-0 whitespace-nowrap"
+              onClick={() => setCadastrando(true)}
+            >
+              Cadastrar produto ao estoque
+            </Botao>
+          </Pode>
         )}
         <Abas
           rotulo="Visões do estoque"

@@ -55,6 +55,9 @@
   --color-perfeito-forte: var(--dm-perfeito-forte);
   --color-perfeito-texto: var(--dm-perfeito-texto);
   --color-atencao-fundo: var(--dm-atencao-fundo);
+  --color-espiao-fundo: var(--dm-espiao-fundo);
+  --color-espiao-texto: var(--dm-espiao-texto);
+  --color-espiao-borda: var(--dm-espiao-borda);
   --color-atencao-borda: var(--dm-atencao-borda);
   --color-atencao-forte: var(--dm-atencao-forte);
   --color-atencao-texto: var(--dm-atencao-texto);

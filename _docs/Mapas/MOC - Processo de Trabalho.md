@@ -21,7 +21,7 @@ tags: [mapa, moc, area/processo]
 - **49** · [[SESSAO-49 - Dieta da Documentacao - Cofre no Padrao de Mapas do Obsidian]] · [[handoff_2026_11_18_sessao49_dieta_da_documentacao|handoff]] — ✅ no ar (25/11)
 
 <!-- gerado:inicio -->
-## Decisões vigentes (8)
+## Decisões vigentes (10)
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-015 - Stack escolhida pelo Claude Code e imutavel depois|D-15]] · Stack escolhida pelo Claude Code, e imutável depois
@@ -31,14 +31,17 @@ tags: [mapa, moc, area/processo]
 - [[D-030 - Publicacao adiada nenhum deploy no bloco noturno|D-30]] · Publicação adiada: nenhum deploy no bloco noturno
 - [[D-035 - Plataforma funcional primeiro externo em standby Bloco 3|D-35]] · Plataforma funcional primeiro: externo em standby; Bloco 3 = Sessões 13→16 com…
 - [[D-141 - As respostas do dono sobre o que ficou da SESSAO-32 e|D-141]] · As respostas do dono sobre o que ficou da SESSAO-32 e as pendências antigas
+- [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
+- [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (5)
+## Provisórias ⏳ — valem até o dono dizer o contrário (6)
 
 - [[D-335 - Os roteiros do cofre nao publicam o site|D-335]] · Os roteiros do cofre não publicam o site
 - [[D-336 - A leitura por camadas obrigatoria ate 40 KB o mapa da area|D-336]] · A leitura por camadas: obrigatória até 40 KB, o mapa da área e o resto só por ligação
 - [[D-337 - Uma nota por decisao com nome em portugues a citacao vira|D-337]] · Uma nota por decisão, com nome em português; a citação vira ligação com apelido; número…
 - [[D-338 - Os tetos de tamanho do cofre o que e erro o que e aviso|D-338]] · Os tetos de tamanho do cofre: o que é erro, o que é aviso e o que não se cobra
 - [[D-339 - O que saiu da frente o Arquivo a Ordem curta e a copia|D-339]] · O que saiu da frente: o Arquivo, a Ordem curta e a cópia repetida
+- [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a…
 
 ## Revisadas por outra (2) — só para a história
 

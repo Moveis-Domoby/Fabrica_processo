@@ -22,6 +22,7 @@ import { PecasPersonalizadas } from './PecasPersonalizadas'
 import { useAoVivo } from '@/lib/aoVivo'
 import { ModalDecidirDevolucao } from './ModalDecidirDevolucao'
 import { ModalDevolucoes } from './ModalDevolucoes'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 /** O filtro do topo (resposta 5 do dono: entra o "Com estoque"). */
 const FILTROS = [
@@ -65,6 +66,11 @@ export function PainelTop20({
 }) {
   const agora = useAgora()
   const navegar = useNavigate()
+  // SESSAO-76c: lançar reposição e ver as devoluções são permissões próprias
+  const permissao = usePermissao()
+  const podeRepor = podeMexer && permissao.pode('logistica.estoque.repor')
+  const veDevolucoes = permissao.pode('logistica.devolucao.ver')
+  const podeMovimentar = podeMexer && permissao.pode('logistica.estoque.movimentar')
   const [filtro, setFiltro] = useState<FiltroTopo>('todos')
   const [pagina, setPagina] = useState(1)
   // Busca nova volta para a 1ª página (o campo mora na página — ajuste de 06/11).
@@ -184,8 +190,8 @@ export function PainelTop20({
           <CartaoProdutoEstoque
             key={linha.tiny_id}
             linha={linha}
-            podeMexer={podeMexer}
-            podeLancar={podeMexer}
+            podeMexer={podeMovimentar}
+            podeLancar={podeRepor}
             pedeProducao={podeMexer && automaticaDesligada && linha.em_necessidade}
             aoMovimentar={(operacao) => movimentar(linha, operacao)}
             aoAbrir={() => setAberto(linha)}
@@ -194,7 +200,7 @@ export function PainelTop20({
               linha.pendente_card_id !== null &&
               navegar(`/fabrica/producao/pcp?liberar=${linha.pendente_card_id}`)
             }
-            aoAbrirDevolucoes={podeMexer ? () => setDevolucoesDe(linha) : undefined}
+            aoAbrirDevolucoes={podeMexer && veDevolucoes ? () => setDevolucoesDe(linha) : undefined}
           />
         ))}
       </ul>
@@ -229,11 +235,11 @@ export function PainelTop20({
       />
       <ModalProdutoEstoque
         produto={produtoAberto}
-        podeMexer={podeMexer}
+        podeMexer={podeMovimentar}
         aoFechar={() => setAberto(null)}
         aoMovimentar={(operacao) => produtoAberto && movimentar(produtoAberto, operacao)}
         aoLancar={
-          podeMexer
+          podeRepor
             ? () => {
                 if (!produtoAberto) return
                 setAberto(null)

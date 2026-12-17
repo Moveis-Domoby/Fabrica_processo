@@ -13,6 +13,10 @@ import type { PedidoCancelado } from '@/kanban/pcpSaida'
  * quando ele parou ou recusou) e o excluído no Tiny, cada um com o seu rótulo.
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// SESSAO-74: os botões perguntam ao motor — aqui, quem olha pode tudo (o dono)
+vi.mock('@/autenticacao/sessao-contexto', () => ({
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] }, vinculos: [] }),
+}))
 const { listarCancelados, cancelarPedido } = vi.hoisted(() => ({
   listarCancelados: vi.fn(),
   cancelarPedido: vi.fn(),

@@ -19,7 +19,22 @@ export const ContextoChat = createContext<EstadoChat | null>(null)
  * mora acima das telas do app (fora deste provedor) e lê daqui. Vazio = sem o
  * chat nesta tela (o /tablet não monta o chat).
  */
-export const ponteChat: { v?: EstadoChat } = {}
+const ouvintesDaPonte = new Set<() => void>()
+export const ponteChat: {
+  v?: EstadoChat
+  /** SESSAO-72b: o chat da chamada se redesenha SÓ quando o estado do chat muda (nunca com o relógio da chamada). */
+  assinar: (fn: () => void) => () => void
+  definir: (v: EstadoChat | undefined) => void
+} = {
+  assinar(fn) {
+    ouvintesDaPonte.add(fn)
+    return () => void ouvintesDaPonte.delete(fn)
+  },
+  definir(v) {
+    ponteChat.v = v
+    for (const fn of [...ouvintesDaPonte]) fn()
+  },
+}
 
 export function useChat(): EstadoChat {
   const estado = useContext(ContextoChat)

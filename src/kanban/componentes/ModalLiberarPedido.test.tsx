@@ -25,7 +25,14 @@ vi.mock('../api', async (original) => ({
   liberarNoPcp,
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', papel: 'operador' } }),
+  // SESSAO-76c: quem libera (inteiro ou em parte) e usa a peça do estoque
+  useSessao: () => ({
+    perfil: {
+      id: 'u1',
+      nivel: 'operador',
+      permissoes: ['pcp.pedido.liberar', 'pcp.pedido.liberar_parcial', 'logistica.peca.alocar'],
+    },
+  }),
 }))
 
 const janela: JanelaLiberacao = {

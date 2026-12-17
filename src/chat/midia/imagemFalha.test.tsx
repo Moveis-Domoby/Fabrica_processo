@@ -48,7 +48,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'eu', nome: 'Eu', papel: 'operador', foto_caminho: null } }),
+  useSessao: () => ({ perfil: { id: 'eu', nome: 'Eu', nivel: 'operador', permissoes: [], foto_caminho: null } }),
 }))
 
 const CAMINHO = '2/ana/00000000-0000-4000-8000-000000000001.png'

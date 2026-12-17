@@ -1,18 +1,31 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { ListaDisparo, ListaDisparoMembro, ListaDisparoEvento, ScorecardsLista } from '../../types';
 import { differenceInSeconds } from 'date-fns';
-import { Save, Copy, Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X } from 'lucide-react';
-import { salvarMensagem, removerMembrosDaListaBulk, iniciarFila, finalizarDisparo, encerrarLista } from '../../lib/disparo/api';
+import { Send, Download, Clock, CheckCircle2, XCircle, Trash2, History, Check, Loader2, StopCircle, Flag, Pencil, X, TriangleAlert, Filter } from 'lucide-react';
+import { removerMembrosDaListaBulk, iniciarFila, finalizarDisparo, encerrarLista } from '../../lib/disparo/api';
 import Papa from 'papaparse';
 import { AuditoriaModal } from './AuditoriaModal';
 import { DispararModal } from './DispararModal';
 import { MembroAuditoriaModal } from './MembroAuditoriaModal';
+import { CartaoMensagem } from './CartaoMensagem';
+import { MensagemAtendimentoModal } from './MensagemAtendimentoModal';
+import { mensagemDaFuncao, useNomeNaInterleads } from '../../lib/disparo/interleads';
+import { lerModelo, usaNomeInterleads, usaPedido } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import {
+  corrigirNomeDoMembro,
+  linhasDoAviso,
+  membroDaPrevia,
+  problemasDaLista,
+  usePedidosDaLista,
+} from '../../lib/disparo/pedidosDaLista';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
 import { ouvirCanal } from '@/chat/canais';
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela';
 import { useNotificacao } from '@/componentes/ui';
 import { ModalConfirmacao } from '../ModalConfirmacao';
+import { usePermissao } from '@/permissoes/usePermissao';
+import { FRASE_NAO_SAI, useNoTeste } from '@/espiao/useNoTeste';
 
 // SESSAO-54 (DT-D24): as quatro confirmações desta tela — antes eram
 // a pergunta nativa do navegador; agora a janela da casa, com o mesmo texto
@@ -30,8 +43,10 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const [eventos, setEventos] = useState<ListaDisparoEvento[]>([]);
   const [scorecards, setScorecards] = useState<ScorecardsLista | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mensagem, setMensagem] = useState('');
-  const [isSavingMsg, setIsSavingMsg] = useState(false);
+  // SESSAO-77: a janela "Mensagem e atendimento" e o "Escolha o modelo antes de disparar"
+  const [isMensagemOpen, setIsMensagemOpen] = useState(false);
+  const [faltaModelo, setFaltaModelo] = useState(false);
+  const [enviandoId, setEnviandoId] = useState<string | null>(null);
   const [isAuditoriaOpen, setIsAuditoriaOpen] = useState(false);
   const [isDispararOpen, setIsDispararOpen] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -42,40 +57,42 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   const [membroAuditoria, setMembroAuditoria] = useState<ListaDisparoMembro | null>(null);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  // SESSAO-78: o aviso dos clientes sem nome ou sem os dados do pedido
+  const [soProblemas, setSoProblemas] = useState(false);
+  const [editandoMembroId, setEditandoMembroId] = useState<string | null>(null);
+  const [nomeMembro, setNomeMembro] = useState('');
+  const [salvandoNomeMembro, setSalvandoNomeMembro] = useState(false);
   const notificar = useNotificacao();
+  // SESSAO-75: cada botão das listas pergunta ao motor (o banco confere de novo)
+  const { pode } = usePermissao();
+  // SESSAO-75: dentro de um teste do modo espião, nada sai do sistema
+  const noTeste = useNoTeste();
   // o aviso de erro da casa (antes: o alerta nativo com "Erro…: mensagem")
   const avisarErro = (titulo: string, e: any) =>
     notificar({ titulo, descricao: e?.message ?? String(e), tom: 'danificado' });
 
-  // Fetch completo com loading spinner — usado apenas na carga inicial
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const { data: listaData } = await supabase.from('listas_disparo').select('*').eq('id', listaId).single();
-    if (listaData) {
-      setLista(listaData as ListaDisparo);
-      setMensagem(listaData.mensagem_utilizada || '');
-    }
-    const { data: scoreData } = await supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single();
+  // Fetch silencioso — sem spinner, usado pelo aviso ao vivo para evitar piscar a
+  // tela. SESSAO-77: as quatro leituras juntas (eram em fila) e os eventos também:
+  // o motivo da falha e a resposta que chegam ao vivo aparecem no Histórico.
+  const fetchDataSilent = useCallback(async () => {
+    const [{ data: listaData }, { data: scoreData }, { data: membrosData }, { data: eventosData }] = await Promise.all([
+      supabase.from('listas_disparo').select('*').eq('id', listaId).single(),
+      supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single(),
+      supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente'),
+      supabase.from('listas_disparo_eventos').select('*').eq('lista_id', listaId).order('criado_em', { ascending: false }),
+    ]);
+    if (listaData) setLista(listaData as ListaDisparo);
     if (scoreData) setScorecards(scoreData as ScorecardsLista);
-    const { data: membrosData } = await supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente');
     if (membrosData) setMembros(membrosData as ListaDisparoMembro[]);
-    const { data: eventosData } = await supabase.from('listas_disparo_eventos').select('*').eq('lista_id', listaId).order('criado_em', { ascending: false });
     if (eventosData) setEventos(eventosData as ListaDisparoEvento[]);
-    setLoading(false);
   }, [listaId]);
 
-  // Fetch silencioso — sem spinner, usado pelo polling para evitar piscar a tela
-  const fetchDataSilent = useCallback(async () => {
-    const { data: listaData } = await supabase.from('listas_disparo').select('*').eq('id', listaId).single();
-    if (listaData) {
-      setLista(listaData as ListaDisparo);
-      setMensagem(prev => prev || listaData.mensagem_utilizada || '');
-    }
-    const { data: scoreData } = await supabase.from('vw_scorecards_lista').select('*').eq('lista_id', listaId).single();
-    if (scoreData) setScorecards(scoreData as ScorecardsLista);
-    const { data: membrosData } = await supabase.from('listas_disparo_membros').select('*').eq('lista_id', listaId).order('nome_cliente');
-    if (membrosData) setMembros(membrosData as ListaDisparoMembro[]);
-  }, [listaId]);
+  // Fetch completo com loading spinner — a carga inicial e depois de um gesto
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    await fetchDataSilent();
+    setLoading(false);
+  }, [fetchDataSilent]);
 
   useEffect(() => {
     fetchData();
@@ -84,8 +101,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
   // SESSAO-32 (Lei §4): enquanto a lista dispara, o andamento chega pelo aviso
   // DELA (o banco avisa quando o disparo atualiza um membro) — o relógio de 8 s
   // saiu. Rajadas viram uma releitura só.
+  // SESSAO-77: em rascunho também — o "Enviar" de um membro não muda a lista de
+  // situação, e a resposta dele tem de aparecer sozinha.
+  const ouvirAoVivo = !!lista && lista.status !== 'encerrada';
   useEffect(() => {
-    if (lista?.status !== 'disparando' && lista?.status !== 'em_andamento') return;
+    if (!ouvirAoVivo) return;
     let espera: ReturnType<typeof setTimeout> | null = null;
     const parar = ouvirCanal(`plt-aviso:lista_${listaId.replace(/-/g, '')}`, (evento) => {
       if (evento !== 'mudou') return;
@@ -99,7 +119,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
       if (espera) clearTimeout(espera);
       parar();
     };
-  }, [lista?.status, listaId, fetchDataSilent]);
+  }, [ouvirAoVivo, listaId, fetchDataSilent]);
 
   const handleIniciarEdicaoNome = () => {
     setNomeEditado(lista?.nome ?? '');
@@ -139,18 +159,6 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
     }
   };
 
-  const handleSalvarMensagem = async () => {
-    try {
-      setIsSavingMsg(true);
-      await salvarMensagem(listaId, mensagem);
-      notificar({ titulo: 'Mensagem salva com sucesso!', tom: 'perfeito' });
-    } catch (e: any) {
-      avisarErro('Erro ao salvar', e);
-    } finally {
-      setIsSavingMsg(false);
-    }
-  };
-
   // Os quatro gestos que pedem confirmação: o botão só ABRE a janela; o gesto
   // roda quando a pessoa confirma nela (o mesmo efeito de antes em cada um).
   const handleFinalizarDisparo = async () => {
@@ -181,9 +189,60 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
     }
   };
 
-  const handleCopiarMensagem = () => {
-    navigator.clipboard.writeText(mensagem);
-    notificar({ titulo: 'Mensagem copiada!', tom: 'perfeito' });
+  const modeloSalvo = lerModelo(lista?.modelo);
+  const temModelo = modeloSalvo !== null;
+  const listaAberta = !!lista && lista.status !== 'encerrada';
+  const listaEditavel = listaAberta && lista?.status !== 'disparando';
+
+  // SESSAO-78: o último pedido de cada membro — uma requisição, só se o modelo
+  // salvo usa o pedido (a prévia do cartão e a linha do aviso dependem dela)
+  const precisaPedido = !!modeloSalvo && usaPedido(modeloSalvo) && listaAberta;
+  const pedidos = usePedidosDaLista(listaId, precisaPedido, membros.length);
+  const pedidosLidos = precisaPedido ? pedidos.data : undefined;
+  const problemas = useMemo(
+    () => problemasDaLista(listaAberta ? membros : [], lista?.modelo, pedidosLidos),
+    [listaAberta, membros, lista?.modelo, pedidosLidos],
+  );
+  const aguardando = membros.filter((m) => m.status === 'aguardando_envio');
+  const daPrevia = membroDaPrevia(aguardando.length ? aguardando : membros, modeloSalvo, pedidosLidos);
+  const nomeExemplo = daPrevia?.nome_cliente ?? null;
+  const pedidoExemplo = daPrevia && pedidosLidos ? (pedidosLidos[daPrevia.id] ?? null) : null;
+  // SESSAO-80: o nome na Interleads do cliente da prévia (uma chamada, só se o modelo usa)
+  const nomeInterleadsExemplo = useNomeNaInterleads(
+    daPrevia?.telefone,
+    nomeExemplo,
+    !!modeloSalvo && usaNomeInterleads(modeloSalvo) && listaAberta,
+  ).nome;
+  const avisos = linhasDoAviso(problemas);
+  const membrosVisiveis = soProblemas ? membros.filter((m) => problemas.motivos[m.id]) : membros;
+
+  const iniciarEdicaoMembro = (m: ListaDisparoMembro) => {
+    setEditandoMembroId(m.id);
+    setNomeMembro(m.nome_cliente ?? '');
+  };
+  const salvarNomeMembro = async (m: ListaDisparoMembro) => {
+    const novo = nomeMembro.trim();
+    if (!novo) {
+      notificar({ titulo: 'Escreva o nome do cliente', tom: 'atencao' });
+      return;
+    }
+    setSalvandoNomeMembro(true);
+    try {
+      const gravado = await corrigirNomeDoMembro(m.id, novo);
+      // o aviso e a prévia se refazem na hora; o aviso ao vivo traz o histórico
+      setMembros((atuais) => atuais.map((x) => (x.id === m.id ? { ...x, nome_cliente: gravado } : x)));
+      setEditandoMembroId(null);
+      notificar({ titulo: 'Nome corrigido', descricao: `Agora: ${gravado}`, tom: 'perfeito' });
+      void fetchDataSilent();
+    } catch (e: any) {
+      avisarErro('Não deu para corrigir o nome', e);
+    } finally {
+      setSalvandoNomeMembro(false);
+    }
+  };
+  const removerUm = (m: ListaDisparoMembro) => {
+    setSelectedIds(new Set([m.id]));
+    setConfirmacao('remover_membros');
   };
 
   const handleRegistrarEnvio = async (membro: ListaDisparoMembro) => {
@@ -194,18 +253,30 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
       notificar({ titulo: MOTIVO_DISPARO_TRAVADO, tom: 'atencao' });
       return;
     }
+    if (!temModelo) {
+      setFaltaModelo(true);
+      return;
+    }
+    setEnviandoId(membro.id);
     try {
-      const { error } = await supabase.functions.invoke('disparar-membro-individual', {
+      const { data, error } = await supabase.functions.invoke('disparar-membro-individual', {
         body: { membro_id: membro.id },
       });
-      if (error) throw error;
-      fetchData();
-    } catch (e: any) {
-      avisarErro('Erro ao disparar membro', e);
+      if (error) {
+        notificar({ titulo: 'A mensagem não saiu', descricao: await mensagemDaFuncao(error), tom: 'danificado' });
+      } else {
+        notificar({
+          titulo: `Mensagem enviada para ${membro.nome_cliente || membro.telefone}`,
+          descricao: data?.aviso,
+          tom: data?.aviso ? 'atencao' : 'perfeito',
+        });
+      }
+      // na recusa também: o membro pode ter sido encerrado com o motivo
+      await fetchDataSilent();
+    } finally {
+      setEnviandoId(null);
     }
   };
-
-
 
   const handleRemoverMembroBulk = async () => {
     if (selectedIds.size === 0) return;
@@ -353,7 +424,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         }
         selo={
           <>
-            {!isEditingNome && (
+            {!isEditingNome && pode('comercial.listas.renomear') && (
               <button
                 onClick={handleIniciarEdicaoNome}
                 className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
@@ -372,9 +443,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         <button onClick={() => setIsAuditoriaOpen(true)} className="flex items-center gap-2 text-sm bg-primary/10 text-primary px-3 py-1.5 rounded-lg hover:bg-primary/20 transition-colors shadow-sm font-medium">
           <History size={16} /> <span className="hidden sm:inline">Auditoria</span>
         </button>
+        {pode('comercial.listas.apagar') && (
         <button onClick={() => setConfirmacao('excluir_lista')} className="flex items-center gap-2 text-sm bg-destructive/10 text-destructive px-3 py-1.5 rounded-lg hover:bg-destructive/20 transition-colors shadow-sm font-medium">
           <Trash2 size={16} /> <span className="hidden sm:inline">Excluir</span>
         </button>
+        )}
       </CabecalhoDaTela>
 
       {/* Scorecards */}
@@ -389,6 +462,53 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
           <ScoreCard title="Receita" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(scorecards.receita_gerada ?? 0)} />
           <ScoreCard title="Ticket Médio" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(scorecards.ticket_medio ?? 0)} />
           <ScoreCard title="ROI %" value={scorecards.roi_pct != null ? `${scorecards.roi_pct}%` : '—'} />
+        </div>
+      )}
+
+      {noTeste && (
+        <p role="status" className="rounded-xl border border-espiao-borda bg-card p-3 text-sm text-texto">
+          {FRASE_NAO_SAI}: dentro do modo espião, “Enviar” e “Disparar” ficam desligados.
+        </p>
+      )}
+
+      {/* SESSAO-78: o aviso dos clientes sem nome de pessoa ou sem os dados do pedido */}
+      {avisos.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-atencao-borda bg-atencao-fundo p-4 text-atencao-texto sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-1 text-sm">
+              {avisos.map((linha, i) => (
+                <p key={linha} className={i === 0 ? 'font-semibold' : undefined}>
+                  {linha}
+                </p>
+              ))}
+              <p className="text-xs">
+                {listaEditavel
+                  ? 'Corrija o nome ou remova o cliente na tabela. Quem continuar assim não recebe a mensagem.'
+                  : 'Quem continuar assim não recebe a mensagem.'}
+              </p>
+            </div>
+          </div>
+          {!soProblemas && (
+            <button
+              type="button"
+              onClick={() => setSoProblemas(true)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-atencao-borda bg-card px-4 text-sm font-semibold text-texto hover:bg-muted"
+            >
+              <Filter aria-hidden size={16} /> Ver clientes
+            </button>
+          )}
+        </div>
+      )}
+      {precisaPedido && pedidos.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danificado-borda bg-danificado-fundo p-3 text-sm text-danificado-texto">
+          <span>{pedidos.error.message}</span>
+          <button type="button" onClick={() => void pedidos.refetch()} className="min-h-9 font-semibold underline underline-offset-2">
+            Tentar de novo
+          </button>
         </div>
       )}
 
@@ -412,15 +532,17 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                   </>
                 ) : (
                   <>
-                    {lista && lista.status !== 'encerrada' && lista.status !== 'disparando' && (
+                    {lista && lista.status !== 'encerrada' && lista.status !== 'disparando' && pode('comercial.listas.membros') && (
                       <button onClick={() => setIsSelectionMode(true)} className="flex items-center gap-2 text-sm bg-destructive/10 text-destructive px-3 py-1.5 rounded-lg hover:bg-destructive/20">
                         <Trash2 size={16} /> Remover
                       </button>
                     )}
+                    {pode('comercial.listas.exportar') && (
                     <button onClick={handleExportarCSV} className="flex items-center gap-2 text-sm bg-primary/10 text-primary px-3 py-1.5 rounded-lg hover:bg-primary/20">
                       <Download size={16} /> Exportar CSV
                     </button>
-                    {lista.status === 'disparando' ? (
+                    )}
+                    {!pode('comercial.listas.disparar') ? null : lista.status === 'disparando' ? (
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <div className="flex items-center gap-2 text-sm bg-orange-500/10 text-orange-500 px-3 py-1.5 rounded-lg font-medium">
                           <Loader2 size={16} className="animate-spin" />
@@ -437,9 +559,9 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                     ) : lista.status !== 'encerrada' && (
                       <button
                         id="btn-disparar-lista"
-                        onClick={() => setIsDispararOpen(true)}
-                        disabled={!DISPARO_LIBERADO}
-                        title={DISPARO_LIBERADO ? undefined : MOTIVO_DISPARO_TRAVADO}
+                        onClick={() => (temModelo ? setIsDispararOpen(true) : setFaltaModelo(true))}
+                        disabled={!DISPARO_LIBERADO || noTeste}
+                        title={noTeste ? FRASE_NAO_SAI : DISPARO_LIBERADO ? undefined : MOTIVO_DISPARO_TRAVADO}
                         className="flex items-center gap-2 text-sm bg-primary text-primary-foreground px-3 py-1.5 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary"
                       >
                         <Send size={16} /> Disparar
@@ -449,6 +571,20 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                 )}
               </div>
             </div>
+            {soProblemas && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-atencao-fundo px-4 py-2 text-sm text-atencao-texto">
+                <span className="flex items-center gap-2 font-medium">
+                  <Filter aria-hidden size={14} /> Mostrando só os clientes com problema ({membrosVisiveis.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSoProblemas(false)}
+                  className="min-h-9 rounded-md px-2 font-semibold underline underline-offset-2 hover:no-underline"
+                >
+                  Mostrar todos
+                </button>
+              </div>
+            )}
             <div className="overflow-x-auto max-h-[clamp(24rem,70vh,62rem)]">
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted/50 text-muted-foreground sticky top-0">
@@ -476,7 +612,14 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {membros.map(m => (
+                  {soProblemas && membrosVisiveis.length === 0 && (
+                    <tr>
+                      <td colSpan={isSelectionMode ? 6 : 5} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                        Nenhum cliente com problema nesta lista.
+                      </td>
+                    </tr>
+                  )}
+                  {membrosVisiveis.map(m => (
                     <tr key={m.id} className={`hover:bg-muted/30 ${selectedIds.has(m.id) ? 'bg-primary/5' : ''}`}>
                       {isSelectionMode && (
                         <td className="px-4 py-3 text-center">
@@ -493,7 +636,68 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                           </button>
                         </td>
                       )}
-                      <td className="px-4 py-3">{m.nome_cliente}</td>
+                      <td className="px-4 py-3">
+                        {editandoMembroId === m.id ? (
+                          <span className="flex items-center gap-2">
+                            <input
+                              autoFocus
+                              type="text"
+                              aria-label={`Nome do cliente ${m.telefone}`}
+                              value={nomeMembro}
+                              maxLength={120}
+                              disabled={salvandoNomeMembro}
+                              onChange={(e) => setNomeMembro(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') void salvarNomeMembro(m);
+                                if (e.key === 'Escape') setEditandoMembroId(null);
+                              }}
+                              className="min-h-10 w-full min-w-40 rounded-md border border-primary/40 bg-background px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void salvarNomeMembro(m)}
+                              disabled={salvandoNomeMembro}
+                              className="inline-flex min-h-10 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                            >
+                              {salvandoNomeMembro ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Salvar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditandoMembroId(null)}
+                              disabled={salvandoNomeMembro}
+                              className="inline-flex min-h-10 items-center rounded-md bg-muted px-3 text-xs text-muted-foreground hover:bg-muted/80"
+                            >
+                              Cancelar
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="flex flex-col gap-1">
+                            <span className="flex items-center gap-1">
+                              <span className={m.nome_cliente?.trim() ? undefined : 'italic text-muted-foreground'}>
+                                {m.nome_cliente?.trim() || 'sem nome'}
+                              </span>
+                              {/* o lápis só onde o problema é o nome; o resto se resolve removendo */}
+                              {problemas.semNome.includes(m.id) && listaEditavel && m.status === 'aguardando_envio' && pode('comercial.listas.corrigir_nome') && (
+                                <button
+                                  type="button"
+                                  onClick={() => iniciarEdicaoMembro(m)}
+                                  aria-label={`Corrigir o nome de ${m.nome_cliente?.trim() || m.telefone}`}
+                                  title="Corrigir o nome"
+                                  className="toque-seguro rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                              )}
+                            </span>
+                            {problemas.motivos[m.id] && (
+                              <span className="flex items-start gap-1 text-xs text-atencao-texto">
+                                <TriangleAlert aria-hidden size={12} className="mt-0.5 shrink-0" />
+                                {problemas.motivos[m.id].join(' · ')}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">{m.telefone}</td>
                       <td className="px-4 py-3">
                         <MembroStatusBadge status={m.status} />
@@ -502,20 +706,32 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
                         <CountdownTimer membro={m} />
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {m.status === 'aguardando_envio' && (
+                        {m.status === 'aguardando_envio' && pode('comercial.listas.enviar_membro') && (
                           <button
                             onClick={() => handleRegistrarEnvio(m)}
-                            disabled={!DISPARO_LIBERADO}
-                            title={DISPARO_LIBERADO ? 'Enviar agora' : MOTIVO_DISPARO_TRAVADO}
+                            disabled={!DISPARO_LIBERADO || enviandoId !== null || noTeste}
+                            title={noTeste ? FRASE_NAO_SAI : DISPARO_LIBERADO ? 'Enviar agora' : MOTIVO_DISPARO_TRAVADO}
                             className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Send size={12} /> Enviar
+                            {enviandoId === m.id ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}{' '}
+                            {enviandoId === m.id ? 'Enviando...' : 'Enviar'}
                           </button>
                         )}
                         {m.status === 'aguardando_resposta' && (
                           <span className="text-xs bg-yellow-500/15 text-yellow-500 border border-yellow-500/25 px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 font-medium select-none">
                             <Clock size={11} /> Aguardando resposta
                           </span>
+                        )}
+                        {problemas.motivos[m.id] && listaEditavel && !isSelectionMode && pode('comercial.listas.membros') && (
+                          <button
+                            type="button"
+                            onClick={() => removerUm(m)}
+                            title="Remover da lista"
+                            aria-label={`Remover ${m.nome_cliente?.trim() || m.telefone} da lista`}
+                            className="mr-1 text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 px-2 py-1 rounded inline-flex items-center gap-1"
+                          >
+                            <Trash2 size={12} /> Remover
+                          </button>
                         )}
                         <button
                           onClick={() => setMembroAuditoria(m)}
@@ -565,47 +781,17 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
 
         {/* Sidebar Direita */}
         <div className="w-full lg:w-80 space-y-4">
-          <div className="bg-card border border-border rounded-xl shadow-sm p-4 sticky top-4">
-            {/* [DT-D10, corrigido] Este campo só salva texto em
-                listas_disparo.mensagem_utilizada — o envio real ao DataCrazy
-                (enviar-proximo-disparo / disparar-membro-individual) manda só
-                {nome, telefone, membro_id, lista_id} no payload do webhook; o
-                CONTEÚDO da mensagem é definido dentro da automação do
-                DataCrazy, não aqui. O título "Mensagem Utilizada" + botão
-                "Salvar" ao lado de "Copiar" sugeria que salvar aqui já
-                enviava/aplicava a mensagem. Renomeado para deixar claro que é
-                só uma referência para colar manualmente no DataCrazy. */}
-            <h3 className="font-semibold mb-1">Mensagem de Referência</h3>
-            <p className="text-xs text-muted-foreground mb-2">
-              Anotação para você — não é enviada automaticamente. Copie e cole no gatilho da automação no DataCrazy.
-            </p>
-            <textarea
-              className={`w-full h-64 bg-background border border-input rounded-lg p-3 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none resize-none ${
-                lista.status === 'encerrada' ? 'opacity-60 cursor-not-allowed' : ''
-              }`}
-              value={mensagem}
-              onChange={e => lista.status !== 'encerrada' && setMensagem(e.target.value)}
-              readOnly={lista.status === 'encerrada'}
-              placeholder="Digite a mensagem de referência..."
-            />
-            {lista.status !== 'encerrada' && (
-              <div className="flex gap-2 mt-3">
-                <button onClick={handleCopiarMensagem} className="flex-1 flex justify-center items-center gap-2 bg-muted hover:bg-muted/80 text-foreground py-2 rounded-lg text-sm transition-colors">
-                  <Copy size={16} /> Copiar
-                </button>
-                {/* [DT-D17, corrigido] Rótulo estava invertido: mostrava "Salvo"
-                    ENQUANTO isSavingMsg=true (salvamento em andamento) e voltava
-                    para "Salvar" depois de já ter salvo — o oposto do que o
-                    texto deveria comunicar. */}
-                <button onClick={handleSalvarMensagem} disabled={isSavingMsg} className="flex-1 flex justify-center items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-2 rounded-lg text-sm transition-colors">
-                  <Save size={16} /> {isSavingMsg ? 'Salvando...' : 'Salvar'}
-                </button>
-              </div>
-            )}
-          </div>
+          <CartaoMensagem
+            lista={lista}
+            nomeExemplo={nomeExemplo}
+            pedidoExemplo={pedidoExemplo}
+            nomeInterleadsExemplo={nomeInterleadsExemplo}
+            aguardandoEnvio={totalAguardandoEnvio}
+            aoEditar={pode('comercial.listas.mensagem') ? () => setIsMensagemOpen(true) : undefined}
+          />
 
           {/* Botão "Parar contagem" — visível em qualquer status ativo (não encerrado) */}
-          {lista.status !== 'encerrada' && lista.status !== 'rascunho' && (
+          {lista.status !== 'encerrada' && lista.status !== 'rascunho' && pode('comercial.listas.disparar') && (
             <button
               id="btn-parar-contagem"
               onClick={() => setConfirmacao('encerrar_lista')}
@@ -625,10 +811,20 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
 
       <DispararModal
         isOpen={isDispararOpen}
+        podeMudarCusto={pode('comercial.listas.custo')}
         onClose={() => setIsDispararOpen(false)}
         totalAguardandoEnvio={totalAguardandoEnvio}
+        lista={lista}
+        nomeExemplo={nomeExemplo}
+        pedidoExemplo={pedidoExemplo}
+        nomeInterleadsExemplo={nomeInterleadsExemplo}
+        naoRecebem={problemas.naoRecebem.length}
+        aoVerClientes={() => {
+          setIsDispararOpen(false);
+          setSoProblemas(true);
+        }}
         onConfirm={async (intervaloSegundos, tarifaAplicada) => {
-          await iniciarFila(listaId, intervaloSegundos, tarifaAplicada);
+          await iniciarFila(listaId, intervaloSegundos, pode('comercial.listas.custo') ? tarifaAplicada : undefined);
           await fetchData();
         }}
       />
@@ -642,6 +838,34 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         />
       )}
 
+      {isMensagemOpen && (
+        <MensagemAtendimentoModal
+          lista={lista}
+          membros={membros}
+          aoFechar={() => setIsMensagemOpen(false)}
+          aoSalvar={() => {
+            setIsMensagemOpen(false);
+            void fetchDataSilent();
+          }}
+        />
+      )}
+
+      <ModalConfirmacao
+        aberto={faltaModelo}
+        titulo="Escolha o modelo antes de disparar"
+        descricao={
+          lista.status === 'disparando'
+            ? 'Esta lista está disparando sem um modelo escolhido. Pare o disparo e escolha o modelo.'
+            : 'O disparo sai pelo WhatsApp oficial com um modelo aprovado pela Meta, e esta lista ainda não tem um.'
+        }
+        rotuloConfirmar={lista.status === 'disparando' ? 'Entendi' : 'Escolher modelo'}
+        aoConfirmar={() => {
+          setFaltaModelo(false);
+          if (lista.status !== 'disparando') setIsMensagemOpen(true);
+        }}
+        aoCancelar={() => setFaltaModelo(false)}
+      />
+
       <ModalConfirmacao
         aberto={confirmacao !== null}
         titulo={confirmacao ? CONFIRMACOES[confirmacao].titulo : ''}
@@ -650,7 +874,11 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
         perigo={confirmacao ? CONFIRMACOES[confirmacao].perigo : false}
         carregando={confirmando}
         aoConfirmar={handleConfirmar}
-        aoCancelar={() => setConfirmacao(null)}
+        aoCancelar={() => {
+          setConfirmacao(null);
+          // o "Remover" da linha (SESSAO-78) marca um só sem o modo de seleção
+          if (!isSelectionMode) setSelectedIds(new Set());
+        }}
       />
     </div>
   );

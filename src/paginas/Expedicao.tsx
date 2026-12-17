@@ -22,7 +22,7 @@ import type { Aba } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { unidadesDoPedido } from '@/kanban/api'
 import { formatarDuracao, useAgora } from '@/kanban/tempo'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { listarExpedicao, voltarPedidoAoPcp } from '@/logistica/api'
 import type {
   ContagensExpedicao,
@@ -47,6 +47,7 @@ import { SeloEntregueEmParte } from '@/rotas/SeloEntregueEmParte'
 import { SeloEstado } from '@/rotas/SeloEstado'
 import { chaveDoGesto, nomeDaRota } from '@/rotas/api'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
 
 const POR_PAGINA = 20
 
@@ -96,7 +97,7 @@ const VISOES: Aba<VisaoExpedicao>[] = [
  * mudando a situação no Tiny (uma chamada, idempotente pela chave do toque).
  */
 export function Expedicao() {
-  const { perfil, tenhoAcesso, semAcesso } = useAcessoLogistica()
+  const { perfil, tenhoAcesso, semAcesso } = useAcesso('logistica.expedicao.ver')
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
@@ -582,15 +583,17 @@ function CartaoExpedicao({
             </p>
             <div className="flex flex-wrap gap-2">
               {SITUACOES_DA_VOLTA.map((situacao) => (
-                <Botao
-                  key={situacao}
-                  variante="secundaria"
-                  icone={<Undo2 />}
-                  disabled={!tinyLigado}
-                  onClick={() => aoVoltarAoPcp(situacao)}
-                >
-                  {ROTULO_VOLTAR[situacao]}
-                </Botao>
+                <Pode permissao="pedidos.pedido.voltar_pcp">
+                  <Botao
+                    key={situacao}
+                    variante="secundaria"
+                    icone={<Undo2 />}
+                    disabled={!tinyLigado}
+                    onClick={() => aoVoltarAoPcp(situacao)}
+                  >
+                    {ROTULO_VOLTAR[situacao]}
+                  </Botao>
+                </Pode>
               ))}
             </div>
             {!tinyLigado && (
@@ -665,9 +668,11 @@ function CartaoExpedicao({
         {linha.unidades_prontas > 0 && !linha.em_devolucao && (
           // SESSAO-45 (pedido do dono): a peça pronta foi para outro pedido mais urgente
           // (ou saiu por outro motivo) — este pedido volta ao PCP com o produto que saiu.
-          <Botao variante="secundaria" icone={<ArrowRightLeft />} onClick={aoLiberarPeca}>
-            Liberar para outro pedido
-          </Botao>
+          <Pode permissao="logistica.peca.liberar">
+            <Botao variante="secundaria" icone={<ArrowRightLeft />} onClick={aoLiberarPeca}>
+              Liberar para outro pedido
+            </Botao>
+          </Pode>
         )}
         <Link
           to={`/fabrica/pedidos/todos?pedido=${linha.numero}`}

@@ -15,10 +15,15 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:banco": "node supabase/testes/testar-migrations.mjs",
+    "test:banco": "node supabase/testes/testar-migrations.mjs && node supabase/testes/permissoes/provas.mjs && node supabase/testes/permissoes/espiao.mjs && node supabase/testes/permissoes/espiao-escrita.mjs",
     "banco:conferir": "node supabase/aplicar-migrations.mjs --conferir",
     "banco:aplicar": "node supabase/aplicar-migrations.mjs",
-    "admin:bootstrap": "node supabase/bootstrap-admin.mjs"
+    "admin:bootstrap": "node supabase/bootstrap-admin.mjs",
+    "test:permissoes": "node supabase/testes/permissoes/provas.mjs",
+    "permissoes:gerar": "node scripts/permissoes/gerar.mjs",
+    "teste:permissoes": "node scripts/teste-permissoes/subir.mjs",
+    "teste:permissoes:desligar": "node scripts/teste-permissoes/desligar.mjs",
+    "teste:permissoes:matriz": "node scripts/teste-permissoes/matriz.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -39,6 +44,7 @@
     "livekit-client": "2.26.0",
     "lucide-react": "^1.34.0",
     "papaparse": "5.5.4",
+    "pdfjs-dist": "^5.7.284",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hot-toast": "2.6.0",

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BarChart3, FileText, ImagePlus, Paperclip, Upload } from 'lucide-react'
+import { BarChart3, CalendarClock, FileText, ImagePlus, Paperclip, Upload, UserRound } from 'lucide-react'
 import { MenuDeAcoes } from '../componentes/MenuDeAcoes'
 import type { PropsEncaixe } from './contrato'
 import { ModalNovaEnqueteSobDemanda as ModalNovaEnquete } from '../grupos/sobDemanda'
+import { ModalContatoSobDemanda, ModalEventoSobDemanda } from '../contatoEvento/sobDemanda'
 
 /**
  * ENCAIXE DOS ARQUIVOS — frente de arquivos (SESSAO-61): o clipe ("Foto ou
@@ -44,13 +45,14 @@ function comNome(arquivos: File[]): File[] {
  * SESSAO-66 (junção): a ENQUETE (frente de grupos) entra como item do clipe,
  * como no WhatsApp — `comEnquete` só nos grupos e canais, fora da edição.
  */
-export function EncaixeAnexo(props: PropsEncaixe & { comEnquete?: boolean }) {
+export function EncaixeAnexo(props: PropsEncaixe & { comEnquete?: boolean; eu?: string }) {
   const ancora = useRef<HTMLSpanElement>(null)
   const entradaMidia = useRef<HTMLInputElement>(null)
   const entradaDoc = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [escolhidos, setEscolhidos] = useState<File[] | null>(null)
   const [enqueteAberta, setEnqueteAberta] = useState(false)
+  const [formulario, setFormulario] = useState<'contato' | 'evento' | null>(null)
   const [soltando, setSoltando] = useState<HTMLElement | null>(null)
   const desabilitado = props.desabilitado
 
@@ -151,12 +153,19 @@ export function EncaixeAnexo(props: PropsEncaixe & { comEnquete?: boolean }) {
         aberto={menu !== null}
         ancora={menu}
         rotulo="Anexar"
+        // SESSAO-70 (o dono, 03/12: "Veja o botão de clip do WhatsApp"): a ordem do
+        // WhatsApp, só com o que existe na plataforma — Documento, Fotos e vídeos,
+        // Contato, Enquete (grupos e canais), Evento. Ícones coloridos pelos tokens.
         itens={[
-          { rotulo: 'Foto ou vídeo', icone: <ImagePlus />, aoEscolher: () => entradaMidia.current?.click() },
-          { rotulo: 'Documento', icone: <FileText />, aoEscolher: () => entradaDoc.current?.click() },
-          ...(props.comEnquete
-            ? [{ rotulo: 'Enquete', icone: <BarChart3 />, aoEscolher: () => setEnqueteAberta(true) }]
+          { rotulo: 'Documento', icone: <FileText />, cor: 'bg-etiqueta-violeta-fundo text-etiqueta-violeta-texto', aoEscolher: () => entradaDoc.current?.click() },
+          { rotulo: 'Fotos e vídeos', icone: <ImagePlus />, cor: 'bg-etiqueta-azul-fundo text-etiqueta-azul-texto', aoEscolher: () => entradaMidia.current?.click() },
+          ...(props.eu
+            ? [{ rotulo: 'Contato', icone: <UserRound />, cor: 'bg-etiqueta-ciano-fundo text-etiqueta-ciano-texto', aoEscolher: () => setFormulario('contato') }]
             : []),
+          ...(props.comEnquete
+            ? [{ rotulo: 'Enquete', icone: <BarChart3 />, cor: 'bg-atencao-fundo text-atencao-texto', aoEscolher: () => setEnqueteAberta(true) }]
+            : []),
+          { rotulo: 'Evento', icone: <CalendarClock />, cor: 'bg-etiqueta-rosa-fundo text-etiqueta-rosa-texto', aoEscolher: () => setFormulario('evento') },
         ]}
         aoFechar={() => setMenu(null)}
       />
@@ -171,6 +180,10 @@ export function EncaixeAnexo(props: PropsEncaixe & { comEnquete?: boolean }) {
           </div>,
           soltando,
         )}
+      {props.eu && (
+        <ModalContatoSobDemanda eu={props.eu} aberto={formulario === 'contato'} aoFechar={() => setFormulario(null)} enviar={props.enviar} />
+      )}
+      <ModalEventoSobDemanda aberto={formulario === 'evento'} aoFechar={() => setFormulario(null)} enviar={props.enviar} />
       {props.comEnquete && (
         <ModalNovaEnquete aberto={enqueteAberta} aoFechar={() => setEnqueteAberta(false)} enviar={props.enviar} />
       )}

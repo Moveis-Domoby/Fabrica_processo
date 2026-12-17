@@ -23,6 +23,9 @@ import {
   versoesDaMensagemDoCard,
 } from './conversa'
 import type { CacheConversa, ItemDaConversa } from './conversa'
+import { pode } from '@/permissoes/motor'
+import type { OperadorIdentificado } from '@/autenticacao/api'
+import { ModalPinOperador } from '@/tablet/ModalPinOperador'
 
 const SEM_RELEITURA = {
   staleTime: Infinity,
@@ -114,7 +117,16 @@ export function ConversaDoCard({
   const cardId = janela.card.id
   const { perfil } = useSessao()
   const eu = perfil?.id ?? ''
-  const souAdmin = perfil?.papel === 'admin'
+  const veHistorico = pode(perfil, 'producao.card.mensagem_historico')
+  // SESSAO-76c (A-027): escrever é uma permissão — quem não pode continua LENDO.
+  // No tablet escreve quem digita o PIN: o banco confere a permissão DESSA pessoa.
+  const tablet = modo === 'tablet'
+  const setorDoPin = janela.card.setor_atual_id
+  const podeComentar = tablet
+    ? !janela.arquivado_em && setorDoPin !== null
+    : pode(perfil, 'producao.card.comentar')
+  const podeMexerNasMinhas = !tablet && pode(perfil, 'producao.card.mensagem_propria')
+  const [pedindoPin, setPedindoPin] = useState(false)
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
   const [tudo, setTudo] = useState(false)
@@ -146,7 +158,7 @@ export function ConversaDoCard({
               editada_em: item.editada_em,
               apagada_em: item.apagada_em,
               // o admin guarda o texto da apagada (ele vê — D-131)
-              ...(item.texto !== null || !souAdmin ? { texto: item.texto } : {}),
+              ...(item.texto !== null || !veHistorico ? { texto: item.texto } : {}),
             }),
           )
       },
@@ -167,7 +179,7 @@ export function ConversaDoCard({
       clearTimeout(desistir)
       parar()
     }
-  }, [cardId, clienteQuery, souAdmin])
+  }, [cardId, clienteQuery, veHistorico])
 
   const consulta = useInfiniteQuery({
     queryKey: chaveDaConversa(cardId, tudo),
@@ -218,22 +230,23 @@ export function ConversaDoCard({
   }
 
   const enviar = useMutation({
-    mutationFn: () =>
+    mutationFn: (operador?: OperadorIdentificado) =>
       mandarMensagemNoCard({
         cardId,
         texto: texto.trim(),
         // só os que ficaram no texto
         mencoes: mencoes.filter((p) => texto.includes(`@${p.nome}`)).map((p) => p.id),
         chave,
+        operadorId: operador?.usuario_id ?? null,
       }),
-    onSuccess: (id) => {
+    onSuccess: (id, operador) => {
       // a própria mensagem entra na hora (o canal também a traz — sem repetir)
       const nova: ItemDaConversa = {
         id,
         tipo: 'mensagem',
-        autor_id: eu,
-        autor_nome: perfil?.nome ?? 'Você',
-        autor_foto: perfil?.foto_caminho ?? null,
+        autor_id: operador?.usuario_id ?? eu,
+        autor_nome: operador?.nome ?? perfil?.nome ?? 'Você',
+        autor_foto: operador ? (operador.foto_caminho ?? null) : (perfil?.foto_caminho ?? null),
         texto: texto.trim(),
         mencoes: mencoes
           .filter((p) => texto.includes(`@${p.nome}`))
@@ -261,9 +274,15 @@ export function ConversaDoCard({
         tom: 'danificado',
       }),
   })
+  // no tablet o PIN vem antes de mandar (sai no nome de quem digitou)
+  function mandar() {
+    if (!texto.trim() || enviar.isPending) return
+    if (tablet) setPedindoPin(true)
+    else enviar.mutate(undefined)
+  }
   function aoEnviar(e: FormEvent) {
     e.preventDefault()
-    if (texto.trim() && !enviar.isPending) enviar.mutate()
+    mandar()
   }
   function aoTeclar(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -272,14 +291,20 @@ export function ConversaDoCard({
         escolherMencao(sugestoes.data[0])
         return
       }
-      if (texto.trim() && !enviar.isPending) enviar.mutate()
+      mandar()
     }
   }
 
   // rola para o fim quando chega mensagem nova
+  // ↪️ SESSAO-73: ao abrir, só a lista da conversa rola — no celular o
+  // scrollIntoView levava a janela inteira para baixo e escondia o topo (a capa)
   const ultimaId = itens.at(-1)?.id
+  const abriu = useRef(false)
   useEffect(() => {
-    fimRef.current?.scrollIntoView({ block: 'nearest' })
+    const fim = fimRef.current
+    if (abriu.current) fim?.scrollIntoView({ block: 'nearest' })
+    else if (fim?.parentElement) fim.parentElement.scrollTop = fim.parentElement.scrollHeight
+    if (ultimaId !== undefined) abriu.current = true
   }, [ultimaId])
 
   return (
@@ -344,8 +369,8 @@ export function ConversaDoCard({
               key={item.id}
               item={item}
               cardId={cardId}
-              minha={item.autor_id === eu}
-              souAdmin={souAdmin}
+              minha={item.autor_id === eu && podeMexerNasMinhas}
+              veHistorico={veHistorico}
             />
           ) : (
             <p
@@ -361,9 +386,20 @@ export function ConversaDoCard({
         <div ref={fimRef} />
       </div>
 
-      {modo === 'tablet' ? (
+      {tablet && setorDoPin !== null && (
+        <ModalPinOperador
+          acao={pedindoPin ? 'Escrever no card' : null}
+          setorId={setorDoPin}
+          aoFechar={() => setPedindoPin(false)}
+          aoIdentificado={(operador) => {
+            setPedindoPin(false)
+            enviar.mutate(operador)
+          }}
+        />
+      )}
+      {!podeComentar ? (
         <p className="border-t border-borda px-4 py-3 text-xs text-texto-suave">
-          No tablet a conversa é só para ler — escreva pelo computador ou pelo celular.
+          Você pode ler a conversa, mas não escrever nela.
         </p>
       ) : (
         <form
@@ -437,12 +473,12 @@ function Mensagem({
   item,
   cardId,
   minha,
-  souAdmin,
+  veHistorico,
 }: {
   item: ItemDaConversa
   cardId: number
   minha: boolean
-  souAdmin: boolean
+  veHistorico: boolean
 }) {
   const clienteQuery = useQueryClient()
   const notificar = useNotificacao()
@@ -482,7 +518,7 @@ function Mensagem({
   const apagar = useMutation({
     mutationFn: () => apagarMensagemDoCard(item.id),
     onSuccess: () => {
-      trocar({ apagada_em: new Date().toISOString(), ...(souAdmin ? {} : { texto: null }) })
+      trocar({ apagada_em: new Date().toISOString(), ...(veHistorico ? {} : { texto: null }) })
       setConfirmando(false)
       void clienteQuery.invalidateQueries({ queryKey: ['card-janela', cardId] })
     },
@@ -536,7 +572,7 @@ function Mensagem({
         ) : apagada ? (
           <p className="mt-0.5 text-sm text-texto-fraco italic">
             Mensagem apagada
-            {souAdmin && item.texto && (
+            {veHistorico && item.texto && (
               <span className="mt-0.5 block text-texto-suave not-italic line-through">
                 “{item.texto}”
               </span>
@@ -596,7 +632,7 @@ function Mensagem({
                 )}
               </>
             )}
-            {souAdmin && item.editada_vezes > 0 && (
+            {veHistorico && item.editada_vezes > 0 && (
               <Botao
                 variante="fantasma"
                 tamanho="sm"

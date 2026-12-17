@@ -13,6 +13,10 @@ import { CartaoParadaDoDia } from './ParadaAvulsaDoDia'
  * Salva pela porta de sempre, com o id da parada.
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// SESSAO-74: os botões perguntam ao motor — aqui, quem olha pode tudo (o dono)
+vi.mock('@/autenticacao/sessao-contexto', () => ({
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] }, vinculos: [] }),
+}))
 vi.mock('./MapaPinoParada', () => ({ default: () => <p>mapa</p> }))
 vi.mock('./api', async (original) => {
   const real = await original<typeof import('./api')>()

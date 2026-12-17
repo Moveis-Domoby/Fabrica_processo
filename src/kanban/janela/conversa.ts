@@ -50,13 +50,15 @@ export async function mandarMensagemNoCard(parametros: {
   texto: string
   mencoes: string[]
   chave: string
+  /** SESSAO-76c: no tablet, quem digitou o PIN (o banco confere a permissão dela). */
+  operadorId?: string | null
 }): Promise<number> {
   const { data, error } = await supabase.rpc('plt_fn_card_comentar', {
     p_card_id: parametros.cardId,
     p_texto: parametros.texto,
     p_mencoes: parametros.mencoes.length > 0 ? parametros.mencoes : null,
     p_chave: parametros.chave,
-    p_operador_id: null,
+    p_operador_id: parametros.operadorId ?? null,
   })
   if (error) throw new Error(error.message)
   return data as number

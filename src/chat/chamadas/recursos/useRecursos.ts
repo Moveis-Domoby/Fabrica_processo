@@ -124,6 +124,12 @@ const nomeDe = (p: Participant | undefined) => p?.name || 'Alguém'
 export interface OpcoesRecursos {
   eu: string
   avisar: (titulo: string) => void
+  /**
+   * SESSAO-72b: quem administra me silenciou — o microfone fica no mudo (e deixa
+   * de ser "quero", para a permissão que chegar depois não o reabrir). Devolve se
+   * a pessoa deve ser avisada (só quem estava com o microfone ligado ou ia ligar).
+   */
+  aoSerSilenciado?: () => boolean
 }
 
 export function useRecursos(sala: Room, o: OpcoesRecursos) {
@@ -133,9 +139,11 @@ export function useRecursos(sala: Room, o: OpcoesRecursos) {
   const [quadro] = useState(() => new QuadroRabiscos())
   const contador = useRef(0)
   const avisar = useRef(o.avisar)
+  const silenciado = useRef(o.aoSerSilenciado)
   useEffect(() => {
     avisar.current = o.avisar
-  }, [o.avisar])
+    silenciado.current = o.aoSerSilenciado
+  }, [o.avisar, o.aoSerSilenciado])
   const meuLimiteReacoes = useRef(novoLimiteReacoes())
   const limitesDeQuem = useRef(new Map<string, { reacoes: Limite; tracos: Limite }>())
   const estadoMeu = useRef<{ mao: number | null; rabiscos: boolean }>({ mao: null, rabiscos: false })
@@ -233,7 +241,12 @@ export function useRecursos(sala: Room, o: OpcoesRecursos) {
           definirLiberado(quem, r.rabiscos)
           return
         case 'moderacao':
-          if (r.acao === 'silenciou') avisar.current(`${r.por} silenciou o seu microfone. Ligue de novo quando quiser falar.`)
+          if (r.acao !== 'silenciou') return
+          // SESSAO-72b: continua no mudo mesmo que o microfone ainda nem tenha subido
+          // (a pergunta do navegador aberta) — o "liberou, ligou" não o reabre. O aviso
+          // só para quem estava com o microfone ligado (ou ia ligar ao permitir).
+          if (silenciado.current?.() ?? true)
+            avisar.current(`${r.por} silenciou o seu microfone. Ligue de novo quando quiser falar.`)
           return
       }
     }

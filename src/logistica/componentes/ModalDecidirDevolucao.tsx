@@ -13,6 +13,7 @@ import {
   ROTULO_DESTINO_FINAL,
 } from '../devolucao'
 import type { DecisaoDevolucao, DestinoFinalAjuste } from '../devolucao'
+import { Pode } from '@/permissoes/Pode'
 
 const ICONE_DECISAO: Record<DecisaoDevolucao, React.ReactNode> = {
   reenviar: <Truck aria-hidden className="size-5" />,
@@ -374,13 +375,16 @@ export function ModalDecidirDevolucao({
                 <Botao variante="secundaria" icone={<Undo2 />} onClick={aoFechar}>
                   Fechar
                 </Botao>
-                <Botao
-                  disabled={!pronto}
-                  carregando={aplicar.isPending}
-                  onClick={() => aplicar.mutate()}
-                >
-                  Aplicar a decisão
-                </Botao>
+                {/* SESSAO-76c: decidir é uma permissão própria (ver as devoluções é outra) */}
+                <Pode permissao="logistica.devolucao.decidir">
+                  <Botao
+                    disabled={!pronto}
+                    carregando={aplicar.isPending}
+                    onClick={() => aplicar.mutate()}
+                  >
+                    Aplicar a decisão
+                  </Botao>
+                </Pode>
               </div>
             </>
           )}

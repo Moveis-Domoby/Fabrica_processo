@@ -35,6 +35,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/dashboards/qualidade', () => import('@/paginas/dashboards/Qualidade')],
   ['/dashboards/motivos', () => import('@/paginas/dashboards/Motivos')],
   ['/configuracoes/equipe', () => import('@/paginas/Equipe')],
+  ['/configuracoes/cargos', () => import('@/paginas/Cargos')],
   ['/configuracoes/setores-e-etapas', () => import('@/paginas/Estrutura')],
   ['/configuracoes/avisos', () => import('@/paginas/ConfigAvisos')],
   ['/configuracoes/chat', () => import('@/paginas/ConfigChat')],
@@ -44,10 +45,13 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/configuracoes/api', () => import('@/paginas/AdminApi')],
   ['/configuracoes/caminhoes', () => import('@/paginas/Caminhoes')],
   ['/configuracoes/chamadas', () => import('@/paginas/ConfigChamadas')],
+  ['/configuracoes/interleads', () => import('@/paginas/ConfigInterleads')],
+  ['/configuracoes/mensagens-entrega', () => import('@/paginas/ConfigMensagensEntrega')],
   ['/configuracoes/utilitarios', () => import('@/paginas/Utilitarios')],
   ['/configuracoes/espaco', () => import('@/paginas/EspacoArquivos')],
   ['/super-admin/automacoes', () => import('@/paginas/Automacoes')],
   ['/super-admin/auditoria', () => import('@/paginas/Auditoria')],
+  ['/super-admin/modo-espiao', () => import('@/paginas/ModoEspiao')],
 ]
 
 const pedidos = new Set<string>()

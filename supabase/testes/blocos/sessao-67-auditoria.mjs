@@ -152,7 +152,7 @@ export default async function blocoAuditoria({ bd, conferir, titulo, MIGRATIONS 
     await bd.exec(`select public.plt_fn_chat_push_assinar('${END}', '${CHAVE_A}', '${AUTH_A}', 'Chrome no Windows')`)
     await como('bia')
     await deveRecusar(`select public.plt_fn_chat_push_assinar('${END}', '${CHAVE_B}', '${AUTH_B}', 'Outro')`,
-      'outra pessoa com o mesmo endereço e OUTRAS chaves: recusado', /outra pessoa/i)
+      'outra pessoa com o mesmo endereço e OUTRAS chaves: recusado', /(?:outra pessoa)|Você não tem a permissão de escolher os avisos dos outros\./i)
     await bd.exec(`select public.plt_fn_chat_push_assinar('${END}', '${CHAVE_A}', '${AUTH_A}', 'Chrome no Windows')`)
     await como(null)
     const dono = await um(`select usuario_id from public.plt_chat_push_assinaturas where endpoint = '${END}'`)

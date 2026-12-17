@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, EyeOff, Factory, PackageCheck, StickyNote, Undo2 } f
 import { Botao, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
+import { pode, podeAlguma } from '@/permissoes/motor'
 import { buscarEtapasAtivas, janelaLiberacao, liberarNoPcp } from '../api'
 import type { MesmaPeca, ReposicaoResumo, SugestaoAlocacao, SugestaoProducao, UnidadeLiberacao } from '../api'
 import type { Card, Etapa, ItemKanban, PedidoResumo, Setor } from '../tipos'
@@ -83,6 +84,8 @@ export function ModalLiberarPedido({
   aoOcultarPedido,
 }: ModalLiberarPedidoProps) {
   const { perfil } = useSessao()
+  // SESSAO-76c: usar a peça do estoque é dar uma peça ao pedido (a mesma pergunta da porta)
+  const podeAlocar = podeAlguma(perfil, ['logistica.peca.alocar', 'pcp.pedido.liberar'])
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
 
@@ -305,11 +308,20 @@ export function ModalLiberarPedido({
       setErro('Selecione pelo menos uma unidade para liberar.')
       return
     }
+    // SESSAO-76c: liberar só uma parte do pedido é uma permissão à parte (o banco confere de novo)
+    if (
+      !ehReposicao &&
+      selecionadas.length < pendentes.length &&
+      !pode(perfil, 'pcp.pedido.liberar_parcial')
+    ) {
+      setErro('Você não tem a permissão de liberar só uma parte do pedido — selecione todas as unidades.')
+      return
+    }
     const semDestino = selecionadas.filter(
       (l) =>
         l.setorId === '' &&
         (usaMesma(l) ||
-          (!(l.usarEstoque && sugestaoPorChave.has(l.chave)) &&
+          (!(l.usarEstoque && podeAlocar && sugestaoPorChave.has(l.chave)) &&
             !(usaProducao(l) && producaoPorChave.has(l.chave)))),
     )
     if (semDestino.length > 0) {
@@ -331,7 +343,7 @@ export function ModalLiberarPedido({
             peca_volta_id: mesma.peca_card_id,
           }
         }
-        const sugestao = l.usarEstoque ? sugestaoPorChave.get(l.chave) : undefined
+        const sugestao = l.usarEstoque && podeAlocar ? sugestaoPorChave.get(l.chave) : undefined
         const emProducao = usaProducao(l) ? producaoPorChave.get(l.chave) : undefined
         return sugestao
           ? {
@@ -428,7 +440,7 @@ export function ModalLiberarPedido({
             // SESSAO-24: peça igual sem dono no estoque para esta unidade.
             const sugestao =
               linha.jaLiberada || usandoMesma ? undefined : sugestaoPorChave.get(linha.chave)
-            const usandoEstoque = sugestao !== undefined && linha.usarEstoque
+            const usandoEstoque = sugestao !== undefined && linha.usarEstoque && podeAlocar
             // D-201: peça igual sem dono que ainda está em produção (o estoque não cobre).
             const emProducao =
               linha.jaLiberada || sugestao || usandoMesma ? undefined : producaoPorChave.get(linha.chave)
@@ -510,7 +522,7 @@ export function ModalLiberarPedido({
                   </label>
                 )}
 
-                {sugestao && linha.selecionada && (
+                {sugestao && linha.selecionada && podeAlocar && (
                   <label
                     className={cn(
                       'ml-8 flex min-h-toque-md cursor-pointer items-center gap-3 rounded-dm border px-3 py-2 text-sm',
@@ -530,7 +542,7 @@ export function ModalLiberarPedido({
                       <span className="font-medium text-texto">
                         {sugestao.reservada
                           ? 'Peça do estoque reservada para este pedido — usar?'
-                          : `Há ${sugestao.pecas_iguais} igual${sugestao.pecas_iguais === 1 ? '' : 'is'} no estoque, sem dono — usar?`}
+                          : `Há ${sugestao.pecas_iguais} ${sugestao.pecas_iguais === 1 ? 'igual' : 'iguais'} no estoque, sem dono — usar?`}
                       </span>
                       <span className="text-xs text-texto-suave">
                         {sugestao.reservada
@@ -635,12 +647,12 @@ export function ModalLiberarPedido({
               <strong>Ocultar do PCP</strong>.
             </span>
             <span className="flex flex-wrap gap-2">
-              {aoCancelarPedido && (
+              {aoCancelarPedido && pode(perfil, 'pcp.pedido.cancelar') && (
                 <Botao variante="secundaria" tamanho="sm" icone={<Ban />} onClick={aoCancelarPedido}>
                   Cancelar pedido
                 </Botao>
               )}
-              {aoOcultarPedido && (
+              {aoOcultarPedido && podeAlguma(perfil, ['pcp.pedido.ocultar', 'pcp.pedido.remover']) && (
                 <Botao variante="secundaria" tamanho="sm" icone={<EyeOff />} onClick={aoOcultarPedido}>
                   Ocultar do PCP
                 </Botao>

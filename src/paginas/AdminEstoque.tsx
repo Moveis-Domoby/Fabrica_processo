@@ -28,6 +28,7 @@ import {
 import { formatarQuantidade, idadeDaLeitura } from '@/logistica/estoque'
 import { ReservasPresasTiny } from '@/logistica/componentes/ReservasPresasTiny'
 import { useAoVivo } from '@/lib/aoVivo'
+import { pode } from '@/permissoes/motor'
 
 /**
  * Painel admin → Estoque (Ajuste Estoque 2 — D-83/D-87; rodada do dono 30/09):
@@ -53,6 +54,8 @@ export function AdminEstoque() {
 
   // Top X (rodada do dono, 30/09: mudou das Configurações do Estoque para cá).
   const topX = config?.top_x ?? 20
+  const { perfil: perfilTopX } = useSessao()
+  const podeTopX = pode(perfilTopX, 'logistica.estoque.minimos')
   const [topXTexto, setTopXTexto] = useState<string | null>(null)
   const topXDigitado = topXTexto === null ? topX : Number(topXTexto)
   const topXValido = Number.isInteger(topXDigitado) && topXDigitado >= 1 && topXDigitado <= 50
@@ -215,7 +218,7 @@ export function AdminEstoque() {
             className="flex items-end gap-1.5"
             onSubmit={(e) => {
               e.preventDefault()
-              if (topXValido && topXDigitado !== topX) salvarTopX.mutate(topXDigitado)
+              if (podeTopX && topXValido && topXDigitado !== topX) salvarTopX.mutate(topXDigitado)
             }}
           >
             <div className="w-24">
@@ -242,7 +245,8 @@ export function AdminEstoque() {
                 </span>
               </Dica>
             </span>
-            {topXTexto !== null && topXValido && topXDigitado !== topX && (
+            {/* SESSAO-76c: o Top X é dos mínimos (a mesma permissão da porta) */}
+            {topXTexto !== null && topXValido && topXDigitado !== topX && podeTopX && (
               <Botao type="submit" variante="secundaria" carregando={salvarTopX.isPending}>
                 Salvar
               </Botao>
@@ -316,7 +320,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
  */
 function CartaoTiny() {
   const { perfil } = useSessao()
-  const souAdmin = perfil?.papel === 'admin'
+  const podeLigarTiny = pode(perfil, 'configuracoes.estoque.gerir')
   const agora = useAgora()
   const [aberto, setAberto] = useState(true)
   const [confirmando, setConfirmando] = useState<'ligar' | 'desligar' | null>(null)
@@ -460,7 +464,7 @@ function CartaoTiny() {
       {aberto && <ReservasPresasTiny ativo agora={agora} />}
 
       {aberto &&
-        souAdmin &&
+        podeLigarTiny &&
         (confirmando ? (
           <div className="flex max-w-xl flex-col gap-2 rounded-dm-lg border border-atencao-borda bg-atencao-fundo p-3">
             <p className="text-sm text-atencao-texto">

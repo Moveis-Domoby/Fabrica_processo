@@ -153,3 +153,15 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### A-301
 
 - [2026-12-03] **A-301** (Claude Code, SESSAO-71) · **Dar uma leitura a mais SEM recriar a porta que outra sessão em paralelo também recria.** O super admin precisava ler as mensagens e a mídia de um grupo vazio, mas a porta das mensagens (`plt_fn_chat_mensagens_v2`) é recriada pela SESSAO-70, que sobe ANTES — recriá-la aqui a partir da versão da main desfaria o contato e o evento. *Solução:* uma **porta-envelope** (`plt_fn_chat_vazia_mensagens`/`_midia`) que confere quem é e que o grupo está vazio, liga uma **marca de transação** (`set_config('plt.chat_vazia_leitura', id, true)`), chama a porta comum (a versão viva, seja qual for) e desliga a marca; a regra de participação (`fn_chat_participa`) aceita a conversa da marca. O navegador não liga marca de transação (o PostgREST só deixa `request.*`), e a bateria prova que a marca não vaza (reagir logo depois, na mesma transação, é recusado). Antes de recriar qualquer função, conferir a lista das que as migrations das sessões paralelas recriam (`grep "create or replace function"` no arquivo delas).
+
+### E-423
+
+- [2026-12-11] **E-423** (Claude Code, SESSAO-76, fila) · **"delete from" contava como leitura** no guarda do filtro do espião: a regra `from|join <tabela marcada>` pegava `delete from public.plt_programacoes`, e a porta de "desprogramar" ficava acusada de ler sem o filtro (sem nada a filtrar). **Correção:** a busca ignora `from` precedido de `delete` (nos dois lados: o gerador e a prova), e a gravação fica com o guarda da tabela.
+
+### E-425
+
+- [2026-12-11] **E-425** (Claude Code, SESSAO-80, fila) · **`texto[] || 'palavra'` no plpgsql quebra em tempo de execução: o literal sem tipo vira `text[]` e o Postgres tenta lê-lo como lista** ("malformed array literal") — a função compilou e só caiu quando a mudança aconteceu. *Correção:* `array_append(v_lista, 'palavra')` (ou `'palavra'::text`). O teste que passou pela linha (o salvar com algo mudado) pegou; o que só confere a recusa não pegaria.
+
+### E-433
+
+- [2026-12-14] **E-433** (Claude Code, SESSAO-82, fila) · **Comparar com um valor que pode ser nulo abriu o que devia ficar fechado.** A porta do dia do Painel do vendedor decidia "é do vendedor?" com `pa.vendedor = v_q.codigo`; no pedido da fábrica (sem vendedor) a comparação dá **nulo**, `not (falso or nulo)` dá nulo, e o `case` caiu no ramo de baixo — o que mostrava TUDO (cliente, valor, rua, ponto). Nos previstos, o mesmo nulo tirava o pedido das duas listas. A prova do anonimato (serializar a resposta inteira e procurar cada dado de outro) pegou na primeira rodada. **Correção:** `coalesce(a = b, false)` em toda condição de anonimato; o ramo que abre os dados é o que precisa da condição verdadeira, nunca o de "senão"; a prova tem um pedido sem vendedor de propósito.

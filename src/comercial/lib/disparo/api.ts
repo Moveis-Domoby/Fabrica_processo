@@ -108,15 +108,6 @@ export async function criarListaRascunho(nome: string, membros: any[]): Promise<
   return lista as ListaDisparo;
 }
 
-export async function salvarMensagem(listaId: string, mensagem: string) {
-  const { error } = await supabase
-    .from('listas_disparo')
-    .update({ mensagem_utilizada: mensagem })
-    .eq('id', listaId);
-  
-  if (error) throw error;
-}
-
 export async function iniciarFila(listaId: string, intervaloSegundos: number, tarifaAplicada?: number): Promise<void> {
   // Trava da união (D-46): marcar a lista como `disparando` é armar a fila —
   // no cutover o cron nasce e mandaria tudo. Até lá, nenhum caminho passa.
@@ -133,12 +124,16 @@ export async function iniciarFila(listaId: string, intervaloSegundos: number, ta
     payload.tarifa_aplicada = tarifaAplicada;
   }
 
-  const { error: listaError } = await supabase
+  // SESSAO-77: pela tela, lista sem modelo não dispara
+  const { data: iniciadas, error: listaError } = await supabase
     .from('listas_disparo')
     .update(payload)
-    .eq('id', listaId);
+    .eq('id', listaId)
+    .not('modelo', 'is', null)
+    .select('id');
 
   if (listaError) throw listaError;
+  if (!iniciadas?.length) throw new Error('Escolha o modelo antes de disparar.');
 
   const { error: eventoError } = await supabase
     .from('listas_disparo_eventos')

@@ -14,7 +14,7 @@ import { Botao, Campo, Selecao, Tabela, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehSuperAdmin } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import {
   CHAVE_API_INTEGRACOES,
   EVENTOS_WEBHOOK,
@@ -195,7 +195,7 @@ export function AdminApi() {
       />
 
       {/* ---------------- API nova do Tiny da fábrica (SESSAO-33 · D-142) ---------------- */}
-      {ehSuperAdmin(perfil) && (
+      {pode(perfil, 'super.tiny') && (
         <section className="flex flex-col gap-3">
           <h2 className="flex items-center gap-2 text-base">
             <Factory aria-hidden className="size-5 text-texto-suave" />

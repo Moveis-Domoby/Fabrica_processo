@@ -15,7 +15,7 @@ import {
 import { Abas, Botao, Campo, Modal, Selecao, type Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { temModoTv } from '@/autenticacao/tipos'
+import { pode } from '@/permissoes/motor'
 import { buscarSetores } from '@/kanban/api'
 import { useAoVivo } from '@/lib/aoVivo'
 import { FiltroPill } from '@/dashboards/componentes/Filtros'
@@ -89,7 +89,9 @@ function lembrarSetor(id: number) {
  * só); o que estiver no endereço sempre vence — link salvo abre onde apontava.
  */
 export function TemposProducao() {
-  const { perfil, ehLider, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
+  const veOSetor = pode(perfil, 'dashboards.tempos_producao.ver_setor')
+  const confere = veOSetor && pode(perfil, 'configuracoes.tempo.decidir')
   const cliente = useQueryClient()
   const [parametros, setParametros] = useSearchParams()
   const [conferirN, setConferirN] = useState<number | null>(null)
@@ -196,7 +198,7 @@ export function TemposProducao() {
       rotulo: ehMontagem ? 'Montadores' : 'Pessoas',
       icone: <Users aria-hidden />,
     },
-    ...(ehLider
+    ...(confere
       ? [
           {
             valor: 'conferir' as const,
@@ -221,7 +223,7 @@ export function TemposProducao() {
 
   if (carregando || !perfil) return null
   // SESSAO-47: a configuração vale para todos — só o administrador mexe (o banco recusa os outros)
-  const ehAdmin = perfil.papel === 'admin'
+  const configura = pode(perfil, 'dashboards.tempos_painel.configurar')
 
   const cabecalho = (
     <>
@@ -232,11 +234,11 @@ export function TemposProducao() {
         ajuda={
           <>
             Quanto tempo cada móvel levou no setor, com o expediente, o almoço e as pausas
-            descontados — o mesmo tempo do card. {ehLider ? '' : 'Você vê o que você montou.'}
+            descontados — o mesmo tempo do card. {veOSetor ? '' : 'Você vê o que você montou.'}
           </>
         }
       >
-        {ehAdmin && (
+        {configura && (
           <Botao
             variante="secundaria"
             icone={<Settings2 aria-hidden />}
@@ -245,7 +247,7 @@ export function TemposProducao() {
             Configurar painel
           </Botao>
         )}
-        {temModoTv(perfil) && (
+        {pode(perfil, 'modos.tv.botao') && (
           <Botao
             variante="secundaria"
             icone={<Tv aria-hidden />}
@@ -261,7 +263,7 @@ export function TemposProducao() {
           </Botao>
         )}
       </CabecalhoDaTela>
-      {ehAdmin && configurando && (
+      {configura && configurando && (
         <Suspense fallback={null}>
           <ConfigurarPainel
             setorAtual={abrindo ? null : (setor?.id ?? null)}
@@ -296,7 +298,7 @@ export function TemposProducao() {
               aoMudar={(v) => mudar({ setor: v, pessoa: null, modelo: null })}
             />
           </div>
-          {ehLider && (
+          {veOSetor && (
             <FiltroEscolhido
               rotulo="Pessoa"
               valor={pessoaId ? (rotulos.pessoa ?? 'Escolhida') : 'Todas'}

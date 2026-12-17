@@ -115,3 +115,41 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-403
 
 - [2026-12-06] **E-403** (Claude Code, SESSAO-72, revisão r1) · **Segurar-para-falar feito com "inverter" deixa o microfone aberto:** segurar/soltar chamavam o mesmo alternar; o administrador silenciava no meio e o soltar LIGAVA; minimizar com a tecla apertada tirava o ouvinte e ninguém desligava. E estado de "enquanto dura" (a visão grande, os rabiscos liberados) que só era escondido, não zerado, voltava na apresentação seguinte. *Correção:* valor explícito (segurar = ligar, soltar = desligar), pedidos em fila (o último vence, mesmo num toque rápido), desligar também ao desmontar, nunca religar numa sala em espera ou encerrada; e zerar o estado no FATO do fim (a faixa saiu da sala), não no botão. Regra: gesto que abre microfone ou câmera se testa pelo pior fim (silenciado, minimizado, solto antes da hora). ↪️ **Completado na revisão r2 (06/12):** com o microfone LIGADO o atalho "não fazia nada" — nem barrava a tecla, e o navegador apertava o botão com o foco: ao entrar é o "Sair" (a pessoa saía da chamada ao segurar Espaço), depois de um clique é o botão clicado (a apresentação parava). *Correção:* fora de campo de texto, janela, seletor e chat, o Espaço só aperta o botão de quem chegou pelo Tab; em todo o resto é barrado, inclusive nas REPETIÇÕES da tecla segurada, até soltar, e também enquanto a chamada conecta. Regra: tecla que vira atalho tem de ser barrada nos DOIS estados, o que age e o que não age; e o teste usa a tecla com repetição e o foco onde a tela o põe ao abrir.
+
+### E-404
+
+- [2026-12-08] **E-404** (Claude Code, SESSAO-73) · **`toque-seguro` no mesmo elemento que `absolute` perde a posição:** a classe do alvo de toque põe `position: relative`, e as setas do visualizador foram parar no canto, empurrando o conteúdo. Nenhum teste pega; só a foto. *Correção:* o `absolute` fica num elemento em volta (como o visualizador do chat já fazia).
+
+### E-405
+
+- [2026-12-08] **E-405** (Claude Code, SESSAO-73) · **Janela do Radix aberta sem `Dialog.Trigger` não devolve o foco:** ao fechar, o foco ia para o corpo da página. Devolver no desmonte (`useFocoDeVolta`) também falha: a trava de foco ainda está ligada e puxa de volta. *Correção:* guardar quem tinha o foco ao montar e devolver no `onCloseAutoFocus`.
+
+### E-406
+
+- [2026-12-08] **E-406** (Claude Code, SESSAO-73) · **`scrollIntoView` rola todos os pais:** a conversa do card ia para a última mensagem ao abrir e, no celular (uma rolagem só), levava a janela inteira — o topo do card nunca aparecia. Já era assim; a capa no topo mostrou. *Correção:* ao abrir, rolar só a lista da conversa (`scrollTop` dela).
+
+### E-409
+
+- [2026-12-08] **E-409** (Claude Code, SESSAO-73 revisão r1) · **Reaproveitar o gesto trouxe os defeitos dele:** o zoom do chat deixava a foto fora do lugar ao voltar a 100% pelo botão e lia o fim da pinça como "deslizar" (comparava o último dedo com o começo do outro). Testei zoom e deslizar em separado, nunca a volta. *Correção:* tamanho e lugar num estado só, com um caminho único; gesto de dois dedos marcado até todos saírem. Testar gesto = **ida e volta**, soltando um dedo de cada vez — e rodar o teste novo contra o código antigo: o primeiro teste da pinça passava com o defeito lá. ↪️ **Revisão r2:** a ida e volta tem de ser pelo MESMO caminho: a roda (× 1,15 e ÷ 1,15) volta a 1,0000000000000002 e o "≤ 1" não pegava. Comparar tamanho com a conta que a tela mostra, nunca com o número exato.
+### A-313
+
+- [2026-12-09] **A-313** (Claude Code, SESSAO-73b) · **Destaque de "clicar abre" num padrão só, e o véu que começa transparente de verdade:** a prévia recebe `destaque` e o botão em volta leva um grupo **com nome** (`group/previa`): `group-hover/previa:` (no Tailwind 4 já vem dentro de `@media (hover: hover)` — no toque nada fica preso), `group-focus-visible/previa:` para o teclado e `motion-safe:` no crescimento. O véu em repouso é `bg-transparent`, **não** `bg-cor/0`: o Tailwind 4 escreve a transparência por `color-mix` e põe antes uma reserva sem transparência — em navegador antigo o "0 %" vira cor cheia por cima da foto. Conferir no CSS montado (`dist/assets/*.css`), não só na classe.
+### E-408
+
+- [2026-12-09] **E-408** (Claude Code, SESSAO-77) · **A tela só ouvia o aviso ao vivo em duas situações da lista** ("disparando" e "em andamento"), mas o "Enviar" de um cliente não tira a lista do rascunho: a resposta dele não apareceria sozinha. *Correção:* ouvir sempre que ainda pode mudar (tudo, menos encerrada). Ao ligar um dado novo ao aviso que já existe, conferir em que estados a tela o ouve.
+
+### A-329
+
+- [2026-12-14] **A-329** (Claude Code, SESSAO-82, fila) · **A `Selecao` (Radix) não aceita opção com valor vazio.** "Todos", "Nenhum" e "O dia inteiro" com `valor: ''` deixam o seletor mudo (o Radix reserva o vazio para "sem escolha" e mostra o "Selecione…"). **Padrão:** um valor sentinela (`'todos'`, `'nenhum'`, `'dia'`) e a troca na borda: `valor={x || 'todos'}` e `aoMudar={(v) => setX(v === 'todos' ? '' : v)}`.
+
+### A-331
+
+- [2026-12-17] **A-331** (Claude Code, SESSAO-84, fila) · **Conta de dia que a tela mostra e o servidor envia: um arquivo puro em `supabase/functions/_shared/`, com o relógio por parâmetro.** A variável "Data" (D+n contado do dia do envio, no fuso de Natal) mora em `data-envio-puro.ts`: a prévia, o envio do disparo, o da véspera e o `npm test` usam a mesma função, e o teste fixa a hora (23h59/00h01, 21h30 com o UTC já virado, 29/02). O `hojeNaFabrica` da tela passou a ser só um repasse dele. Na tela, a hora é lida UMA vez ao abrir (`useState(() => Date.now())`) — no modal que fica montado fechado, num componente de dentro que só monta aberto. **Regra:** toda data que sai para fora (mensagem, aviso) e aparece numa prévia = uma função pura comum com `agora` por parâmetro, nunca `Date.now()` escondido lá dentro.
+
+### E-442
+
+- [2026-12-17] **E-442** (Claude Code, SESSAO-72b, fila — a revisão 3 da 72) · **O relógio no topo da tela da chamada fazia o chat da chamada COMER LETRAS:** o `useCronometro` (um `setState` por segundo) morava no componente da chamada inteira, e a conversa (com a caixa de escrever) era desenhada dentro dele — assim como quem fala, as reações, as mãos e a rede. Com o processador lento, a letra que chegava no meio de um desses redesenhos entrava no campo mas não no rascunho, e o React devolvia o texto anterior ("oi da chmada"; 16 de 40 textos a 4× mais lento). **Correção:** o tempo virou uma peça pequena (`<Cronometro>`) que redesenha só o texto; o chat da chamada é `memo` com o "fechar" estável (`useCallback`), e lê o estado do chat por uma ponte ASSINÁVEL (`ponteChat.assinar`/`definir` + `useSyncExternalStore`) — mensagem nova, "digitando" e não lidas continuam chegando sozinhas. Teste: a conversa simulada conta os desenhos; o relógio, a troca de quem fala, a reação, a mão e a rede não mexem no número (sem o `memo`: 6 desenhos). **Padrão:** relógio de tela nunca no topo de um componente que contém um campo de texto; o campo vive numa árvore que só muda com o próprio dado.
+
+### E-443
+
+- [2026-12-17] **E-443** (Claude Code, SESSAO-72b, fila) · **Juntar duas frentes que mexem no microfone: "ainda não subiu" não é "desligado".** A 72 desligava o microfone na sala (`setMicrophoneEnabled(false)`); a 85 passou a pedir o microfone no clique e a ligá-lo sozinho quando a permissão chega ("liberou, ligou"), pelo "quero" da captura. Na junção, desligar só na sala deixaria o "quero" ligado: silenciado pelo administrador (ou o Espaço solto) com a pergunta do navegador ainda aberta → a pessoa permite → o microfone abre sozinho. **Correção:** todo desligar (o botão, o Espaço, o "silenciar" do recado, o servidor silenciando — `TrackMuted` da faixa local) também diz à captura "não quero"; ligar diz "quero" e pede. Com teste nos dois caminhos (o microfone na sala e a pergunta aberta). **Padrão:** ao juntar, liste quem pode LIGAR o aparelho sozinho e confira que cada "desligar" chega a todos eles.

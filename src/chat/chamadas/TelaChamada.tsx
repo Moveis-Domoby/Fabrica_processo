@@ -50,8 +50,12 @@ import { botaoGravarRegistrado, seloGravacaoRegistrado } from './encaixeGravacao
 import './gravacao/registrar'
 import { useMeuGravador } from './gravacao/estado'
 import { QUADROS_POR_PAGINA, cronometro } from './regras'
+import { avisosDosAparelhos } from './avisosAparelho'
+import { textoDaFalhaDaTela } from './recursos/falhaDaTela'
+import type { EstadoAparelhos } from './avisosAparelho'
+import type { Captura } from './captura'
 import { ehAparelhoDeToque, useSala } from './sala'
-import type { SalaViva } from './sala'
+import type { EstadoPermissao, SalaViva } from './sala'
 import { tocar } from './som'
 import { useFocoDeVolta } from '../foco'
 import { AjudaChamada } from './recursos/AjudaChamada'
@@ -104,10 +108,28 @@ export default function TelaChamada() {
 
 const FUNDO = 'fixed inset-0 flex flex-col bg-grafite-950 text-texto-inverso'
 
+/**
+ * SESSAO-85: antes de a sala conectar, o estado dos aparelhos vem só da
+ * captura (a pergunta já foi feita no clique).
+ */
+function useAparelhosDaCaptura(captura: Captura): EstadoAparelhos {
+  const foto = useSyncExternalStore(captura.assinar, captura.foto)
+  const de = (a: 'microfone' | 'camera'): EstadoPermissao =>
+    foto.pedindo.has(a) ? 'esperando' : (foto.falhas[a] ?? (foto.prontas.has(a) ? 'ok' : 'desligado'))
+  return { microfone: de('microfone'), camera: de('camera'), semResposta: foto.semResposta }
+}
+
 function Iniciando({ chamada, aoCancelar }: { chamada: NaChamada; aoCancelar: () => void }) {
   useAtalhosEsperando()
+  const aparelhos = useAparelhosDaCaptura(chamada.captura)
+  const tentar = (a: 'microfone' | 'camera') => {
+    chamada.captura.desejar(a, true)
+    chamada.captura.pedir([a])
+  }
   return (
     <div role="dialog" aria-modal="true" aria-label="Chamada" className={cn(FUNDO, 'z-[58]')}>
+      <ListaDeAvisos linhas={avisosDosAparelhos(aparelhos, tentar, { computador: !ehAparelhoDeToque() })} />
+
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <AvatarGrande chamada={chamada} />
         <p className="text-xl font-semibold">{chamada.titulo}</p>
@@ -163,13 +185,19 @@ function Conectada({
     comCamera: chamada.comCamera,
     aoFalhar: esperando ? ch.falhouEspera : ch.falhou,
     emEspera: esperando,
+    captura: chamada.captura,
   })
   const remotos = [...s.sala.remoteParticipants.values()]
   const chamando = chamada.situacao === 'tocando' && remotos.length === 0
   const avisar = useCallback((titulo: string) => notificar({ titulo, tom: 'informativo' }), [notificar])
   // SESSAO-72: os recursos passageiros (reações, mão, rabiscos) vivem enquanto a sala vive
   // (minimizar não perde a mão levantada nem os rabiscos liberados)
-  const recursos = useRecursos(s.sala, { eu: s.sala.localParticipant.identity || ch.eu, avisar })
+  const recursos = useRecursos(s.sala, {
+    eu: s.sala.localParticipant.identity || ch.eu,
+    avisar,
+    // SESSAO-72b: silenciado pelo administrador continua no mudo (nem a permissão que chegar depois reabre)
+    aoSerSilenciado: s.silenciadoPorAdministrador,
+  })
 
   // o "tu… tu…" de quem liga, enquanto ninguém entrou
   useEffect(() => (chamando && chamada.souQuemLigou && s.estado === 'conectada' && !esperando ? tocar('chamando') : undefined), [
@@ -585,6 +613,16 @@ function Area({
 // --------------------------------------------------------------------------
 // A tela cheia
 // --------------------------------------------------------------------------
+/**
+ * SESSAO-72b: o tempo da chamada é uma peça PEQUENA, separada — o segundo
+ * redesenha só este texto, nunca a chamada inteira (com o chat junto: o chat
+ * da chamada perdia letras — a revisão 3 da 72).
+ */
+export function Cronometro({ desde, senao }: { desde: number | null; senao: string }) {
+  const tempo = useCronometro(desde)
+  return <>{tempo ?? senao}</>
+}
+
 function useCronometro(desde: number | null) {
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
@@ -610,10 +648,11 @@ function Cheia({
 }) {
   const ch = useChamadas()!
   const notificar = useNotificacao()
-  const tempo = useCronometro(chamada.atendidaEm)
   const prefs = usePreferencias()
   const [painelDados, setPainelDados] = useState(false)
   const [painel, setPainel] = useState<Painel>(null)
+  // SESSAO-72b: estável — o chat da chamada (memo) não se redesenha com a chamada
+  const fecharPainel = useCallback(() => setPainel(null), [])
   const [fixado, setFixado] = useState<string | null>(null)
   const [verMinhaTela, setVerMinhaTela] = useState(false)
   const [reagindo, setReagindo] = useState(false)
@@ -630,7 +669,12 @@ function Cheia({
     meuGravador.chamadaId === chamada.chamadaId && (meuGravador.fase === 'gravando' || meuGravador.fase === 'terminando')
   const lp = s.sala.localParticipant
   const microfoneLigado = lp.isMicrophoneEnabled
-  const noMudo = useAvisoNoMudo(s.sala, microfoneLigado)
+  // SESSAO-72b: "Você está no mudo" só para quem TEM o microfone e o desligou — sem
+  // permissão ou sem aparelho, o aviso certo é o dos aparelhos (o da 85)
+  const noMudo = useAvisoNoMudo(s.sala, microfoneLigado) && s.microfone === 'desligado'
+  // SESSAO-72b: Espaço ou o atalho com a pergunta do navegador aberta → "Esperando você permitir"
+  const [lembrarPermissao, setLembrarPermissao] = useState(false)
+  if (lembrarPermissao && s.microfone !== 'esperando') setLembrarPermissao(false)
   const resumo = useDaConversa(ch.eu, chamada.conversaId)
   const administra = chamada.tipoConversa !== 'particular' && resumo?.administra === true
   const temChat = Boolean(ponteChat.v) && !ch.souTablet
@@ -666,7 +710,9 @@ function Cheia({
           ? chamada.souQuemLigou
             ? 'Chamando…'
             : 'Esperando os outros entrarem…'
-          : (tempo ?? 'Na chamada')
+          : null
+  // o tempo corre numa peça própria (o segundo não redesenha a chamada)
+  const textoSituacao = situacao ?? <Cronometro desde={chamada.atendidaEm} senao="Na chamada" />
 
   // começou a gravar pelo "Mais": o menu fecha (o "Parar" está na barra)
   const [estavaGravando, setEstavaGravando] = useState(gravandoAqui)
@@ -677,8 +723,10 @@ function Cheia({
   const alternarPainel = (p: Exclude<Painel, null>) => setPainel((atual) => (atual === p ? null : p))
   const moderar = useCallback(
     async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: Participant) => {
-      // "silenciar todos": o aviso vai só a quem estava com o microfone ligado
-      const ligados = [...s.sala.remoteParticipants.values()].filter((p) => p.isMicrophoneEnabled).map((p) => p.identity)
+      // "silenciar todos": o recado vai a TODOS (SESSAO-72b: quem ainda nem permitiu o
+      // microfone também fica no mudo); o aviso na tela só aparece para quem estava
+      // com o microfone ligado ou ia ligar — quem decide é o aparelho de cada um
+      const todos = [...s.sala.remoteParticipants.values()].map((p) => p.identity)
       try {
         await ch.moderar(acao, alvo?.identity)
         const meuNome = lp.name || 'O administrador'
@@ -686,7 +734,7 @@ function Cheia({
           recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, [alvo.identity])
           notificar({ titulo: `${alvo.name || 'A pessoa'} foi silenciada.`, tom: 'informativo' })
         } else if (acao === 'silenciar_todos') {
-          if (ligados.length > 0) recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, ligados)
+          if (todos.length > 0) recursos.mandar({ t: 'moderacao', acao: 'silenciou', por: meuNome }, todos)
           notificar({ titulo: 'Todos foram silenciados.', tom: 'informativo' })
         } else if (alvo) {
           notificar({ titulo: `${alvo.name || 'A pessoa'} saiu da chamada (continua no grupo).`, tom: 'informativo' })
@@ -700,13 +748,19 @@ function Cheia({
 
   // Espaço segurado: fala enquanto segura (o microfone volta ao mudo ao soltar)
   useAtalhos(true, {
-    microfone: () => void s.alternarMicrofone(),
+    microfone: () => {
+      if (s.microfone === 'esperando') setLembrarPermissao(true)
+      void s.alternarMicrofone()
+    },
     camera: () => void s.alternarCamera(),
     mao: () => recursos.levantarMao(!recursos.minhaMao),
     chat: () => temChat && alternarPainel('chat'),
     ajuda: () => setAjuda(true),
     microfoneLigado: s.microfoneVaiFicar,
-    falarSegurando: (sim) => void s.definirMicrofone(sim),
+    falarSegurando: (sim) => {
+      if (sim && s.microfone === 'esperando') setLembrarPermissao(true)
+      void s.definirMicrofone(sim)
+    },
   })
 
   const painelAberto = painel !== null
@@ -725,7 +779,7 @@ function Cheia({
           <p className="truncate font-semibold">{chamada.titulo}</p>
           <p className="flex items-center gap-1.5 text-sm text-grafite-300" aria-live="polite">
             {chamada.video ? <Video aria-hidden className="size-4" /> : <Mic aria-hidden className="size-4" />}
-            <span className="tabular-nums">{situacao}</span>
+            <span className="tabular-nums">{textoSituacao}</span>
           </p>
         </div>
         {seloGravacao && chamada.chamadaId !== null && (
@@ -757,6 +811,12 @@ function Cheia({
           Você está no mudo. Toque no microfone{!ehAparelhoDeToque() && ' (ou segure Espaço)'} para falar.
         </p>
       )}
+      {lembrarPermissao && s.microfone === 'esperando' && (
+        <p role="status" className="mx-2 mb-1 flex items-center gap-2 rounded-dm bg-atencao-fundo px-3 py-2 text-sm font-semibold text-atencao-texto sm:mx-4">
+          <MicOff aria-hidden className="size-4 shrink-0" />
+          Esperando você permitir o microfone. Toque em Permitir, no alto da janela.
+        </p>
+      )}
       {painelDados && <PainelDados s={s} />}
 
       <div className="relative flex min-h-0 flex-1">
@@ -768,7 +828,7 @@ function Cheia({
                 <AvatarGrande chamada={chamada} />
               </span>
               <p className="text-xl font-semibold">{chamada.titulo}</p>
-              <p className="text-sm text-grafite-300">{situacao}</p>
+              <p className="text-sm text-grafite-300">{textoSituacao}</p>
               <PreviaPropria s={s} />
             </div>
           ) : (
@@ -795,11 +855,11 @@ function Cheia({
                 fixado={fixado?.endsWith(':cam') ? fixado.slice(0, -4) : null}
                 aoFixar={(id) => setFixado(id ? `${id}:cam` : null)}
                 moderar={moderar}
-                aoFechar={() => setPainel(null)}
+                aoFechar={fecharPainel}
               />
             ) : (
               <Suspense fallback={<p className="p-6 text-center text-sm text-grafite-300">Abrindo o chat…</p>}>
-                <ChatDaChamada conversaId={chamada.conversaId} aoFechar={() => setPainel(null)} />
+                <ChatDaChamada conversaId={chamada.conversaId} aoFechar={fecharPainel} />
               </Suspense>
             )}
           </aside>
@@ -809,8 +869,8 @@ function Cheia({
       <nav aria-label="Controles da chamada" className="relative flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-5 sm:gap-4 sm:pb-6 [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:pb-2">
         {/* SESSAO-67 (auditoria): interruptores com nome fixo + "pressionado" (ligado) */}
         <Controle
-          rotulo="Microfone"
-          legenda="Microfone"
+          rotulo={s.microfone === 'esperando' ? 'Microfone: esperando você permitir' : 'Microfone'}
+          legenda={s.microfone === 'esperando' ? 'Esperando você permitir' : 'Microfone'}
           desligado={!microfoneLigado}
           pressionado={microfoneLigado}
           onClick={() => void s.alternarMicrofone()}
@@ -818,8 +878,8 @@ function Cheia({
           {microfoneLigado ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
         </Controle>
         <Controle
-          rotulo="Câmera"
-          legenda="Câmera"
+          rotulo={s.camera === 'esperando' ? 'Câmera: esperando você permitir' : 'Câmera'}
+          legenda={s.camera === 'esperando' ? 'Esperando você permitir' : 'Câmera'}
           desligado={!lp.isCameraEnabled}
           pressionado={lp.isCameraEnabled}
           onClick={() => void s.alternarCamera()}
@@ -1062,53 +1122,50 @@ function EscolherSaida({ s }: { s: SalaViva }) {
 // SESSAO-67 (auditoria): o link dentro do aviso ganha a área de toque de 44 px
 const LINK_DO_AVISO = 'toque-seguro underline'
 
-function avisoOcupado(chave: string, tentar: () => void) {
+/**
+ * SESSAO-85: os avisos da tela. A pergunta do navegador aberta é a linha
+ * FORTE (maior, em cima): ninguém fica sem saber por que não fala.
+ */
+function ListaDeAvisos({ linhas }: { linhas: { chave: string; forte?: boolean; conteudo: ReactNode }[] }) {
+  if (linhas.length === 0) return null
   return (
-    <span key={chave}>
-      O microfone (ou a câmera) está sendo usado por outro programa. Feche o outro programa e toque em{' '}
-      <button type="button" className={LINK_DO_AVISO} onClick={tentar}>
-        tentar de novo
-      </button>
-      .
-    </span>
+    <div role="status" className="mx-2 mt-2 flex flex-col gap-1 sm:mx-4">
+      {linhas.map((a) => (
+        <p
+          key={a.chave}
+          className={cn(
+            'rounded-dm bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto',
+            a.forte && 'border-2 border-atencao-borda py-3 text-base font-semibold',
+          )}
+        >
+          {a.conteudo}
+        </p>
+      ))}
+    </div>
   )
 }
 
 function Avisos({ s }: { s: SalaViva }) {
   const avisos: ReactNode[] = []
-  if (s.microfone === 'negado') {
-    avisos.push(
-      <span key="mic">
-        O navegador bloqueou o microfone: você está <b>só ouvindo</b>. Para falar, toque no cadeado ao lado do endereço
-        do site, permita o microfone e toque em{' '}
-        <button type="button" className={LINK_DO_AVISO} onClick={() => void s.tentarMicrofoneDeNovo()}>
-          tentar de novo
-        </button>
-        .
-      </span>,
-    )
-  } else if (s.microfone === 'ocupado') {
-    // SESSAO-67 (auditoria): o aparelho está preso em outro programa (não é bloqueio)
-    avisos.push(avisoOcupado('mic', () => void s.tentarMicrofoneDeNovo()))
-  } else if (s.microfone === 'sem_aparelho') {
-    avisos.push(<span key="mic">Nenhum microfone encontrado neste aparelho: você está só ouvindo.</span>)
-  }
-  if (s.camera === 'negado') {
-    avisos.push(
-      <span key="cam">
-        O navegador bloqueou a câmera: você segue <b>só com áudio</b>. Para aparecer, permita a câmera no cadeado ao lado do
-        endereço e toque no botão da câmera.
-      </span>,
-    )
-  } else if (s.camera === 'ocupado') {
-    if (s.microfone !== 'ocupado') avisos.push(avisoOcupado('cam', () => void s.alternarCamera()))
-  } else if (s.camera === 'sem_aparelho') {
-    avisos.push(<span key="cam">Nenhuma câmera encontrada neste aparelho: você segue só com áudio.</span>)
-  }
+  const linhas = avisosDosAparelhos(s, (a) => void s.tentarDeNovo(a), {
+    computador: !ehAparelhoDeToque(),
+    link: LINK_DO_AVISO,
+  })
   if (s.economiaAutomatica) {
     avisos.push(
       <span key="eco">
         A rede ficou fraca: a chamada passou para <b>só áudio</b>. Quando melhorar, toque em “Economia” para voltar o vídeo.
+      </span>,
+    )
+  }
+  if (s.falhaTela) {
+    // SESSAO-72b (Frente 4): o Mac sem "Gravação de Tela" (antes: nada aparecia)
+    avisos.push(
+      <span key="tela">
+        {textoDaFalhaDaTela(s.falhaTela)}{' '}
+        <button type="button" className={LINK_DO_AVISO} onClick={s.fecharFalhaTela}>
+          Fechar
+        </button>
       </span>,
     )
   }
@@ -1123,16 +1180,7 @@ function Avisos({ s }: { s: SalaViva }) {
       </span>,
     )
   }
-  if (avisos.length === 0) return null
-  return (
-    <div role="status" className="mx-2 flex flex-col gap-1 sm:mx-4">
-      {avisos.map((a, i) => (
-        <p key={i} className="rounded-dm bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
-          {a}
-        </p>
-      ))}
-    </div>
-  )
+  return <ListaDeAvisos linhas={[...linhas, ...avisos.map((conteudo, i) => ({ chave: `outro-${i}`, conteudo }))]} />
 }
 
 // --------------------------------------------------------------------------
@@ -1220,7 +1268,6 @@ function rotuloQualidade(q: ConnectionQuality) {
 // --------------------------------------------------------------------------
 function Minimizada({ chamada, s, recursos }: { chamada: NaChamada; s: SalaViva; recursos: RecursosVivos }) {
   const ch = useChamadas()!
-  const tempo = useCronometro(chamada.atendidaEm)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const arrasto = useRef<{ dx: number; dy: number } | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
@@ -1277,7 +1324,13 @@ function Minimizada({ chamada, s, recursos }: { chamada: NaChamada; s: SalaViva;
       <div className="flex items-center gap-1 px-2 py-1.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
-          <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
+          <p className="text-xs text-grafite-300 tabular-nums"><Cronometro desde={chamada.atendidaEm} senao="Chamando…" /></p>
+          {/* SESSAO-85: a pergunta do navegador aberta aparece também na janelinha */}
+          {s.semResposta && (s.microfone === 'esperando' || s.camera === 'esperando') && (
+            <p role="status" className="text-xs font-semibold text-atencao-borda">
+              Toque em Permitir, no alto da janela.
+            </p>
+          )}
           {s.esperandoPor.size > 0 && <p className="truncate text-xs text-grafite-200">{fraseEspera(s)}</p>}
           {s.sala.localParticipant.isScreenShareEnabled && <p className="truncate text-xs text-acao">Você está apresentando</p>}
           {recursos.maos.length > 0 && (

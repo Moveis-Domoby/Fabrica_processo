@@ -1,0 +1,4202 @@
+{
+ "gerado": "scripts/permissoes/plano-de-volta.mjs --lista",
+ "antes_de": "20261211100000_plt_permissoes_motor",
+ "funcoes": [
+  {
+   "assinatura": "fn_clientes_consolidados(integer,text,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_items(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_purchase_frequency(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_revenue_chart(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_scorecards(jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_top_items_overall(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_transition_clients(integer,timestamp with time zone,timestamp with time zone,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_dashboard_transitions_summary(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_filter_customers(jsonb,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_vendas_cliente(text[],text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "fn_vendas_disparo_por_telefone(text,timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_espiao_marca()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_abertura(text,boolean,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_aguardo_contagens()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_ajuste_abrir(bigint,bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_alocar_peca(bigint,integer,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_anexo_miniatura(bigint,text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_anexo_registrar(bigint,text,text,text,integer,text,integer,uuid,text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_anexo_remover(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_anexos(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_area_salvar(bigint,text,boolean)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_arquivar_card(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_arquivar_usuario(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_auditoria(integer,timestamp with time zone,bigint,uuid,text[],timestamp with time zone,timestamp with time zone,text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_auditoria_conferencias(integer,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao_arquivar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao_excluir(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao_execucoes(bigint,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao_ligar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacao_salvar(bigint,text,text,jsonb,jsonb,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_automacoes(integer,integer,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_aviso_definir(text,boolean,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_aviso_entrega_clientes(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_aviso_entrega_config()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_aviso_entrega_salvar(jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_avisos(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_avulso_concluir(bigint,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_avulso_criar(text,text,date,date,uuid[],bigint[],text,bigint,bigint,uuid,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_avulso_lancar(bigint,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_avulsos(text,text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_busca_cards(text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_campo_arquivar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_campo_definir(bigint,bigint,bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_campo_excluir(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_campo_salvar(bigint,text,text,text[],boolean,boolean,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_capa(bigint,bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_comentar(bigint,text,uuid[],uuid,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_editar(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_esquecido_responder(bigint,boolean,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_etiqueta(bigint,bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_janela(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_mensagem_apagar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_mensagem_editar(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_mensagem_versoes(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_mensagens(bigint,bigint,integer,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_mover_para_fila(bigint,bigint,bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_parar(bigint,bigint,bigint,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_pausar(bigint,bigint,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_prioridade(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_responsavel(bigint,uuid,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_responsavel_setor(bigint,bigint,uuid,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_retomar(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_voltar_pcp(bigint,text,bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_card_voltar_pcp_previa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_cards_pedido_pcp(integer,integer,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_cargo_arquivar(bigint,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_cargo_salvar(bigint,text,text,text,text[],text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_cargos()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_abrir_particular(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_adicionar_membros(bigint,uuid[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_apagar_v2(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_buscar(text,bigint,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_cancelar_evento(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_ciencias(bigint,boolean,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_ciente(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_config()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_conversas(timestamp with time zone,bigint,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_conversas_v2(text,text,timestamp with time zone,bigint,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_criar_canal(text,uuid[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_criar_canal_avisos(text,text,bigint[],boolean,uuid[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_criar_grupo(text,uuid[],text,text,boolean,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_dados_conversa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_definir_config(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_definir_escritor(uuid,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_definir_papel(bigint,uuid,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_editar(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_editar_conversa(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_editar_evento(bigint,text,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_encaminhar(bigint,bigint[],uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_encerrar_enquete(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_entrar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_enviar_v2(bigint,text,text,jsonb,bigint,uuid,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_espaco()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_excluir_grupo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_explorar(text,text,text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_favoritar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_favoritas(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_favoritas_conversa(bigint,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_figurinha_acao(bigint,text,bigint,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_figurinha_importar(text,boolean,integer,integer,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_figurinha_pacote(text,bigint,text,boolean,bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_figurinhas_abrir(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_fixar_mensagem(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_gravacao_config_salvar(text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_gravacao_iniciar(uuid,bigint,text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_leitores(bigint,boolean,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_lembrar_ciencia(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_marcar_lida(bigint,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_marcar_ouvido(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_membros(bigint,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_membros_v2(bigint,text,smallint,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_mensagens(bigint,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_mensagens_v2(bigint,bigint,integer,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_midia(bigint,text,bigint,smallint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_minhas_chamadas(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_orfaos(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_ouvintes(bigint,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_preferir(bigint,text,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_push_assinar(text,text,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_push_cancelar(text,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_push_chamada(text,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_push_mensagem(text,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_reacoes(bigint,text,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_reagir(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_recurso_desligar(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_recurso_ligar(uuid,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_remover_membro(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_renomear_canal(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_responder_evento(bigint,smallint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_sair(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_vazia_dados(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_versoes(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_votar(bigint,smallint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_chat_votos(bigint,smallint,text,uuid,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_concluir_producao(bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_danificados(boolean,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_agora()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_danificados_abertos()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_danificados_dia(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_dia(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_estoque()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_execucoes(timestamp with time zone,timestamp with time zone,bigint,uuid,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_fim_de_linha(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_motivos(timestamp with time zone,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_motivos_detalhe(text,text,timestamp with time zone,timestamp with time zone,bigint,integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_pcp_dia(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_pessoas_abertura(numeric,bigint,boolean,bigint,boolean,boolean,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_producao_hora(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_qualidade(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_qualidade_abertura(numeric,bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_tempos_item(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_tempos_pessoa(timestamp with time zone,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_tempos_setor(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_tendencia_semanas(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_dash_visao_do_dia()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_definir_id_producao(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_definir_limite_execucoes(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_definir_nascimento(uuid,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_desarquivar_card(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_desarquivar_usuario(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_desprogramar_entrega(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_destino_decidir(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_destino_pendentes(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_devolucao_decidir(bigint[],text,jsonb,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_devolucao_detalhe(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_devolucao_realocar_opcoes(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_devolucoes(bigint,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_disparo_corrigir_nome(uuid,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_disparo_pedidos(uuid,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_corrigir_dia(bigint,date,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_desfazer(bigint,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_parcial(bigint,bigint[],bigint,text,boolean,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_parcial_abrir(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_parcial_previa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_parcial_revogar(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entrega_pecas(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entregadores()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entregas_do_dia(date,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_entregas_parciais(text,integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_equipe_abertura()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_equipe_autorizar(uuid,text,uuid,bigint,bigint[],bigint[],text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_equipe_definir(date,bigint,uuid[],integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_abrir()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_conta_registrar(uuid,uuid,text,text,bigint,bigint[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_convidar(uuid,uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_copiar(bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_encerrar(uuid,uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_entrar(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_testes()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_espiao_voltar()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque(text,integer,integer,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_baixar_personalizada(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_config()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_configuracoes(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_definir_cobertura(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_definir_corte(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_definir_imagem(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_definir_minimo(bigint,numeric)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_definir_top_x(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_lancar_reposicao(bigint,integer,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_minimo_automatico(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_movimentar(bigint,text,integer,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_personalizadas(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_produtos(text,text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_reposicao_desligar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_reposicao_ligar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_reposicao_situacao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estoque_resumo()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_estornar_evento(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_etiqueta_arquivar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_etiqueta_excluir(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_etiqueta_salvar(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_excluir_usuario(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_expedicao(text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_expedicao_kanban(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_fotos_tiny_pendentes(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_geo_marcar(text,text,double precision,double precision)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_lancar_rotas(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_ler_nascimento(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_liberar_peca(bigint,integer,text,boolean,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_liberar_peca_destino(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_linha_tempo_card(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_lote_soltar(bigint,bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_medir_tela(uuid,text,text,boolean,integer,integer,numeric,integer,integer,integer,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_metas_painel(boolean,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_desempenho(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_desempenho_abertura(numeric,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_perfil()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_tempo_dias(timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_tempo_tarefas(timestamp with time zone,timestamp with time zone,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_meu_trabalho(text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_minhas_execucoes()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_modo_tv(bigint,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_montar_juntos(bigint[],uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_motivo_salvar(bigint,text,text,integer,boolean,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_motivos(text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_motivos_config(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_mover_card(bigint,bigint,bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_ordenar_rota(date,bigint,bigint[],integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_parada_avulsa_concluir(bigint,boolean,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_parada_avulsa_remover(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_parada_avulsa_salvar(bigint,date,bigint,integer,text,text,double precision,double precision,text,jsonb,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_paradas_avulsas(date,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_ajustar_pedidos(bigint[],text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_aviso(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_aviso_resolver(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_cancelados(text,integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_cancelar(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_devolver(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_incluir_lista(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_liberacao(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_liberar(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_ocultar(bigint,boolean,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_ocultos(text,integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_ocultos_dias(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_pedido_detalhe(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_quadro(integer,integer,text,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_saida_previa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_standby(bigint,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_standby_sair(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pcp_todos_pedidos(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_peca_cancelada_recuperar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_data_entrega(bigint,date,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_devolver(bigint,bigint,text,bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_endereco(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_endereco_restaurar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_endereco_salvar(bigint,jsonb,double precision,double precision,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_producao(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_tiny(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_unidades(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedido_voltar_pcp(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedidos_aguardo(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedidos_cancelados(text,integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedidos_kanban(text,boolean,bigint[],integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedidos_lista(text,integer,integer,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pedidos_pagina(text,integer,integer,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_ajustar(uuid,text[],text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_cargo(uuid,bigint,text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_entrar(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_pausar(bigint,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_permissoes(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_pessoa_sair(bigint,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_produto_definir_tipo(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_produto_estrutura(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_produtos_classificacao(text,text,text,text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_produtos_reservados(text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_produtos_unidades(integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programacao(date,integer,integer,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programacao_candidatos(text,text,text,text,text,text,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programacao_detalhe(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programacao_nao_avisar(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programadas(boolean,date,bigint,integer,integer,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programar_entrega(bigint,date,bigint,integer,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_programar_rota_paradas(date,bigint,integer,bigint[],jsonb,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_quadro_setor(bigint,integer,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_registrar_entrega(bigint,text,boolean,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_registrar_log(text,text,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_registrar_parecer(bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_reposicao_unidades(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_reposicoes_resumo(bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_resolver_danificado(bigint,bigint,bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_rota_ordenar(date,bigint,integer,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_rota_sai_as(date,bigint,integer,time without time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_rotas(text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_rotas_calendario(date,date,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_rotas_do_dia(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_senha_decidir(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_senha_pedidos()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_senha_solicitar(text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_servidor_pode(uuid,text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_servidor_pode_sair(uuid,text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_setor_auxiliar_todos(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_setor_qualidade_definir(bigint,text[],text[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_soltar_card(bigint,bigint,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestao_aprovar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestao_criar(text,text,integer,jsonb,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestao_detalhe(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestao_mover(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestoes_alocacao(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_sugestoes_quadro(text,jsonb,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tarefa_pausar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_calendario(date,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_config_salvar(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_decidir(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_equipe(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_equipe_salvar(bigint,uuid,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_excecao_remover(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_excecao_salvar(bigint,bigint,date,text,text,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_expediente()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_expediente_salvar(bigint,jsonb,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_hora_extra_cancelar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_hora_extra_salvar(bigint,uuid,timestamp with time zone,timestamp with time zone,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_horas_extras(integer,timestamp with time zone,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_modelo_confirmar(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_modelo_juntar(bigint,bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_modelo_separar(text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_modelos(text,boolean,integer,text,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_recalcular(date,date,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_recalculos(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_regras()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_regras_salvar(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_trello_decidir(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_trello_ligar(text,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempo_trello_sem_modelo(integer,integer,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_abertura(bigint,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_conferir(bigint,date,date,uuid,boolean,text,timestamp with time zone,text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_dia(bigint,date,date,date,uuid,bigint,boolean,timestamp with time zone,text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_modelo_passagens(bigint,bigint,date,date,uuid,boolean,boolean,timestamp with time zone,text,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_painel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_painel_salvar(jsonb,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_pessoa_detalhe(uuid,date,date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_pessoas(date,date,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tempos_procurar(bigint,text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_carga(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_carga_painel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_entrega_ligar(boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_entrega_reenviar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_entrega_situacao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_estoque_desligar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_estoque_ligar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_estoque_situacao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_fabrica_autorizar_preparar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_mudancas_ligar(boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_pedido_resultado(bigint,integer,boolean,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_tiny_reservas_presas(integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_troca_avaliar(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_trocar_pecas(bigint,bigint,text,text,text,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_usuario_entregador(uuid,boolean)",
+   "nasce": false,
+   "some": true,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_usuario_modo_tv(uuid,boolean,boolean)",
+   "nasce": false,
+   "some": true,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_usuario_pode_auxiliar(uuid,boolean)",
+   "nasce": false,
+   "some": true,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_fn_vinculo_buscar(text,text,boolean,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_alcanca_card(bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_alcanca_entrega(bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_alertar_erro(text,text,text,text,jsonb,interval,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_anexos_do_card(bigint,boolean,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aparelho_no_setor(bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_areas_lista()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_arquivar_pedido_excluido(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_automacao_acao(jsonb,plt_automacao_execucoes)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_automacao_condicao(jsonb,plt_automacao_execucoes)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_automacao_texto(text,plt_automacao_execucoes)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_automacoes_disparar(text,bigint,bigint,bigint,jsonb,integer,bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_automacoes_evento()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_autor_do_gesto(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_avisar(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_avisar_evento(text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_avisar_logistica(bigint,bigint,text,text,text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_avisar_pessoa(uuid,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aviso_entrega_alvos(date)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aviso_entrega_proxima_rota()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aviso_ligado(text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aviso_pode_ouvir(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_aviso_publico_de(text,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_avisos_catalogo()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_capas_dos_cards(bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_card_aceita_capa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_card_esquecido_disparar(timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_card_esquecido_proximo()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_card_rotulo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_cargo_conferir()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_cargo_da_chave(text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_cargo_mudou()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_cargos_visiveis()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_catalogo()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chamada_do_sistema()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_administra(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_avisos_id()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_ciencia_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_contato_cartao(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_conversa_guardar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_eh_lider()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_figurinha_visivel(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_figurinhas_orfas(integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_foto_pode_ler(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_gravacao_titulo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_mensagem_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_mensagem_json(plt_chat_mensagens,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_min_lida(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_minhas_conversas()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_no_publico(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_obrigatorio(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_participa(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_apagar_arquivo(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_criar_grupo()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_editar_dados(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_entrar_chamada(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_escrever(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_excluir(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_fixar_mensagem(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_ler_arquivo(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_ligar(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_mencionar_todos(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_pode_mexer_evento(bigint,uuid,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_publico_do_aviso(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_push_chamar(jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_push_mensagem()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_resultado_enquete(bigint,integer,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_sinal(uuid,text,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_sinal_conversa(bigint,text,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_transmitir_mensagem()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_vazia(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_chat_vazia_abrir_leitura(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_converter_pela_reserva(uuid,boolean)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_da_administracao(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_admin()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_do_meu_time(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_entregador(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_lider_de(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_lider_de_algum()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_logistica(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_so_tv(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_eh_super_admin()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_endereco_mudar(bigint,jsonb,double precision,double precision,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_enfileirar_webhooks()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_entregue(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_aberto(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_atual()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_chamada_nao_sai()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_contagem(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_de(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_disparo_nao_sai()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_guarda()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_marca_da_conta()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_so_o_real()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_espiao_tabelas()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_contar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_numeros_cards()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_numeros_cards_del()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_numeros_cards_ins()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_numeros_recontar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_estoque_por_produto()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_evento_estornado(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_evento_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_executor_pelo_log(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_exigir(text[],text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_ler_ou_recusar(text[],text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_liberar_peca_avaliar(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_lider_do_setor(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_lista_disparo_conferir()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_log_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_logar_usuario()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_mesma_peca_json(bigint,integer,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_mesma_peca_vagas(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_meta_evento_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_meu_perfil()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_meus_vinculos()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_modo_da_pessoa(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_motivos_alcance(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_na_equipe_da_rota(date,bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_negar_sem_modulo(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_niveis_que_posso()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_nivel_ordem(text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_nivel_visivel(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_observacao_avisar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_observacao_das_unidades(bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_parcial_estado(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_participantes_do_card(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pausas_execucao(bigint,timestamp with time zone,timestamp with time zone)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pcp_aviso_resumo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pcp_ocultos_linhas(text,integer,timestamp with time zone,bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pcp_pecas_do_pedido(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pcp_pecas_ocultar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pcp_tempo_do_pedido(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pedido_cancelado(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pedidos_sem_producao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_permissoes_calcular(text,text[],text[],text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_permissoes_conferir(text[],boolean)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_permissoes_da_regra(text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_permissoes_de_hoje(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_permissoes_que_posso_dar(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pessoa_pausas_presenca()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode(text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_alguma(text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_anexar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_como_gestor(text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_criar_avulso()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_editar_card(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_gerir_cargo(text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_ler_anexo(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_mexer_entrega(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_mover_para_fila(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_na_entrega(text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_no_card(text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_no_setor(text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_priorizar(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_ver_card(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_ver_expedicao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_ver_quadro(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_pode_vincular(uuid,bigint,boolean)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_posso_dar_cargo(bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_presenca_auto_entrada()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_presenca_auxilios()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_presenca_cards()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_presenca_evento_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_presenca_saida_projetar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_quadro_cards(bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_quadro_filtrados(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_quadro_junto(bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_quadro_pagina(bigint,bigint,timestamp with time zone,bigint,integer,text,bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_quadro_total(bigint,bigint,bigint[])",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_reagir_pedido()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_reagir_qualidade()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_recusa_em_portugues()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_regras_de_hoje(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_reserva_chave(text,boolean,text[],boolean,boolean,boolean,boolean)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_reservados_producao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_rota_aplicar_ordem(date,bigint,integer,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_rota_padrao(date,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_rotulo_card_motivos(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_setores_dashboard()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_setores_do_usuario()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_setores_executados(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_setores_que_giro(text[])",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_setores_que_lidero()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_so_o_dono_mexe_em_admin()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_sou_super()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_sugestao_fato_imutavel()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_sugestoes_em_producao(bigint,jsonb)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_sugestoes_pagina(text,jsonb,integer,uuid,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tarefa_mudar_recusa()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tarefa_para_outros()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tem_modo_tv(uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tem_modulo(text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_card_refazer(bigint,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_fato()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_lote_do_card(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_passagens_medir(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_setores_hora_extra()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_so_admin()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempo_trabalho_da_pessoa(uuid,date,date,integer,boolean,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempos_acesso(bigint,uuid)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tempos_ve_todos()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tiny_estoque_enfileirar(bigint,boolean,text,boolean)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tiny_estoque_marcar()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tiny_pedido_enfileirar(bigint,text,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_tiny_produto_excluir(bigint,text)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_transmitir_mensagem_do_card()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_troca_avaliar(bigint,integer)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_troca_peca(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_ultimo_que_administra(uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_unidades_em_aguardo()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_unidades_ja_entregues(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_alcanca(uuid,uuid)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_gestor_do_setor(uuid,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_no_setor(uuid,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_permissoes()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_permissoes_trilha()",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_pode(uuid,text)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_pode_como_gestor(uuid,text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_usuario_pode_no_setor(uuid,text,bigint)",
+   "nasce": true,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_vagas_pedido(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_api()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_auxilio()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_delegacao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_execucao()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_marcas()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_validar_tarefa()",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_vinculo_rotulo(text,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_vinculo_valido(text,bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_volta_pcp_resumo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_voltar_pcp_estado(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  },
+  {
+   "assinatura": "plt_privado.fn_voltou_producao_resumo(bigint)",
+   "nasce": false,
+   "some": false,
+   "recriar": false
+  }
+ ],
+ "politicas": [
+  {
+   "chave": "public.listas_disparo_eventos|listas_disparo_eventos_comercial",
+   "nasce": false
+  },
+  {
+   "chave": "public.listas_disparo_eventos|listas_disparo_eventos_edita",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_eventos|listas_disparo_eventos_exclui",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_eventos|listas_disparo_eventos_insere",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_eventos|listas_disparo_eventos_ver",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_eventos|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_comercial",
+   "nasce": false
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_edita",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_exclui",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_insere",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_ver",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_comercial",
+   "nasce": false
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_edita",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_exclui",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_insere",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_ver",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_caminhoes|plt_caminhoes_admin_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_caminhoes|plt_caminhoes_admin_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_caminhoes|plt_caminhoes_admin_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_campos_valores|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_cards|plt_cards_admin_ajusta",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_cards|plt_cards_criacao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_cards|plt_cards_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_cards|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_conversas|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_mensagens|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_participantes|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chaves_api|plt_chaves_api_admin",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_etapas|plt_etapas_gestao_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_etapas|plt_etapas_gestao_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_etapas|plt_etapas_gestao_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_eventos|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_eventos|plt_eventos_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_eventos|plt_eventos_registro",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_horarios_funcionamento|plt_horarios_admin_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_horarios_funcionamento|plt_horarios_admin_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_horarios_funcionamento|plt_horarios_admin_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_logs_atividade|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_logs_atividade|plt_logs_atividade_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_medicoes_web|plt_medicoes_web_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_metas_eventos|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_metas|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_metas|plt_metas_criacao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_metas|plt_metas_edicao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_metas|plt_metas_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_notificacoes|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_notificacoes|plt_notificacoes_proprias",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_pausas_tempo|plt_pausas_admin_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_pausas_tempo|plt_pausas_admin_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_pausas_tempo|plt_pausas_admin_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_programacoes|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_programacoes|plt_programacoes_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_setores|plt_setores_admin_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_setores|plt_setores_admin_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_setores|plt_setores_admin_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_tarefas|plt_espiao_mundo",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_atualizacao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_criacao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuario_setores|plt_usuario_setores_gestao_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuario_setores|plt_usuario_setores_gestao_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuario_setores|plt_usuario_setores_gestao_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_admin_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_admin_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_edicao",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_visualizacoes|plt_visualizacoes_leitura",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_visualizacoes|plt_visualizacoes_proprias_edita",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_visualizacoes|plt_visualizacoes_proprias_exclui",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_visualizacoes|plt_visualizacoes_proprias_insere",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_webhook_entregas|plt_webhook_entregas_admin",
+   "nasce": false
+  },
+  {
+   "chave": "public.plt_webhooks|plt_webhooks_admin",
+   "nasce": false
+  },
+  {
+   "chave": "public.tarifas_mensagem_whatsapp|tarifas_comercial",
+   "nasce": false
+  },
+  {
+   "chave": "public.webhook_eventos_crm|webhook_eventos_crm_comercial_leitura",
+   "nasce": false
+  }
+ ],
+ "gatilhos": [
+  {
+   "chave": "public.listas_disparo_eventos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|listas_disparo_membros_permissao",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|plt_espiao_disparo_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo_membros|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|listas_disparo_permissao",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|plt_espiao_disparo_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.listas_disparo|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_anexos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_auxilios|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_caminhoes|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_caminhoes|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_campos_valores|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_card_mensagens|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_cards|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_cargos|plt_cargos_conferir",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_cargos|plt_cargos_mudou",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_arquivos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_chamada_participantes|plt_espiao_chamada_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_chamadas|plt_espiao_chamada_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_ciencias|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_conversas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_favoritas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_fixadas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_gravacao_codigos|plt_espiao_chamada_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_gravacoes|plt_espiao_chamada_nao_sai",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_mensagens|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_ouvidos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_participantes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_reacoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_versoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chat_votos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chaves_api|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_chaves_api|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_etapas|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_etapas|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_eventos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_horarios_funcionamento|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_logs_atividade|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_logs_atividade|plt_espiao_marca_da_conta",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_metas_eventos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_metas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_metas|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_notificacoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_notificacoes|plt_espiao_marca_da_conta",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_paradas_avulsas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_pausas_tempo|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_presenca_eventos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_presencas|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_programacao_equipes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_programacoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_setores|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_setores|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_sugestao_fatos|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_sugestoes|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_tarefas|plt_espiao_guarda",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_mudar_recusa",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_tarefas|plt_tarefas_para_outros",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuario_setores|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuario_setores|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuarios|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_permissoes",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_permissoes_trilha",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_usuarios|plt_usuarios_so_o_dono_mexe_em_admin",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_visualizacoes|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_webhooks|plt_espiao_so_o_real",
+   "nasce": true
+  },
+  {
+   "chave": "public.plt_webhooks|plt_recusa_em_portugues",
+   "nasce": true
+  },
+  {
+   "chave": "public.tarifas_mensagem_whatsapp|plt_espiao_so_o_real",
+   "nasce": true
+  }
+ ]
+}

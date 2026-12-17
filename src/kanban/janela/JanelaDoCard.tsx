@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlignLeft,
+  Archive,
+  ArchiveRestore,
   ArrowRightLeft,
   Ban,
   BellOff,
@@ -31,9 +33,13 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
+import { AVISO_ETAPA_DESATIVADA } from '../etapaDesativada'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { ehNivelLogistica } from '@/autenticacao/tipos'
+import { pode, podeComoGestor, podeNoSetor } from '@/permissoes/motor'
+import { Pode } from '@/permissoes/Pode'
+import { arquivarCard } from '@/logistica/api'
+import { desarquivarCard } from '@/utilitarios/api'
 import { cn } from '@/lib/cn'
 import { AvatarChat } from '@/chat/componentes/AvatarChat'
 import { ROTULO_DESTINO_FINAL } from '@/logistica/devolucao'
@@ -60,7 +66,7 @@ import { recuperarPecaCancelada } from '../apiCancelamento'
 import { useReguaTempo } from '../useReguaTempo'
 import { abrirJanela } from './api'
 import type { JanelaDoCard as DadosJanela } from './api'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import type { AlvoSaidaPedido } from '../componentes/ModalSaidaPedido'
 
 // SESSAO-50 (frente 4): o modal de Cancelar/Ocultar só baixa no clique (pedaço próprio).
@@ -78,6 +84,11 @@ const ModalTrocarPeca = lazy(() =>
 )
 import { mostraTrocar } from '../troca'
 import { AnexosDoCard } from './AnexosDoCard'
+import { CopiarParaOTeste } from '@/espiao/CopiarParaOTeste'
+import { FaixaDaCapa } from './FaixaDaCapa'
+import { aceitaCapa } from '../anexos/previa'
+// SESSAO-73: o visualizador dos anexos — pedaço próprio, só no clique.
+const VisualizadorDeAnexos = lazy(() => import('../anexos/VisualizadorDeAnexos'))
 import { ResponsaveisPorSetor } from './ResponsaveisPorSetor'
 import { ChipPrazo, PontoPrioridade, SeletorPrioridade } from '../componentes/MarcasDoCard'
 import { ROTULO_PRIORIDADE, definirPrioridade, prioridadeDe } from '../prioridade'
@@ -95,8 +106,10 @@ function hojeIso(agora: number): string {
 /**
  * A JANELA DO CARD (SESSAO-31 · §3 — para TODO card: avulso, peça, reposição
  * e o card do pedido). Abre por cima da tela, com link próprio (`?card=`), ESC
- * fecha, no celular ocupa a tela. Abrir = 1 requisição; o histórico e os
- * anexos só no clique; fechar esquece o que era pesado (D-89).
+ * fecha, no celular ocupa a tela. Abrir = 1 requisição (↪️ SESSAO-73: com os
+ * anexos e a capa — o dono pediu que o arquivo abra sem clicar em mais nada) +
+ * 1 ida ao armário pelos links; o histórico só no clique; fechar esquece o que
+ * era pesado (D-89).
  *
  * No tablet (`modo="tablet"`) é só para ver e sem dado de cliente (D-28) —
  * mudar o card é pelo computador ou pelo celular (decisão provisória); a
@@ -133,6 +146,16 @@ export function JanelaDoCard({
       }),
     [cardId, clienteDaJanela],
   )
+  // SESSAO-73: o anexo aberto em tela cheia, por cima da janela
+  const [anexoAberto, setAnexoAberto] = useState<number | null>(null)
+  const fecharAnexo = useCallback(() => setAnexoAberto(null), [])
+  // a capa nunca aparece no PCP (a regra mora no banco e aqui); mudar é de quem
+  // pode anexar — no tablet a janela é só para ver
+  const { perfil } = useSessao()
+  const comCapa = dados !== undefined && aceitaCapa(dados.card.tipo, dados.setor?.papel_no_fluxo)
+  // SESSAO-76c: a capa é uma permissão própria (além de poder anexar no card)
+  const podeMudarCapa =
+    comCapa && dados.permissoes.anexar && modo !== 'tablet' && pode(perfil, 'producao.card.capa')
   // O card do PEDIDO (o do PCP) não tem produto: o título é o pedido.
   const doPedido = dados?.card.tipo === 'pedido'
   const titulo = !dados
@@ -161,27 +184,72 @@ export function JanelaDoCard({
         </p>
       )}
       {dados && (
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
-          <div className="min-w-0 lg:overflow-y-auto">
-            <LadoDoCard dados={dados} modo={modo} />
+        // a chave do card: trocar de card sem fechar a janela volta a rolagem ao topo
+        <div key={cardId} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
+          <div className="grid shrink-0 grow grid-cols-1 lg:min-h-0 lg:shrink lg:basis-0 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
+            {/* SESSAO-73b: a capa é o 1º item da coluna que rola — vai embora
+                rolando junto (como no Trello) e nada fica escondido embaixo
+                dela; a Atividade sobe até o topo, com a altura toda. */}
+            <div data-rolagem-do-card className="min-w-0 lg:overflow-y-auto">
+              {comCapa && dados.card.capa && (
+                <FaixaDaCapa
+                  cardId={cardId}
+                  capa={dados.card.capa}
+                  anexos={dados.anexos ?? []}
+                  podeMudar={podeMudarCapa}
+                  aoAbrir={setAnexoAberto}
+                />
+              )}
+              <LadoDoCard
+                dados={dados}
+                modo={modo}
+                podeMudarCapa={podeMudarCapa}
+                aoAbrirAnexo={setAnexoAberto}
+              />
+            </div>
+            <aside
+              aria-label="Atividade do card"
+              className="flex min-h-80 min-w-0 flex-col border-t border-borda lg:min-h-0 lg:border-t-0 lg:border-l"
+            >
+              {colunaDireita ? (
+                colunaDireita(dados)
+              ) : (
+                <p className="p-5 text-sm text-texto-suave">A conversa do card aparece aqui.</p>
+              )}
+            </aside>
           </div>
-          <aside
-            aria-label="Atividade do card"
-            className="flex min-h-80 min-w-0 flex-col border-t border-borda lg:min-h-0 lg:border-t-0 lg:border-l"
-          >
-            {colunaDireita ? (
-              colunaDireita(dados)
-            ) : (
-              <p className="p-5 text-sm text-texto-suave">A conversa do card aparece aqui.</p>
-            )}
-          </aside>
         </div>
+      )}
+      {dados && anexoAberto !== null && (
+        <Suspense fallback={null}>
+          <VisualizadorDeAnexos
+            cardId={cardId}
+            anexoId={anexoAberto}
+            anexos={dados.anexos}
+            total={dados.anexos_total}
+            capa={comCapa ? dados.card.capa : null}
+            podeMudarCapa={podeMudarCapa}
+            somenteVer={modo === 'tablet'}
+            podeTirar={pode(perfil, 'producao.anexo.tirar')}
+            aoFechar={fecharAnexo}
+          />
+        </Suspense>
       )}
     </Modal>
   )
 }
 
-function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tablet' }) {
+function LadoDoCard({
+  dados,
+  modo,
+  podeMudarCapa,
+  aoAbrirAnexo,
+}: {
+  dados: DadosJanela
+  modo: 'padrao' | 'tablet'
+  podeMudarCapa: boolean
+  aoAbrirAnexo: (anexoId: number) => void
+}) {
   const agora = useAgora(30_000)
   // SESSAO-38 (F5 · D-167): os relógios de espera contam só o expediente do
   // setor; o card do pedido conta o tempo útil no PCP (sem o stand-by).
@@ -190,13 +258,26 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   const clienteQuery = useQueryClient()
   const { card, permissoes } = dados
   const tablet = modo === 'tablet'
-  const podeEditar = permissoes.editar && !tablet
+  const { perfil, vinculos: vinculosDaSessao } = useSessao()
+  const vinculos = vinculosDaSessao ?? []
+  // SESSAO-76c: o avulso se alcança pelo "editar avulso" (todos, ou os meus: os que
+  // criei ou em que sou responsável) — ou sendo gestor do setor em que ele está.
+  const alcancaAvulso =
+    card.tipo !== 'avulso' ||
+    pode(perfil, 'producao.avulso.editar') ||
+    (pode(perfil, 'producao.avulso.editar_meus') &&
+      (card.criado_por_id === perfil?.id || (card.responsaveis ?? []).includes(perfil?.id ?? ''))) ||
+    vinculos.some((v) => v.setor_id === card.setor_atual_id && v.gestor)
+  const podeEditar = permissoes.editar && !tablet && alcancaAvulso
+  // SESSAO-76c: cada gesto pergunta a permissão dele (o alcance vem do banco, em `permissoes`)
+  const podeEtiquetar = podeEditar && pode(perfil, 'producao.card.etiquetar')
+  const podeResponsavel = podeEditar && pode(perfil, 'producao.card.responsavel')
   const pessoas = dados.pessoas
   const [verHistorico, setVerHistorico] = useState(false)
   // SESSAO-50 (frente 4): "Cancelar pedido" e "Ocultar do PCP" em todo pedido do PCP —
   // também na janela do card do pedido (a demanda: quadro, aba Stand-by e a janela).
   const [saida, setSaida] = useState<AlvoSaidaPedido | null>(null)
-  const { tenhoAcesso: acessoLogistica } = useAcessoLogistica()
+  const { tenhoAcesso: acessoLogistica } = useAcesso('producao.card.trocar_pecas')
   const podeSairDoPcp =
     card.tipo === 'pedido' &&
     !tablet &&
@@ -213,7 +294,6 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   >(null)
   // SESSAO-39 (D-173): o botão Mover — líder (de qualquer setor) e admin; no tablet, o PIN antes.
   const [movendo, setMovendo] = useState<{ operadorId?: string } | null>(null)
-  const { perfil, ehLider } = useSessao()
 
   const releituras = async () => {
     await Promise.all([
@@ -262,7 +342,7 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   const prioridadeAtual: Prioridade = dados.prioridade
     ? dados.prioridade.valor
     : prioridadeDe(card.prioridade)
-  const podePriorizar = (permissoes.priorizar ?? false) && !tablet
+  const podePriorizar = (permissoes.priorizar ?? false) && !tablet && pode(perfil, 'producao.card.priorizar')
   const priorizar = useMutation({
     mutationFn: (p: Prioridade) => definirPrioridade(card.id, p),
     onSuccess: async (r) => {
@@ -301,10 +381,14 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   // No tablet a conta é do dispositivo: o botão aparece pelo estado e o banco
   // decide com o PIN (o próprio executor, o líder, o admin).
   const vivo = !dados.arquivado_em
+  // SESSAO-76c: o trabalho de outra pessoa só pausa/retoma quem é gestor do setor com a permissão
+  const doOutro = card.executor_atual_id !== null && card.executor_atual_id !== perfil?.id
+  const podeNosOutros =
+    !doOutro || podeComoGestor(perfil, vinculos, 'producao.card.pausar_outros', card.setor_atual_id)
   const podePausar = tablet
     ? vivo && card.executor_atual_id !== null && !pausado
-    : permissoes.pausar
-  const podeRetomar = tablet ? vivo && pausado : permissoes.retomar
+    : permissoes.pausar && podeNosOutros
+  const podeRetomar = tablet ? vivo && pausado : permissoes.retomar && podeNosOutros
   const retomar = useMutation({
     mutationFn: (operadorId?: string) => retomarCard({ cardId: card.id, operadorId }),
     onSuccess: async () => {
@@ -337,15 +421,18 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   })
   const podeAuxiliar = tablet
     ? vivo && card.executor_atual_id !== null && !pausado
-    : permissoes.auxiliar && !permissoes.sair_auxilio
+    : permissoes.auxiliar &&
+      !permissoes.sair_auxilio &&
+      // fora dos setores dela, auxiliar é uma permissão própria
+      (podeNoSetor(perfil, vinculos, 'producao.card.executar', card.setor_atual_id) ||
+        pode(perfil, 'producao.auxiliar'))
   const podeSairAuxilio = tablet ? vivo && auxilios.length > 0 : permissoes.sair_auxilio
   const podeMover = mostraMover({
     card,
     vivo,
     papelDoSetor: dados.setor?.papel_no_fluxo,
     tablet,
-    ehLider,
-    nivelLogistica: ehNivelLogistica(perfil),
+    liberado: pode(perfil, 'producao.card.mover_para_fila'),
   })
   const hoje = hojeIso(agora)
   // SESSAO-38 (D-150): no card de pedido as datas vêm do Tiny (início = a data
@@ -366,7 +453,7 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
   // ela saiu da produção; depois que a limpeza a tirou da coluna, só o admin a
   // recupera (ela volta para a fila do setor, sem dono).
   const cancelada = pecaCancelada(card) ? card.cancelada_em : null
-  const podeRecuperar = Boolean(cancelada) && Boolean(dados.arquivado_em) && !tablet && perfil?.papel === 'admin'
+  const podeRecuperar = Boolean(cancelada) && Boolean(dados.arquivado_em) && !tablet && pode(perfil, 'producao.card.recuperar')
   // SESSAO-51 (bloco B · D-330): "Mover para o PCP" — admin, fora do tablet, peça viva em setor de produção
   const [voltandoPcp, setVoltandoPcp] = useState(false)
   const podeVoltarPcp = mostraVoltarPcp({
@@ -374,7 +461,7 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
     vivo,
     papelDoSetor: dados.setor?.papel_no_fluxo,
     tablet,
-    souAdmin: perfil?.papel === 'admin',
+    liberado: pode(perfil, 'producao.card.voltar_pcp'),
     cancelada: Boolean(card.cancelada_em),
     ajuste: Boolean(card.ajuste_destino),
     destinoPendente: Boolean(card.destino_pendente_em),
@@ -409,11 +496,52 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
     },
     onError: falhou('Não deu para recuperar a peça'),
   })
+  // SESSAO-76c (A-022 / A-023): arquivar e trazer de volta pela janela — as mesmas
+  // portas de Danificados / reposição do PCP e de Automações (o banco confere a permissão).
+  const [confirmandoArquivo, setConfirmandoArquivo] = useState(false)
+  // (o card do PEDIDO sai do PCP pelo Ocultar/Cancelar, que cuidam do Tiny e das peças)
+  const podeArquivar = !tablet && vivo && card.tipo !== 'pedido' && pode(perfil, 'producao.card.arquivar')
+  // a peça cancelada já guardada volta pelo "Recuperar a peça" (que a põe na fila)
+  const podeDesarquivar =
+    !tablet && !vivo && !cancelada && pode(perfil, 'producao.card.desarquivar')
+  const reler = () =>
+    Promise.all([
+      releituras(),
+      clienteQuery.invalidateQueries({ queryKey: ['quadro'] }),
+      clienteQuery.invalidateQueries({ queryKey: ['busca-geral'] }),
+    ])
+  const arquivar = useMutation({
+    mutationFn: () => arquivarCard(card.id, 'Arquivado pela janela do card.'),
+    onSuccess: async () => {
+      setConfirmandoArquivo(false)
+      notificar({ titulo: 'Card arquivado — saiu do quadro', tom: 'perfeito' })
+      await reler()
+    },
+    onError: falhou('Não deu para arquivar'),
+  })
+  const desarquivar = useMutation({
+    mutationFn: () => desarquivarCard(card.id, 'Trazido de volta pela janela do card.'),
+    onSuccess: async () => {
+      notificar({ titulo: 'Card trazido de volta', tom: 'perfeito' })
+      await reler()
+    },
+    onError: falhou('Não deu para trazer de volta'),
+  })
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-5">
       {/* ---------- cabeçalho ---------- */}
       <header className="flex flex-col gap-2">
+        {/* SESSAO-79: a peça numa etapa desativada — o aviso (ícone + texto, M-12) */}
+        {!dados.arquivado_em && dados.etapa?.ativa === false && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-dm border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm font-medium text-atencao-texto"
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {AVISO_ETAPA_DESATIVADA}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-superficie-sutil px-2.5 py-0.5 text-xs font-medium text-texto">
             {ondeEsta || '—'}
@@ -522,7 +650,7 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
                 Trocar com outro pedido
               </Botao>
             )}
-            {permissoes.concluir && !tablet && (
+            {permissoes.concluir && !tablet && pode(perfil, 'producao.avulso.concluir') && (
               <Botao
                 variante="secundaria"
                 tamanho="sm"
@@ -532,8 +660,55 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
                 Concluir
               </Botao>
             )}
+            {/* SESSAO-76c (A-022): arquivar o card pela janela, com confirmação */}
+            {podeArquivar && !confirmandoArquivo && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<Archive />}
+                onClick={() => setConfirmandoArquivo(true)}
+              >
+                Arquivar
+              </Botao>
+            )}
+            {/* SESSAO-76c (A-023): o card arquivado volta pela própria janela */}
+            {podeDesarquivar && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<ArchiveRestore />}
+                carregando={desarquivar.isPending}
+                onClick={() => desarquivar.mutate()}
+              >
+                Trazer de volta
+              </Botao>
+            )}
           </span>
         </div>
+        {podeArquivar && confirmandoArquivo && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-dm border border-atencao-borda bg-atencao-fundo p-3 text-sm text-atencao-texto sm:flex-row sm:items-center"
+          >
+            <p className="min-w-0 flex-1">
+              Arquivar tira o card do quadro (ele fica guardado, com a história). Arquivar mesmo?
+            </p>
+            <span className="flex gap-2">
+              <Botao
+                variante="perigo"
+                tamanho="sm"
+                icone={<Archive />}
+                carregando={arquivar.isPending}
+                onClick={() => arquivar.mutate()}
+              >
+                Sim, arquivar
+              </Botao>
+              <Botao variante="fantasma" tamanho="sm" onClick={() => setConfirmandoArquivo(false)}>
+                Não
+              </Botao>
+            </span>
+          </div>
+        )}
         {editandoNome && (
           <form
             className="flex flex-wrap items-end gap-2"
@@ -713,24 +888,29 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         >
           <p className="text-sm text-texto-suave">Este pedido não vai ser produzido?</p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone={<EyeOff />}
-              className="whitespace-nowrap px-2.5"
-              onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'ocultar' })}
-            >
-              Ocultar do PCP
-            </Botao>
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone={<Ban />}
-              className="whitespace-nowrap px-2.5"
-              onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'cancelar' })}
-            >
-              Cancelar pedido
-            </Botao>
+            {/* SESSAO-76c: cada saída pergunta a própria permissão (a mesma das portas) */}
+            <Pode permissao={['pcp.pedido.ocultar', 'pcp.pedido.remover']}>
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<EyeOff />}
+                className="whitespace-nowrap px-2.5"
+                onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'ocultar' })}
+              >
+                Ocultar do PCP
+              </Botao>
+            </Pode>
+            <Pode permissao="pcp.pedido.cancelar">
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone={<Ban />}
+                className="whitespace-nowrap px-2.5"
+                onClick={() => setSaida({ cardId: card.id, numero: dados.pedido?.numero ?? null, modo: 'cancelar' })}
+              >
+                Cancelar pedido
+              </Botao>
+            </Pode>
           </div>
         </section>
       )}
@@ -738,6 +918,12 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         <Suspense fallback={null}>
           <ModalSaidaPedido alvo={saida} aoFechar={() => setSaida(null)} />
         </Suspense>
+      )}
+
+      {/* SESSAO-75: dentro do modo espião, o real é só para olhar — para testar, copie */}
+      {perfil?.espiao && !tablet && !card.espiao && (pode(perfil, 'producao.quadro.ver') || pode(perfil, 'producao.quadro.ver_todos')) && (
+        // (a mesma permissão de ver o quadro; o banco confere de novo que a pessoa vê este card)
+        <CopiarParaOTeste cardId={card.id} pedido={card.tipo === 'pedido'} />
       )}
 
       {/* ---------- propriedades ---------- */}
@@ -749,14 +935,14 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
             cardId={card.id}
             setores={dados.responsaveis_por_setor ?? []}
             pessoas={pessoas}
-            somenteVer={tablet}
+            somenteVer={tablet || !pode(perfil, 'producao.card.responsavel')}
           />
           {/* Os responsáveis do card como um todo (o avulso nasce com eles). */}
-          {(responsaveis.length > 0 || (podeEditar && card.tipo === 'avulso')) && (
+          {(responsaveis.length > 0 || (podeResponsavel && card.tipo === 'avulso')) && (
             <div className="mt-2 flex flex-col gap-1.5 border-t border-borda pt-2">
               <div className="flex items-center gap-2 text-xs font-medium text-texto-suave">
                 Do card todo
-                {podeEditar && (
+                {podeResponsavel && (
                   <Botao
                     variante="fantasma"
                     tamanho="sm"
@@ -878,7 +1064,7 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         <Propriedade
           icone={<Tag aria-hidden className="size-4" />}
           rotulo="Etiquetas"
-          podeEditar={podeEditar}
+          podeEditar={podeEtiquetar}
           editando={editandoEtiquetas}
           aoEditar={() => setEditandoEtiquetas((v) => !v)}
         >
@@ -975,13 +1161,19 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
         )}
       </section>
 
-      {/* ---------- anexos (lista no clique) ---------- */}
+      {/* ---------- anexos (↪️ SESSAO-73: já vêm na abertura) ---------- */}
       <AnexosDoCard
         cardId={card.id}
-        quantidade={card.anexos_qtd ?? 0}
-        podeAnexar={permissoes.anexar && !tablet}
-        podeEditarCard={permissoes.editar}
-        verRemovidos={permissoes.ver_removidos}
+        anexos={dados.anexos}
+        total={dados.anexos_total ?? card.anexos_qtd ?? 0}
+        capaId={podeMudarCapa ? (card.capa?.anexo_id ?? null) : undefined}
+        // SESSAO-76c: no tablet anexa quem digita o PIN — o banco confere a permissão DELA
+        podeAnexar={tablet ? vivo && card.setor_atual_id !== null : permissoes.anexar}
+        setorDoPin={tablet ? card.setor_atual_id : undefined}
+        podeTirar={pode(perfil, 'producao.anexo.tirar')}
+        somenteVer={tablet}
+        verRemovidos={permissoes.ver_removidos && pode(perfil, 'producao.anexo.ver_tirado')}
+        aoAbrir={aoAbrirAnexo}
       />
 
       {/* ---------- tempo e histórico (no clique) ---------- */}
@@ -1013,8 +1205,9 @@ function LadoDoCard({ dados, modo }: { dados: DadosJanela; modo: 'padrao' | 'tab
 
       {tablet && (
         <p className={cn('rounded-dm bg-superficie-sutil px-3 py-2 text-xs text-texto-suave')}>
-          No tablet a janela é só para ver (pausar, retomar e mover pedem o seu PIN). Para mudar o
-          card, anexar ou conversar, use o computador ou o celular.
+          No tablet, pausar, retomar, mover, anexar e escrever na conversa pedem o seu PIN (vale o
+          que você pode fazer). Para mudar a prioridade, as etiquetas, a descrição ou os
+          responsáveis, use o computador ou o celular.
         </p>
       )}
 

@@ -23,7 +23,12 @@ import { ModalRevogarParcial } from './ModalRevogarParcial'
  * contrário dela. Paginada no servidor por cursor (do mais recente para trás),
  * lida só com a aba aberta; a busca é pelo número ou pelo cliente.
  */
-export function AbaEntregasParciais() {
+export function AbaEntregasParciais({
+  podeRevogar = true,
+}: {
+  /** SESSAO-76c: a tela que abre a aba pergunta a permissão de revogar e passa aqui. */
+  podeRevogar?: boolean
+} = {}) {
   const abrirCard = useAbrirCard()
   const filtro = useFiltroDoQuadro()
   const [revogando, setRevogando] = useState<number | null>(null)
@@ -78,7 +83,7 @@ export function AbaEntregasParciais() {
             key={l.card_id}
             linha={l}
             aoAbrir={() => abrirCard(l.card_id)}
-            aoRevogar={() => setRevogando(l.card_id)}
+            aoRevogar={podeRevogar ? () => setRevogando(l.card_id) : undefined}
           />
         ))}
       </ul>
@@ -103,7 +108,8 @@ function LinhaParcial({
 }: {
   linha: EstadoParcial
   aoAbrir: () => void
-  aoRevogar: () => void
+  /** Ausente: quem olha não pode revogar (só vê a decisão). */
+  aoRevogar?: () => void
 }) {
   return (
     <li className="flex flex-col gap-2 rounded-dm-lg border border-borda bg-superficie p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -135,15 +141,17 @@ function LinhaParcial({
         >
           Abrir o card
         </Botao>
-        <Botao
-          variante="secundaria"
-          icone={<RotateCcw />}
-          // o texto longo quebra em duas linhas no celular — o botão cresce junto
-          className="h-auto! min-h-toque-md py-2 whitespace-normal text-left"
-          onClick={aoRevogar}
-        >
-          {textoBotaoRevogar(l.acao)}
-        </Botao>
+        {aoRevogar && (
+          <Botao
+            variante="secundaria"
+            icone={<RotateCcw />}
+            // o texto longo quebra em duas linhas no celular — o botão cresce junto
+            className="h-auto! min-h-toque-md py-2 whitespace-normal text-left"
+            onClick={aoRevogar}
+          >
+            {textoBotaoRevogar(l.acao)}
+          </Botao>
+        )}
       </div>
     </li>
   )

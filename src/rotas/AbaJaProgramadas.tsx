@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import {
+  Bookmark,
   CalendarDays,
   MapPin,
   MapPinOff,
@@ -38,6 +39,7 @@ import {
   removerParadaAvulsa,
   salvarParadaAvulsa,
 } from './api'
+import { reservasDoPeriodo, textoDaReserva } from './pedidosDeVaga'
 import type { DadosParadaAvulsa, ItemDaOrdem, ParadaAvulsa, PedidoProgramado } from './api'
 import { BotaoRotaGoogleMaps } from './BotoesNavegacao'
 import { CartaoParadaAvulsa, NumeroParadaAvulsa } from './CartaoParadaAvulsa'
@@ -92,6 +94,11 @@ import { resumoDoTrajeto, trechosDaRota } from './trechos'
 import type { Trajeto } from './trechos'
 import { useRotaPelasRuas, useRotasPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
+import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
+import { AvisosDaRota, BotaoSaiAs, SeloAvisoEntrega } from './avisoEntrega/AvisosDaRota'
+import { lembreteDoAvisado } from './avisoEntrega/api'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -219,10 +226,17 @@ export function AbaJaProgramadas({
     variasRotas: boolean
   } | null>(null)
   const [detalheDe, setDetalheDe] = useState<PedidoProgramado | null>(null)
+  // SESSAO-80: tirar ou reprogramar quem já recebeu a mensagem da véspera pede confirmação
+  const [avisadoDe, setAvisadoDe] = useState<{ p: PedidoProgramado; gesto: 'tirar' | 'reprogramar' } | null>(null)
+  const hoje = hojeNaFabrica()
   // SESSAO-41 (D-196): a janela da parada avulsa (a rota e a chave do gesto)
   const [janelaParada, setJanelaParada] = useState<{ grupo: Grupo; chave: string } | null>(null)
   // SESSAO-45: a janela de marcar/acertar o ponto do endereço no mapa
   const [pontoDe, setPontoDe] = useState<PedidoParaMarcar | null>(null)
+  // SESSAO-76c: marcar o ponto no mapa é uma permissão (a mesma da porta: ou quem edita o endereço)
+  const permissao = usePermissao()
+  const podeMarcarNoMapa = permissao.podeAlguma('rotas.mapa.marcar', 'pedidos.endereco.editar')
+  const podeEditarEndereco = permissao.podeAlguma('pedidos.endereco.editar', 'pedidos.endereco.editar_entregue')
   // SESSAO-50 (bloco C): editar a parada avulsa e o endereço de entrega do pedido
   const [editandoParada, setEditandoParada] = useState<ParadaAvulsa | null>(null)
   const [enderecoDe, setEnderecoDe] = useState<{ pedidoId: number; numero: number } | null>(null)
@@ -323,6 +337,14 @@ export function AbaJaProgramadas({
     enabled: ativa && !entregues && janela !== null,
   })
   const paradas = consultaParadas.data ?? SEM_PARADAS
+  // SESSAO-82b: as reservas dos vendedores nas saídas (contam na ocupação, mas não são parada)
+  const consultaReservas = useQuery({
+    queryKey: ['vagas', 'reservas', janela?.de ?? null, janela?.ate ?? null],
+    queryFn: () => reservasDoPeriodo(janela!.de, janela!.ate),
+    enabled: ativa && !entregues && janela !== null,
+  })
+  const reservasDaSaida = (dia: string, caminhaoId: number, rota: number) =>
+    (consultaReservas.data ?? []).filter((r) => r.dia === dia && r.caminhao_id === caminhaoId && r.rota === rota)
   // SESSAO-57 (frente 3): os pedidos de hoje em diante com o pino a conferir — conta na
   // tela, com o que a página já trouxe (nenhuma leitura a mais); o toque mostra só as rotas deles
   const [soPinoAConferir, setSoPinoAConferir] = useState(false)
@@ -691,23 +713,27 @@ export function AbaJaProgramadas({
         {/* SESSAO-50 (bloco C): "Editar" (a mesma janela de pôr, preenchida) ao lado do "Tirar da rota" */}
         <span className="flex flex-wrap justify-end gap-2">
           {!entregues && podeEditarParada(p) && (
-            <Botao
-              variante="secundaria"
-              icone={<Pencil />}
-              aria-label={`Editar a parada avulsa "${p.titulo}"`}
-              onClick={() => setEditandoParada(p)}
-            >
-              Editar
-            </Botao>
+            <Pode permissao="rotas.parada.salvar">
+              <Botao
+                variante="secundaria"
+                icone={<Pencil />}
+                aria-label={`Editar a parada avulsa "${p.titulo}"`}
+                onClick={() => setEditandoParada(p)}
+              >
+                Editar
+              </Botao>
+            </Pode>
           )}
-          <Botao
-            variante="fantasma"
-            icone={<X />}
-            onClick={() => tirarParada.mutate(p)}
-            carregando={tirarParada.isPending && tirarParada.variables?.id === p.id}
-          >
-            Tirar da rota
-          </Botao>
+          <Pode permissao="rotas.parada.remover">
+            <Botao
+              variante="fantasma"
+              icone={<X />}
+              onClick={() => tirarParada.mutate(p)}
+              carregando={tirarParada.isPending && tirarParada.variables?.id === p.id}
+            >
+              Tirar da rota
+            </Botao>
+          </Pode>
         </span>
       </div>
     )
@@ -735,12 +761,12 @@ export function AbaJaProgramadas({
               pedido={p}
               pinoNoCentro={pinos.noCentro.has(p.card_id)}
               aoMarcarNoMapa={
-                entregues || !p.geo_chave
+                entregues || !p.geo_chave || !podeMarcarNoMapa
                   ? undefined
                   : () => setPontoDe({ ...p, pino_no_centro: pinos.noCentro.has(p.card_id) })
               }
               aoEditarEndereco={
-                entregues
+                entregues || !podeEditarEndereco
                   ? undefined
                   : () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
               }
@@ -749,6 +775,16 @@ export function AbaJaProgramadas({
               <span className="rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-sm text-atencao-texto">
                 {p.detalhe}
               </span>
+            )}
+            {/* SESSAO-80: a mensagem da véspera (o selo, a conversa e o "Não avisar") */}
+            {!entregues && (
+              <SeloAvisoEntrega
+                cardId={p.card_id}
+                aviso={p.aviso}
+                naoAvisar={p.nao_avisar}
+                dia={p.programacao_data}
+                hoje={hoje}
+              />
             )}
           </span>
         </div>
@@ -761,17 +797,24 @@ export function AbaJaProgramadas({
             <Botao variante="secundaria" icone={<NotebookPen />} onClick={() => setDetalheDe(p)}>
               Detalhe
             </Botao>
-            <Botao variante="secundaria" onClick={() => setReprogramando(p)}>
-              Reprogramar
-            </Botao>
-            <Botao
-              variante="fantasma"
-              icone={<X />}
-              onClick={() => tirar.mutate(p)}
-              carregando={tirar.isPending && tirar.variables?.card_id === p.card_id}
-            >
-              Tirar
-            </Botao>
+            <Pode permissao="rotas.programacao.programar">
+              <Botao
+                variante="secundaria"
+                onClick={() => (lembreteDoAvisado(p.aviso) ? setAvisadoDe({ p, gesto: 'reprogramar' }) : setReprogramando(p))}
+              >
+                Reprogramar
+              </Botao>
+            </Pode>
+            <Pode permissao="rotas.programacao.desprogramar">
+              <Botao
+                variante="fantasma"
+                icone={<X />}
+                onClick={() => (lembreteDoAvisado(p.aviso) ? setAvisadoDe({ p, gesto: 'tirar' }) : tirar.mutate(p))}
+                carregando={tirar.isPending && tirar.variables?.card_id === p.card_id}
+              >
+                Tirar
+              </Botao>
+            </Pode>
           </span>
         )}
       </div>
@@ -802,7 +845,7 @@ export function AbaJaProgramadas({
             paradasParaVer={paraVer}
             classeAltura="h-[22rem] shrink-0 @3xl:h-[clamp(16rem,calc(100dvh-16rem),32rem)]"
             aoEditarAvulsa={entregues ? undefined : aoEditarAvulsaNoMapa}
-            aoEditarEndereco={entregues ? undefined : aoEditarEnderecoNoMapa}
+            aoEditarEndereco={entregues || !podeEditarEndereco ? undefined : aoEditarEnderecoNoMapa}
           />
           {escolhido && (
             <PainelRota
@@ -922,23 +965,36 @@ export function AbaJaProgramadas({
                 const nItens = g.pedidos.length + g.avulsas.length
                 // SESSAO-37 (pedido do dono, 19/10): a equipe da rota no card.
                 const equipeDoGrupo = g.pedidos[0]?.equipe ?? []
+                // SESSAO-80: o "Sai às" e os avisos da mensagem da véspera desta rota
+                const rotaAviso = g.pedidos[0]?.rota_aviso ?? null
+                const botaoSaiAs = (grupo: typeof g) => (
+                  <BotaoSaiAs
+                    dia={grupo.dia}
+                    caminhaoId={grupo.caminhaoId}
+                    rota={grupo.rota}
+                    rotaAviso={rotaAviso}
+                    nomeDaRota={nomeDoGrupo(grupo)}
+                  />
+                )
                 const botaoEquipe = (grupo: typeof g) => (
-                  <Botao
-                    variante="secundaria"
-                    tamanho="sm"
-                    icone={<Users />}
-                    onClick={() =>
-                      setEquipeDe({
-                        dia: grupo.dia,
-                        caminhaoId: grupo.caminhaoId,
-                        caminhaoNome: grupo.caminhaoNome,
-                        rota: grupo.rota,
-                        variasRotas: grupo.variasRotas,
-                      })
-                    }
-                  >
-                    Equipe
-                  </Botao>
+                  <Pode permissao="rotas.rota.equipe">
+                    <Botao
+                      variante="secundaria"
+                      tamanho="sm"
+                      icone={<Users />}
+                      onClick={() =>
+                        setEquipeDe({
+                          dia: grupo.dia,
+                          caminhaoId: grupo.caminhaoId,
+                          caminhaoNome: grupo.caminhaoNome,
+                          rota: grupo.rota,
+                          variasRotas: grupo.variasRotas,
+                        })
+                      }
+                    >
+                      Equipe
+                    </Botao>
+                  </Pode>
                 )
                 return (
                   <section
@@ -1026,23 +1082,38 @@ export function AbaJaProgramadas({
                             Ver no mapa
                           </Botao>
                           {!entregues && botaoEquipe(g)}
+                          {!entregues && botaoSaiAs(g)}
                         </span>
                       )}
                     </div>
+                    {!entregues && <AvisosDaRota rotaAviso={rotaAviso} />}
+                    {!entregues && reservasDaSaida(g.dia, g.caminhaoId, g.rota).length > 0 && (
+                      <ul className="flex flex-col gap-1" aria-label="Reservas dos vendedores nesta saída">
+                        {reservasDaSaida(g.dia, g.caminhaoId, g.rota).map((r) => (
+                          <li key={r.id} className="flex items-center gap-1.5 rounded-dm border border-dashed border-borda px-2 py-1 text-sm text-texto-suave">
+                            <Bookmark aria-hidden className="size-4 shrink-0" />
+                            {textoDaReserva(r, (n) => `${n} ${Number(n) === 1 ? 'volume' : 'volumes'}`)}
+                            {r.numero ? ` · pedido ${r.numero}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {/* SESSAO-39 (D-174): a rota como está na tela (com o rascunho), no
                         Google Maps — numa linha própria, para o cabeçalho não espremer.
                         SESSAO-41 (D-196): + pôr parada avulsa nesta rota. */}
                     {ativo && (
                       <div className="flex flex-wrap gap-2">
                         {salvar?.pendente && (
-                          <Botao
-                            tamanho="sm"
-                            icone={<Save />}
-                            carregando={salvar.carregando}
-                            onClick={salvar.aoSalvar}
-                          >
-                            Salvar ordem
-                          </Botao>
+                          <Pode permissao="rotas.rota.montar">
+                            <Botao
+                              tamanho="sm"
+                              icone={<Save />}
+                              carregando={salvar.carregando}
+                              onClick={salvar.aoSalvar}
+                            >
+                              Salvar ordem
+                            </Botao>
+                          </Pode>
                         )}
                         {!entregues && ajustada && (
                           <Botao
@@ -1060,16 +1131,19 @@ export function AbaJaProgramadas({
                           tamanho="sm"
                         />
                         {!entregues && (
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone={<MapPinPlus />}
-                            onClick={() => setJanelaParada({ grupo: g, chave: chaveDoGesto() })}
-                          >
-                            Adicionar parada avulsa
-                          </Botao>
+                          <Pode permissao="rotas.parada.salvar">
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              icone={<MapPinPlus />}
+                              onClick={() => setJanelaParada({ grupo: g, chave: chaveDoGesto() })}
+                            >
+                              Adicionar parada avulsa
+                            </Botao>
+                          </Pode>
                         )}
                         {!entregues && botaoEquipe(g)}
+                        {!entregues && botaoSaiAs(g)}
                       </div>
                     )}
                     {ativo && !entregues ? (
@@ -1108,6 +1182,20 @@ export function AbaJaProgramadas({
           )}
         </section>
 
+        <ModalConfirmacao
+          aberto={avisadoDe !== null}
+          titulo={avisadoDe?.gesto === 'tirar' ? `Tirar o pedido ${avisadoDe.p.numero} da rota?` : `Reprogramar o pedido ${avisadoDe?.p.numero ?? ''}?`}
+          descricao={lembreteDoAvisado(avisadoDe?.p.aviso) ?? undefined}
+          rotuloConfirmar={avisadoDe?.gesto === 'tirar' ? 'Tirar da rota' : 'Reprogramar'}
+          aoConfirmar={() => {
+            const a = avisadoDe
+            setAvisadoDe(null)
+            if (!a) return
+            if (a.gesto === 'tirar') tirar.mutate(a.p)
+            else setReprogramando(a.p)
+          }}
+          aoCancelar={() => setAvisadoDe(null)}
+        />
         <ModalEquipe
           key={
             equipeDe ? `${equipeDe.dia}-${equipeDe.caminhaoId}-${equipeDe.rota}` : 'equipe-fechada'

@@ -1,6 +1,6 @@
 /**
  * SESSAO-72 · Chat 2.0 — chamadas: os recursos dentro da chamada (o dono,
- * 04/12/2026 04:48) — migration 20261204100000.
+ * 04/12/2026 04:48) — migration 20261217210000.
  *
  * Bloco próprio, chamado pelo `testar-migrations.mjs`. Pessoas próprias
  * (recursos.*), ids …7207aN. Tudo numa transação desfeita no fim.
@@ -14,6 +14,12 @@
  * conteúdo); a gravação de VÍDEO numa chamada que começou de voz (a porta
  * nova) e, sem dizer, o tipo da chamada; a varredura das funções de regra
  * continua em zero; EXPLAIN com volume ×100.
+ *
+ * SESSAO-72b (a junção com as permissões e o modo espião): gravar pede
+ * `chat.gravar` (sem ela, a porta nova recusa — como a antiga); moderar segue
+ * quem administra o grupo pela MESMA regra da main (o papel de administrador ou
+ * a permissão `chat.grupos.administrar`); quem está dentro de um teste do modo
+ * espião não modera nem grava (nada sai); nenhuma das duas lê `auth.uid()`.
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -44,7 +50,7 @@ export default async function blocoRecursos({ bd, conferir, titulo, MIGRATIONS }
   const como = async (quem) =>
     bd.exec(`select set_config('request.jwt.claim.sub', '${quem ? AUTH[quem] : ''}', false)`)
 
-  const MINHA = await readFile(path.join(MIGRATIONS, '20261204100000_plt_chat_chamada_recursos.sql'), 'utf8')
+  const MINHA = await readFile(path.join(MIGRATIONS, '20261217210000_plt_chat_chamada_recursos.sql'), 'utf8')
 
   await bd.exec('begin')
   try {
@@ -160,6 +166,37 @@ export default async function blocoRecursos({ bd, conferir, titulo, MIGRATIONS }
       'quem é de fora da conversa não grava pela porta nova', /não participa/i)
     await deveRecusar(`select public.plt_fn_chat_gravacao_iniciar_v2('${AUTH.ana}', ${CP}, 'alguem@fora.com', true)`,
       'e-mail de fora continua pedindo o código confirmado', /código/i)
+
+    titulo('SESSAO-72b · gravar pede chat.gravar (a mesma regra da porta antiga)')
+    await bd.exec(`select public.plt_fn_chat_gravacao_falhar('${AUTH.ana}', ${Number(ga.gravacao_id)})`)
+    await bd.exec(`update public.plt_usuarios set permissoes_tiradas = array['chat.gravar'] where id = '${P.ana}'`)
+    const semGravar = await um(`select 'chat.gravar' = any (permissoes_efetivas) as tem from public.plt_usuarios where id = '${P.ana}'`)
+    conferir(semGravar.tem === false, 'a Ana perdeu a permissão de gravar (o ajuste por pessoa)', js(semGravar))
+    await deveRecusar(`select public.plt_fn_chat_gravacao_iniciar_v2('${AUTH.ana}', ${CP}, null, true)`,
+      'sem chat.gravar: a porta nova NÃO grava', /permissão de gravar/i)
+    await bd.exec(`update public.plt_usuarios set permissoes_tiradas = '{}' where id = '${P.ana}'`)
+
+    titulo('SESSAO-72b · o modo espião: de dentro de um teste, nem moderar nem gravar (nada sai)')
+    const TESTE = '75000000-0000-4000-8000-0000000072b1'
+    await bd.exec(`update public.plt_usuarios set espiao_sessao = '${TESTE}' where id = '${P.bia}'`)
+    await deveRecusar(moderar('bia', 'silenciar', 'ana'), 'a Bia (administradora) dentro de um teste: moderar recusa', /No teste, isto não sai do sistema/)
+    await deveRecusar(`select public.plt_fn_chat_gravacao_iniciar_v2('${AUTH.bia}', ${CP}, null, true)`,
+      'dentro de um teste: a porta nova de gravar recusa', /No teste, isto não sai do sistema/)
+    await bd.exec(`update public.plt_usuarios set espiao_sessao = null where id = '${P.bia}'`)
+    const s5 = (await um(moderar('bia', 'silenciar', 'ana'))).r
+    conferir(js(s5.alvos) === js([P.ana]), 'fora do teste, a mesma Bia modera de novo', js(s5))
+
+    titulo('SESSAO-72b · quem age é a pessoa do login conferido — nunca auth.uid() direto')
+    const corpos = await linhas(`select proname, prosrc from pg_proc where proname in ('plt_fn_chat_chamada_moderar', 'plt_fn_chat_gravacao_iniciar_v2')`)
+    conferir(corpos.length === 2 && corpos.every((c) => !c.prosrc.includes('auth.uid()') && c.prosrc.includes('fn_chat_chamada_pessoa(p_auth)')),
+      'as duas portas: a pessoa vem de fn_chat_chamada_pessoa(p_auth), sem auth.uid()', corpos.map((c) => c.proname).join(', '))
+    // um membro comum, com a regra da main (a permissão de administrar grupos) — vale como quem administra
+    await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.edu}', ${C})`)
+    await deveRecusar(moderar('edu', 'silenciar', 'bia'), 'o Edu, membro comum: não silencia', /só quem administra/i)
+    await bd.exec(`update public.plt_usuarios set permissoes_extra = array['chat.grupos.administrar'] where id = '${P.edu}'`)
+    const s6 = (await um(moderar('edu', 'silenciar', 'bia'))).r
+    conferir(js(s6.alvos) === js([P.bia]), 'com a permissão de administrar grupos (a mesma regra da main), o Edu silencia', js(s6))
+    await bd.exec(`update public.plt_usuarios set permissoes_extra = '{}' where id = '${P.edu}'`)
 
     titulo('SESSAO-72 · a varredura das funções de regra continua em zero')
     const varredura = await linhas(VARREDURA)

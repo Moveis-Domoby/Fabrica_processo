@@ -14,7 +14,7 @@ import type { PropsEncaixe } from '../compositor/contrato'
  * gravador — e, em TODOS os caminhos, o microfone solto no fim.
  */
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u1', nome: 'Pessoa Um', papel: 'operador', foto_caminho: null } }),
+  useSessao: () => ({ perfil: { id: 'u1', nome: 'Pessoa Um', nivel: 'operador', permissoes: [], foto_caminho: null } }),
 }))
 vi.mock('./armario', () => ({
   EnvioCancelado: class extends Error {},

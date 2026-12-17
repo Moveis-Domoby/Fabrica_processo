@@ -119,6 +119,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   responsavel_adicionado: 'Pôs um responsável no card',
   responsavel_removido: 'Tirou um responsável do card',
   anexo_removido: 'Tirou um anexo do card',
+  capa_escolhida: 'Escolheu a capa do card',
+  capa_tirada: 'Removeu a capa do card',
   comentario_editado: 'Editou um comentário do card',
   comentario_apagado: 'Apagou um comentário do card',
   // tarefas e metas
@@ -160,6 +162,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   chat_chamada_entrou: 'Atendeu ou entrou numa chamada do chat',
   chat_chamada_recusada: 'Recusou uma chamada do chat',
   chat_chamada_encerrada: 'Saiu ou encerrou uma chamada do chat',
+  // SESSAO-85: o motivo de o microfone ou a câmera não ligar numa chamada
+  chat_chamada_aparelho: 'Microfone ou câmera não ligou numa chamada',
   chat_push_ligado: 'Ligou os avisos do chat neste aparelho',
   chat_push_desligado: 'Desligou os avisos do chat num aparelho',
   chat_gravacao_iniciada: 'Começou a gravar uma chamada',
@@ -213,11 +217,26 @@ export const ROTULO_ACAO: Record<string, string> = {
   tempo_recalculo_pedido: 'Pediu o recálculo dos tempos',
   tempo_decisao: 'Decidiu o tempo de uma passagem',
   montar_juntos: 'Montou cards juntos (em lote)',
+  // SESSAO-77: o retorno das respostas dos disparos (Configurações → Interleads)
+  interleads_respostas_ligadas: 'Ligou as respostas da Interleads',
+  interleads_respostas_desligadas: 'Desligou as respostas da Interleads',
+  // SESSAO-80: a mensagem da véspera (Configurações → Mensagens de entrega e a rota)
+  mensagens_entrega_configuradas: 'Mudou as mensagens de entrega',
+  mensagens_entrega_teste_agora: 'Enviou o teste da mensagem de entrega',
+  rota_sai_as: 'Mudou o horário de saída da rota',
+  aviso_entrega_nao_avisar: 'Marcou um pedido para não avisar o cliente',
+  aviso_entrega_avisar: 'Voltou a avisar o cliente de um pedido',
   // SESSAO-43: o histórico do Trello, a conferência dele e a permissão Modo TV
   tempo_trello_carregado: 'Carregou o histórico de montagens do Trello',
   tempo_trello_nome_ligado: 'Ligou um nome do Trello a um modelo de móvel',
   tempo_trello_decisao: 'Decidiu o tempo de uma montagem do histórico do Trello',
   usuario_modo_tv: 'Mudou a permissão Modo TV de uma pessoa',
+  // SESSAO-74: as permissões por nível, área e cargo
+  permissoes_da_pessoa: 'Mudou o cargo, as áreas ou as permissões de uma pessoa',
+  cargo_criado: 'Criou um cargo',
+  cargo_editado: 'Mudou um cargo (o nível, a área ou as permissões)',
+  cargo_arquivado: 'Arquivou um cargo',
+  area_salva: 'Criou ou mudou uma área da empresa',
 }
 
 /** Código sem rótulo vira frase: "algo_novo" → "Algo novo". */
@@ -344,6 +363,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
       'responsavel_adicionado',
       'responsavel_removido',
       'anexo_removido',
+      'capa_escolhida',
+      'capa_tirada',
       'comentario_editado',
       'comentario_apagado',
     ],
@@ -396,6 +417,10 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('caminhao_') ||
         [
           'entrega_programada',
+          // SESSAO-80: o "Sai às" da rota e o "Não avisar" do pedido
+          'rota_sai_as',
+          'aviso_entrega_nao_avisar',
+          'aviso_entrega_avisar',
           'entrega_reprogramada',
           'programacao_removida',
           'rota_ordem_salva',
@@ -415,7 +440,7 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
   },
   {
     valor: 'equipe',
-    rotulo: 'Equipe e cadastros',
+    rotulo: 'Equipe, cargos e permissões',
     acoes: [
       'perfil_atualizado',
       'tema_alterado',
@@ -425,6 +450,12 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
       'usuario_excluido',
       // SESSAO-43 (F3): a permissão Modo TV
       'usuario_modo_tv',
+      // SESSAO-74: o cargo e as permissões da pessoa, os cargos e as áreas
+      'permissoes_da_pessoa',
+      'cargo_criado',
+      'cargo_editado',
+      'cargo_arquivado',
+      'area_salva',
     ],
   },
   {
@@ -441,7 +472,9 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('automacao_') ||
         a.startsWith('etiqueta_') ||
         a.startsWith('campo_') ||
-        a.startsWith('tiny_'),
+        a.startsWith('tiny_') ||
+        a.startsWith('interleads_') ||
+        a.startsWith('mensagens_entrega_'),
     ),
   },
   {
@@ -498,6 +531,8 @@ const TELAS: Record<string, string> = {
   '/configuracoes/api': 'Configurações · API e integrações',
   '/configuracoes/caminhoes': 'Configurações · Caminhões',
   '/configuracoes/chamadas': 'Configurações · Chamadas',
+  '/configuracoes/interleads': 'Configurações · Interleads',
+  '/configuracoes/mensagens-entrega': 'Configurações · Mensagens de entrega',
   '/configuracoes/utilitarios': 'Configurações · Utilitários',
   '/configuracoes/espaco': 'Configurações · Espaço dos arquivos',
   '/super-admin/automacoes': 'Super admin · Automações',

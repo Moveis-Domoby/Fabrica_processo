@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FaixaEspiao } from '@/espiao/FaixaEspiao'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -23,15 +24,9 @@ import {
 import { Marca } from './Marca'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import {
-  ehSoEntregador,
-  ehSoTv,
-  ehSuperAdmin,
-  ROTA_ENTREGADOR,
-  ROTA_MODO_TV,
-  temModoTv,
-  temModulo,
-} from '@/autenticacao/tipos'
+import { pode, podeNoSetor } from '@/permissoes/motor'
+import { ROTA_MODO_TV, telasDoMenu } from '@/permissoes/telas'
+import type { GrupoMenuId } from '@/permissoes/telas'
 import { ouvirCanal, topicoDaPessoa } from '@/chat/canais'
 import { SinoNotificacoes } from '@/notificacoes/SinoNotificacoes'
 import { AlertaTrocaSenha } from '@/notificacoes/AlertaTrocaSenha'
@@ -54,7 +49,7 @@ import { medirNaNavegacao } from '@/lib/medicao'
 import { BotaoBuscaGeral, BuscaGeralNaCasca } from '@/busca/BotaoBuscaGeral'
 import { MenuDoUsuario } from './MenuDoUsuario'
 import { VagaDoTitulo } from './vagaDoTitulo'
-import { BolhaSugestao, ROTA_SUGESTOES } from '@/tech/BolhaSugestao'
+import { BolhaSugestao } from '@/tech/BolhaSugestao'
 import { JanelaSugestaoNaUrl } from '@/tech/JanelaSugestaoNaUrl'
 
 interface FilhoMenu {
@@ -89,6 +84,18 @@ function filhosDoGrupo(grupo: GrupoMenu): FilhoMenu[] {
 const ALTURA_ITEM = 'min-h-toque-md [@media(pointer:fine)]:min-h-9'
 /** A letra do menu: 13 px (era 14). */
 const LETRA_MENU = 'text-[0.8125rem]'
+
+/** Os pais do menu, na ordem. */
+const GRUPOS_DO_MENU: { id: GrupoMenuId; rotulo: string; icone: ReactNode }[] = [
+  { id: 'inicio', rotulo: 'Início', icone: <House aria-hidden /> },
+  { id: 'entregas', rotulo: 'Entregas', icone: <Truck aria-hidden /> },
+  { id: 'fabrica', rotulo: 'Fábrica', icone: <Factory aria-hidden /> },
+  { id: 'comercial', rotulo: 'Comercial', icone: <Store aria-hidden /> },
+  { id: 'dashboards', rotulo: 'Dashboards', icone: <ChartColumn aria-hidden /> },
+  { id: 'tech', rotulo: 'Tech', icone: <Lightbulb aria-hidden /> },
+  { id: 'configuracoes', rotulo: 'Configurações', icone: <Settings aria-hidden /> },
+  { id: 'super-admin', rotulo: 'Super admin', icone: <ShieldCheck aria-hidden /> },
+]
 
 const CHAVE_RECOLHIDA = 'dm-sidebar-recolhida'
 const CHAVE_PAINEL = 'dm-sidebar-painel-recolhido'
@@ -127,7 +134,7 @@ function guardar(chave: string, valor: boolean) {
  * dois estados ficam lembrados. A rota /tablet continua sem navegação nenhuma.
  */
 export function Layout({ children }: { children: ReactNode }) {
-  const { perfil, vinculos, ehLider, sair, recarregarPerfil } = useSessao()
+  const { perfil, vinculos, sair, recarregarPerfil } = useSessao()
   const location = useLocation()
   // Ajuste do dono (14/10 noite): ninguém fica preso numa versão velha.
   const versaoNova = useVersaoNova()
@@ -185,16 +192,12 @@ export function Layout({ children }: { children: ReactNode }) {
   }
   // SESSAO-69: a tela do chat é de altura fixa (a página não rola; a conversa rola por dentro)
   const telaDeConversa = perfil !== null && location.pathname === '/inicio/chat'
-  const souAdmin = perfil?.papel === 'admin'
-  const souSuperAdmin = ehSuperAdmin(perfil)
-  // SESSAO-30 (D-115): o entregador vê só as entregas do dia — nem o quadro,
-  // nem o chat, nem a bolinha de execução.
-  const soEntregador = ehSoEntregador(perfil)
-  const ehDoPcp = vinculos.some((v) => v.setor.codigo === 'pcp')
-  // SESSAO-24: todo fim de linha (ESTOQUE, Pedidos em aguardo, ROTAS) é logística.
-  const ehDeTerminal = vinculos.some((v) =>
-    ['estoque', 'aguardo', 'rotas'].includes(v.setor.codigo),
-  )
+  // SESSAO-30 (D-115): a conta de entregador vê só as entregas do dia — nem o
+  // quadro, nem o chat, nem a bolinha de execução.
+  const soEntregador = perfil?.modo === 'entregador'
+  const temChat = pode(perfil, 'chat.conversar')
+  // a busca geral acha card e pedido: é de quem vê algum quadro
+  const temBusca = !soEntregador && (pode(perfil, 'producao.quadro.ver') || pode(perfil, 'producao.quadro.ver_todos'))
 
   // Um filho por setor cadastrado — dinâmico, vem do banco (D-12).
   const { data: setores = [] } = useQuery({
@@ -227,282 +230,42 @@ export function Layout({ children }: { children: ReactNode }) {
     })
   }, [perfilId])
 
-  // Módulos por pessoa (SESSAO-20/D-46): sem `fabrica`, somem Fábrica,
-  // Dashboards e o botão Modo tablet; sem `comercial`, some o Comercial.
-  // Admin vê tudo. O front só esconde — quem nega o dado é o banco.
-  const veFabrica = temModulo(perfil, 'fabrica')
-  const veComercial = temModulo(perfil, 'comercial')
 
-  const souProducao = perfil?.papel === 'producao'
-  const souLogistica = perfil?.papel === 'logistica'
-
+  // SESSAO-74: o menu sai da lista de telas (@/permissoes/telas) — cada item com a
+  // permissão dele; o grupo sem nenhuma tela liberada some. Os setores de produção
+  // vêm do cadastro: os da pessoa, ou todos para quem acompanha a produção inteira.
   const grupos: GrupoMenu[] = useMemo(() => {
     if (!perfil) return []
-    // SESSAO-46 (D-265): o pai Tech — o quadro das sugestões de melhoria é de
-    // TODO nível (todos acompanham; só o super admin move — o banco garante).
-    const grupoTech: GrupoMenu = {
-      id: 'tech',
-      rotulo: 'Tech',
-      icone: <Lightbulb aria-hidden />,
-      secoes: [{ filhos: [{ para: ROTA_SUGESTOES, rotulo: 'Sugestão de melhoria' }] }],
-    }
-    if (soEntregador) {
-      return [
-        {
-          id: 'entregas',
-          rotulo: 'Entregas',
-          icone: <Truck aria-hidden />,
-          secoes: [{ filhos: [{ para: ROTA_ENTREGADOR, rotulo: 'Entregas do dia' }] }],
-        },
-        grupoTech,
-      ]
-    }
-
-    // SESSAO-37 (D-147): a LINHA DE PRODUÇÃO vê os setores de produção (os
-    // dela abrem livre; os outros pedem o PIN do setor na tela), o chat e os
-    // afazeres dela — e mais nada.
-    if (souProducao) {
-      const filhosSetores = setores
-        .filter((s) => s.papel_no_fluxo === 'producao')
-        .map((s) => ({ para: rotaDoSetor(s.codigo), rotulo: nomeNoMenu(s.nome) }))
-      return [
-        {
-          id: 'inicio',
-          rotulo: 'Início',
-          icone: <House aria-hidden />,
-          secoes: [
-            {
-              filhos: [
-                { para: '/inicio/afazeres', rotulo: 'Meus afazeres' },
-                { para: '/inicio/chat', rotulo: 'Chat' },
-              ],
-            },
-          ],
-        },
-        ...(filhosSetores.length > 0
+    const telas = telasDoMenu(perfil)
+    const veTodos = pode(perfil, 'producao.quadro.ver_todos') || pode(perfil, 'producao.quadro.espiar_pin')
+    const setoresDoMenu = perfil.modo
+      ? []
+      : setores.filter((s) =>
+          s.papel_no_fluxo === 'entrada'
+            ? pode(perfil, 'pcp.quadro.ver')
+            : s.papel_no_fluxo === 'producao' &&
+              (veTodos || podeNoSetor(perfil, vinculos, 'producao.quadro.ver', s.id)),
+        )
+    return GRUPOS_DO_MENU.map(({ id, rotulo, icone }) => {
+      const secoes: SecaoMenu[] =
+        id === 'fabrica' && setoresDoMenu.length > 0
           ? [
               {
-                id: 'fabrica',
-                rotulo: 'Fábrica',
-                icone: <Factory aria-hidden />,
-                secoes: [{ titulo: 'Controle de produção', filhos: filhosSetores }],
+                titulo: 'Controle de produção',
+                filhos: setoresDoMenu.map((s) => ({ para: rotaDoSetor(s.codigo), rotulo: nomeNoMenu(s.nome) })),
               },
             ]
-          : []),
-        grupoTech,
-      ]
-    }
-
-    const idsVinculados = new Set(vinculos.map((v) => v.setor_id))
-    const setoresDoMenu = setores.filter(
-      (s) =>
-        s.papel_no_fluxo !== 'terminal' &&
-        // SESSAO-37 (D-147): o nível logística vê TODOS os setores de produção (só olhando).
-        (souAdmin || ehDoPcp || souLogistica
-          ? true
-          : idsVinculados.has(s.id) || s.codigo === 'pcp'),
-    )
-    // Operador comum não é do PCP: o quadro do PCP fica com admin/PCP.
-    const filhosProducao = setoresDoMenu
-      .filter((s) => (s.codigo === 'pcp' ? souAdmin || ehDoPcp : true))
-      // ↩️ Ajuste do dono (14/10 noite): o nome do setor no padrão do menu.
-      .map((s) => ({ para: rotaDoSetor(s.codigo), rotulo: nomeNoMenu(s.nome) }))
-
-    // SESSAO-37 (D-147): o nível logística recebe o módulo inteiro por definição.
-    const veLogistica = (souAdmin || ehDoPcp || ehDeTerminal || souLogistica) && !soEntregador
-
-    // O pai Fábrica (D-46): Controle de Produção, Logística e ROTAS viraram
-    // seções da barra 2 — os dashboards da produção ficam onde estão (Q-66).
-    const secoesFabrica: SecaoMenu[] = [
-      ...(filhosProducao.length > 0
-        ? [{ titulo: 'Controle de produção', filhos: filhosProducao }]
-        : []),
-      ...(veLogistica
-        ? [
-            {
-              titulo: 'Logística',
-              filhos: [
-                { para: '/fabrica/logistica/expedicao', rotulo: 'Expedição' },
-                { para: '/fabrica/logistica/estoque', rotulo: 'Estoque' },
-                { para: '/fabrica/logistica/danificados', rotulo: 'Danificados' },
-              ],
-            },
-            {
-              titulo: 'Rotas',
-              filhos: [
-                { para: '/fabrica/rotas/entregas', rotulo: 'Entregas' },
-                { para: '/fabrica/rotas/programacao', rotulo: 'Programação' },
-                // ↪️ D-121: "Entregas do dia" é aba de Entregas — não é filho no menu.
-              ],
-            },
-            // ↩️ 14/10 (D-134): o pai Pedidos — Todos os pedidos (saiu do PCP)
-            // e Cancelados (veio da Logística, com a história inteira).
-            // ↩️ 22/10 (D-161, pedido do dono): Pedidos mora logo abaixo de Rotas.
-            {
-              titulo: 'Pedidos',
-              filhos: [
-                { para: '/fabrica/pedidos/todos', rotulo: 'Todos os pedidos' },
-                { para: '/fabrica/pedidos/cancelados', rotulo: 'Cancelados' },
-              ],
-            },
-          ]
-        : []),
-    ]
-
-    return [
-      {
-        id: 'inicio',
-        rotulo: 'Início',
-        icone: <House aria-hidden />,
-        secoes: [
-          {
-            filhos: [
-              { para: '/inicio/meu-painel', rotulo: 'Meu painel' },
-              { para: '/inicio/afazeres', rotulo: 'Meus afazeres' },
-              // A visão da liderança virou filha própria (23/09).
-              ...(ehLider
-                ? [{ para: '/inicio/afazeres-do-time', rotulo: 'Afazeres do time' }]
-                : []),
-              // O chat interno (SESSAO-26) — o balão também abre em qualquer tela.
-              { para: '/inicio/chat', rotulo: 'Chat' },
-            ],
-          },
-        ],
-      },
-      ...(veFabrica && secoesFabrica.length > 0
-        ? [
-            {
-              id: 'fabrica',
-              rotulo: 'Fábrica',
-              icone: <Factory aria-hidden />,
-              secoes: secoesFabrica,
-            },
-          ]
-        : []),
-      ...(veComercial && !souLogistica
-        ? [
-            {
-              id: 'comercial',
-              rotulo: 'Comercial',
-              icone: <Store aria-hidden />,
-              secoes: [
-                {
-                  filhos: [
-                    { para: '/comercial/recompra', rotulo: 'Painel de recompra' },
-                    { para: '/comercial/dashboard', rotulo: 'Dashboard' },
-                    { para: '/comercial/listas', rotulo: 'Listas de disparo' },
-                  ],
-                },
-              ],
-            },
-          ]
-        : []),
-      ...(veFabrica && !souLogistica
-        ? [
-            {
-              id: 'dashboards',
-              rotulo: 'Dashboards',
-              icone: <ChartColumn aria-hidden />,
-              // SESSAO-16 (D-42): as 4 telas-filhas dos mockups, para a
-              // liderança (D-32). SESSAO-23: "Meu desempenho" é o painel
-              // PRIVADO de cada um — todo papel logado vê o próprio.
-              secoes: [
-                {
-                  filhos: [
-                    { para: '/dashboards/meu-desempenho', rotulo: 'Meu desempenho' },
-                    // SESSAO-36 (D-146): todos veem a tela — o banco devolve
-                    // todo mundo ao líder/admin e só o próprio ao funcionário.
-                    { para: '/dashboards/tempos-por-pessoa', rotulo: 'Tempos por pessoa' },
-                    // SESSAO-43: os tempos de cada setor (absorveu "Tempo por
-                    // setor"); o funcionário vê só o que ele montou.
-                    { para: '/dashboards/tempos-de-producao', rotulo: 'Tempos de produção' },
-                    ...(ehLider
-                      ? [
-                          { para: '/dashboards/visao-do-dia', rotulo: 'Visão do dia' },
-                          { para: '/dashboards/pessoas', rotulo: 'Pessoas' },
-                          { para: '/dashboards/qualidade', rotulo: 'Qualidade' },
-                          // SESSAO-39 (D-176): os maiores problemas, por motivo
-                          { para: '/dashboards/motivos', rotulo: 'Motivos' },
-                        ]
-                      : []),
-                  ],
-                },
-              ],
-            },
-          ]
-        : []),
-      grupoTech,
-      ...(ehLider
-        ? [
-            {
-              // SESSAO-27 (D-100): "Painel admin" virou CONFIGURAÇÕES (/configuracoes/*);
-              // a Auditoria foi para o Painel super admin.
-              id: 'configuracoes',
-              rotulo: 'Configurações',
-              icone: <Settings aria-hidden />,
-              secoes: [
-                {
-                  filhos: [
-                    { para: '/configuracoes/equipe', rotulo: 'Gestão da equipe' },
-                    { para: '/configuracoes/setores-e-etapas', rotulo: 'Setores e etapas' },
-                    // D-202 (28/10): os avisos que cada um recebe (o admin, de qualquer pessoa)
-                    { para: '/configuracoes/avisos', rotulo: 'Avisos' },
-                    // SESSAO-42: o líder também entra — só na aba Hora extra
-                    { para: '/configuracoes/tempo', rotulo: 'Controle de tempo' },
-                    ...(souAdmin
-                      ? [
-                          { para: '/configuracoes/estoque', rotulo: 'Estoque' },
-                          { para: '/configuracoes/produtos', rotulo: 'Móveis, insumos e peças' },
-                          { para: '/configuracoes/api', rotulo: 'API e integrações' },
-                          { para: '/configuracoes/caminhoes', rotulo: 'Caminhões' },
-                          // SESSAO-65: quem cria grupos no chat
-                          { para: '/configuracoes/chat', rotulo: 'Chat' },
-                          { para: '/configuracoes/chamadas', rotulo: 'Chamadas' },
-                          { para: '/configuracoes/utilitarios', rotulo: 'Utilitários' },
-                          // SESSAO-61 (P19): o espaço dos arquivos, com alerta em 80%
-                          { para: '/configuracoes/espaco', rotulo: 'Espaço dos arquivos' },
-                        ]
-                      : []),
-                  ],
-                },
-              ],
-            },
-          ]
-        : []),
-      ...(souSuperAdmin
-        ? [
-            {
-              // SESSAO-27 (D-100): só o dono, por enquanto — o gate de verdade é do banco.
-              id: 'super-admin',
-              rotulo: 'Super admin',
-              icone: <ShieldCheck aria-hidden />,
-              secoes: [
-                {
-                  filhos: [
-                    { para: '/super-admin/automacoes', rotulo: 'Automações' },
-                    { para: '/super-admin/auditoria', rotulo: 'Auditoria' },
-                  ],
-                },
-              ],
-            },
-          ]
-        : []),
-    ]
-  }, [
-    perfil,
-    vinculos,
-    setores,
-    souAdmin,
-    souSuperAdmin,
-    soEntregador,
-    ehDoPcp,
-    ehDeTerminal,
-    ehLider,
-    veFabrica,
-    veComercial,
-    souProducao,
-    souLogistica,
-  ])
+          : []
+      for (const tela of telas) {
+        if (tela.menu?.grupo !== id) continue
+        const filho = { para: tela.rota, rotulo: tela.menu.rotulo }
+        const secao = secoes.find((s) => s.titulo === tela.menu?.secao)
+        if (secao) secao.filhos.push(filho)
+        else secoes.push({ titulo: tela.menu.secao, filhos: [filho] })
+      }
+      return { id, rotulo, icone, secoes }
+    }).filter((g) => g.secoes.length > 0)
+  }, [perfil, vinculos, setores])
 
   const grupoAtivo = grupos.find((g) =>
     filhosDoGrupo(g).some((f) => location.pathname.startsWith(f.para)),
@@ -539,7 +302,13 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // Modo tablet: sem navegação, tela inteira para a fila (D-06/D-28).
   if (telaCheia) {
-    return <main className="min-h-dvh bg-fundo">{children}</main>
+    return (
+      <>
+        {/* SESSAO-75: a faixa do modo espião também no modo tablet */}
+        {perfil && <FaixaEspiao />}
+        <main className="min-h-dvh bg-fundo">{children}</main>
+      </>
+    )
   }
 
   // Sem sessão: o login desenha a própria tela inteira (D-41); convite e
@@ -664,7 +433,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* ↩️ Ajuste do dono (06/11): o Modo TV, acima do Modo tablet, para quem
             ganhou a permissão de transmitir e usa a plataforma para mais coisas
             (a conta só da TV já entra direto na TV). Aparece ao vivo. */}
-        {temModoTv(perfil) && !ehSoTv(perfil) && (
+        {pode(perfil, 'modos.tv.botao') && perfil.modo !== 'tv' && (
           <NavLink
             to={ROTA_MODO_TV}
             onClick={() => setGavetaAberta(false)}
@@ -685,7 +454,7 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
         {/* Modo tablet: fixo, logo acima do bloco do usuário (D-36).
             Sem o módulo fabrica, o botão some junto com o grupo (D-46). */}
-        {veFabrica && (
+        {pode(perfil, 'modos.tablet.abrir') && (
           <NavLink
             to="/tablet"
             onClick={() => setGavetaAberta(false)}
@@ -873,8 +642,8 @@ export function Layout({ children }: { children: ReactNode }) {
           <Marca tamanho="sm" />
         </NavLink>
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {veFabrica && <BotaoBuscaGeral aoAbrir={abrirBusca} compacto />}
-          <SinoNotificacoes usuarioId={perfil.id} linkAvisos={ehLider} compacto />
+          {temBusca && <BotaoBuscaGeral aoAbrir={abrirBusca} compacto />}
+          <SinoNotificacoes usuarioId={perfil.id} linkAvisos={pode(perfil, 'configuracoes.avisos.ver')} compacto />
         </div>
       </div>
     </header>
@@ -926,10 +695,13 @@ export function Layout({ children }: { children: ReactNode }) {
           // A área de trabalho das automações: a altura toda da tela (menos a
           // barra do celular); o voltar mora na barra do próprio editor.
           <main className="flex h-[calc(100dvh-2.75rem)] min-w-0 flex-1 flex-col overflow-hidden lg:h-dvh">
+            <FaixaEspiao />
             <VagaDoTitulo.Provider value={vagaTitulo}>{children}</VagaDoTitulo.Provider>
           </main>
         ) : (
           <div className={cn('flex min-w-0 flex-1 flex-col', telaDeConversa ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
+            {/* SESSAO-75: a faixa fixa do modo espião (o mundo à parte) */}
+            <FaixaEspiao />
             {barraDeCima}
             {/* Toda tela tem botão de voltar (D-36) — ↩️ ajuste de 06/11: ele mora
                 no cabeçalho de cada tela (`CabecalhoDaTela`), como a setinha à
@@ -949,7 +721,7 @@ export function Layout({ children }: { children: ReactNode }) {
           (pedido do dono, 23/09) — só aparece quando algo conta tempo. */}
         {!modoFoco && !soEntregador && <BolhaExecucao />}
         {/* O balão do chat (SESSAO-26): arrastável, ao lado da bolinha. */}
-        {!modoFoco && !soEntregador && <BalaoChat />}
+        {!modoFoco && !soEntregador && temChat && <BalaoChat />}
         {/* SESSAO-46 (D-265): a bolinha das sugestões — TODO usuário, toda tela (o /tablet
           nem chega aqui); arrastável, à esquerda do balão do chat. */}
         <BolhaSugestao />
@@ -958,11 +730,11 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* SESSAO-46: a ficha da sugestão — o aviso, a pendência e o quadro abrem com ?sugestao=. */}
         <JanelaSugestaoNaUrl />
         {/* SESSAO-41 (D-191): o pedido de troca de senha, urgente, na tela do administrador. */}
-        {perfil.papel === 'admin' && <AlertaTrocaSenha usuarioId={perfil.id} />}
+        {pode(perfil, 'configuracoes.equipe.resetar_senha') && <AlertaTrocaSenha usuarioId={perfil.id} />}
         {/* SESSAO-41 · ajuste (D-198): "ainda tem alguém neste card?" — para quem está no card e os admins. */}
         <AlertaCardEsquecido usuarioId={perfil.id} />
         {/* A janela da busca geral (Ctrl+K, a lupa do celular e o mini menu). */}
-        {veFabrica && (
+        {temBusca && (
           <BuscaGeralNaCasca
             aberta={buscaAberta}
             aoAbrir={abrirBusca}

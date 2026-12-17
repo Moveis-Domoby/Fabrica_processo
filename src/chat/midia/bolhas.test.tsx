@@ -47,7 +47,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }))
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'eu', nome: 'Eu', papel: 'operador', foto_caminho: null } }),
+  useSessao: () => ({ perfil: { id: 'eu', nome: 'Eu', nivel: 'operador', permissoes: [], foto_caminho: null } }),
 }))
 
 const ONDA = btoa(String.fromCharCode(...Array.from({ length: 64 }, (_, i) => (i * 4) % 256)))

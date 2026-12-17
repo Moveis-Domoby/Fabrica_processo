@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { Limite, arredondar, codificarRecado, corDaPessoa, emojiValido, lerRecado } from './protocolo'
 import type { Recado } from './protocolo'
 import { QuadroRabiscos } from './useRecursos'
-import { acaoDaTecla } from './atalhos'
+import { ATALHOS, ATALHOS_MAC, acaoDaTecla, atalhosDoComputador } from './atalhos'
+import { motivoDaFalhaDaTela, textoDaFalhaDaTela } from './falhaDaTela'
 
 /**
  * SESSAO-72 — as peças puras dos recursos da chamada: o que passa pela sala
@@ -100,5 +101,62 @@ describe('os atalhos de teclado', () => {
     expect(acaoDaTecla(tecla({ key: '?', shiftKey: true, code: 'Slash' }), false)).toBe('ajuda')
     expect(acaoDaTecla(tecla({ key: '?', shiftKey: true }), true)).toBeNull()
     expect(acaoDaTecla(tecla({ ctrlKey: true, shiftKey: true, code: 'KeyD' }), false)).toBeNull()
+  })
+})
+
+// SESSAO-72b (Frente 4) — o Mac do Guilherme
+const UA_MAC_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const UA_MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'
+const UA_WIN_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+describe('72b · os atalhos com o teclado do Mac (simulado)', () => {
+  // o que um teclado de Mac de verdade manda: com o Option, o CARACTERE muda; a tecla não
+  const mac = (p: Partial<KeyboardEvent>) =>
+    ({ ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, code: '', key: '', repeat: false, ...p }) as KeyboardEvent
+  it('⌘+D e ⌘+E (como no Meet), e Control+D / Control+E também', () => {
+    expect(acaoDaTecla(mac({ metaKey: true, code: 'KeyD', key: 'd' }), false)).toBe('microfone')
+    expect(acaoDaTecla(mac({ metaKey: true, code: 'KeyE', key: 'e' }), true)).toBe('camera')
+    expect(acaoDaTecla(mac({ ctrlKey: true, code: 'KeyD', key: 'd' }), false)).toBe('microfone')
+    expect(acaoDaTecla(mac({ ctrlKey: true, code: 'KeyE', key: 'e' }), false)).toBe('camera')
+  })
+  it('Control+Option+H e Control+Option+C: o Option troca a letra ("˙", "ç"), a tecla continua a mesma', () => {
+    expect(acaoDaTecla(mac({ ctrlKey: true, altKey: true, code: 'KeyH', key: '˙' }), false)).toBe('mao')
+    expect(acaoDaTecla(mac({ ctrlKey: true, altKey: true, code: 'KeyC', key: 'ç' }), true)).toBe('chat')
+    // a letra sozinha (sem a tecla certa) não dispara nada
+    expect(acaoDaTecla(mac({ ctrlKey: true, altKey: true, code: 'KeyJ', key: 'h' }), false)).toBeNull()
+  })
+  it('o Option sozinho com Espaço (o espaço "inseparável" do Mac) não vira "falar"', () => {
+    expect(acaoDaTecla(mac({ altKey: true, code: 'Space', key: ' ' }), false)).toBeNull()
+    expect(acaoDaTecla(mac({ code: 'Space', key: ' ' }), false)).toBe('espaco')
+  })
+  it('a lista do "?" mostra as teclas do computador da pessoa', () => {
+    expect(atalhosDoComputador(UA_MAC_CHROME)).toBe(ATALHOS_MAC)
+    expect(atalhosDoComputador(UA_MAC_SAFARI)).toBe(ATALHOS_MAC)
+    expect(atalhosDoComputador(UA_WIN_CHROME)).toBe(ATALHOS)
+    expect(ATALHOS_MAC.map((a) => a.teclas).join(' | ')).toBe('⌘ + D | ⌘ + E | Control + Option + H | Control + Option + C | Espaço (segurando) | ?')
+    expect(ATALHOS_MAC.some((a) => /Alt|Ctrl/.test(a.teclas))).toBe(false)
+    expect(ATALHOS.some((a) => /⌘|Option/.test(a.teclas))).toBe(false)
+  })
+})
+
+describe('72b · compartilhar a tela: o sistema bloqueou × a pessoa desistiu', () => {
+  const erro = (name: string, message: string) => Object.assign(new Error(message), { name })
+  it('o motivo', () => {
+    expect(motivoDaFalhaDaTela(erro('NotAllowedError', 'Permission denied by system'))).toBe('sistema')
+    expect(motivoDaFalhaDaTela(erro('NotAllowedError', 'Permission denied'))).toBeNull()
+    expect(motivoDaFalhaDaTela(erro('AbortError', 'The user aborted a request.'))).toBeNull()
+    expect(motivoDaFalhaDaTela(erro('NotReadableError', 'Could not start video source'))).toBe('outro')
+  })
+  it('no Mac: Ajustes do Sistema → Gravação de Tela, no nome do navegador — nunca "Windows"', () => {
+    const t = textoDaFalhaDaTela('sistema', UA_MAC_CHROME)
+    expect(t).toMatch(/Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela/)
+    expect(t).toMatch(/ligue o Chrome, feche e abra o Chrome de novo/)
+    expect(t).not.toMatch(/Windows/)
+    expect(textoDaFalhaDaTela('outro', UA_MAC_SAFARI)).toMatch(/Gravação de Tela.*Safari/)
+  })
+  it('no Windows: nunca "Mac" nem "Ajustes do Sistema"', () => {
+    const t = textoDaFalhaDaTela('sistema', UA_WIN_CHROME)
+    expect(t).toMatch(/Windows/)
+    expect(t).not.toMatch(/Mac|Ajustes do Sistema/)
   })
 })

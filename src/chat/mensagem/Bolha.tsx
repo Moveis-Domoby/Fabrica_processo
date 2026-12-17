@@ -50,7 +50,8 @@ export interface AcoesDaBolha {
 
 const LIMIAR_DESLIZE = 56
 /** SESSAO-68 (o dono, 02/12): o que o autor apaga de verdade (sistema, chamada e aniversário não se apagam). */
-const TIPOS_QUE_SE_APAGAM = new Set(['texto', 'mencao', 'anexo', 'audio', 'figurinha', 'enquete'])
+// SESSAO-70: + contato e evento (apagar o evento leva as respostas junto)
+const TIPOS_QUE_SE_APAGAM = new Set(['texto', 'mencao', 'anexo', 'audio', 'figurinha', 'enquete', 'contato', 'evento'])
 const TEMPO_SEGURAR_MS = 450
 
 /**
@@ -163,7 +164,8 @@ export const Bolha = memo(function Bolha({
 
   const itens: ItemMenu[] = []
   if (podeAgir && podeResponder) itens.push({ rotulo: 'Responder', icone: <Reply />, aoEscolher: () => acoes.responder(mensagem) })
-  if (podeAgir && ['texto', 'anexo', 'audio', 'figurinha'].includes(mensagem.tipo))
+  // SESSAO-70: o contato se encaminha; o evento não (as respostas são da conversa de origem)
+  if (podeAgir && ['texto', 'anexo', 'audio', 'figurinha', 'contato'].includes(mensagem.tipo))
     itens.push({ rotulo: 'Encaminhar', icone: <CornerUpRight />, aoEscolher: () => acoes.encaminhar(mensagem) })
   if (podeAgir && mensagem.texto && mensagem.tipo === 'texto')
     itens.push({ rotulo: 'Copiar o texto', icone: <Copy />, aoEscolher: () => acoes.copiar(mensagem) })

@@ -14,10 +14,14 @@ import type { PaginaExpedicao, PedidoExpedicao } from '@/logistica/api'
  * página e o clique troca o filtro no servidor (nova requisição com o filtro).
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// SESSAO-74: os botões perguntam ao motor — aqui, quem olha pode tudo (o dono)
+vi.mock('@/autenticacao/sessao-contexto', () => ({
+  useSessao: () => ({ perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] }, vinculos: [] }),
+}))
 vi.mock('@/lib/aoVivo', () => ({ useAoVivo: () => {} }))
 vi.mock('@/logistica/acesso', () => ({
-  useAcessoLogistica: () => ({
-    perfil: { id: 'u1', papel: 'logistica' },
+  useAcesso: () => ({
+    perfil: { id: 'u1', nivel: 'super_admin', permissoes: [] },
     souAdmin: false,
     tenhoAcesso: true,
     semAcesso: false,

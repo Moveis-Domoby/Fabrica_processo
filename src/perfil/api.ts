@@ -46,10 +46,15 @@ export function alterarSenha(senhaAtual: string, senhaNova: string): Promise<{ o
   })
 }
 
+/** SESSAO-76: a recusa do modo espião ("No modo espião só dá para mexer no que nasceu no teste…"). */
+export const ehRecusaDoEspiao = (mensagem: string | undefined) => /No modo espião só dá para mexer/.test(mensagem ?? '')
+
 /** O tema persiste por usuário (D-41). A coluna é liberada para a própria linha. */
 export async function salvarTema(usuarioId: string, tema: Tema): Promise<void> {
   const { error } = await supabase.from('plt_usuarios').update({ tema }).eq('id', usuarioId)
-  if (error) throw new Error('Não consegui guardar o tema. Tente de novo.')
+  // SESSAO-76: dentro de um teste do modo espião o banco recusa com a frase dele — ela vai
+  // para a tela como está (não é "tente de novo": tentar de novo dá o mesmo)
+  if (error) throw new Error(ehRecusaDoEspiao(error.message) ? error.message : 'Não consegui guardar o tema. Tente de novo.')
 }
 
 /**

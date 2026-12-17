@@ -29,6 +29,8 @@ import { ModalConcluirAvulso } from '../componentes/ModalConcluirAvulso'
 import type { Card } from '../tipos'
 import { ModalNovoCardAvulso } from './ModalNovoCardAvulso'
 import { useAbrirCard } from '../janela/abrirCard'
+import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 const POR_PAGINA = 20
 const VISOES: { valor: VisaoAvulsos; rotulo: string }[] = (
@@ -59,6 +61,10 @@ export function AbaLancamentoManual({ ativa }: { ativa: boolean }) {
   const [lancando, setLancando] = useState<LinhaAvulso | null>(null)
   const [concluindo, setConcluindo] = useState<Card | null>(null)
   const abrirCard = useAbrirCard()
+  // SESSAO-76c: lançar (os que alcanço, ou qualquer um) e concluir são permissões próprias
+  const permissao = usePermissao()
+  const podeLancar = permissao.podeAlguma('producao.avulso.lancar', 'producao.avulso.lancar_todos')
+  const podeConcluir = permissao.pode('producao.avulso.concluir')
 
   const consulta = useInfiniteQuery({
     queryKey: ['avulsos', visao, termo],
@@ -78,9 +84,12 @@ export function AbaLancamentoManual({ ativa }: { ativa: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Botao icone={<Plus />} onClick={() => setCriando(true)}>
-          Novo card
-        </Botao>
+        {/* o modal oferece o avulso a quem cria avulso e o ajuste a quem abre ajuste */}
+        <Pode permissao={['producao.avulso.criar', 'pcp.ajuste.abrir', 'logistica.devolucao.decidir']}>
+          <Botao icone={<Plus />} onClick={() => setCriando(true)}>
+            Novo card
+          </Botao>
+        </Pode>
         <FiltroPill rotulo="Mostrar" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
         <div className="w-full sm:ml-auto sm:w-72">
           <Campo
@@ -118,8 +127,8 @@ export function AbaLancamentoManual({ ativa }: { ativa: boolean }) {
             <CartaoDoAvulso
               linha={l}
               aoAbrir={() => abrirCard(l.card_id)}
-              aoLancar={() => setLancando(l)}
-              aoConcluir={() =>
+              aoLancar={podeLancar ? () => setLancando(l) : undefined}
+              aoConcluir={!podeConcluir ? undefined : () =>
                 setConcluindo({
                   id: l.card_id,
                   tipo: 'avulso',
@@ -172,8 +181,9 @@ function CartaoDoAvulso({
 }: {
   linha: LinhaAvulso
   aoAbrir: () => void
-  aoLancar: () => void
-  aoConcluir: () => void
+  /** Ausente: a pessoa não tem a permissão (o botão não aparece). */
+  aoLancar?: () => void
+  aoConcluir?: () => void
 }) {
   const hoje = hojeIso()
   const concluido = l.concluido_em !== null
@@ -286,17 +296,17 @@ function CartaoDoAvulso({
         {new Date(l.criado_em).toLocaleDateString('pt-BR')}
       </p>
 
-      {aLancar && (
+      {aLancar && aoLancar && (
         <Botao icone={<Send />} larguraTotal onClick={aoLancar}>
           Lançar para a produção
         </Botao>
       )}
-      {l.tipo === 'avulso' && !concluido && !aLancar && (
+      {l.tipo === 'avulso' && !concluido && !aLancar && aoConcluir && (
         <Botao variante="secundaria" icone={<CircleCheckBig />} larguraTotal onClick={aoConcluir}>
           Concluir
         </Botao>
       )}
-      {aLancar && (
+      {aLancar && aoConcluir && (
         <Botao variante="fantasma" tamanho="sm" icone={<CircleCheckBig />} onClick={aoConcluir}>
           Concluir sem lançar
         </Botao>

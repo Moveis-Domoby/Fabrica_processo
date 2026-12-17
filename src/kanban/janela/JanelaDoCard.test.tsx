@@ -12,7 +12,7 @@ vi.mock('@/chat/canais', () => ({ ouvirCanal: () => () => undefined }))
 
 let papel = 'admin'
 vi.mock('@/autenticacao/sessao-contexto', () => ({
-  useSessao: () => ({ perfil: { id: 'u-1', papel, nivel: null }, ehLider: papel === 'admin' }),
+  useSessao: () => ({ perfil: { id: 'u-1', nivel: papel === 'admin' ? 'super_admin' : 'gestor', permissoes: papel === 'lider' ? ['producao.card.mover_para_fila'] : [] } }),
 }))
 
 const recuperar = vi.fn(async () => ({ feito: true, etapa: 'A LIMPAR' }))

@@ -25,18 +25,39 @@ const lk = vi.hoisted(() => {
     }
   }
   const salas: SalaFalsa[] = []
-  const falhas = { microfone: null as unknown, camera: null as unknown, conectar: null as unknown }
+  const falhas = { microfone: null as unknown, camera: null as unknown, conectar: null as unknown, religar: null as unknown }
+  // SESSAO-85: a faixa que a sala publica vem da captura (pedida no clique)
+  class FaixaLocal {
+    mediaStreamTrack: { kind: string; stop: () => void }
+    constructor(mediaStreamTrack: { kind: string; stop: () => void }) {
+      this.mediaStreamTrack = mediaStreamTrack
+    }
+    stop() {
+      this.mediaStreamTrack.stop()
+    }
+  }
   class LocalFalso extends Emissor {
     connectionQuality = 'excellent'
     isMicrophoneEnabled = false
     isCameraEnabled = false
     isScreenShareEnabled = false
+    pubs = new Map<string, { track: FaixaLocal }>()
+    getTrackPublication = (fonte: string) => this.pubs.get(fonte)
+    publishTrack = vi.fn(async (t: FaixaLocal, o: { source: string }) => {
+      this.pubs.set(o.source, { track: t })
+      if (o.source === 'microphone') this.isMicrophoneEnabled = true
+      if (o.source === 'camera') this.isCameraEnabled = true
+    })
+    unpublishTrack = vi.fn(async (t: FaixaLocal) => {
+      for (const [k, v] of this.pubs) if (v.track === t) this.pubs.delete(k)
+      t.stop()
+    })
     setMicrophoneEnabled = vi.fn(async (sim: boolean) => {
-      if (sim && falhas.microfone) throw falhas.microfone
+      if (sim && falhas.religar) throw falhas.religar
       this.isMicrophoneEnabled = sim
     })
     setCameraEnabled = vi.fn(async (sim: boolean) => {
-      if (sim && falhas.camera) throw falhas.camera
+      if (sim && falhas.religar) throw falhas.religar
       this.isCameraEnabled = sim
     })
     // SESSAO-68: a tela e o canal de dados (o recado da espera)
@@ -67,7 +88,7 @@ const lk = vi.hoisted(() => {
     }
     static getLocalDevices = vi.fn(async () => [])
   }
-  return { salas, falhas, SalaFalsa }
+  return { salas, falhas, SalaFalsa, FaixaLocal }
 })
 
 vi.mock('livekit-client', () => ({
@@ -75,17 +96,12 @@ vi.mock('livekit-client', () => ({
   ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost', Unknown: 'unknown' },
   ConnectionState: { Disconnected: 'disconnected' },
   DisconnectReason: { CLIENT_INITIATED: 1, DUPLICATE_IDENTITY: 2, ROOM_DELETED: 5, PARTICIPANT_REMOVED: 4 },
-  MediaDeviceFailure: {
-    NotFound: 'NotFound',
-    PermissionDenied: 'PermissionDenied',
-    DeviceInUse: 'DeviceInUse',
-    getFailure: (e: { name?: string }) =>
-      e?.name === 'NotFoundError' ? 'NotFound' : e?.name === 'NotReadableError' ? 'DeviceInUse' : 'PermissionDenied',
-  },
+  LocalAudioTrack: lk.FaixaLocal,
+  LocalVideoTrack: lk.FaixaLocal,
   ParticipantEvent: { ConnectionQualityChanged: 'connectionQualityChanged' },
   Room: lk.SalaFalsa,
   RoomEvent: new Proxy({}, { get: (_alvo, nome) => String(nome) }),
-  Track: { Kind: { Video: 'video', Audio: 'audio' } },
+  Track: { Kind: { Video: 'video', Audio: 'audio' }, Source: { Microphone: 'microphone', Camera: 'camera' } },
   VideoPresets: {
     h180: { resolution: { width: 320, height: 180 } },
     h360: { resolution: { width: 640, height: 360 } },
@@ -95,24 +111,57 @@ vi.mock('livekit-client', () => ({
 }))
 
 import { useSala } from './sala'
+import { Captura } from './captura'
+import type { RegistroAparelho } from './captura'
 
 const CONEXAO = { servidor: 'ws://teste', credencial: 'x' }
+
+/**
+ * SESSAO-85: o navegador simulado. `segurar` = a pergunta fica aberta (sem
+ * resposta) até o teste chamar `responder()`.
+ */
+const nav = {
+  segurar: false,
+  pedidos: [] as MediaStreamConstraints[],
+  faixas: [] as { kind: string; stop: () => void; parada: boolean }[],
+  responder: null as null | (() => void),
+}
+function faixa(kind: string) {
+  const f = { kind, parada: false, stop: () => (f.parada = true) }
+  nav.faixas.push(f)
+  return f
+}
+const midiaFalsa = {
+  getUserMedia: async (c: MediaStreamConstraints) => {
+    nav.pedidos.push(c)
+    if (nav.segurar) await new Promise<void>((ok) => (nav.responder = ok))
+    if (c.audio && lk.falhas.microfone) throw lk.falhas.microfone
+    if (c.video && lk.falhas.camera) throw lk.falhas.camera
+    const lista = [...(c.audio ? [faixa('audio')] : []), ...(c.video ? [faixa('video')] : [])]
+    return { getTracks: () => lista, getAudioTracks: () => lista.filter((t) => t.kind === 'audio') }
+  },
+} as unknown as MediaDevices
+const registros: RegistroAparelho[] = []
+const novaCaptura = (video: boolean, nav: { navegador: string; sistema: string } = { navegador: 'Chrome', sistema: 'Windows' }) =>
+  new Captura({ video }, { midia: midiaFalsa, permissoes: null, janela: null, registrar: (r) => registros.push(r), ...nav })
 
 function remotoComVideo() {
   const pub = { setSubscribed: vi.fn() }
   return { pub, participante: { videoTrackPublications: new Map([['v1', pub]]) } }
 }
 
-async function montar(comCamera = true) {
+async function montar(comCamera = true, nav?: { navegador: string; sistema: string }) {
   const aoFalhar = vi.fn()
-  const r = renderHook(({ emEspera }: { emEspera: boolean }) => useSala(CONEXAO, { comCamera, aoFalhar, emEspera }), {
+  // como o motor: a captura nasce NO CLIQUE, antes da sala
+  const captura = novaCaptura(comCamera, nav)
+  const r = renderHook(({ emEspera }: { emEspera: boolean }) => useSala(CONEXAO, { comCamera, aoFalhar, emEspera, captura }), {
     initialProps: { emEspera: false },
   })
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
   const sala = lk.salas[lk.salas.length - 1]
-  return { r, sala, aoFalhar }
+  return { r, sala, aoFalhar, captura }
 }
 
 const mudarRede = (sala: InstanceType<typeof lk.SalaFalsa>, q: string) =>
@@ -128,6 +177,12 @@ describe('a sala da chamada (LiveKit simulado)', () => {
     lk.falhas.microfone = null
     lk.falhas.camera = null
     lk.falhas.conectar = null
+    lk.falhas.religar = null
+    nav.segurar = false
+    nav.pedidos.length = 0
+    nav.faixas.length = 0
+    nav.responder = null
+    registros.length = 0
   })
   afterEach(() => vi.useRealTimers())
 
@@ -195,6 +250,106 @@ describe('a sala da chamada (LiveKit simulado)', () => {
     act(() => r.result.current.definirEconomia(true))
     act(() => r.result.current.definirEconomia(false))
     expect(pub.setSubscribed).toHaveBeenLastCalledWith(true)
+  })
+
+  it('SESSAO-85 · uma pergunta só para os dois, publicada na sala; "Só voz" nunca pede a câmera', async () => {
+    const a = await montar(true)
+    expect(nav.pedidos).toHaveLength(1)
+    expect(nav.pedidos[0].audio).toBeTruthy()
+    expect(nav.pedidos[0].video).toBeTruthy()
+    expect(a.sala.localParticipant.publishTrack).toHaveBeenCalledTimes(2)
+    a.r.unmount()
+    nav.pedidos.length = 0
+    const b = await montar(false)
+    expect(nav.pedidos).toEqual([expect.objectContaining({ video: false })])
+    expect(b.r.result.current.camera).toBe('desligado')
+  })
+
+  it('SESSAO-85 · a pergunta sem resposta: "esperando"; em 2 s a tela explica; clicar não marca ligado nem pede de novo; permitir aos 30 s liga os dois sozinho', async () => {
+    nav.segurar = true
+    const { r, sala } = await montar(true)
+    expect(r.result.current.estado).toBe('conectada')
+    expect(r.result.current.microfone).toBe('esperando')
+    expect(r.result.current.camera).toBe('esperando')
+    expect(r.result.current.semResposta).toBe(false)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000)
+    })
+    expect(r.result.current.semResposta).toBe(true)
+    await act(async () => {
+      await r.result.current.alternarMicrofone()
+      await r.result.current.alternarCamera()
+    })
+    expect(nav.pedidos).toHaveLength(1) // nada de segunda pergunta (a biblioteca esperava 10 s e desistia calada)
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
+    expect(sala.localParticipant.isCameraEnabled).toBe(false)
+    expect(r.result.current.microfone).toBe('esperando')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(28_000)
+      nav.responder!()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(r.result.current.microfone).toBe('ok')
+    expect(r.result.current.camera).toBe('ok')
+    expect(r.result.current.semResposta).toBe(false)
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(true)
+    expect(sala.localParticipant.isCameraEnabled).toBe(true)
+  })
+
+  it('SESSAO-85 · PC sem câmera numa ligação de vídeo: o microfone é pedido sozinho — a pessoa fala', async () => {
+    lk.falhas.camera = Object.assign(new Error('Requested device not found'), { name: 'NotFoundError' })
+    const { r, sala } = await montar(true)
+    expect(nav.pedidos).toHaveLength(2)
+    expect(nav.pedidos[1]).toEqual(expect.objectContaining({ video: false }))
+    expect(r.result.current.microfone).toBe('ok')
+    expect(r.result.current.camera).toBe('sem_aparelho')
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(true)
+  })
+
+  it('SESSAO-85 · o motivo certo: Windows, outra falha (nunca "o navegador bloqueou")', async () => {
+    lk.falhas.microfone = Object.assign(new Error('Permission denied by system'), { name: 'NotAllowedError' })
+    const a = await montar(false)
+    expect(a.r.result.current.microfone).toBe('sistema')
+    a.r.unmount()
+    lk.falhas.microfone = Object.assign(new Error('Starting audio failed'), { name: 'AbortError' })
+    const b = await montar(false)
+    expect(b.r.result.current.microfone).toBe('outro')
+  })
+
+  it('SESSAO-85 · Mac simulado (Safari): bloqueado pelo sistema → "sistema", a chamada segue; o registro leva Safari e Mac', async () => {
+    lk.falhas.microfone = Object.assign(new Error('Permission denied by system'), { name: 'NotAllowedError' })
+    const { r, captura } = await montar(true, { navegador: 'Safari', sistema: 'Mac' })
+    expect(r.result.current.estado).toBe('conectada')
+    expect(r.result.current.microfone).toBe('sistema')
+    expect(r.result.current.camera).toBe('sistema')
+    captura.definirChamada(77)
+    expect(registros).toContainEqual({ chamada_id: 77, aparelho: 'microfone', motivo: 'sistema', navegador: 'Safari', sistema: 'Mac' })
+  })
+
+  it('SESSAO-85 · o registro: uma vez por ligação, por aparelho e por motivo — com o navegador, sem nome de aparelho', async () => {
+    lk.falhas.camera = Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })
+    const { captura, r } = await montar(true)
+    expect(registros).toHaveLength(0) // ainda sem o número da ligação
+    captura.definirChamada(42)
+    await act(async () => {
+      await r.result.current.tentarDeNovo('camera')
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(registros).toEqual([{ chamada_id: 42, aparelho: 'camera', motivo: 'negado', navegador: 'Chrome', sistema: 'Windows' }])
+  })
+
+  it('SESSAO-85 · encerrar com a pergunta aberta: nada fica ligado, nem se a pessoa permitir depois', async () => {
+    nav.segurar = true
+    const { r, captura, sala } = await montar(true)
+    captura.encerrar()
+    r.unmount()
+    await act(async () => {
+      nav.responder!()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(nav.faixas.length).toBeGreaterThan(0)
+    expect(nav.faixas.every((f) => f.parada)).toBe(true)
+    expect(sala.localParticipant.publishTrack).not.toHaveBeenCalled()
   })
 
   it('microfone negado pelo navegador → a pessoa entra SÓ OUVINDO (a chamada segue conectada)', async () => {

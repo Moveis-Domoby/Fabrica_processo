@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-10-08
 status: revisada
 revisa: []
-revisada_por: ["[[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]]", "[[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]"]
+revisada_por: ["[[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]]", "[[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]", "[[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]]"]
 complementa: ["[[D-039 - ROTAS programacao de caminhao com mapa e sugestao caminhoes|D-39]]", "[[D-109 - A ordem das paradas a sugestao e a do mais perto mas qualquer|D-109]]", "[[D-111 - A Programacao em duas abas Programar e Ja programadas itens|D-111]]"]
 area: [logistica-rotas]
 tags: [decisao, area/logistica-rotas]
 ---
 # D-115 · O entregador: usuário só de ROTAS, a tela das entregas do dia, a equipe de cada caminhão e o card com volumes (08/10/2026) — ↪️ D-39/D-109/D-111
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 **↩️ revisada em 2026-10-14 ([[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]]/D-129):** o botão "Pedido devolvido" sai da tela do entregador; a equipe passa a ser de cada rota do dia.
 

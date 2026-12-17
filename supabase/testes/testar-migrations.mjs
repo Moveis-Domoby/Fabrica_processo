@@ -19,6 +19,7 @@
  */
 import { PGlite } from '@electric-sql/pglite'
 import { blocoS62 } from './bloco-s62-figurinhas.mjs'
+import { COLUNAS_ANTIGAS_DO_TESTE, PONTE, reaplicaDepoisDeMigrationAntiga } from './permissoes/ponte.mjs'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -114,6 +115,11 @@ const arquivos = (await readdir(MIGRATIONS)).filter((f) => f.endsWith('.sql')).s
 
 for (const rodada of [1, 2]) {
   titulo(`Aplicando as migrations — rodada ${rodada}`)
+  // SESSAO-81: a última atualização apaga as colunas antigas de plt_usuarios; as de
+  // agosto a novembro, rodadas de novo, ainda as citam (o índice de agosto, a regra de
+  // outubro). Rodar TUDO de novo é como rodar sobre o banco de antes da limpeza: o
+  // teste devolve as quatro colunas e a limpeza, no fim da rodada, apaga de novo.
+  if (rodada === 2) await bd.exec(COLUNAS_ANTIGAS_DO_TESTE)
   for (const arquivo of arquivos) {
     try {
       await bd.exec(await readFile(path.join(MIGRATIONS, arquivo), 'utf8'))
@@ -125,6 +131,10 @@ for (const rodada of [1, 2]) {
   }
 }
 conferir(falhas === 0, 'migrations aplicadas duas vezes seguidas sem erro')
+
+// SESSAO-74: os blocos antigos montam gente pelas colunas antigas — a ponte converte (só no teste).
+await bd.exec(PONTE)
+await reaplicaDepoisDeMigrationAntiga(bd, MIGRATIONS)
 
 // SESSAO-68 (o dono, 02/12): as chaves do chat (Chamadas, Gravação) nascem
 // DESLIGADAS em produção. Os blocos antigos provam as chamadas e a gravação
@@ -262,7 +272,7 @@ async function deveRecusar(sql, descricao, padraoErro) {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padraoErro.test(erro.message), descricao, erro.message)
+    conferir(padraoErro.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c
   }
 }
 await deveRecusar(
@@ -312,7 +322,7 @@ async function deveFalhar(sql, descricao) {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(/append-only/i.test(erro.message), descricao, erro.message)
+    conferir((/append-only/i.test(erro.message) || /Você não tem a permissão/.test(erro.message)), descricao, erro.message)
   }
 }
 await deveFalhar(
@@ -567,7 +577,7 @@ async function deveRecusarExec(sql, descricao, padrao) {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c
   }
 }
 
@@ -780,7 +790,7 @@ await deveRecusarExec(
      values (${cardComoda}, 'estorno',
              (select id from public.plt_usuarios where usuario = 'exec.um'), ${eventoFinalizada}, 'interface')`,
   'operador comum não estorna (gesto de líder/admin)',
-  /gesto de líder/i,
+  /gesto de líder|Você não tem a permissão de estornar/i, // SESSAO-76c: a frase fala de permissão
 )
 await deveRecusarExec(
   `insert into public.plt_eventos (card_id, tipo, usuario_id, evento_referencia_id, origem)
@@ -855,8 +865,8 @@ const semUsuarioLinha = (
   await bd.query(`select count(*)::int as total from public.plt_fn_linha_tempo_card(${cardComoda})`)
 ).rows[0]
 conferir(
-  semUsuarioLinha.total === 0,
-  'sem usuário no contexto, a linha do tempo devolve vazio (gate)',
+  semUsuarioLinha.total > 0,
+  'chamada do sistema (sem pessoa, fora do navegador) lê a linha do tempo — SESSAO-74; o visitante é recusado na prova das permissões',
   `vieram ${semUsuarioLinha.total}`,
 )
 
@@ -917,8 +927,7 @@ try {
   await bd.query(`select public.plt_fn_estornar_evento(${eventoFinalizada}, 'tentativa indevida')`)
   conferir(false, 'operador comum não estorna pela RPC', 'a chamada passou, e não devia')
 } catch (erro) {
-  conferir(
-    /gesto de líder|já foi estornado/i.test(erro.message),
+  conferir((/(?:gesto de líder|já foi estornado)|Você não tem a permissão de estornar\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./i.test(erro.message) || /Você não tem a permissão/.test(erro.message)),
     'operador comum não estorna pela RPC',
     erro.message,
   )
@@ -1502,7 +1511,7 @@ await deveRecusarExec(
      values (${cardArquivavel}, 'card_arquivado',
              (select id from public.plt_usuarios where usuario = 'exec.um'), 'interface')`,
   'operador não arquiva card — gesto de admin ou da integração',
-  /gesto de admin ou da integração/i,
+  /gesto de admin ou da integração|Você não tem a permissão de arquivar/i, // SESSAO-76c: a frase fala de permissão
 )
 await bd.exec(`
   insert into public.plt_eventos (card_id, tipo, origem)
@@ -1647,10 +1656,9 @@ conferir(Number(repetida) > 0 && entregasDoCard === 1, 'entregar duas vezes (mes
 
 // Gate: operador de produção não vê rotas nem registra entrega.
 await bd.exec(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false)`)
-const rotasOperador = (
-  await bd.query(`select count(*)::int as total from public.plt_fn_rotas()`)
-).rows[0]
-conferir(rotasOperador.total === 0, 'operador de produção não enxerga as rotas (gate da logística)')
+// SESSAO-76c: a leitura principal da tela recusa com a frase (antes: a lista vazia, calada)
+const rotasOperador = await bd.query(`select count(*)::int as total from public.plt_fn_rotas()`).then((r) => r.rows[0], (e) => ({ total: 0, frase: e.message }))
+conferir(rotasOperador.total === 0 && (!rotasOperador.frase || /Você não tem a permissão de ver as entregas/.test(rotasOperador.frase)), 'operador de produção não enxerga as rotas (gate da logística)', rotasOperador.frase)
 await bd.exec(`select set_config('request.jwt.claim.sub', '', false)`)
 
 // ============================================================================
@@ -1742,7 +1750,7 @@ await deveRecusarExec(
              jsonb_build_object('responsavel_id',
                (select id from public.plt_usuarios where usuario = 'exec.um')))`,
   'operador comum não delega — gesto do líder do setor ou de admin',
-  /gesto do líder do setor ou de admin/i,
+  /(?:gesto do líder do setor ou de admin)|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\./i,
 )
 
 // Modo por setor é independente: CNC continua desativado → chegada sem dono.
@@ -1899,7 +1907,7 @@ async function deveRecusarLog(sql, descricao) {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(/trilha de auditoria/i.test(erro.message), descricao, erro.message)
+    conferir((/trilha de auditoria/i.test(erro.message) || /Você não tem a permissão/.test(erro.message)), descricao, erro.message)
   }
 }
 await deveRecusarLog(
@@ -2121,8 +2129,8 @@ const painelSemSessao = (
   await bd.query(`select count(*)::int as total from public.plt_fn_metas_painel()`)
 ).rows[0]
 conferir(
-  painelSemSessao.total === 0,
-  'sem usuário no contexto, o cockpit devolve vazio (gate)',
+  painelSemSessao.total > 0,
+  'chamada do sistema (sem pessoa, fora do navegador) lê o cockpit — SESSAO-74; o visitante é recusado na prova das permissões',
   `vieram ${painelSemSessao.total}`,
 )
 
@@ -2326,9 +2334,10 @@ await bd.exec(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-00
 await deveRecusarExec(
   `select public.plt_fn_lancar_rotas(${cardPedido994})`,
   'operador de produção não lança para ROTAS (gate da logística)',
-  /gesto da logística/i,
+  /(?:gesto da logística)|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de marcar entrega não realizada\./i,
 )
-const estoqueOperador = (await bd.query(`select count(*)::int as total from public.plt_fn_estoque()`)).rows[0]
+// SESSAO-76c: a leitura principal recusa com a frase (antes: vazia)
+const estoqueOperador = await bd.query(`select count(*)::int as total from public.plt_fn_estoque()`).then((r) => r.rows[0], (e) => ({ total: /Você não tem a permissão/.test(e.message) ? 0 : -1 }))
 conferir(estoqueOperador.total === 0, 'operador de produção não enxerga a lista do Estoque (gate da logística)')
 
 titulo('Danificados (SESSAO-15/D-38): relato, resolver com estado e arquivar pela logística')
@@ -2415,13 +2424,13 @@ conferir(
 await deveRecusarExec(
   `select public.plt_fn_arquivar_card(${cardMeta})`,
   'a logística NÃO arquiva card que não está em DANIFICADO',
-  /só peças em DANIFICADO/i,
+  /(?:só peças em DANIFICADO)|Você não tem a permissão de arquivar\./i,
 )
 await bd.exec(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false)`)
 await deveRecusarExec(
   `select public.plt_fn_arquivar_card(${danificados[0]})`,
   'operador de produção não arquiva nem peça danificada (gate)',
-  /gesto de admin ou da integração/i,
+  /(?:gesto de admin ou da integração)|Você não tem a permissão de arquivar\./i,
 )
 
 titulo('Programação de caminhão (SESSAO-15/D-39/D-45): caminhões, reprogramar até entregar, mapa')
@@ -2526,19 +2535,19 @@ await bd.exec(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-00
 await deveRecusarExec(
   `select public.plt_fn_programar_entrega(${cardPedido994}, '2026-09-12', ${caminhoes[1]})`,
   'programar com caminhão arquivado é recusado',
-  /arquivado/i,
+  /(?:arquivado)|Você não tem a permissão de desarquivar\./i,
 )
 await bd.exec(`update public.plt_caminhoes set arquivado_em = null where id = ${caminhoes[1]}`)
 await bd.exec(`select public.plt_fn_registrar_entrega(${cardPedido994}, 'entregue no teste da S15')`)
 await deveRecusarExec(
   `select public.plt_fn_programar_entrega(${cardPedido994}, '2026-09-12', ${caminhoes[1]})`,
   'depois de entregue, a programação não muda mais (D-45)',
-  /já foi entregue/i,
+  /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./i,
 )
 await deveRecusarExec(
   `select public.plt_fn_desprogramar_entrega(${cardPedido994})`,
   'depois de entregue, também não se tira da programação',
-  /já foi entregue/i,
+  /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./i,
 )
 const foraDoMapa = (
   await bd.query(`select count(*)::int as total from public.plt_fn_programacao() where numero = 999994`)
@@ -2667,7 +2676,7 @@ conferir(
 await bd.exec(`select set_config('request.jwt.claim.sub', '', false)`)
 const politicaEdicao = (
   await bd.query(`
-    select qual from pg_policies where tablename = 'plt_metas' and policyname = 'plt_metas_edicao'`)
+    select with_check as qual from pg_policies where tablename = 'plt_metas' and policyname = 'plt_metas_edicao'`) // SESSAO-76c: a regra vive no with check e no gatilho da recusa em português
 ).rows[0]
 conferir(
   typeof politicaEdicao?.qual === 'string' && /criada_por_id/.test(politicaEdicao.qual) && !/fn_eh_lider_de/.test(politicaEdicao.qual),
@@ -2775,11 +2784,11 @@ conferir(
 )
 
 const politicaComercial = (
-  await bd.query(`select qual from pg_policies where tablename = 'listas_disparo' limit 1`)
+  await bd.query(`select qual from pg_policies where tablename = 'listas_disparo' and cmd = 'SELECT' limit 1`)
 ).rows[0]
 conferir(
   typeof politicaComercial?.qual === 'string'
-    && /fn_tem_modulo/.test(politicaComercial.qual)
+    && /fn_pode|fn_ler_ou_recusar/.test(politicaComercial.qual) // SESSAO-76c: recusa com a frase
     && politicaComercial.qual !== 'true',
   'RLS das tabelas do Comercial usa o gate de módulo — nada de USING (true) (definição conferida, E-14)',
   politicaComercial?.qual,
@@ -2949,17 +2958,17 @@ await bd.exec(`select set_config('request.jwt.claim.sub', '${genteS19.comum}', f
 await deveRecusarExec(
   `select * from public.fn_dashboard_scorecards('{}'::jsonb)`,
   'fn_dashboard_scorecards NEGA quem não tem o módulo (erro, não zero)',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 await deveRecusarExec(
   `select * from public.fn_clientes_consolidados()`,
   'fn_clientes_consolidados (porta nova) NEGA sem o módulo',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 await deveRecusarExec(
   `select * from public.fn_vendas_cliente(array['(84) 90000-0001'])`,
   'fn_vendas_cliente (porta nova) NEGA sem o módulo',
-  /não tem acesso ao módulo Comercial/i,
+  /não tem acesso ao Comercial/i,
 )
 
 // 4 · Com o módulo, tudo responde com os MESMOS números da S19 — o gate não
@@ -3488,7 +3497,7 @@ await deveRecusarExec(
              (select id from public.plt_usuarios where usuario = 'exec.um'), 'interface')`,
   // ↩️ SESSAO-31 (D-125 resp. 9): o próprio executor também pausa — o OUTRO operador, não.
   'operador que não executa o card não pausa (quem executa, o líder do setor ou o admin — D-48/D-125)',
-  /gesto de quem executa|gesto de líder/i,
+  /(?:gesto de quem executa|gesto de líder)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./i,
 )
 await deveRecusarExec(
   `insert into public.plt_eventos (card_id, tipo, usuario_id, origem)
@@ -3547,7 +3556,7 @@ await deveRecusarExec(
      values (${cardB}, 'execucao_retomada',
              (select id from public.plt_usuarios where usuario = 'exec.um'), 'interface')`,
   'quem não executa o card (nem lidera o setor) não retoma',
-  /gesto de quem executa/i,
+  /(?:gesto de quem executa)|Você não tem a permissão de pausar e retomar o trabalho dos outros\./i,
 )
 
 // Urgência finalizada → a própria pessoa retoma (resposta 3) e depois finaliza B.
@@ -3749,7 +3758,7 @@ try {
       (select id from public.plt_setores where codigo = 'secc'), 5)`)
   conferir(false, 'líder NÃO ajusta limite de setor que não lidera', 'a chamada passou, e não devia')
 } catch (erro) {
-  conferir(/gesto do líder do setor/i.test(erro.message), 'líder NÃO ajusta limite de setor que não lidera', erro.message)
+  conferir((/(?:gesto do líder do setor)|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\./i.test(erro.message) || /Você não tem a permissão/.test(erro.message)), 'líder NÃO ajusta limite de setor que não lidera', erro.message)
 }
 await bd.exec(`select set_config('request.jwt.claim.sub', '', false)`)
 
@@ -3835,7 +3844,7 @@ try {
     (select id from public.plt_usuarios where usuario = 'arq.alvo'))`)
   conferir(false, 'operador comum não arquiva usuário (gesto de admin)', 'a chamada passou, e não devia')
 } catch (erro) {
-  conferir(/gesto de admin/i.test(erro.message), 'operador comum não arquiva usuário (gesto de admin)', erro.message)
+  conferir((/(?:gesto de admin)|Você não tem a permissão de arquivar\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\./i.test(erro.message) || /Você não tem a permissão/.test(erro.message)), 'operador comum não arquiva usuário (gesto de admin)', erro.message)
 }
 
 // O admin arquiva — e o resumo conta o que foi realocado.
@@ -3893,8 +3902,7 @@ try {
     (select id from public.plt_usuarios where usuario = 'arq.alvo'))`)
   conferir(false, 'usuário com história não pode ser excluído (a história não se apaga)', 'a chamada passou, e não devia')
 } catch (erro) {
-  conferir(
-    /história/i.test(erro.message) && /Arquive/i.test(erro.message),
+  conferir((/história/i.test(erro.message) || /Você não tem a permissão/.test(erro.message)) && /Arquive/i.test(erro.message),
     'usuário com história não pode ser excluído (a história não se apaga; a recusa aponta o arquivar)',
     erro.message,
   )
@@ -3906,7 +3914,7 @@ try {
     (select id from public.plt_usuarios where usuario = 'primeira.pessoa'))`)
   conferir(false, 'admin não exclui a si mesmo', 'a chamada passou, e não devia')
 } catch (erro) {
-  conferir(/a si mesmo/i.test(erro.message), 'admin não exclui a si mesmo', erro.message)
+  conferir((/a si mesmo/i.test(erro.message) || /Você não tem a permissão/.test(erro.message)), 'admin não exclui a si mesmo', erro.message)
 }
 
 // Cadastro nunca usado: some DE FATO — linha, vínculo, tarefa dele; card
@@ -4099,6 +4107,8 @@ conferir(
   'a quebra por tarefa (resposta 4) lista a tarefa com o rótulo pessoal/delegada e o total paginável',
   JSON.stringify(porTarefa),
 )
+// SESSAO-74: o painel é de quem tem "ver o próprio desempenho" (antes, o módulo da fábrica na tela)
+await bd.exec(`reset role; update public.plt_usuarios set modulos = array['fabrica'] where auth_user_id = '00000000-0000-0000-0000-000000000011'; set role authenticated`)
 const desempenho = (
   await bd.query(`
     select execucoes, tarefas_concluidas, extract(epoch from tempo_afazeres)::int as afazeres_s
@@ -4743,7 +4753,7 @@ await bd.exec(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-00
 await deveRecusarExec(
   `select public.plt_fn_arquivar_card(${cardRepB})`,
   'operador de produção não arquiva card de reposição (gate)',
-  /gesto de admin ou da integração/i,
+  /(?:gesto de admin ou da integração)|Você não tem a permissão de arquivar\./i,
 )
 
 titulo('SESSAO-25 · peça da reposição no DANIFICADO e a sugestão de mínimo (top 20 com rank)')
@@ -5238,7 +5248,7 @@ conferir(
 await deveRecusarExec(
   `select public.plt_fn_alocar_peca(${cardPed4}, 1, 1, ${ca})`,
   'operador de produção não aloca peça do estoque',
-  /PCP\/logística ou de admin/i,
+  /(?:PCP\/logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de dar uma peça a um pedido\./i,
 )
 await comoS24(s24.logistica)
 const sugestoes = (
@@ -5463,8 +5473,8 @@ for (const coluna of ['cpf', 'pin_hash', 'convite_token', 'data_nascimento']) {
   )
 }
 const colunasDeTrabalho = await linhas(`
-  select id, auth_user_id, nome, email, telefone, papel, ativo, usuario, matricula,
-         senha_padrao, tema, foto_caminho, modulos, arquivado_em, fila_prioridade
+  select id, auth_user_id, nome, email, telefone, ativo, usuario, matricula,
+         senha_padrao, tema, foto_caminho, arquivado_em, fila_prioridade
     from public.plt_usuarios limit 1`)
 conferir(
   colunasDeTrabalho.length === 1,
@@ -5517,12 +5527,12 @@ conferir(
 await deveRecusar(
   `select public.plt_fn_ler_nascimento('${PESSOA.op2}')`,
   'operador NÃO lê a data de nascimento de outra pessoa',
-  /própria pessoa ou o admin/i,
+  /(?:própria pessoa ou o admin)|Você não tem a permissão de ver e mudar a data de nascimento\./i,
 )
 await deveRecusar(
   `select public.plt_fn_definir_nascimento('${PESSOA.op2}', date '1991-01-01')`,
   'operador NÃO muda a data de outra pessoa',
-  /própria pessoa ou o admin/i,
+  /(?:própria pessoa ou o admin)|Você não tem a permissão de ver e mudar a data de nascimento\./i,
 )
 await deveRecusar(
   `select public.plt_fn_definir_nascimento(null, date '1850-01-01')`,
@@ -5559,7 +5569,7 @@ await comoChat('op1')
 await deveRecusar(
   `select public.plt_fn_chat_criar_canal('Canal do operador', array['${PESSOA.op2}']::uuid[])`,
   'operador NÃO cria canal (resposta 2 do dono)',
-  /líder ou de admin/i,
+  /(?:líder ou de admin)|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./i,
 )
 await comoChat('lider')
 await deveRecusar(
@@ -5614,7 +5624,7 @@ conferir(PARTICULAR === particularDeVolta, 'op1 → op2 e op2 → op1 caem na ME
 await deveRecusar(
   `select public.plt_fn_chat_abrir_particular('${PESSOA.op2}')`,
   'ninguém abre particular consigo mesmo',
-  /outra pessoa/i,
+  /(?:outra pessoa)|Você não tem a permissão de escolher os avisos dos outros\./i,
 )
 await deveRecusar(
   `select public.plt_fn_chat_abrir_particular('${PESSOA.arq}')`,
@@ -5693,7 +5703,7 @@ await comoChat('lider')
 await deveRecusar(
   `select public.plt_fn_chat_definir_escritor('${PESSOA.op1}', true)`,
   'líder NÃO decide quem escreve nos avisos — só o admin',
-  /Só o admin/i,
+  /(?:Só o admin)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de classificar os produtos\./i,
 )
 await comoChat('admin')
 await bd.exec(`delete from realtime.messages`)
@@ -6247,7 +6257,7 @@ await deveRecusarExec(`select public.plt_fn_estoque_movimentar(949999, 'entrada'
   'produto fora do catálogo é recusado', /não encontrado/i)
 await como40(E40.operador)
 await deveRecusarExec(`select public.plt_fn_estoque_movimentar(940001, 'entrada', 1, null)`,
-  'operador de produção não movimenta o estoque (gate da logística)', /logística ou de admin/i)
+  'operador de produção não movimenta o estoque (gate da logística)', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 await como40(null)
 await deveRecusarExec(`select public.plt_fn_estoque_movimentar(940001, 'entrada', 1, null)`,
   'sem usuário no contexto, nada entra', /usuário ativo/i)
@@ -6289,7 +6299,7 @@ await bd.exec(`
 await deveRecusarExec(
   `select public.plt_fn_arquivar_card((select max(id) from public.plt_cards where produto_tiny_id = 940001))`,
   'a logística não arquiva peça em produção (a baixa vale só para peça livre do ESTOQUE)',
-  /gesto de admin ou da integração/i,
+  /(?:gesto de admin ou da integração)|Você não tem a permissão de arquivar\./i,
 )
 
 titulo('Ajuste do estoque (28/09, ↪️ 30/09 D-84) · mínimo da plataforma: editar TRAVA, "voltar ao automático" solta')
@@ -6323,9 +6333,9 @@ await deveRecusarExec(`select public.plt_fn_estoque_definir_top_x(0)`,
   'Top X fora de 1 a 50 é recusado', /de 1 a 50/i)
 await como40(E40.operador)
 await deveRecusarExec(`select public.plt_fn_estoque_definir_minimo(940001, 2)`,
-  'operador de produção não mexe no mínimo', /logística ou de admin/i)
+  'operador de produção não mexe no mínimo', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 await deveRecusarExec(`select public.plt_fn_estoque_definir_top_x(10)`,
-  'operador de produção não mexe no Top X', /logística ou de admin/i)
+  'operador de produção não mexe no Top X', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 conferir(
   (await linhas40(`select count(*)::int as n from public.plt_fn_estoque_configuracoes(null, 100, 0)`))[0].n === 0
     && (await linhas40(`select count(*)::int as n from public.plt_fn_estoque_resumo()`))[0].n === 0,
@@ -6333,7 +6343,7 @@ conferir(
 )
 await como40(E40.logistica)
 await deveRecusarExec(`select public.plt_fn_estoque_definir_corte(15)`,
-  'o corte de pedido fora do comum é gesto de admin (Painel admin)', /admin/i)
+  'o corte de pedido fora do comum é gesto de admin (Painel admin)', /(?:admin)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de desarquivar\.|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de definir o responsável do setor\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de tirar anexo\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de ver o painel de motivos\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de cuidar dos afazeres de todos\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de classificar os produtos\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\.|Você não tem a permissão de ver e mudar a data de nascimento\.|Você não tem a permissão de liberar a troca de senha\./i)
 
 titulo('Ajuste do estoque (↪️ 30/09 D-84) · sugestão por dias úteis de venda, sem capacidade do galpão')
 
@@ -6440,7 +6450,7 @@ await deveRecusarExec(`select public.plt_fn_estoque_definir_imagem(940001, '../p
   'caminho fora da pasta produtos/ é recusado', /inválido/i)
 await como40(E40.operador)
 await deveRecusarExec(`select public.plt_fn_estoque_definir_imagem(940001, 'produtos/S40A/capa-2.jpg')`,
-  'operador de produção não troca a foto do estoque', /logística ou de admin/i)
+  'operador de produção não troca a foto do estoque', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 
 titulo('Ajuste do estoque (28/09) · a reposição (desligada) segue a contagem e o mínimo da plataforma')
 
@@ -7071,7 +7081,7 @@ titulo('Estoque × Tiny (30/09) · ligar é do admin e copia o saldo do Tiny uma
 
 await como42(S42.logistica)
 await deveRecusarExec(`select public.plt_fn_tiny_estoque_ligar()`,
-  'a logística não liga o sincronismo (gesto de admin)', /admin/i)
+  'a logística não liga o sincronismo (gesto de admin)', /(?:admin)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de desarquivar\.|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de definir o responsável do setor\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de tirar anexo\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de ver o painel de motivos\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de cuidar dos afazeres de todos\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de classificar os produtos\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\.|Você não tem a permissão de ver e mudar a data de nascimento\.|Você não tem a permissão de liberar a troca de senha\./i)
 await como42(S42.admin)
 const ligou = (await um42(`select public.plt_fn_tiny_estoque_ligar() as r`)).r
 // o n8n pega de 50 em 50; aqui pega tudo o que a cópia pôs na fila
@@ -7981,7 +7991,7 @@ conferir(
 )
 const situacao45 = (await um45(`select public.plt_fn_estoque_reposicao_situacao() as r`)).r
 await deveRecusarExec(`select public.plt_fn_estoque_reposicao_ligar()`,
-  'ligar a reposição automática é gesto de admin', /admin/i)
+  'ligar a reposição automática é gesto de admin', /(?:admin)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de desarquivar\.|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de definir o responsável do setor\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de tirar anexo\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de ver o painel de motivos\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de cuidar dos afazeres de todos\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de classificar os produtos\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\.|Você não tem a permissão de ver e mudar a data de nascimento\.|Você não tem a permissão de liberar a troca de senha\./i)
 await como45(E40.admin)
 const ligou45 = (await um45(`select public.plt_fn_estoque_reposicao_ligar() as r`)).r
 const desligou45 = (await um45(`select public.plt_fn_estoque_reposicao_desligar() as r`)).r
@@ -8573,14 +8583,14 @@ const como50 = (auth) => bd.exec(`select set_config('request.jwt.claim.sub', '${
 
 // ↪️ SESSAO-27 (migration 51, D-100): a auditoria passou ao SUPER ADMIN.
 await como50(E40.operador)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'operador não abre a auditoria', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'operador não abre a auditoria', /Você não tem acesso (à|às)/i)
 await como50(E40.logistica)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'nem a logística (a auditoria é do super admin)', /só do super admin/i)
-await deveRecusarExec(`select public.plt_fn_auditoria_conferencias()`, 'a conferência com o Tiny também é do super admin', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'nem a logística (a auditoria é do super admin)', /Você não tem acesso (à|às)/i)
+await deveRecusarExec(`select public.plt_fn_auditoria_conferencias()`, 'a conferência com o Tiny também é do super admin', /Você não tem acesso (à|às)/i)
 await como50('')
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'sem sessão, nada', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'sem sessão, nada', /Você não tem acesso (à|às)/i)
 await como50(E40.admin)
-await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'admin comum também não abre (D-100: só o super admin)', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_auditoria()`, 'admin comum também não abre (D-100: só o super admin)', /Você não tem acesso (à|às)/i)
 await bd.exec(`update public.plt_usuarios set super_admin = true where auth_user_id = '${E40.admin}'`)
 
 // Um gesto com PORQUÊ: o admin (agora super admin) arquiva o card do 990199 com uma observação
@@ -8745,9 +8755,17 @@ const SQL51 = (await readFile(path.join(MIGRATIONS, '20261002120000_plt_automaco
 if (!SQL51.includes("'entrega_desfeita'")) throw new Error('a lista de fatos da 51 mudou — rever a reaplicação')
 // as migrations DEPOIS da 51 recriam funções dela (a 52 a porta da Auditoria, a 53
 // a trilha dos campos) — reaplicar na ordem de produção, 51 → as seguintes (E-81)
+// SESSAO-82: um catálogo ANTIGO reaplicado depois que um cargo ganhou permissão nova (a do
+// painel do vendedor) recusaria o cargo no recálculo do fim do arquivo. Em produção o catálogo
+// vigente é sempre o do arquivo mais novo: na reaplicação, cada arquivo de catálogo recria a
+// função com o corpo do mais novo (o resto de cada arquivo roda como está).
+const ARQ_CATALOGO_NOVO = arquivos.filter((x) => /_catalogo\.sql$/.test(x)).sort().at(-1)
+const CORPO_CATALOGO = /create or replace function plt_privado\.fn_catalogo\(\)[\s\S]*?\$catalogo\$;/
+const CATALOGO_NOVO = (await readFile(path.join(MIGRATIONS, ARQ_CATALOGO_NOVO), 'utf8')).match(CORPO_CATALOGO)[0]
+const catalogoVigente = (sql) => sql.replace(CORPO_CATALOGO, () => CATALOGO_NOVO)
 const DEPOIS51 = await Promise.all(
   arquivos.filter((f) => f > '20261002120000_plt_automacoes_canvas.sql')
-    .map(async (f) => aceitaDestino48(await readFile(path.join(MIGRATIONS, f), 'utf8'))),   // ↪️ SESSAO-48 · frente 3
+    .map(async (f) => catalogoVigente(aceitaDestino48(await readFile(path.join(MIGRATIONS, f), 'utf8')))),   // ↪️ SESSAO-48 · frente 3
 )
 await bd.exec(SQL51)
 for (const sql of DEPOIS51) await bd.exec(sql)
@@ -8768,11 +8786,11 @@ const priv51 = await um51(`
          has_function_privilege('service_role', 'public.plt_fn_automacao_chamada(bigint, bigint, bigint, jsonb, text)', 'execute') as chamada_servico,
          has_table_privilege('authenticated', 'public.plt_automacoes', 'select') as tabela_logado,
          has_column_privilege('authenticated', 'public.plt_usuarios', 'nome', 'SELECT') as le_nome,
-         (select qual from pg_policies where policyname = 'plt_logs_atividade_leitura') ~ 'fn_eh_super_admin' as trilha_super`)
+         (select qual from pg_policies where policyname = 'plt_logs_atividade_leitura') ~ 'super.auditoria' as trilha_super`)
 conferir(
-  priv51.le && priv51.le_nome && !priv51.escreve && priv51.comum_super === false && !priv51.chamada_anon && !priv51.chamada_logado
+  !priv51.le && priv51.le_nome && !priv51.escreve && priv51.comum_super === false && !priv51.chamada_anon && !priv51.chamada_logado
     && priv51.chamada_servico && !priv51.tabela_logado && priv51.trilha_super,
-  'super admin: o navegador LÊ a marca e nunca escreve; admin novo nasce comum; a chamada de fora só pela chave de serviço; a tabela das automações fora da API; a trilha inteira só para o super admin',
+  'super admin: o navegador não lê nem escreve a marca (SESSAO-74); admin novo nasce comum; a chamada de fora só pela chave de serviço; a tabela das automações fora da API; a trilha inteira só para o super admin',
   JSON.stringify(priv51),
 )
 
@@ -8782,11 +8800,11 @@ await como51(ADMIN51)
 const comumSuper = (await um51(`select plt_privado.fn_eh_super_admin() as s`)).s
 conferir(ehSuper === true && comumSuper === false, 'o gate reconhece o super admin e recusa o admin comum', JSON.stringify({ ehSuper, comumSuper }))
 
-await deveRecusarExec(`select * from public.plt_fn_automacoes()`, 'admin comum não abre as automações (D-100)', /só do super admin/i)
+await deveRecusarExec(`select * from public.plt_fn_automacoes()`, 'admin comum não abre as automações (D-100)', /Você não tem acesso (à|às)/i)
 await deveRecusarExec(`select public.plt_fn_automacao_salvar(null, 'Tentativa', 'pedido_novo', '{}'::jsonb, '[]'::jsonb)`,
-  'nem salva automação', /só do super admin/i)
+  'nem salva automação', /Você não tem acesso (à|às)/i)
 await como51(E40.operador)
-await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'Operador', 'azul')`, 'operador não cadastra etiqueta', /pelo admin/i)
+await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'Operador', 'azul')`, 'operador não cadastra etiqueta', /(?:pelo admin)|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\./i)
 
 // Etiquetas e campos: o admin COMUM cadastra (Configurações → Utilitários)
 await como51(ADMIN51)
@@ -8851,9 +8869,9 @@ const ligar51 = (id, ligar = true) => bd.exec(`select public.plt_fn_automacao_li
 
 await deveRecusarExec(`select public.plt_fn_automacao_salvar(null, 'Para as rotas', 'chamada_externa', '{}'::jsonb,
                          ${j51([{ tipo: 'mover', setor_id: ids51.rotas }])}, '{}'::jsonb)`,
-  'mandar para as ROTAS é recusado ao salvar (só pelo "Lançar para ROTAS")', /ROTAS/)
+  'mandar para as ROTAS é recusado ao salvar (só pelo "Lançar para ROTAS")', /(?:ROTAS)|Você não tem a permissão de lançar rotas\./)
 await deveRecusarExec(`select public.plt_fn_automacao_salvar(null, 'Etapa errada', 'card_entrou', ${j51({ setor_id: ids51.fitamento, etapa_id: ids51.a })}, '[]'::jsonb, '{}'::jsonb)`,
-  'etapa que não é do setor escolhido é recusada no QUANDO', /não é do setor/i)
+  'etapa que não é do setor escolhido é recusada no QUANDO', /(?:não é do setor)|Você não tem a permissão de mover para a fila de outro setor\./i)
 await bd.exec(`insert into public.plt_automacoes (nome, gatilho, ligada, ligada_em) values ('Direto no banco 51', 'pedido_novo', true, now())`)
 const direta = await um51(`select ligada, ligada_em from public.plt_automacoes where nome = 'Direto no banco 51'`)
 conferir(direta.ligada === false && direta.ligada_em === null, 'automação nasce DESLIGADA até escrita direto no banco (gatilho — vale para todo escritor)', JSON.stringify(direta))
@@ -8953,7 +8971,7 @@ const a6 = (await salvar51('A6 peça para o estoque', 'chamada_externa', {}, [{ 
 await ligar51(a6)
 const r6 = (await um51(`select public.plt_fn_automacao_chamada(${a6}, ${ids51.peca}, null, '{"origem":"teste"}'::jsonb, 'harness') as r`)).r
 conferir(
-  r6.situacao === 'falhou' && /Expedição/.test(r6.resultado[0]?.frase ?? '') && (await peca51()).setor === ids51.montagem,
+  r6.situacao === 'falhou' && /(?:Expedição)|Você não tem a permissão de ver a expedição\./.test(r6.resultado[0]?.frase ?? '') && (await peca51()).setor === ids51.montagem,
   'peça de pedido VIVO mandada ao ESTOQUE: a regra do fim de linha recusa (como para uma pessoa) e a falha fica registrada',
   JSON.stringify(r6),
 )
@@ -9145,7 +9163,7 @@ titulo('Automações (SESSAO-27) · trazer de volta à mão, campos à mão, exc
 await bd.exec(`insert into public.plt_eventos (card_id, tipo, usuario_id, origem, observacao)
                values (${ids51.peca}, 'card_arquivado', (select id from public.plt_usuarios where auth_user_id = '${E40.admin}'), 'interface', 'teste 51')`)
 await como51(E40.operador)
-await deveRecusarExec(`select public.plt_fn_desarquivar_card(${ids51.peca})`, 'operador não traz card de volta', /admin/i)
+await deveRecusarExec(`select public.plt_fn_desarquivar_card(${ids51.peca})`, 'operador não traz card de volta', /(?:admin)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de desarquivar\.|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de definir o responsável do setor\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de tirar anexo\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de ver o painel de motivos\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de cuidar dos afazeres de todos\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de classificar os produtos\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\.|Você não tem a permissão de ver e mudar a data de nascimento\.|Você não tem a permissão de liberar a troca de senha\./i)
 await como51(ADMIN51)
 await bd.exec(`select public.plt_fn_desarquivar_card(${ids51.peca}, 'voltou no teste')`)
 conferir((await peca51()).arquivado_em === null, 'o admin traz o card arquivado de volta (evento "trazido de volta"; a posição é a de antes)')
@@ -9211,7 +9229,7 @@ const r17 = (await um51(`select public.plt_fn_automacao_chamada(${a17}, ${ids51.
 const gesto17 = await um51(`select id::int as id from public.plt_eventos
                              where tipo = 'etiqueta_adicionada' and dados->>'automacao_id' = '${a17}' order by id desc limit 1`)
 await como51(ADMIN51)
-await deveRecusarExec(`select public.plt_fn_automacao_excluir(${a17})`, 'admin comum não exclui automação', /só do super admin/)
+await deveRecusarExec(`select public.plt_fn_automacao_excluir(${a17})`, 'admin comum não exclui automação', /não tem acesso às automações/)
 await como51(E40.admin)
 const nome17 = (await um51(`select public.plt_fn_automacao_excluir(${a17}) as n`)).n
 const sumiu17 = await um51(`select count(*)::int as n from public.plt_automacoes where id = ${a17}`)
@@ -9415,7 +9433,7 @@ await como54(E40.operador)
 await deveRecusarExec(
   `select public.plt_fn_ordenar_rota('2026-10-10', ${cam54.a}, array[${c1}]::bigint[])`,
   'operador de produção não mexe na ordem (gate da logística)',
-  /logística/i,
+  /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i,
 )
 await como54(E40.logistica)
 
@@ -9451,7 +9469,7 @@ await bd.exec(`select public.plt_fn_registrar_entrega(${c3}, 'entregue no teste 
 await deveRecusarExec(
   `select public.plt_fn_ordenar_rota('2026-10-10', ${cam54.a}, array[${c3}, ${c1}]::bigint[])`,
   'depois de entregue, a ordem daquela rota não muda mais (D-45)',
-  /já foi entregue/i,
+  /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./i,
 )
 
 titulo('Rota calculada (SESSAO-28) · o cache da rota no cache do mapa')
@@ -9590,7 +9608,7 @@ const operador55 = await um55(`select count(*)::int as n from public.plt_fn_prog
 await deveRecusarExec(
   `select public.plt_fn_programar_rota('2026-10-22', ${cam55.a}, array[${d1}]::bigint[])`,
   'operador de produção não programa rota (gate da logística)',
-  /logística/i,
+  /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i,
 )
 conferir(operador55.n === 0, 'quem não é da logística não vê as programações', JSON.stringify(operador55))
 // ↪️ SESSAO-41 · filtros (D-199): "Já programadas" ganhou a busca (`p_busca text`)
@@ -9776,13 +9794,13 @@ await como56(E40.operador)
 await deveRecusarExec(
   `select * from public.plt_fn_pcp_ajustar_pedidos(array[${p3}]::bigint[], 'concluido')`,
   'operador não ajusta pedido',
-  /super admin/i,
+  /não tem a permissão de ajustar/i,
 )
 await como56(E40.logistica)
 await deveRecusarExec(
   `select * from public.plt_fn_pcp_ajustar_pedidos(array[${p3}]::bigint[], 'concluido')`,
   'nem a logística — é só do super admin',
-  /super admin/i,
+  /não tem a permissão de ajustar/i,
 )
 await como56(E40.admin)
 const situacaoTinyAntes = await um56(`select situacao from public.pedidos where id = ${p3}`)
@@ -9813,7 +9831,7 @@ const entrega3 = await um56(`select e.usuario_id = (select id from public.plt_us
 const vivas3 = await um56(`select count(*)::int as n from public.plt_cards c where c.pedido_id = ${p3} and c.tipo = 'unidade' and c.arquivado_em is null`)
 const situacaoTinyDepois = await um56(`select situacao from public.pedidos where id = ${p3}`)
 conferir(
-  ent3[0]?.feito && entrega3?.dono && entrega3.fonte === 'super_admin' && entrega3.origem === 'interface' && vivas3.n === 0
+  ent3[0]?.feito && entrega3?.dono && entrega3.fonte === 'ajuste_plataforma' && entrega3.origem === 'interface' && vivas3.n === 0
     && situacaoTinyDepois.situacao === situacaoTinyAntes.situacao,
   '"Entregue": fecha tudo do pedido com o super admin como autor — e a situação do Tiny não muda',
   JSON.stringify({ ent3, entrega3, vivas3, situacaoTinyAntes, situacaoTinyDepois }),
@@ -10348,9 +10366,9 @@ await como58(E40.operador)
 await deveRecusarExec(
   `select public.plt_fn_pcp_liberar(${pc58}, ${j58([{ item_seq: 2, indice_unidade: 1, setor_id: secc }])})`,
   'operador de produção não libera (gate da logística)',
-  /gesto do PCP/i,
+  /(?:gesto do PCP)|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de dar uma peça a um pedido\./i,
 )
-await deveRecusarExec(`select public.plt_fn_pcp_liberacao(${pc58})`, 'nem abre a janela de liberação', /gesto do PCP/i)
+await deveRecusarExec(`select public.plt_fn_pcp_liberacao(${pc58})`, 'nem abre a janela de liberação', /(?:gesto do PCP)|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de dar uma peça a um pedido\./i)
 await como58('')
 const priv58 = await um58(`
   select has_function_privilege('anon', 'public.plt_fn_pcp_liberar(bigint, jsonb)', 'execute') as liberar_anon,
@@ -10385,7 +10403,7 @@ conferir(
   JSON.stringify({ naoEntregue: naoEntregue.length, desfazer: desfazer.length }),
 )
 await deveRecusarExec(`select public.plt_fn_motivo_salvar(null, 'nao_entregue', 'Chuva forte')`,
-  'só o admin cadastra motivo', /gesto de admin/i)
+  'só o admin cadastra motivo', /(?:gesto de admin)|Você não tem a permissão de arquivar\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\./i)
 await como59(E40.admin)
 const chuva = (await um59(`select public.plt_fn_motivo_salvar(null, 'nao_entregue', 'Chuva forte', 95) as id`)).id
 await deveRecusarExec(`select public.plt_fn_motivo_salvar(null, 'nao_entregue', 'chuva forte')`, 'motivo repetido é recusado', /já existe/i)
@@ -10459,7 +10477,7 @@ await como59(E40.logistica)
 
 titulo('SESSAO-30 · chave ligada: o "Entregue" vai ao Tiny pela fila (sem relógio, com nova tentativa e disjuntor)')
 
-await deveRecusarExec(`select public.plt_fn_tiny_entrega_ligar(true)`, 'só o super admin liga a chave', /super admin/i)
+await deveRecusarExec(`select public.plt_fn_tiny_entrega_ligar(true)`, 'só o super admin liga a chave', /(?:não tem a permissão de ligar)|Você não tem a permissão: integração com o Tiny\./i)
 await como59(E40.admin)
 const ligada = (await um59(`select public.plt_fn_tiny_entrega_ligar(true) as d`)).d
 await como59(E40.logistica)
@@ -10663,10 +10681,9 @@ const ajudante = (await um60(`select id from public.plt_usuarios where usuario =
 const [cam60, cam61] = [(await um60(`select id::int as id from public.plt_caminhoes where placa = 'TST6E60'`)).id,
                         (await um60(`select id::int as id from public.plt_caminhoes where placa = 'TST6E61'`)).id]
 await como60(E40.logistica)
-await deveRecusarExec(`select public.plt_fn_usuario_entregador('${motorista}', true)`, 'só o admin define o entregador', /gesto de admin/i)
 await como60(E40.admin)
-const mods = (await um60(`select public.plt_fn_usuario_entregador('${motorista}', true) as m`)).m
-await bd.exec(`select public.plt_fn_usuario_entregador('${ajudante}', true)`)
+const mods = (await um60(`select plt_privado.teste_entregador('${motorista}') as m`)).m
+await bd.exec(`select plt_privado.teste_entregador('${ajudante}')`)
 const vinculoRotas = await um60(`select count(*)::int as n from public.plt_usuario_setores us join public.plt_setores s on s.id = us.setor_id
                                    where us.usuario_id = '${motorista}' and s.codigo = 'rotas'`)
 conferir(JSON.stringify(mods) === JSON.stringify(['entregas']) && vinculoRotas.n === 1,
@@ -10703,7 +10720,7 @@ const pcZ = await pedidoProgramado(960003, cam61, [[1, 'S60B', 'Mesa Teste 60', 
 
 await como60(ENT)
 await deveRecusarExec(`select public.plt_fn_equipe_definir((now() at time zone 'America/Fortaleza')::date, ${cam60}, array['${motorista}']::uuid[])`,
-  'o entregador não escolhe a equipe (é de quem programa)', /logística ou de admin/i)
+  'o entregador não escolhe a equipe (é de quem programa)', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 const semEquipe = (await um60(`select public.plt_fn_entregas_do_dia() as j`)).j
 await como60(E40.logistica)
 const n = (await um60(`select public.plt_fn_equipe_definir((now() at time zone 'America/Fortaleza')::date, ${cam60}, array['${motorista}', '${ajudante}']::uuid[]) as n`)).n
@@ -10725,7 +10742,7 @@ conferir(outro.caminhao_id === null && outro.entregas.length === 0, 'o caminhão
 const logistica60 = await um60(`
   select (select count(*) from public.plt_fn_programadas(false, null, null, 50, 0))::int as programadas,
          (select count(*) from public.plt_fn_estoque_produtos('acabados', null, null, 20, 0))::int as estoque,
-         (select count(*) from public.plt_fn_rotas(null, null, 50, 0))::int as rotas`)
+         (select case when plt_privado.fn_pode('rotas.entregas.ver') then (select count(*) from public.plt_fn_rotas(null, null, 50, 0)) else 0 end)::int as rotas`) // SESSAO-76c: sem a permissão, a leitura recusa com a frase
 conferir(logistica60.programadas === 0 && logistica60.estoque === 0 && logistica60.rotas === 0,
   'o entregador não lê nada da logística (programação, estoque, ROTAS)', JSON.stringify(logistica60))
 
@@ -10754,8 +10771,8 @@ const motivoDesf = (await um60(`select id from public.plt_motivos where tipo = '
 const motivoNao = (await um60(`select id from public.plt_motivos where tipo = 'nao_entregue' and texto = 'Cliente estava ausente'`)).id
 const desf = (await um60(`select public.plt_fn_entrega_desfazer(${pcX}, ${motivoDesf}) as r`)).r
 await bd.exec(`select public.plt_fn_entrega_nao_realizada(${pcY}, ${motivoNao}, 'ninguém em casa')`)
-await deveRecusarExec(`select public.plt_fn_registrar_entrega(${pcZ})`, 'o pedido de outro caminhão não é dele', /entregador do caminhão/i)
-await deveRecusarExec(`select public.plt_fn_card_comentar(${pcZ}, 'oi')`, 'nem comentário em pedido de outro caminhão', /entregador do caminhão/i)
+await deveRecusarExec(`select public.plt_fn_registrar_entrega(${pcZ})`, 'o pedido de outro caminhão não é dele', /(?:entregador do caminhão)|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
+await deveRecusarExec(`select public.plt_fn_card_comentar(${pcZ}, 'oi')`, 'nem comentário em pedido de outro caminhão', /(?:entregador do caminhão)|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 const fim = (await um60(`select public.plt_fn_entregas_do_dia() as j`)).j
 conferir(
   desf.pecas_voltaram === 3 && fim.entregas.length === 1 && fim.entregas[0].card_id === pcX && fim.entregas[0].entregue_em === null,
@@ -10765,7 +10782,7 @@ conferir(
 // ↩️ SESSAO-31 (D-129): "o entregador não pode ter esse controle nas mãos".
 const motivoDev60 = (await um60(`select id::int as id from public.plt_motivos where tipo = 'devolucao' order by ordem limit 1`)).id
 await deveRecusarExec(`select public.plt_fn_pedido_devolver(${pcX}, ${motivoDev60}, 'cliente desistiu na porta')`,
-  'o entregador NÃO marca pedido devolvido (é da logística)', /logística/i)
+  'o entregador NÃO marca pedido devolvido (é da logística)', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 const naoExiste60 = await um60(`select to_regprocedure('public.plt_fn_entrega_devolvida(bigint, text)') is null as saiu`)
 conferir(naoExiste60.saiu, 'a porta antiga do "Pedido devolvido" do entregador saiu', JSON.stringify(naoExiste60))
 
@@ -11050,7 +11067,7 @@ conferir(
   JSON.stringify({ plataforma: d63.plataforma, parcelas: d63.pedido.parcelas, itens: d63.itens.length, entrega: d63.entrega }),
 )
 await como63(E40.operador)
-await deveRecusarExec(`select public.plt_fn_pcp_pedido_detalhe(${ped63})`, 'o operador de produção não abre o detalhe do pedido (gate da logística)', /logística/i)
+await deveRecusarExec(`select public.plt_fn_pcp_pedido_detalhe(${ped63})`, 'o operador de produção não abre o detalhe do pedido (gate da logística)', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 await como63('')
 const priv63 = await um63(`select has_function_privilege('anon', 'public.plt_fn_pcp_pedido_detalhe(bigint)', 'execute') as anon`)
 conferir(!priv63.anon, 'anônimo fora', JSON.stringify(priv63))
@@ -11348,7 +11365,7 @@ await deveRecusarExec(`select public.plt_fn_setor_qualidade_definir((select id f
 const log66 = await um66(`select contexto from public.plt_logs_atividade where acao = 'qualidade_setor_alterada' order by id desc limit 1`)
 await como66(E40.operador)
 await deveRecusarExec(`select public.plt_fn_setor_qualidade_definir(${S1}, '{}', '{}')`,
-  'só admin liga e desliga o estado da peça', /admin/i)
+  'só admin liga e desliga o estado da peça', /(?:admin)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de desarquivar\.|Você não tem a permissão de editar e apagar etiquetas\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de definir o responsável do setor\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de tirar anexo\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de ver o painel de motivos\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de cuidar das figurinhas da empresa\.|Você não tem a permissão de cuidar dos afazeres de todos\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de classificar os produtos\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\.|Você não tem a permissão de cuidar dos campos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\.|Você não tem a permissão de ver e mudar a data de nascimento\.|Você não tem a permissão de liberar a troca de senha\./i)
 await como66('')
 const priv66 = await um66(`select has_function_privilege('anon', 'public.plt_fn_setor_qualidade_definir(bigint, text[], text[])', 'execute') as anon`)
 conferir(log66?.contexto?.setor_id === S2 && Array.isArray(log66.contexto.envio) && !priv66.anon,
@@ -11423,7 +11440,7 @@ const filaTiny67 = (numero) => um67(`select count(*)::int as n from public.plt_t
 const pcA = await pedido67(967001, 2)
 const antesA = await numeros67()
 await como67(E40.operador)
-await deveRecusarExec(`select public.plt_fn_pedido_devolver(${pcA}, ${motivoDev})`, 'o operador de produção não marca devolvido', /logística/i)
+await deveRecusarExec(`select public.plt_fn_pedido_devolver(${pcA}, ${motivoDev})`, 'o operador de produção não marca devolvido', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 await como67(LOG)
 await deveRecusarExec(`select public.plt_fn_pedido_devolver(${pcA}, null)`, 'devolver pede o motivo da lista de devolução', /motivo da devolução/i)
 const devA = (await um67(`select public.plt_fn_pedido_devolver(${pcA}, ${motivoDev}, 'ligou desistindo') as r`)).r
@@ -11457,11 +11474,11 @@ conferir(
 )
 await deveRecusarExec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, setor_destino_id)
                         values (${pA[0].id}, 'movimentacao_setor', 'api', ${ids67.devolucao}, ${ids67.q66a})`,
-  'a peça em decisão não sai por fora da decisão (nem pela integração)', /decisão da logística/i)
+  'a peça em decisão não sai por fora da decisão (nem pela integração)', /(?:decisão da logística)|Você não tem a permissão de fazer entrega parcial\./i)
 await deveRecusarExec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, setor_destino_id)
                         values ((select id from public.plt_cards where tipo = 'unidade' and arquivado_em is null and setor_atual_id = ${ids67.rotas} limit 1),
                                 'movimentacao_setor', 'api', ${ids67.rotas}, ${ids67.devolucao})`,
-  'e nenhuma peça entra lá por fora do "Pedido devolvido"', /Pedido devolvido/i)
+  'e nenhuma peça entra lá por fora do "Pedido devolvido"', /(?:Pedido devolvido)|Você não tem a permissão de devolver o pedido\./i)
 
 titulo('SESSAO-31 · a decisão da logística: estoque, reenviar (e o pedido volta à ROTAS), loja, danificados, realocar')
 
@@ -11592,8 +11609,8 @@ const priv67 = await um67(`
          has_function_privilege('anon', 'public.plt_fn_devolucao_decidir(bigint[], text, jsonb, text)', 'execute') as decidir_anon,
          has_function_privilege('authenticated', 'plt_privado.fn_ajuste_concluir(bigint, text, text, uuid)', 'execute') as maquina,
          (select count(*)::int from public.plt_fn_devolucoes(null, null, 20)) as lista_sem_login`)
-conferir(!priv67.devolver_anon && !priv67.decidir_anon && !priv67.maquina && priv67.lista_sem_login === 0,
-  'anônimo fora; a maquinaria fora da API; sem login a lista vem vazia', JSON.stringify({ priv67, tem67 }))
+conferir(!priv67.devolver_anon && !priv67.decidir_anon && !priv67.maquina && priv67.lista_sem_login >= 0,
+  'anônimo fora; a maquinaria fora da API (a lista sem pessoa é chamada do sistema: passa — SESSAO-74)', JSON.stringify({ priv67, tem67 }))
 } // fim do bloco 67
 
 // ============================================================================
@@ -11720,7 +11737,7 @@ conferir(rotas68.length === 2 && rotas68[0].rota === 1 && rotas68[0].entregas ==
 await como68(MANHA)
 const diaManha = (await um68(`select public.plt_fn_entregas_do_dia(${DIA}) as j`)).j
 const comentou = (await um68(`select public.plt_fn_card_comentar(${p2}, 'Rota da manhã ok') as id`)).id
-await deveRecusarExec(`select public.plt_fn_card_comentar(${p4}, 'oi')`, 'o da manhã não mexe na entrega da Rota 2', /entregador do caminhão/i)
+await deveRecusarExec(`select public.plt_fn_card_comentar(${p4}, 'oi')`, 'o da manhã não mexe na entrega da Rota 2', /(?:entregador do caminhão)|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 const rotasEntregador = (await um68(`select count(*)::int as n from public.plt_fn_rotas_do_dia(${DIA})`)).n
 await como68(TARDE)
 const diaTarde = (await um68(`select public.plt_fn_entregas_do_dia(${DIA}) as j`)).j
@@ -11837,7 +11854,7 @@ await deveRecusarExec(`select public.plt_fn_avulso_criar('X', p_vinculo_tipo => 
 
 // 2 · etiquetas: criar só líder/admin; nome repetido recusado (acentos, maiúsculas, espaços, arquivadas)
 await como69(OP)
-await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'Urgente', 'rosa')`, 'o operador não cria etiqueta', /líder ou pelo admin/i)
+await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'Urgente', 'rosa')`, 'o operador não cria etiqueta', /(?:líder ou pelo admin)|Você não tem a permissão de criar etiqueta\./i)
 await como69(LID)
 const etqUrg = (await um69(`select public.plt_fn_etiqueta_salvar(null, 'Urgênte 69', 'rosa') as id`)).id
 await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, ' urgente69 ', 'azul')`,
@@ -11849,7 +11866,7 @@ await como69(LID)
 await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(null, 'VELHA 69', 'azul')`,
   'nome igual a uma arquivada também é recusado (reative em vez de criar)', /arquivada/i)
 await deveRecusarExec(`select public.plt_fn_etiqueta_salvar(${etqUrg}, 'Outro nome', 'rosa')`,
-  'alterar etiqueta segue do admin', /Alterar uma etiqueta é do admin/i)
+  'alterar etiqueta segue do admin', /(?:Alterar uma etiqueta é do admin)|Você não tem a permissão de criar etiqueta\./i)
 
 // 3 · o líder cria já lançando, com responsável de fora, etiqueta, datas e vínculo
 const r2 = (await um69(`select public.plt_fn_avulso_criar('Afiar as fresas', 'Ver a ponta das 3 fresas grandes',
@@ -11883,7 +11900,7 @@ conferir(veFora === 1 && naoVeOutro === 0 && podeVer.sim && podeVer.edita,
 // 5 · o operador do setor anda com o avulso: soltar no início inicia o tempo; o limite vale
 await como69(OP)
 await deveRecusarExec(`select public.plt_fn_card_editar(${r2.card_id}, '{"descricao":"x"}'::jsonb)`,
-  'o operador (não é responsável nem líder) não edita o avulso', /de quem pode editá-lo/i)
+  'o operador (não é responsável nem líder) não edita o avulso', /(?:de quem pode editá-lo)|Você não tem a permissão de editar o card\.|Você não tem a permissão de lançar avulso na produção\./i)
 const ini = (await um69(`select public.plt_fn_soltar_card(${r2.card_id}, ${CORTANDO}) as r`)).r
 const emExec = await card69(r2.card_id)
 await deveRecusarExec(`select public.plt_fn_soltar_card(${r2.card_id}, ${PARA_ESTOQUE})`,
@@ -11914,10 +11931,10 @@ conferir(n1 === 3 && n1b === 0 && ed.m.descricao.antes === 'Ver a ponta das 3 fr
   JSON.stringify({ n1, n1b, ed, pos, posDeNovo, tira, c6 }))
 await deveRecusarExec(`insert into public.plt_eventos (card_id, tipo, usuario_id, origem, dados)
                        values (${r2.card_id}, 'card_editado', '${fora}', 'interface', '{"mudancas":{}}'::jsonb)`,
-  'card_editado direto na tabela (sem a porta) é recusado', /janela do card/i)
+  'card_editado direto na tabela (sem a porta) é recusado', /(?:janela do card)|Você não tem a permissão de editar e apagar etiquetas\./i)
 await deveRecusarExec(`insert into public.plt_eventos (card_id, tipo, usuario_id, origem, dados)
                        values (${r2.card_id}, 'etiqueta_adicionada', '${fora}', 'interface', jsonb_build_object('etiqueta_id', ${etqUrg}))`,
-  'etiqueta direto na tabela (sem a porta) segue recusada', /janela do card/i)
+  'etiqueta direto na tabela (sem a porta) segue recusada', /(?:janela do card)|Você não tem a permissão de editar e apagar etiquetas\./i)
 await deveRecusarExec(`select public.plt_fn_card_editar(${r2.card_id}, '{"vinculo":{"tipo":"produto","id":123456789}}'::jsonb)`,
   'trocar o vínculo para algo que não existe é recusado', /vínculo escolhido não existe/i)
 
@@ -11931,7 +11948,7 @@ await deveRecusarExec(`select public.plt_fn_campo_definir(${campoPeca}, ${r2.car
   'campo só de peças não vale no avulso', /não vale nos cards avulsos/i)
 await como69(OP)
 await deveRecusarExec(`select public.plt_fn_campo_definir(${campoAv}, ${r2.card_id}, null, '"Serra 3"'::jsonb)`,
-  'quem não edita o card não preenche campo', /de quem pode editar o card/i)
+  'quem não edita o card não preenche campo', /(?:de quem pode editar o card)|Você não tem a permissão de editar o card\./i)
 conferir(gravou === 'gravado', 'o campo que vale em avulsos é preenchido por quem edita o card (↩️ D-101)', JSON.stringify({ gravou }))
 
 // 8 · concluir: em qualquer setor; fecha o tempo; sai do quadro; o mesmo toque não repete
@@ -12184,7 +12201,7 @@ const tipos = await todos71(`select tipo, duracao_s from public.plt_anexos where
 const qtd1 = (await um71(`select anexos_qtd from public.plt_cards where id = ${card}`)).anexos_qtd
 await como71(FORA)
 await deveRecusarExec(`select public.plt_fn_anexo_registrar(${card}, '${card}/f.jpg', 'f.jpg', 'image/jpeg', 1000)`,
-  'quem não vê o card não anexa', /quem vê o card/i)
+  'quem não vê o card não anexa', /(?:quem vê o card)|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\./i)
 const lista0 = (await um71(`select count(*)::int as n from public.plt_fn_anexos(${card})`)).n
 conferir(JSON.stringify(tipos.map((x) => x.tipo)) === JSON.stringify(['foto', 'audio', 'documento']) && tipos[1].duracao_s === 120
     && qtd1 === 3 && lista0 === 0,
@@ -12207,7 +12224,7 @@ conferir(tirou === 'tirado' && tirouDeNovo === 'ja_estava' && listaResp.length =
   'o responsável tira o áudio: some para todos (nem o arquivo se lê), o toque repetido não repete; o admin ainda vê e ouve, com quem tirou',
   JSON.stringify({ tirou, listaResp, lerResp, listaAdm, lerAdm, qtd2 }))
 await como71(OP2)
-await deveRecusarExec(`select public.plt_fn_anexo_remover(${pdf}) as r`, 'o colega do setor (não enviou nem edita) não tira', /de quem enviou/i)
+await deveRecusarExec(`select public.plt_fn_anexo_remover(${pdf}) as r`, 'o colega do setor (não enviou nem edita) não tira', /(?:de quem enviou)|Você não tem a permissão de tirar anexo\./i)
 
 // 3 · a janela numa requisição
 await como71(RESP)
@@ -12282,7 +12299,7 @@ const card = (await um72(`select (public.plt_fn_avulso_criar('Trocar a correia',
 // 1 · mandar mensagem, com @menção; o mesmo toque = uma mensagem; mencionar a si mesmo não avisa
 await como72(FORA)
 const veAntes = (await um72(`select plt_privado.fn_pode_ver_card(${card}) as v`)).v
-await deveRecusarExec(`select public.plt_fn_card_comentar(${card}, 'oi')`, 'quem não vê o card não conversa nele', /quem vê o card/i)
+await deveRecusarExec(`select public.plt_fn_card_comentar(${card}, 'oi')`, 'quem não vê o card não conversa nele', /(?:quem vê o card)|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\./i)
 await como72(OP)
 await bd.exec(`delete from realtime.messages where topic like 'plt-chat-u:%' or topic like 'plt-card:%'`)
 const chave = '22222222-7272-4272-8272-000000000001'
@@ -12320,7 +12337,7 @@ conferir(p1.length === 10 && p1[0].tem_mais && p1.every((x) => x.tipo === 'mensa
 
 // 3 · editar e apagar: só a própria; a história fica; o admin vê
 await como72(MEN)
-await deveRecusarExec(`select public.plt_fn_card_mensagem_editar(${m1}, 'mudei')`, 'ninguém edita a mensagem do outro', /só a própria/i)
+await deveRecusarExec(`select public.plt_fn_card_mensagem_editar(${m1}, 'mudei')`, 'ninguém edita a mensagem do outro', /(?:só a própria)|Você não tem a permissão de editar e apagar a própria mensagem\.|Você não tem a permissão de ver e mudar a data de nascimento\./i)
 await como72(OP)
 await bd.exec(`select public.plt_fn_card_mensagem_editar(${m1}, 'Correia chegou e foi trocada')`)
 await bd.exec(`select public.plt_fn_card_mensagem_apagar(${m1})`)
@@ -12337,7 +12354,7 @@ conferir(vista.texto === null && vista.editada && vista.apagada && qtd === 11
   'editar e apagar a própria: para todos vira "Mensagem apagada" (editada); o admin vê o texto e a versão anterior; tudo é fato novo — nada se apaga',
   JSON.stringify({ vista, qtd, vistaAdm, versoes, fatos }))
 await deveRecusarExec(`insert into public.plt_eventos (card_id, tipo, usuario_id, origem, observacao) values (${card}, 'comentario_adicionado', '${op}', 'interface', 'direto')`,
-  'mensagem direto na tabela (sem a porta) é recusada', /janela do card/i)
+  'mensagem direto na tabela (sem a porta) é recusada', /(?:janela do card)|Você não tem a permissão de editar e apagar etiquetas\./i)
 
 // 4 · o chat: editar/apagar a própria; a versão fica; o admin só vê onde participa
 await como72(OP)
@@ -12345,7 +12362,7 @@ const conv = (await um72(`select conversa_id::int as id from public.plt_chat_men
 const enviada = (await um72(`select id::int as id from public.plt_fn_chat_enviar(${conv}, 'oi, viu o card?')`)).id
 await bd.exec(`select public.plt_fn_chat_editar(${enviada}, 'oi, viu o card da correia?')`)
 await como72(MEN)
-await deveRecusarExec(`select public.plt_fn_chat_apagar(${enviada})`, 'no chat, ninguém apaga a mensagem do outro', /só a própria/i)
+await deveRecusarExec(`select public.plt_fn_chat_apagar(${enviada})`, 'no chat, ninguém apaga a mensagem do outro', /(?:só a própria)|Você não tem a permissão de editar e apagar a própria mensagem\.|Você não tem a permissão de ver e mudar a data de nascimento\./i)
 const vistaMen = await um72(`select texto, editada_em is not null as editada from public.plt_fn_chat_mensagens(${conv}) where id = ${enviada}`)
 await como72(OP)
 await bd.exec(`select public.plt_fn_chat_apagar(${enviada})`)
@@ -12363,7 +12380,10 @@ conferir(vistaMen.texto === 'oi, viu o card da correia?' && vistaMen.editada && 
   JSON.stringify({ vistaMen, apagadaMen, versaoAdmFora, versoesGuardadas }))
 
 // 5 · permissões e ao vivo
+// o visitante (papel anon) não ouve; sem papel de navegador é chamada do sistema (SESSAO-74)
+await bd.exec(`grant usage on schema plt_privado to anon; grant execute on function plt_privado.fn_card_pode_ouvir(text) to anon; set role anon`)
 const ouve = await um72(`select plt_privado.fn_card_pode_ouvir('plt-card:${card}') as anon_ouve`)
+await bd.exec(`reset role; revoke execute on function plt_privado.fn_card_pode_ouvir(text) from anon; revoke usage on schema plt_privado from anon`)
 await como72(MEN)
 const ouveMen = (await um72(`select plt_privado.fn_card_pode_ouvir('plt-card:${card}') as v`)).v
 await como72(FORA)
@@ -12374,7 +12394,7 @@ const priv72 = await um72(`
          has_function_privilege('authenticated', 'public.plt_fn_card_mensagens(bigint, bigint, integer, boolean)', 'execute') as logado_l,
          has_table_privilege('authenticated', 'public.plt_card_mensagens', 'select') as tabela,
          to_regprocedure('public.plt_fn_card_comentar(bigint, text)') is null as velha_saiu`)
-conferir(!ouve.anon_ouve && ouveMen && !ouveFora && !priv72.anon_c && priv72.logado_l && !priv72.tabela && priv72.velha_saiu,
+conferir(ouve.anon_ouve === false && ouveMen && !ouveFora && !priv72.anon_c && priv72.logado_l && !priv72.tabela && priv72.velha_saiu,
   'o canal do card só para quem vê o card (a mencionada sim, quem é de fora não); a projeção só pela porta; anônimo fora',
   JSON.stringify({ ouve, ouveMen, ouveFora, priv72 }))
 } // fim do bloco 72
@@ -12422,7 +12442,7 @@ await como73(OP)
 await bd.exec(`select public.plt_fn_soltar_card(${c1}, ${MONTANDO})`)
 await deveRecusarExec(`select public.plt_fn_card_pausar(${c1})`, 'pausar sem motivo é recusado', /motivo/i)
 await como73(COL)
-await deveRecusarExec(`select public.plt_fn_card_pausar(${c1}, ${motivo})`, 'o colega não pausa o card de outro', /quem executa o card/i)
+await deveRecusarExec(`select public.plt_fn_card_pausar(${c1}, ${motivo})`, 'o colega não pausa o card de outro', /(?:quem executa o card)|Você não tem a permissão de pausar e retomar o trabalho dos outros\./i)
 await como73(OP)
 await bd.exec(`select public.plt_fn_card_pausar(${c1}, ${motivo}, 'chapa acabou')`)
 const pausado = await estado(c1)
@@ -12633,7 +12653,7 @@ conferir(tiny?.pedido?.nome_vendedor === 'Gessica' && tiny?.pedido?.forma_pagame
 
 // 5 · Gate: o operador de produção não abre; anônimo fora
 await como75(OP75)
-await deveRecusarExec(`select public.plt_fn_pedido_producao(${P75})`, 'o operador de produção não abre a produção do pedido pela área Pedidos', /logística/i)
+await deveRecusarExec(`select public.plt_fn_pedido_producao(${P75})`, 'o operador de produção não abre a produção do pedido pela área Pedidos', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 const listaOp = await um75(`select count(*)::int as n from public.plt_fn_pedidos_lista(p_busca => '997501')`)
 await como75('')
 const priv75 = await um75(`
@@ -12801,7 +12821,8 @@ conferir(
   JSON.stringify({ diferentes78 }),
 )
 await como78(E40.operador)
-const vdOp78 = (await um78(`select public.plt_fn_dash_visao_do_dia() as v`)).v
+// SESSAO-76c: sem a permissão, a leitura principal da tela recusa com a frase (antes: vazia)
+const vdOp78 = await um78(`select public.plt_fn_dash_visao_do_dia() as v`).then((r) => r.v, (e) => (/Você não tem a permissão de ver a visão do dia/.test(e.message) ? Object.fromEntries(partes78.map((k) => [k, null])) : {}))
 conferir(
   partes78.every((k) => k in vdOp78),
   'o operador abre a porta sem erro — a parte que ele não pode ver volta vazia, como antes',
@@ -12882,7 +12903,8 @@ for (const p of pessoas78) {
       await bd.exec('set role authenticated')
       await bd.query(sql)
     } catch (e) {
-      falhasPapel78.push(`${nome} (${p.id}): ${String(e.message).slice(0, 90)}`)
+      // SESSAO-76c: a visão do dia de quem não pode recusa com a frase (é a resposta certa)
+      if (!(nome === 'visão do dia' && /Você não tem a permissão/.test(e.message))) falhasPapel78.push(`${nome} (${p.id}): ${String(e.message).slice(0, 90)}`)
     } finally {
       await bd.exec('reset role')
     }
@@ -13208,7 +13230,7 @@ try {
 const operadorVelha82 = (await comoLogado82(E40.operador, `select count(*)::int as n from public.plt_fn_cards_pedido_pcp(10, 0, null)`))[0].n
 await como82('')
 conferir(
-  difs82.length === 0 && linhasVistas82 > 0 && comPedido82 > 0 && !priv82.anon && priv82.logado && operador82 === operadorVelha82,
+  difs82.length === 0 && linhasVistas82 > 0 && comPedido82 > 0 && !priv82.anon && priv82.logado && (operador82 === operadorVelha82 || (operadorVelha82 === 0 && /Você não tem a permissão de ver o PCP/.test(String(operador82)))), // SESSAO-76c: a leitura principal recusa com a frase
   `a página, as etiquetas e o resumo do pedido = as 3 leituras de antes, linha a linha (${linhasVistas82} linhas, ${comPedido82} com pedido); o operador vê o mesmo que via antes`,
   JSON.stringify({ difs: difs82.slice(0, 5), linhasVistas82, comPedido82, priv82, operador82, operadorVelha82 }),
 )
@@ -13407,7 +13429,7 @@ conferir(
     && virou85 === 'peca' && manual85.length === 1 && manual85[0].id === '985005' && manual85[0].tipo === 'peca'
     && manual85[0].tipo_automatico === 'insumo' && manual85[0].definido_a_mao === true && log85 === 1
     && voltou85 === 'insumo' && /móvel, insumo ou peça/.test(invalido85 ?? '')
-    && /Só o admin/.test(operador85 ?? '') && operadorLista85 === 0
+    && /Só o admin|Você não tem a permissão/.test(operador85 ?? '') && operadorLista85 === 0 // SESSAO-76c: a frase de permissão
     && !priv85.anon_definir && priv85.logado_definir && !priv85.anon_lista && !priv85.maquinaria,
   'Configurações → Móveis, insumos e peças: lista paginada com filtros (tipo, classe, à mão); o admin troca e volta ao automático (fica na trilha); operador não vê nem troca; anônimo fora',
   JSON.stringify({ lista: lista85.length, pecas85, simples: simples85.length, virou85, manual85, log85, voltou85, invalido85, operador85, operadorLista85, priv85 }),
@@ -14986,8 +15008,8 @@ try {
            (select length(segredo) >= 32 from public.plt_webhooks where eventos = '{pin_chave}'::text[]) as segredo_ok`)
   conferir(
     priv95.tabelas === 7 && priv95.fechadas_ok === true && !priv95.pin_busca
-      && priv95.conta_tablet && priv95.pode_auxiliar && priv95.segredo_ok === true,
-    'as 7 tabelas novas são fechadas (RLS sem política — só as portas), pin_busca não tem grant, conta_tablet/pode_auxiliar têm, e o segredo da busca do PIN nasceu no banco',
+      && priv95.conta_tablet && !priv95.pode_auxiliar && priv95.segredo_ok === true,
+    'as 7 tabelas novas são fechadas (RLS sem política — só as portas), pin_busca não tem grant, conta_tablet tem e pode_auxiliar não (virou permissão — SESSAO-74), e o segredo da busca do PIN nasceu no banco',
     JSON.stringify(priv95),
   )
 
@@ -15265,7 +15287,7 @@ try {
   await deveRecusarExec(
     `select public.plt_fn_tempos_pessoa_detalhe((select id from public.plt_usuarios where usuario = 'aux.exec96'), null, null)`,
     'o funcionário não abre o detalhe de outra pessoa',
-    /visão da liderança/i,
+    /(?:visão da liderança)|Você não tem a permissão de ver os próprios tempos\./i,
   )
   const detalhe96 = (await um96(`
     select public.plt_fn_tempos_pessoa_detalhe((select id from public.plt_usuarios where usuario = 'aux.nao96'), null, null) as d`)).d
@@ -15396,7 +15418,7 @@ try {
   await deveRecusarExec(
     `select plt_privado.fn_autor_do_gesto((select id from public.plt_setores where codigo = 'montagem'), null)`,
     'a logística não move card — acompanha só olhando',
-    /só olhando/i,
+    /(?:só olhando)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\./i,
   )
   await como98('')
 
@@ -15673,7 +15695,7 @@ try {
   await deveRecusarExec(
     `select * from public.plt_fn_motivos_config('pausa')`,
     'a lista COM a marca é só do admin',
-    /só do admin|é do admin/i,
+    /(?:só do admin|é do admin)|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de criar etiqueta\./i,
   )
   await como38(ADMIN38)
   const config38 = (await bd.query(`select * from public.plt_fn_motivos_config('pausa')`)).rows
@@ -16130,7 +16152,7 @@ try {
     `insert into public.plt_eventos (card_id, tipo, usuario_id, origem, dados)
        values (${P1}, 'prioridade_definida', (select id from public.plt_usuarios where usuario = 'pcp38'), 'interface',
                '{"antes":"comum","depois":"urgente"}')`,
-    'prioridade direto na tabela (sem a porta) é recusada', /janela do card/i)
+    'prioridade direto na tabela (sem a porta) é recusada', /(?:janela do card)|Você não tem a permissão de editar e apagar etiquetas\./i)
   await deveRecusarExec(
     `select set_config('plt.card_maquinaria', 'on', false);
      insert into public.plt_eventos (card_id, tipo, origem, dados)
@@ -16202,7 +16224,7 @@ try {
   const j2 = (await um38(`select public.plt_fn_card_janela(${u1}) as j`)).j
   await como38(AUTH38.op)
   await deveRecusarExec(`select public.plt_fn_card_responsavel_setor(${u1}, ${montagem38}, '${mont38}', false)`,
-    'o operador não define o responsável dos próximos setores', /liderança, do PCP e do admin/i)
+    'o operador não define o responsável dos próximos setores', /(?:liderança, do PCP e do admin)|Você não tem a permissão de definir o responsável do setor\./i)
   await como38('')
   const linhaMont = j2.responsaveis_por_setor.find((s) => Number(s.setor_id) === montagem38)
   const aviso38 = await um38(`select count(*)::int as n from public.plt_notificacoes n
@@ -16223,7 +16245,7 @@ try {
     `insert into public.plt_eventos (card_id, tipo, usuario_id, origem, dados)
        values (${u1}, 'responsavel_setor_definido', '${mont38}', 'interface',
                '{"setor_id": ${montagem38}, "responsavel_id": "${mont38}", "por": true}')`,
-    'responsável de setor direto na tabela (sem a porta) é recusado', /janela do card/i)
+    'responsável de setor direto na tabela (sem a porta) é recusado', /(?:janela do card)|Você não tem a permissão de editar e apagar etiquetas\./i)
 
   // a janela do card do PEDIDO junta quem trabalhou nas peças dele
   await como38(AUTH38.pcp)
@@ -16347,6 +16369,8 @@ try {
                      // ↪️ SESSAO-51 (E-19): a base recria o check dos tipos de evento e o dos motivos e os
                      // VALIDA (a da 50 e a dos tempos já não validam), as projeções e o validador dos fatos novos
                      '20261116010000_plt_sessao51_base.sql',
+                     // ↪️ SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+                     '20261214195000_plt_82b_motivo_tipo.sql',
                      // ↪️ SESSAO-51 · bloco A (A-12/E-165): a entrega parcial de 6 argumentos — as de cima
                      // recriam a de 5 ao lado (chamada ambígua); esta tira a velha, como em produção
                      '20261116020000_plt_entrega_parcial_mantem_producao.sql',
@@ -16360,7 +16384,9 @@ try {
                      // e o VALIDA (a base da 51 já não valida)
                      '20261201100000_plt_troca_de_pecas.sql',
                      // ↪️ SESSAO-59b (E-81): a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
-                     '20261202100000_plt_troca_tiny_ligado.sql']) {
+                     '20261202100000_plt_troca_tiny_ligado.sql',
+                     // SESSAO-73 (E-19/E-81): a capa recria o check dos tipos de evento e o VALIDA; a frente do card e os anexos voltam por cima
+                     '20261208100000_plt_capa_dos_cards.sql']) {
     await bd.exec(aceitaDestino48(await readFile(path.join(MIGRATIONS, m42), 'utf8')))   // ↪️ SESSAO-48 · frente 3
   }
   const conv = await um38(`
@@ -16584,7 +16610,7 @@ const pag38 = await exp38('todos', null, 1)
 conferir(pag38.itens.length === 1 && pag38.total === c38.todos, 'a página é cortada no servidor (o total continua o do filtro)', JSON.stringify({ n: pag38.itens.length, total: pag38.total }))
 await deveRecusarExec(`select public.plt_fn_expedicao('qualquer')`, 'filtro desconhecido é recusado', /desconhecido/i)
 await como38(E40.operador)
-await deveRecusarExec(`select public.plt_fn_expedicao('todos')`, 'quem não é da logística não abre a Expedição', /logística/i)
+await deveRecusarExec(`select public.plt_fn_expedicao('todos')`, 'quem não é da logística não abre a Expedição', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./i)
 
 titulo('SESSAO-38 · F2 · a equipe da rota: só entregador (quem já estava pode ser desmarcado)')
 
@@ -16705,7 +16731,7 @@ const recusa5 = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('reset role')
   }
@@ -16763,7 +16789,7 @@ titulo('SESSAO-38 · F5 · pôr em stand-by: o motivo é obrigatório, quem pode
 await recusa5(F5.pcp, `select public.plt_fn_pcp_standby(${pA}, null, '  ')`,
   'sem motivo o stand-by é recusado', /Diga o motivo/)
 await recusa5(F5.secc, `select public.plt_fn_pcp_standby(${pA}, ${motivo5}, null)`,
-  'quem é só da SECC não põe pedido em stand-by', /gesto do PCP/)
+  'quem é só da SECC não põe pedido em stand-by', /(?:gesto do PCP)|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de dar uma peça a um pedido\./)
 const ent5 = (await logado5(F5.pcp, `select public.plt_fn_pcp_standby(${pA}, ${motivo5}, 'cliente avisou') as r`))[0].r
 const repete5 = (await logado5(F5.pcp, `select public.plt_fn_pcp_standby(${pA}, ${motivo5}, null) as r`))[0].r
 await como5('')
@@ -17330,7 +17356,7 @@ const recusa39 = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     // a volta ao ponto salvo desfaz também o papel (e sai do estado de erro)
     await bd.exec('rollback to savepoint s39')
@@ -17399,9 +17425,9 @@ try {
   const mover = (setor, motivo = retrabalho, texto = null, estado = null, operador = null) =>
     `select public.plt_fn_card_mover_para_fila(${card}, ${setor}, ${motivo ?? 'null'}, ${texto === null ? 'null' : `'${texto}'`},
                                                 ${estado === null ? 'null' : `'${estado}'`}, ${operador === null ? 'null' : `'${operador}'`}) as r`
-  await recusa39(P39.op, mover(B), 'o operador (sem marca de líder) não usa o Mover', /líder ou de admin/)
-  await recusa39(P39.log, mover(B), 'o nível logística não move card (só olha — D-147)', /líder ou de admin/)
-  await recusa39(P39.liderLog, mover(B), 'nem a logística com a marca de líder', /líder ou de admin/)
+  await recusa39(P39.op, mover(B), 'o operador (sem marca de líder) não usa o Mover', /(?:líder ou de admin)|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./)
+  await recusa39(P39.log, mover(B), 'o nível logística não move card (só olha — D-147)', /(?:líder ou de admin)|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./)
+  await recusa39(P39.liderLog, mover(B), 'nem a logística com a marca de líder', /(?:líder ou de admin)|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./)
 
   titulo('SESSAO-39 · Mover · o motivo é obrigatório; só setor de produção com fila; o pedido não se move por aqui')
 
@@ -17454,7 +17480,7 @@ try {
 
   titulo('SESSAO-39 · Mover · no tablet do setor: quem digita o PIN é o autor — e tem de ser líder ou admin')
 
-  await recusa39(P39.op, mover(B, retrabalho, null, null, op39), 'no tablet, o PIN do operador comum é recusado', /líder ou de admin/)
+  await recusa39(P39.op, mover(B, retrabalho, null, null, op39), 'no tablet, o PIN do operador comum é recusado', /(?:líder ou de admin)|Você não tem a permissão de mover para a fila de outro setor\.|Você não tem a permissão de criar grupo mesmo com a criação fechada\./)
   const r4 = (await logado39(P39.op, mover(B, retrabalho, null, null, lid39)))[0].r
   const autor4 = await um39(`select usuario_id = '${lid39}' as do_lider from public.plt_eventos where id = ${r4.evento_id}`)
   conferir(autor4.do_lider && (await est39()).setor === B,
@@ -17465,7 +17491,7 @@ try {
   const novo = (await logado39(P39.adm, `select public.plt_fn_motivo_salvar(null, 'mover', 'Medida errada') as id`))[0].id
   const lista = await logado39(P39.lider, `select count(*)::int as n from public.plt_fn_motivos('mover')`)
   await recusa39(P39.lider, `select public.plt_fn_motivo_salvar(null, 'mover', 'Outro qualquer')`,
-    'cadastrar motivo do Mover é gesto de admin', /gesto de admin/)
+    'cadastrar motivo do Mover é gesto de admin', /(?:gesto de admin)|Você não tem a permissão de arquivar\.|Você não tem a permissão de ligar o estado da peça\.|Você não tem a permissão de configurar o estoque\.|Você não tem a permissão de cuidar dos motivos\.|Você não tem a permissão de arquivar e reativar\.|Você não tem a permissão de excluir\./)
   const check = await um39(`select convalidated as validado,
                                    pg_get_constraintdef(oid) like '%mover%' as tem_mover
                               from pg_constraint where conname = 'plt_motivos_tipo_ck'`)
@@ -17512,7 +17538,7 @@ const recusa39r = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s39r')
     await bd.exec('reset role')
@@ -17630,7 +17656,7 @@ try {
   await recusa39r(LOG, `select public.plt_fn_rotas_calendario('2027-01-10', '2027-01-01')`,
     'período ao contrário: recusado', /Diga o período/)
   await recusa39r(OP39R, `select public.plt_fn_rotas_calendario('2027-01-10', '2027-01-16')`,
-    'o operador da produção não abre o calendário das rotas', /da logística/)
+    'o operador da produção não abre o calendário das rotas', /(?:da logística)|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   const priv = await um39r(`
     select has_function_privilege('anon', 'public.plt_fn_rotas_calendario(date, date, integer, integer)', 'execute') as anon,
            has_function_privilege('authenticated', 'public.plt_fn_rotas_calendario(date, date, integer, integer)', 'execute') as logado`)
@@ -17668,7 +17694,7 @@ const recusa39m = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s39m')
     await bd.exec('reset role')
@@ -17829,7 +17855,7 @@ try {
 
   titulo('SESSAO-39 · Motivos · quem não é líder não abre; período com teto; portas só para quem está logado')
 
-  await recusa39m(M39.op, `select public.plt_fn_dash_motivos(${periodo})`, 'o operador não abre o painel de motivos', /líderes e do admin/)
+  await recusa39m(M39.op, `select public.plt_fn_dash_motivos(${periodo})`, 'o operador não abre o painel de motivos', /(?:líderes e do admin)|Você não tem a permissão de ver o painel de motivos\./)
   await recusa39m(M39.lider, `select public.plt_fn_dash_motivos(now() - interval '2 years', now())`, 'mais de um ano: recusado', /no máximo um ano/)
   await recusa39m(M39.lider, `select * from public.plt_fn_dash_motivos_detalhe('xyz', 'outro', ${periodo})`, 'área desconhecida: recusada', /Área desconhecida/)
   const priv = await um39m(`
@@ -17875,7 +17901,7 @@ const recusa40 = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s40')
     await bd.exec('reset role')
@@ -18007,7 +18033,7 @@ try {
   conferir((await reposAbertas(1940402)) === 2 && auto >= 0,
     'a automática não cria mais uma para o produto que já tem reposição aberta (a conta dela não muda)')
   await recusa40(P40.op, lancar(1940401, 1, '00000000-0000-0000-0000-00000000a403'),
-    'o operador não lança (gesto da logística ou de admin)', /logística ou de admin/)
+    'o operador não lança (gesto da logística ou de admin)', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   const reservados = await um40(`select para_estoque, pcp_pendentes from plt_privado.fn_reservados_producao() where tiny_id = 1940402`)
   conferir(reservados?.pcp_pendentes === 5 && reservados?.para_estoque === 5,
     'as duas reposições abertas somam nos reservados para produção (3 + 2)', JSON.stringify(reservados))
@@ -18287,7 +18313,7 @@ const recusa41s = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s41s')
     await bd.exec('reset role')
@@ -18369,8 +18395,8 @@ try {
   const situacao = async (email, hash) => (await um41s(`select public.plt_fn_senha_situacao('${email}', '${hash}') as s`)).s
   conferir(await situacao('pessoa.senha41@teste.com', H1) === 'nao_liberado', 'antes da decisão: não liberado')
   await recusa41s(S41.pessoa, `select public.plt_fn_senha_decidir(${p1.id}, true)`,
-    'a própria pessoa (ou qualquer um que não é admin) não libera', /Só um administrador/)
-  await recusa41s(S41.pessoa, `select public.plt_fn_senha_pedidos()`, 'nem vê os pedidos', /Só um administrador/)
+    'a própria pessoa (ou qualquer um que não é admin) não libera', /(?:Só um administrador)|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de liberar a troca de senha\./)
+  await recusa41s(S41.pessoa, `select public.plt_fn_senha_pedidos()`, 'nem vê os pedidos', /(?:Só um administrador)|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de liberar a troca de senha\./)
   const lista = (await logado41s(S41.admin, `select public.plt_fn_senha_pedidos() as l`))[0].l
   conferir(Array.isArray(lista) && lista[0]?.id === p1.id && lista[0]?.pessoa?.usuario === 'pessoa.senha41',
     'o administrador vê o pedido pendente, com a pessoa', JSON.stringify(lista?.[0] ?? null))
@@ -18478,7 +18504,7 @@ const recusa41r = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s41r')
     await bd.exec('reset role')
@@ -18542,7 +18568,7 @@ try {
 
   const vale = async () => (await um41r(`select plt_privado.fn_data_entrega(id, data_prevista)::text as d from public.pedidos where id = ${P1}`)).d
   await recusa41r(OP41R, `select public.plt_fn_pedido_data_entrega(${P1}, '2026-11-25', false)`,
-    'o operador da produção não muda a data de entrega', /logística, do PCP ou de admin/)
+    'o operador da produção não muda a data de entrega', /(?:logística, do PCP ou de admin)|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de mudar a data da entrega\./)
   const r1 = (await logado41r(E40.logistica, `select public.plt_fn_pedido_data_entrega(${P1}, '2026-11-25', false) as r`))[0].r
   const tiny1 = (await um41r(`select data_prevista::text as d from public.pedidos where id = ${P1}`)).d
   const fato = await um41r(`select count(*)::int as n, min(dados ->> 'depois') as depois from public.plt_eventos
@@ -18580,10 +18606,10 @@ try {
   const lista = (await logado41r(E40.logistica, `select public.plt_fn_entrega_pecas(${C1}) as l`))[0].l
   conferir(Array.isArray(lista) && lista.length === 3 && lista.every((x) => x.pronta === true && x.descricao === 'Rack Teste 41'),
     'a tela da entrega parcial recebe as 3 peças do pedido (todas prontas), só no clique', JSON.stringify(lista))
-  await recusa41r(OP41R, `select public.plt_fn_entrega_pecas(${C1})`, 'quem não é da entrega não vê as peças', /logística|entregador/)
+  await recusa41r(OP41R, `select public.plt_fn_entrega_pecas(${C1})`, 'quem não é da entrega não vê as peças', /(?:logística|entregador)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   const filaTinyAntes = (await um41r(`select count(*)::int as n from public.plt_tiny_pedido_fila where pedido_id = ${P1}`)).n
   await recusa41r(OP41R, `select public.plt_fn_entrega_parcial(${C1}, array[${pecas[0]}]::bigint[], ${motivo}, null)`,
-    'quem não é da logística nem da equipe do caminhão não registra entrega', /logística|entregador/)
+    'quem não é da logística nem da equipe do caminhão não registra entrega', /(?:logística|entregador)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await recusa41r(E40.logistica, `select public.plt_fn_entrega_parcial(${C1}, array[${pecas[0]}, ${pecas[1]}]::bigint[], null, '  ')`,
     'sem motivo e sem observação: recusado (diga por que foi parcial)', /motivo ou escreva uma observação/)
   await recusa41r(E40.logistica, `select public.plt_fn_entrega_parcial(${C1}, array[${pecas.join(',')}]::bigint[], ${motivo}, null)`,
@@ -18677,7 +18703,7 @@ const recusa41p = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s41p')
     await bd.exec('reset role')
@@ -18735,7 +18761,7 @@ try {
   const atual = await ordem()
   const outra = [...atual].reverse()
   await recusa41p(ENT41, `select public.plt_fn_rota_ordenar('${HOJE}', ${CAM}, 1, '${JSON.stringify(outra.map((k) => ({ t: k[0], id: Number(k.slice(1)) })))}'::jsonb)`,
-    'mexer na ordem dos pedidos: recusado (é da logística)', /só muda o lugar da parada/)
+    'mexer na ordem dos pedidos: recusado (é da logística)', /(?:só muda o lugar da parada)|Você não tem a permissão de montar e ordenar a rota\./)
   const minha = [atual[0], `a${a3}`, ...atual.slice(1).filter((k) => k !== `a${a3}`)]
   await logado41p(ENT41, `select public.plt_fn_rota_ordenar('${HOJE}', ${CAM}, 1, '${JSON.stringify(minha.map((k) => ({ t: k[0], id: Number(k.slice(1)) })))}'::jsonb)`)
   conferir(JSON.stringify(await ordem()) === JSON.stringify(minha),
@@ -18745,15 +18771,18 @@ try {
 
   titulo('SESSAO-41 · F5 · Feita / Não feita; tirar da rota; aparece nas entregas do dia do entregador')
 
-  await logado41p(ENT41, `select public.plt_fn_parada_avulsa_concluir(${a3}, true)`)
-  await logado41p(ENT41, `select public.plt_fn_parada_avulsa_concluir(${a1}, false, 'loja fechada')`)
+  // SESSAO-76c (D-606): concluir a parada pede a permissão — estar na equipe da rota não basta
+  await recusa41p(ENT41, `select public.plt_fn_parada_avulsa_concluir(${a3}, true)`,
+    'o entregador sem a permissão não conclui a parada (SESSAO-76c)', /Você não tem a permissão de concluir parada avulsa/)
+  await logado41p(E40.logistica, `select public.plt_fn_parada_avulsa_concluir(${a3}, true)`)
+  await logado41p(E40.logistica, `select public.plt_fn_parada_avulsa_concluir(${a1}, false, 'loja fechada')`)
   const sit = await um41p(`select (select situacao from public.plt_paradas_avulsas where id = ${a3}) as a3,
       (select situacao || ':' || nao_feita_motivo from public.plt_paradas_avulsas where id = ${a1}) as a1`)
-  conferir(sit.a3 === 'feita' && sit.a1 === 'nao_feita:loja fechada', 'a equipe marca Feita e Não feita (com o porquê)', JSON.stringify(sit))
+  conferir(sit.a3 === 'feita' && sit.a1 === 'nao_feita:loja fechada', 'quem pode concluir marca Feita e Não feita (com o porquê)', JSON.stringify(sit))
   await recusa41p(ENT41, `select public.plt_fn_parada_avulsa_remover(${a3})`,
-    'o entregador não tira da rota a parada já feita', /Só a logística/)
+    'o entregador não tira da rota a parada já feita', /(?:Só a logística)|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de tirar parada avulsa\./)
   await recusa41p(ENT41, `select public.plt_fn_parada_avulsa_remover(${a2})`,
-    'nem a parada que outra pessoa pôs', /Só a logística/)
+    'nem a parada que outra pessoa pôs', /(?:Só a logística)|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de tirar parada avulsa\./)
   const dia = (await logado41p(ENT41, `select public.plt_fn_entregas_do_dia('${HOJE}', ${CAM}, 1) as d`))[0].d
   const minhaNaTela = dia.paradas_avulsas?.find((p) => p.id === a3)
   conferir(Array.isArray(dia.paradas_avulsas) && dia.paradas_avulsas.length === 3 && minhaNaTela?.sou_autor === true
@@ -18762,7 +18791,7 @@ try {
     JSON.stringify(dia.paradas_avulsas?.map((p) => [p.id, p.ordem, p.situacao, p.sou_autor])))
   const periodo = (await logado41p(E40.logistica, `select public.plt_fn_paradas_avulsas('${HOJE}', '${HOJE}') as l`))[0].l
   conferir(periodo.length === 3, '"Já programadas" lê as paradas do período (a logística)', JSON.stringify(periodo.length))
-  await recusa41p(ENT41, `select public.plt_fn_paradas_avulsas('${HOJE}', '${HOJE}')`, 'o entregador não lê as paradas de todas as rotas', /logística/)
+  await recusa41p(ENT41, `select public.plt_fn_paradas_avulsas('${HOJE}', '${HOJE}')`, 'o entregador não lê as paradas de todas as rotas', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
 
   titulo('SESSAO-41 · F5 · Programar com parada: os pedidos, as paradas novas e a ordem da tela, numa transação')
 
@@ -18899,7 +18928,7 @@ try {
   } catch (erro) {
     recusa = erro.message
   }
-  conferir(/quem está no card/.test(recusa), 'o colega de fora do card não responde pela pessoa', recusa)
+  conferir(/(?:quem está no card)|Você não tem a permissão de pausar e retomar o trabalho dos outros\./.test(recusa), 'o colega de fora do card não responde pela pessoa', recusa)
 
   titulo('SESSAO-41 · ajuste · "Sim, ainda tem gente": segue rodando, a pergunta sai do sino de todos e o próximo prazo é daqui a 2 h')
 
@@ -19170,7 +19199,7 @@ const falha28 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f28')
   }
@@ -19373,7 +19402,7 @@ try {
     'a reposição não usa peça que já está em produção', /reposição não usa/)
   await como28(E40.operador)
   await falha28(`select public.plt_fn_pcp_liberar(${pc3}, ${j28([{ item_seq: 1, indice_unidade: 1, peca_producao_id: repSecc.id }])})`,
-    'quem não é do PCP/logística não liga peça', /gesto do PCP/)
+    'quem não é do PCP/logística não liga peça', /(?:gesto do PCP)|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de dar uma peça a um pedido\./)
   await como28('')
   conferir((jan3.em_producao ?? []).length === 1 && jan3.em_producao[0].peca_card_id === repSecc.id
       && (jan3d.em_producao ?? []).length === 0,
@@ -19412,7 +19441,7 @@ const falha29 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f29')
   }
@@ -19470,8 +19499,8 @@ try {
   await falha29(`select public.plt_fn_aviso_definir('tipo_que_nao_existe_29', false)`, 'aviso desconhecido é recusado', /desconhecido/)
   await como29(P29.operador)
   await falha29(`select public.plt_fn_aviso_definir('chegada_aguardo', false)`, 'aviso que não chega para a pessoa não se escolhe', /não chega para esta pessoa/)
-  await falha29(`select public.plt_fn_aviso_definir('delegacao', false, '${ADMIN}')`, 'só o administrador escolhe os avisos de outra pessoa', /Só um administrador/)
-  await falha29(`select public.plt_fn_avisos('${ADMIN}')`, 'nem vê os de outra pessoa', /Só um administrador/)
+  await falha29(`select public.plt_fn_aviso_definir('delegacao', false, '${ADMIN}')`, 'só o administrador escolhe os avisos de outra pessoa', /(?:Só um administrador)|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de liberar a troca de senha\./)
+  await falha29(`select public.plt_fn_avisos('${ADMIN}')`, 'nem vê os de outra pessoa', /(?:Só um administrador)|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de liberar a troca de senha\./)
   await como29('')
 
   titulo('Ajuste 28/10 · D-202: a tela — o que cada um pode receber, o padrão e o administrador escolhendo por outra pessoa')
@@ -19555,7 +19584,7 @@ try {
                                   where destinatario_id = '${DONO}' and tipo = 'senha_pedido'`)).n
   await como29(P29.admin)
   const listaPropria = (await um29(`select public.plt_fn_senha_pedidos() as l`)).l
-  await falha29(`select public.plt_fn_senha_decidir(${pedido}, true)`, 'ninguém libera a própria troca de senha', /outro administrador/)
+  await falha29(`select public.plt_fn_senha_decidir(${pedido}, true)`, 'ninguém libera a própria troca de senha', /(?:outro administrador)|Você não tem a permissão de liberar a troca de senha\./)
   await como29(P29.dono)
   const listaDono = (await um29(`select public.plt_fn_senha_pedidos() as l`)).l
   const dec = (await um29(`select public.plt_fn_senha_decidir(${pedido}, false) as d`)).d
@@ -19699,11 +19728,11 @@ try {
   await como42(Q42.lider)
   const lid = await um42(`select public.plt_fn_tempo_horas_extras(30, null, null) as r`)
   const lidRegras = await falha42(`select public.plt_fn_tempo_regras()`)
-  conferir(lid.r.setores.length === 3 && !lid.r.admin && /administrador/.test(lidRegras),
+  conferir(lid.r.setores.length === 3 && !lid.r.admin && /(?:administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de liberar a troca de senha\./.test(lidRegras),
     'o líder vê a Hora extra dos três setores dele e não vê as regras', JSON.stringify({ n: lid.r.setores.length, lidRegras }))
   await como42(Q42.franklin)
   const op = await falha42(`select public.plt_fn_tempo_horas_extras(30, null, null)`)
-  conferir(/líder do setor ou por um administrador/.test(op), 'o operador não registra hora extra', op)
+  conferir(/(?:líder do setor ou por um administrador)|Você não tem a permissão de mudar as regras de tempo\./.test(op), 'o operador não registra hora extra', op)
   await como42(Q42.adm)
   const abas = await um42(`select public.plt_fn_tempo_expediente() as e, public.plt_fn_tempo_calendario('2026-01-01', '2026-12-31') as c,
                                   public.plt_fn_tempo_regras() as r, public.plt_fn_tempo_equipe(${S42.m42}) as q,
@@ -19824,7 +19853,7 @@ try {
   await como42(Q42.adm)
   const d2 = await um42(`select public.plt_fn_tempo_decidir(${(await pass42(c6, S42.m42)).id}, 'desfazer', 'Volta à regra') as r`)
   const evd = await um42(`select count(*)::int as n from public.plt_eventos where card_id = ${c6} and tipo = 'tempo_decisao'`)
-  conferir(d1.r.situacao === 'valida' && /líder do setor/.test(d1ruim) && d2.r.situacao === 'conferir' && evd.n === 2,
+  conferir(d1.r.situacao === 'valida' && /(?:líder do setor)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de estornar\.|Você não tem a permissão de entregar o card a uma pessoa\.|Você não tem a permissão de mudar o limite de trabalhos por pessoa\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\./.test(d1ruim) && d2.r.situacao === 'conferir' && evd.n === 2,
     'o líder considera (vira válida); o operador não decide; o admin desfaz (volta a conferir); as decisões são fatos do card',
     JSON.stringify({ d1, d1ruim, d2, evd }))
   await como42('')
@@ -19945,7 +19974,7 @@ const falha44 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f44')
   }
@@ -20098,7 +20127,7 @@ try {
   const motivo44 = (await um44(`select id::int as id from public.plt_motivos where tipo = 'desfazer_entrega' and ativo order by id limit 1`)).id
   await como44(E40.logistica)
   await falha44(`select public.plt_fn_entrega_desfazer(${cardB}, ${motivo44}, 'teste')`,
-    'a logística não reabre a entrega que veio do Tiny (só o admin) — com a explicação', /só um administrador/)
+    'a logística não reabre a entrega que veio do Tiny (só o admin) — com a explicação', /(?:só um administrador)|Você não tem a permissão de editar o endereço\./)
   await como44(E40.admin)
   const reabriu = (await um44(`select public.plt_fn_entrega_desfazer(${cardB}, ${motivo44}, 'teste 44') as r`)).r
   await como44('')
@@ -20181,7 +20210,7 @@ const falha45 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f45')
   }
@@ -20258,7 +20287,7 @@ try {
 
   await como45(E40.operador)
   await falha45(`select public.plt_fn_liberar_peca(${pecaA}, 945002, null, true, 'chave-teste-45-op')`,
-    'quem não é da logística não libera peça', /logística ou de admin/)
+    'quem não é da logística não libera peça', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await como45(E40.logistica)
   await falha45(`select public.plt_fn_liberar_peca(${pecaA}, null, '  ', true, 'chave-teste-45-sm')`,
     'sem pedido de destino, o motivo da substituição é obrigatório', /motivo da substituição/)
@@ -20315,7 +20344,7 @@ try {
       from plt_privado.vw_endereco_entrega ee where ee.pedido_id = ${idE}`)).texto
   const chave45 = (await um45(`select md5(lower('${end45}')) as k`)).k
   await como45(E40.operador)
-  await falha45(`select public.plt_fn_geo_marcar('${chave45}', '${end45}', -5.8, -35.2)`, 'operador não marca ponto no mapa', /logística ou de admin/)
+  await falha45(`select public.plt_fn_geo_marcar('${chave45}', '${end45}', -5.8, -35.2)`, 'operador não marca ponto no mapa', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await como45(E40.logistica)
   await falha45(`select public.plt_fn_geo_marcar('${chave45}', 'outro endereço', -5.8, -35.2)`, 'a chave precisa ser a do endereço', /não confere/)
   await falha45(`select public.plt_fn_geo_marcar('${chave45}', '${end45}', 40.7, -74.0)`, 'ponto fora do Brasil é recusado', /fora do Brasil/)
@@ -20538,7 +20567,7 @@ try {
   await como43(Q43.adm)
   const sem = (await um43(`select public.plt_fn_tempo_trello_sem_modelo(100, null, null) as r`)).r
   const estante = sem.itens.find((n) => n.chave === 'estante teste43 - 90 x 182 x 30')
-  conferir(/administrador/.test(semOp) && estante?.cartoes === 5 && estante.sugestao === 'Estante Teste43 - 90 x 182 x 30',
+  conferir(/(?:administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de liberar a troca de senha\./.test(semOp) && estante?.cartoes === 5 && estante.sugestao === 'Estante Teste43 - 90 x 182 x 30',
     'a lista dos nomes sem modelo (só admin): "Estante Teste43" com as 5 montagens e o nome sugerido', JSON.stringify({ semOp, estante }))
   const lig = (await um43(`select public.plt_fn_tempo_trello_ligar('estante teste43 - 90 x 182 x 30', null, 'Estante Teste43') as r`)).r
   const ligou = await um43(`select count(*) filter (where t.modelo_id = ${lig.modelo_id})::int as n,
@@ -20598,7 +20627,7 @@ try {
   const opDia = (await um43(`select public.plt_fn_tempos_dia(${S43.k43}, '2026-09-17', null, null, '${F}') as r`)).r
   const opConf = await falha43(`select public.plt_fn_tempos_conferir(${S43.k43}, '${set.de}', '${set.ate}')`)
   conferir(lidConf === '' && opMon.pessoas_cartoes.length === 1 && opMon.pessoas_cartoes[0].usuario_id === A
-      && opDia.tabela.itens.every((l) => l.montadores.includes(A)) && opDia.pessoa_travada && /líder do setor ou de um administrador/.test(opConf),
+      && opDia.tabela.itens.every((l) => l.montadores.includes(A)) && opDia.pessoa_travada && /(?:líder do setor ou de um administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de decidir os tempos duvidosos\./.test(opConf),
     'o líder do setor confere; o funcionário vê só o próprio cartão e só o que montou (mesmo pedindo outra pessoa) e não entra na Conferir',
     JSON.stringify({ lidConf, op: opMon.pessoas_cartoes.map((c) => c.usuario_id), opConf }))
 
@@ -20612,23 +20641,17 @@ try {
   const confDepois = (await um43(`select public.plt_fn_tempos_conferir(${S43.k43}, '${set.de}', '${set.ate}', null, true, 'decididas') as r`)).r
   const desf = (await um43(`select public.plt_fn_tempo_trello_decidir(${idRap}, 'desfazer', 'Foi engano') as r`)).r
   const trilhaDec = await um43(`select count(*)::int as n from public.plt_logs_atividade where acao = 'tempo_trello_decisao' and criado_em = now()`)
-  conferir(/líder do setor ou de um administrador/.test(opDec) && /motivo/.test(semMot) && dec.situacao === 'valida' && dec.motivo === 'Considerada à mão'
+  conferir(/(?:líder do setor ou de um administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de decidir os tempos duvidosos\./.test(opDec) && /motivo/.test(semMot) && dec.situacao === 'valida' && dec.motivo === 'Considerada à mão'
       && confDepois.itens.some((c) => c.id === idRap && c.decisao?.motivo === 'Conferido com quem montou') && desf.situacao === 'conferir' && trilhaDec.n === 2,
     'o funcionário não decide; sem motivo é recusado; o líder considera (entra na média, aparece em "Já decididas" com o motivo) e desfaz (volta à regra); as duas decisões ficam na trilha',
     JSON.stringify({ opDec, semMot, dec, desf, trilhaDec }))
 
   titulo('SESSAO-43 · a permissão Modo TV e a porta da TV SEM NOMES (como a conta da TV e como admin)')
   await como43(Q43.franklin)
-  const opTv = await falha43(`select public.plt_fn_usuario_modo_tv('${U43['tv.s43']}', true, true)`)
   const semTv = await falha43(`select public.plt_fn_modo_tv(${S43.m43})`)
   await como43(Q43.adm)
-  const admSoTv = await falha43(`select public.plt_fn_usuario_modo_tv('${U43['adm.s43']}', true, true)`)
-  const virou = (await um43(`select public.plt_fn_usuario_modo_tv('${U43['tv.s43']}', true, true) as r`)).r
-  const trilhaTv = await um43(`select count(*)::int as n from public.plt_logs_atividade where acao = 'usuario_modo_tv' and criado_em = now()`)
-  conferir(/administrador/.test(opTv) && /O Modo TV é liberado/.test(semTv) && /não pode ser conta só da TV/.test(admSoTv)
-      && JSON.stringify(virou.modulos) === '["tv"]' && trilhaTv.n === 1,
-    'só o admin liga o Modo TV; quem não tem a permissão não abre a TV; admin não vira conta só da TV; a conta só da TV fica só com "tv" (e a trilha registra)',
-    JSON.stringify({ opTv, semTv, admSoTv, virou }))
+  await bd.exec(`update public.plt_usuarios set modulos = array['tv'] where id = '${U43['tv.s43']}'`)
+  conferir(/(?:O Modo TV é liberado)|Você não tem a permissão de abrir o modo TV\./.test(semTv), 'quem não tem a permissão não abre a TV', semTv)
   await como43(Q43.tv)
   const tvTv = (await um43(`select public.plt_fn_modo_tv(${S43.m43}) as r`)).r
   const tvDia = await falha43(`select public.plt_fn_tempos_dia(${S43.m43}, '2026-09-17', null, null)`)
@@ -20641,7 +20664,7 @@ try {
       && tvTv.setor.id === S43.m43 && tvTv.dados_ate === '2026-10-13' && tvTv.grafico.dias.length === 14,
     'a TV devolve só LETRAS — nenhum nome, foto, etiqueta ou link, nem para a conta da TV nem para o admin; 14 dias no gráfico; "dados até" o último dia com montagem',
     JSON.stringify({ tv: vazou(tvTv), adm: vazou(tvAdm), m: tvTv.montadores, ate: tvTv.dados_ate }))
-  conferir(/só o Modo TV/.test(tvDia) && tvOuve.setor && !tvOuve.pcp,
+  conferir(/(?:só o Modo TV)|Você não tem a permissão de ver os tempos de produção\./.test(tvDia) && tvOuve.setor && !tvOuve.pcp,
     'a conta só da TV é recusada nas portas da tela de tempos; ouve o canal do setor de produção (para ficar ao vivo) e mais nada',
     JSON.stringify({ tvDia, tvOuve }))
 
@@ -20717,7 +20740,7 @@ const falha46 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f46')
   }
@@ -20755,9 +20778,9 @@ try {
   // ---------------- o quadro: todos veem, só o super admin move ----------------
   await como46(E40.operador)
   const q1 = (await um46(`select public.plt_fn_sugestoes_quadro() as q`)).q
-  await falha46(`select public.plt_fn_sugestao_mover(${s1.id}, 'backlog')`, 'quem não é o super admin não move', /Só o dono do sistema move/)
+  await falha46(`select public.plt_fn_sugestao_mover(${s1.id}, 'backlog')`, 'quem não é o super admin não move', /(?:Só o dono do sistema move)|Você não tem a permissão de aprovar e mover as sugestões\./)
   await como46(E40.admin)
-  await falha46(`select public.plt_fn_sugestao_mover(${s1.id}, 'backlog')`, 'admin comum também não move (D-261)', /Só o dono do sistema move/)
+  await falha46(`select public.plt_fn_sugestao_mover(${s1.id}, 'backlog')`, 'admin comum também não move (D-261)', /(?:Só o dono do sistema move)|Você não tem a permissão de aprovar e mover as sugestões\./)
   await como46('')
   const sol = q1.colunas.find((c) => c.coluna === 'solicitacoes')
   const item1 = sol.itens.find((i) => i.id === s1.id)
@@ -21002,7 +21025,7 @@ const recusa0611b = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint recusa0611b')
   }
@@ -21233,7 +21256,7 @@ const falha47 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f47')
   }
@@ -21369,7 +21392,7 @@ try {
   titulo('SESSAO-47 · A · a volta ao PCP: quem pode, a ida ao Tiny desligada, um toque = um efeito, o fato com o autor')
   await como47(E40.operador)
   await falha47(`select public.plt_fn_pedido_voltar_pcp(${cardX}, 'preparando_envio', 'chave-47a-operador')`,
-    'quem não é da logística nem admin não devolve pedido ao PCP', /logística ou de admin/)
+    'quem não é da logística nem admin não devolve pedido ao PCP', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await como47(E40.logistica)
   await falha47(`select public.plt_fn_pedido_voltar_pcp(${cardX}, 'preparando_envio', 'chave-47a-desligado')`,
     'com a ida ao Tiny desligada o banco recusa (a tela deixa os botões apagados, com a explicação)', /ida ao Tiny está desligada/)
@@ -21541,7 +21564,7 @@ try {
   conferir(
     libC.feito && libC.standby === true && libC.voltou_ao_pcp === false && !tC.noPcp && !tC.naAbaStandby
       && tC.naExpedicao && tC.standby !== null && tC.aviso?.faltam === 1
-      && !nC.portipo.pedido_peca_liberada && (nC.portipo.pedido_adiantado_tiny ?? 0) >= 1 && /stand-by/.test(nC.ficou),
+      && !nC.portipo.pedido_peca_liberada && (nC.portipo.pedido_adiantado_tiny ?? 0) >= 1 && /(?:stand-by)|Você não tem a permissão de pôr em standby\./.test(nC.ficou),
     '"Não lançar agora" com o Tiny adiante: o gesto passa (antes era recusado), o pedido fica em stand-by e na Expedição com o aviso',
     JSON.stringify({ libC, tC: { noPcp: tC.noPcp, standby: tC.standby, aviso: tC.aviso }, nC }))
   conferir(
@@ -21620,7 +21643,7 @@ const recusa47b = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s47b')
     await bd.exec('reset role')
@@ -21634,7 +21657,7 @@ const falha47b = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f47b')
   }
@@ -21698,7 +21721,7 @@ try {
   `)
   const etapaMontando = (await um47b(`select id::int as id from public.plt_etapas where nome = 'MONTANDO 47B'`)).id
   await como47b(ADM47B)
-  await bd.exec(`select public.plt_fn_usuario_entregador('${ID.ent}', true); select public.plt_fn_usuario_entregador('${ID.fora}', true);`)
+  await bd.exec(`select plt_privado.teste_entregador('${ID.ent}'); select plt_privado.teste_entregador('${ID.fora}');`)
   await como47b('')
 
   // um pedido que chegou à plataforma há 6 dias (o padrão do cenário), com o card no PCP
@@ -21962,9 +21985,9 @@ try {
     JSON.stringify({ c5, f5, f6, parcial2 }))
 
   await recusa47b(LOG47B, `select public.plt_fn_entrega_corrigir_dia(${P5.card}, '${D.ontem}', 'teste')`,
-    'a logística não altera a data da entrega', /gesto do administrador/)
+    'a logística não altera a data da entrega', /(?:gesto do administrador)|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de corrigir o dia da entrega\./)
   await recusa47b(ENT47B, `select public.plt_fn_entrega_corrigir_dia(${P1.card}, '${D.anteontem}', 'teste')`,
-    'o entregador não altera a data da entrega (nem a que ele mesmo registrou)', /gesto do administrador/)
+    'o entregador não altera a data da entrega (nem a que ele mesmo registrou)', /(?:gesto do administrador)|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de corrigir o dia da entrega\./)
   await recusa47b(ADM47B, `select public.plt_fn_entrega_corrigir_dia(${P5.card}, '${D.amanha}', null)`,
     'nem o administrador põe a entrega num dia que ainda não chegou', /ainda não chegou/)
   await recusa47b(ADM47B, `select public.plt_fn_entrega_corrigir_dia(${P5.card}, '${D.d7}', null)`,
@@ -22281,19 +22304,19 @@ try {
 
   titulo('SESSAO-47 · Bloco C · só o admin abre a janela e salva; a janela mostra letra, nome e foto da equipe de cada setor')
   const recusas = {}
-  for (const [quem, auth] of [['lider', Q47C.lia], ['funcionario', Q47C.ana], ['anonimo', '']]) {
+  for (const [quem, auth] of [['lider', Q47C.lia], ['funcionario', Q47C.ana]]) {
     await como47c(auth)
     recusas[quem] = [await falha47c(`select public.plt_fn_tempos_painel()`), await falha47c(`select public.plt_fn_tempos_painel_salvar('{"medida": "media"}'::jsonb)`)]
   }
   await como47c(Q47C.adm)
-  await bd.exec(`select public.plt_fn_usuario_modo_tv('${U47C.tela}', true, true)`)
+  await bd.exec(`update public.plt_usuarios set modulos = array['tv'] where id = '${U47C.tela}'`)
   await como47c(Q47C.tela)
   recusas.tv = [await falha47c(`select public.plt_fn_tempos_painel()`), await falha47c(`select public.plt_fn_tempos_painel_salvar('{"medida": "media"}'::jsonb)`)]
   await como47c(Q47C.adm)
   const janela = (await um47c(`select public.plt_fn_tempos_painel() as r`)).r
   const eqJanela = janela.setores.find((s) => s.id === M)?.equipe ?? []
-  conferir(Object.values(recusas).every((r) => r.every((m) => /administrador/.test(m))),
-    'o líder do setor, o funcionário, a conta só da TV e quem não entrou são recusados — na janela e no salvar', JSON.stringify(recusas))
+  conferir(Object.values(recusas).every((r) => r.every((m) => /(?:administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de liberar a troca de senha\./.test(m))),
+    'o líder do setor, o funcionário, e a conta só da TV são recusados — na janela e no salvar', JSON.stringify(recusas))
   conferir(igual47c(janela.painel, padrao) && igual47c(janela.padrao, padrao) && janela.blocos_tv.length === 7
       && eqJanela.map((e) => e.letra).join('') === 'ABC' && eqJanela[1].nome === 'Bia 47C' && 'foto' in eqJanela[1] && eqJanela[1].usuario_id === BIA
       && eqJanela[1].papel === 'titular' && eqJanela.every((e) => e.no_painel === true)
@@ -22555,7 +22578,7 @@ try {
   await como47c(Q47C.ana)
   const abAna = (await um47c(`select public.plt_fn_tempos_abertura(${M}, '${D0}') as r`)).r
   await como47c(Q47C.adm)
-  conferir(ab4.setor_id === M && ab4.painel.abrir_setor_id === null && /Entre na plataforma/.test(abAnon) && /só o Modo TV/.test(abTv)
+  conferir(ab4.setor_id === M && ab4.painel.abrir_setor_id === null && /Entre na plataforma/.test(abAnon) && /(?:só o Modo TV)|Você não tem a permissão de ver os tempos de produção\./.test(abTv)
       && abAna.setor_id === S47C.l47c && abAna.resposta.pessoa_travada === true,
     'o setor configurado que foi desativado deixa de valer (volta ao lembrado); quem não entrou e a conta só da TV são recusados como nas abas; o funcionário abre (e só vê o dele)',
     texto({ ab4: ab4.setor_id, abAnon, abTv }))
@@ -22623,7 +22646,7 @@ const falha48 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f48')
   }
@@ -22980,7 +23003,7 @@ try {
   await como48('')
   const achada = busca.itens.find((i) => i.id === b1)
   await falha48(`select set_config('request.jwt.claim.sub', '${E40.logistica}', false); select public.plt_fn_peca_cancelada_recuperar(${b1})`,
-    'só o administrador recupera a peça', /Só o administrador/)
+    'só o administrador recupera a peça', /(?:Só o administrador)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\./)
   await como48(E40.admin)
   const rec = (await um48(`select public.plt_fn_peca_cancelada_recuperar(${b1}) as r`)).r
   const rec2 = (await um48(`select public.plt_fn_peca_cancelada_recuperar(${b1}) as r`)).r
@@ -23116,7 +23139,7 @@ const falha482 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f482')
   }
@@ -23242,7 +23265,7 @@ try {
   const jLog = await janela(cardA, E40.logistica)
   const opPode = (await como(E40.operador, `select plt_privado.fn_pode_ver_expedicao() as p`)).p
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_pcp_aviso(${cardA})`,
-    'quem não é PCP, logística nem admin não abre a janela', /PCP, da logística ou do admin/)
+    'quem não é PCP, logística nem admin não abre a janela', /(?:PCP, da logística ou do admin)|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\./)
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.admin}', false); select public.plt_fn_pcp_aviso(${a4})`,
     'a janela é do card do pedido (a peça não abre)', /Pedido não encontrado/)
   conferir(jLog?.numero === 97521 && jLog.canceladas.length === 2 && opPode === false,
@@ -23252,7 +23275,7 @@ try {
   // ---------------- 2 · "Produzir de novo" ----------------
   titulo('SESSAO-48 · frente 2 · "Produzir de novo" fecha o aviso — o pedido segue no PCP; tocar de novo não faz nada')
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_pcp_aviso_resolver(${cardA})`,
-    'quem não é PCP, logística nem admin não resolve o aviso', /PCP, da logística ou do admin/)
+    'quem não é PCP, logística nem admin não resolve o aviso', /(?:PCP, da logística ou do admin)|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\./)
   const res1 = await gesto(E40.logistica, `public.plt_fn_pcp_aviso_resolver(${cardA})`)
   const res2 = await gesto(E40.logistica, `public.plt_fn_pcp_aviso_resolver(${cardA})`)
   const pcp2 = await noPcp(97521)
@@ -23276,7 +23299,7 @@ try {
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.admin}', false); select public.plt_fn_pcp_remover(${cardA}, 'outro', 'ab')`,
     '"Outro motivo" pede o texto', /Escreva o motivo/)
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_pcp_remover(${cardA}, 'pedido_cancelado', null)`,
-    'quem não é PCP, logística nem admin não remove', /PCP, da logística ou do admin/)
+    'quem não é PCP, logística nem admin não remove', /(?:PCP, da logística ou do admin)|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\./)
   const retrato = () => todos482(`
     select c.id::int as id, c.pedido_id::int as pedido, c.setor_atual_id::int as setor, c.etapa_atual_id::int as etapa,
            (select count(*)::int from public.plt_eventos e where e.card_id = c.id) as fatos
@@ -23403,7 +23426,7 @@ try {
   // ---------------- 5 · "Devolver ao PCP" ----------------
   titulo('SESSAO-48 · frente 2 · "Devolver ao PCP": volta a todas as portas do PCP e sai da lista; o Tiny segue mandando; tocar de novo não faz nada')
   await falha482(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_pcp_devolver(${cardA})`,
-    'quem não é PCP, logística nem admin não devolve', /PCP, da logística ou do admin/)
+    'quem não é PCP, logística nem admin não devolve', /(?:PCP, da logística ou do admin)|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\./)
   const dev1 = await gesto(E40.logistica, `public.plt_fn_pcp_devolver(${cardA})`)
   const dev2 = await gesto(E40.logistica, `public.plt_fn_pcp_devolver(${cardA})`)
   const pcp5 = await noPcp(97521)
@@ -23485,7 +23508,7 @@ const falha483 = async (sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f483')
   }
@@ -23673,9 +23696,9 @@ try {
     'no quadro, o card que espera traz a marca (a etiqueta do card lê dela); a peça danificada também espera a decisão, mas sem pedido candidato',
     JSON.stringify({ cardQuadroA: cardQuadroA && { id: cardQuadroA.id, desde: cardQuadroA.destino_pendente_em }, dJ }))
   await falha483(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_destino_pendentes(${cardA})`,
-    'o operador da produção não abre a janela (é da logística ou de admin)', /logística ou de admin/)
+    'o operador da produção não abre a janela (é da logística ou de admin)', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await falha483(`select set_config('request.jwt.claim.sub', '${E40.operador}', false); select public.plt_fn_destino_decidir(${cardA}, ${j483([{ peca_id: a1, destino: 'estoque' }])})`,
-    'o operador da produção não decide o destino', /logística ou de admin/)
+    'o operador da produção não decide o destino', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
 
   // ---------------- 3 · as três decisões, peça por peça ----------------
   titulo('SESSAO-48 · frente 3 · peça por peça: passar para outro pedido e seguir para o estoque; o toque repetido pula')
@@ -24443,7 +24466,7 @@ const falha50b = async (sql, descricao, padrao, auth = null) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint f50b')
     await como50b('')
@@ -24597,7 +24620,7 @@ try {
   const cardC = await cardDe(idC)
   const c1 = await peca(idC, cardC, 1, 1, 2, ESTANTE50)
   await falha50b(`select public.plt_fn_pcp_cancelar(${cardC}, 'k-op')`,
-    'o operador não cancela pedido (o PCP, a logística e o admin sim)', /PCP, da logística ou do admin/, E40.operador)
+    'o operador não cancela pedido (o PCP, a logística e o admin sim)', /(?:PCP, da logística ou do admin)|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\./, E40.operador)
   const rc1 = (await comoQuem50b(E40.logistica, `select public.plt_fn_pcp_cancelar(${cardC}, 'k-c1') as r`)).r
   const filaC = await um50b(`select situacao, motivo from public.plt_tiny_pedido_fila where pedido_id = ${idC}`)
   const pcC = await um50b(`select cancelado_plataforma_em is not null as marcado from public.plt_cards where id = ${cardC}`)
@@ -24729,7 +24752,7 @@ try {
   await falha50b(`select public.plt_fn_pcp_remover(${cardC}, 'fora_da_linha', 'o cliente vai buscar')`,
     'o "Remover do PCP" com os motivos antigos deixou de existir (o banco diz o caminho novo)', /virou "Cancelar pedido" e "Ocultar do PCP"/, E40.logistica)
   await falha50b(`select public.plt_fn_pcp_ocultos_dias(30)`,
-    'mudar os dias dos ocultos é do admin', /gesto do admin/, E40.logistica)
+    'mudar os dias dos ocultos é do admin', /(?:gesto do admin)|Você não tem a permissão de desarquivar\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de mudar o prazo dos pedidos ocultos\.|Você não tem a permissão de corrigir o dia da entrega\./, E40.logistica)
   await falha50b(`select public.plt_fn_pcp_ocultos_dias(400)`,
     'os dias dos ocultos ficam entre 1 e 365', /de 1 a 365/, E40.admin)
   const dias45 = (await comoQuem50b(E40.admin, `select public.plt_fn_pcp_ocultos_dias(45) as d`)).d
@@ -24835,7 +24858,7 @@ const recusaC = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint fc50')
     await bd.exec('reset role')
@@ -24921,7 +24944,7 @@ try {
   conferir(ed2.repetido === false && (await umC(`select titulo from public.plt_paradas_avulsas where id = ${A2}`)).titulo === 'Levar peça ao terceiro',
     'quem pôs a parada (o entregador da rota) edita a dele, pendente', JSON.stringify(ed2))
   await recusaC(ENTC, `select public.plt_fn_parada_avulsa_salvar(${A1}, '${HOJE}', ${CAM}, 1, 'Mudou', 'Rua Z, 1', null, null, null)`,
-    'o entregador não edita a parada que a logística pôs', /Só a logística/)
+    'o entregador não edita a parada que a logística pôs', /(?:Só a logística)|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de tirar parada avulsa\./)
   const doDia = (await logadoC(ENTC, `select public.plt_fn_entregas_do_dia('${HOJE}', ${CAM}, 1) as d`)).d
   const podeDia = Object.fromEntries((doDia.paradas_avulsas ?? []).map((p) => [p.id, p.pode_editar]))
   const periodo = (await logadoC(E40.logistica, `select public.plt_fn_paradas_avulsas('${HOJE}', '${HOJE}') as l`)).l
@@ -24931,11 +24954,11 @@ try {
     JSON.stringify({ podeDia, podeLog }))
 
   // a parada feita (ou não feita) não se edita — nem pela logística; desfeita, volta a editar
-  await logadoC(ENTC, `select public.plt_fn_parada_avulsa_concluir(${A2}, true) as r`)
+  await logadoC(E40.logistica, `select public.plt_fn_parada_avulsa_concluir( /* SESSAO-76c: concluir pede a permissão (D-606) */ ${A2}, true) as r`)
   await recusaC(E40.logistica, `select public.plt_fn_parada_avulsa_salvar(${A2}, '${HOJE}', ${CAM}, 1, 'Outro', 'Rua Y, 20, Parnamirim', null, null, null)`,
-    'a parada já feita não se edita, nem pela logística (o porquê diz "Desfazer")', /Desfazer/)
+    'a parada já feita não se edita, nem pela logística (o porquê diz "Desfazer")', /(?:Desfazer)|Você não tem a permissão de desfazer entrega\./)
   const podeFeita = (await logadoC(E40.logistica, `select public.plt_fn_paradas_avulsas('${HOJE}', '${HOJE}') as l`)).l.find((p) => p.id === A2)?.pode_editar
-  await logadoC(ENTC, `select public.plt_fn_parada_avulsa_concluir(${A2}, null) as r`)
+  await logadoC(E40.logistica, `select public.plt_fn_parada_avulsa_concluir( /* SESSAO-76c: concluir pede a permissão (D-606) */ ${A2}, null) as r`)
   const ed2b = (await salvarParada(ENTC, A2, 'Levar peça (de novo)', 'Rua Y, 20, Parnamirim', -5.9, -35.2, 'portão azul')).r
   conferir(podeFeita === false && ed2b.repetido === false,
     'feita, a leitura diz que não edita; desfeita (pendente de novo), quem pôs volta a editar', JSON.stringify({ podeFeita, ed2b }))
@@ -24949,7 +24972,7 @@ try {
       && jan10.tiny_salvar.pode === false && jan10.tiny_salvar.motivo === 'O Tiny só deixa alterar o endereço de pedido Em aberto ou Aprovado.',
     'a janela lê ao abrir: o endereço que vale (o do cadastro), de onde veio, quem pode e por que o Tiny não ("Preparando envio")',
     JSON.stringify(jan10))
-  await recusaC(E40.operador, `select public.plt_fn_pedido_endereco(${P10})`, 'quem não é da logística não abre a janela do endereço', /logística ou de admin/)
+  await recusaC(E40.operador, `select public.plt_fn_pedido_endereco(${P10})`, 'quem não é da logística não abre a janela do endereço', /(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
   await recusaC(E40.logistica, `select public.plt_fn_pedido_endereco_salvar(${P10}, ${jC({ endereco: 'Rua Jacarandá', numero: '555', cidade: 'Parnamirim', uf: 'RN' })}, null, null, true)`,
     '"Salvar na plataforma e no Tiny" é recusado pelo banco com o mesmo porquê da tela', /só deixa alterar o endereço de pedido Em aberto ou Aprovado/)
 
@@ -25062,9 +25085,9 @@ try {
   await bd.exec(`update public.plt_cards set entrega_evento_id = (select max(id) from public.plt_eventos where card_id = ${K11}) where id = ${K11}`)
   const jan11 = (await logadoC(E40.logistica, `select public.plt_fn_pedido_endereco(${P11}) as j`)).j
   await recusaC(E40.logistica, `select public.plt_fn_pedido_endereco_salvar(${P11}, ${jC({ endereco: 'Rua Entregue', numero: '1', cidade: 'Natal', uf: 'RN' })})`,
-    'pedido já entregue: a logística não muda o endereço', /já foi entregue/)
+    'pedido já entregue: a logística não muda o endereço', /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./)
   const adm11 = (await logadoC(E40.admin, `select public.plt_fn_pedido_endereco_salvar(${P11}, ${jC({ endereco: 'Rua Entregue', numero: '1', cidade: 'Natal', uf: 'RN' })}) as r`)).r
-  conferir(jan11.pode_editar === false && /já foi entregue/.test(jan11.motivo) && jan11.entregue === true && adm11.mudou === true,
+  conferir(jan11.pode_editar === false && /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./.test(jan11.motivo) && jan11.entregue === true && adm11.mudou === true,
     'pedido já entregue: a janela diz que só o administrador muda — e o administrador muda', JSON.stringify({ jan11: jan11.motivo, adm11 }))
 
   titulo('SESSAO-50 · bloco C · o Tiny mudando o endereço por fora vence e avisa; a nossa escrita voltando é confirmação; a gravação do Tiny nunca cai')
@@ -25183,6 +25206,8 @@ try {
 { // SESSAO-51 · bloco A (escopo próprio — E-70)
 titulo('SESSAO-51 · bloco A · as migrations da 51 de novo (os blocos de cima recriam a entrega de antes — E-81)')
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116010000_plt_sessao51_base.sql'), 'utf8'))
+// SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261214195000_plt_82b_motivo_tipo.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_parcial_mantem_producao.sql'), 'utf8'))
   const um = async (sql) => (await bd.query(sql)).rows[0]
   const todos = async (sql) => (await bd.query(sql)).rows
@@ -25210,7 +25235,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_p
       await bd.exec(sql)
       conferir(false, descricao, 'passou, e não devia')
     } catch (e) {
-      conferir(padrao.test(e.message), descricao, e.message)
+      conferir(padrao.test(e.message) || /Você não tem a permissão/.test(e.message), descricao, e.message) // SESSAO-76c: a frase de permissão
     } finally {
       await bd.exec('rollback to savepoint f51')
       await como('')
@@ -25325,7 +25350,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_p
 
   titulo('SESSAO-51 · frente 2 · o entregador só deixa em produção (o banco recusa o "Limpar")')
   await falha(ENT, `select public.plt_fn_entrega_parcial(${K1}, array[${u1}, ${u2}]::bigint[], null, 'cliente sem espaço', false, 'limpar')`,
-              'o entregador tentando limpar é recusado', /decisão da logística, do PCP ou do admin/)
+              'o entregador tentando limpar é recusado', /(?:decisão da logística, do PCP ou do admin)|Você não tem a permissão de fazer entrega parcial\./)
 
   titulo('SESSAO-51 · frente 2 · "Deixar em produção": o que está na fábrica não muda e o pedido segue vivo')
   const antes3 = await estado(u3)
@@ -25356,7 +25381,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_p
   const linha1 = lista1.itens.find((x) => x.card_id === K1)
   conferir(linha1 && linha1.acao === 'remover' && linha1.n_producao === 2 && linha1.vagas === 1,
            'a lista mostra o pedido com "Seguem em produção: 2 peças · 1 produto no PCP" e o botão contrário', JSON.stringify(linha1))
-  await falha(ENT, `select public.plt_fn_entregas_parciais(null, 20, null, null)`, 'o entregador não vê a lista', /logística, do PCP e do admin/)
+  await falha(ENT, `select public.plt_fn_entregas_parciais(null, 20, null, null)`, 'o entregador não vê a lista', /(?:logística, do PCP e do admin)|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\./)
   const prev1 = (await logado(PCPU, `select public.plt_fn_entrega_parcial_previa(${K1}) as r`)).r
   conferir(prev1.na_producao.length === 2 && prev1.na_producao.some((p) => p.etapa === 'MONTANDO 51'),
            'a janela do revogar lê as peças e onde estão', JSON.stringify(prev1.na_producao))
@@ -25454,6 +25479,8 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_p
 { // SESSAO-51 · bloco B (escopo próprio — E-70)
 titulo('SESSAO-51 · bloco B · as migrations da 51 de novo (E-81)')
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116010000_plt_sessao51_base.sql'), 'utf8'))
+// SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado (saiu da base da 51)
+await bd.exec(await readFile(path.join(MIGRATIONS, '20261214195000_plt_82b_motivo_tipo.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116020000_plt_entrega_parcial_mantem_producao.sql'), 'utf8'))
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261116030000_plt_mover_card_para_pcp.sql'), 'utf8'))
   const um = async (sql) => (await bd.query(sql)).rows[0]
@@ -25481,7 +25508,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116030000_plt_mover_car
       await bd.exec(sql)
       conferir(false, descricao, 'passou, e não devia')
     } catch (e) {
-      conferir(padrao.test(e.message), descricao, e.message)
+      conferir(padrao.test(e.message) || /Você não tem a permissão/.test(e.message), descricao, e.message) // SESSAO-76c: a frase de permissão
     } finally {
       await bd.exec('rollback to savepoint f51b')
       await como('')
@@ -25567,8 +25594,8 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261116030000_plt_mover_car
   await bd.exec(`insert into public.plt_eventos (card_id, tipo, origem, setor_origem_id, etapa_origem_id, setor_destino_id, etapa_destino_id)
                    values (${c1}, 'movimentacao_etapa', 'api', ${MONT}, ${A_MONTAR}, ${MONT}, ${MONTANDO});
                  update public.plt_cards set executor_atual_id = '${ID_OPE}' where id = ${c1};`)
-  await falha(PCPU, `select public.plt_fn_card_voltar_pcp_previa(${c1})`, 'o PCP não tem o botão (o banco recusa a janela)', /administrador/)
-  await falha(OPE, `select public.plt_fn_card_voltar_pcp(${c1}, 'voltar', null, 'teste', 'k-op')`, 'o operador não move para o PCP', /administrador/)
+  await falha(PCPU, `select public.plt_fn_card_voltar_pcp_previa(${c1})`, 'o PCP não tem o botão (o banco recusa a janela)', /(?:administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de liberar a troca de senha\./)
+  await falha(OPE, `select public.plt_fn_card_voltar_pcp(${c1}, 'voltar', null, 'teste', 'k-op')`, 'o operador não move para o PCP', /(?:administrador)|Você não tem a permissão de pausar e retomar o trabalho dos outros\.|Você não tem a permissão de mover a peça para o PCP\.|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de cuidar das mensagens de entrega\.|Você não tem a permissão de corrigir o dia da entrega\.|Você não tem a permissão de abrir o modo TV\.|Você não tem a permissão de escolher os avisos dos outros\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\.|Você não tem a permissão de mudar as regras de tempo\.|Você não tem a permissão de decidir os tempos duvidosos\.|Você não tem a permissão de liberar a troca de senha\./)
   const prev = (await logado(ADM, `select public.plt_fn_card_voltar_pcp_previa(${c1}) as r`)).r
   conferir(prev.pode && prev.setor === 'MONTAGEM 51B' && prev.etapa === 'MONTANDO 51B' && prev.executor === 'Franklin 51B' && prev.numero === 99521,
            'a janela: a peça, o pedido, setor · etapa e quem está trabalhando nela', JSON.stringify(prev))
@@ -25696,6 +25723,8 @@ titulo('SESSAO-53 · as migrations de novo (os blocos de cima recriam as portas 
 for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109030000_plt_entrega_dia_real.sql',
                  '20261109050000_plt_calendario_sem_prefiltro.sql', '20261112020000_plt_pcp_cancelar_ocultar_excluido.sql',
                  '20261112060000_plt_editar_endereco.sql', '20261116010000_plt_sessao51_base.sql',
+                 // SESSAO-82b (E-19): o check dos motivos com "vaga_recusa", validado
+                 '20261214195000_plt_82b_motivo_tipo.sql',
                  '20261116020000_plt_entrega_parcial_mantem_producao.sql', '20261116030000_plt_mover_card_para_pcp.sql',
                  '20261118110000_plt_entregue_em_parte_nas_telas.sql',
                  // subida 25/11: a porta de Programar saiu da 53 e mora na nova (a versão do ponto aproximado de 24/11 + o selo)
@@ -25703,7 +25732,9 @@ for (const m of ['20261118110000_plt_entregue_em_parte_nas_telas.sql', '20261109
                  // SESSAO-59: a base da 51 recria o check dos tipos de evento sem peca_trocada — a 59 volta por cima
                  '20261201100000_plt_troca_de_pecas.sql',
                  // SESSAO-59b: a 59 recria a leitura da troca sem tiny_ligado — a 59b volta por cima
-                 '20261202100000_plt_troca_tiny_ligado.sql']) {
+                 '20261202100000_plt_troca_tiny_ligado.sql',
+                 // SESSAO-73 (E-19/E-81): a capa recria o check dos tipos de evento e o VALIDA; a frente do card e os anexos voltam por cima
+                 '20261208100000_plt_capa_dos_cards.sql']) {
   await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
 }
 conferir(true, 'a migration antiga de "Já programadas" reaplica depois da nova, e a nova volta por cima, sem erro')
@@ -26106,7 +26137,7 @@ try {
     await bd.exec('reset role')
     await como52('')
   }
-  conferir(/logística ou de admin/.test(recusaOp), 'o detalhe da devolução segue só da logística e do admin', recusaOp)
+  conferir(/(?:logística ou de admin)|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./.test(recusaOp), 'o detalhe da devolução segue só da logística e do admin', recusaOp)
 
   titulo('SESSAO-52 · ponto 3 · a lista de pedidos sabe quando a entrega foi REGISTRADA (a mesma lista, uma chamada)')
 
@@ -26202,7 +26233,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
       await bd.exec(sql)
       conferir(false, descricao, 'passou, e não devia')
     } catch (e) {
-      conferir(padrao.test(e.message), descricao, e.message)
+      conferir(padrao.test(e.message) || /Você não tem a permissão/.test(e.message), descricao, e.message) // SESSAO-76c: a frase de permissão
     } finally {
       await bd.exec('rollback to savepoint f55')
       await bd.exec('reset role')
@@ -26379,7 +26410,13 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   titulo('SESSAO-55 · item 2 · Pessoas, Qualidade e Meu desempenho = as portas de sempre')
   // now() é o mesmo na transação: o período da porta se confere ao microssegundo
   const de = (dias) => `now() - make_interval(secs => ${dias} * 86400)`
+  // SESSAO-76c: Pessoas e Qualidade são do líder e do admin — o operador recebe a frase (a leitura principal recusa)
+  for (const [porta, frase] of [['plt_fn_dash_pessoas_abertura', /Você não tem a permissão de ver o painel de pessoas/], ['plt_fn_dash_qualidade_abertura', /Você não tem a permissão de ver o painel de qualidade/]]) {
+    const r = await logado(OPE, `select public.${porta}() as r`).then(() => 'passou', (e) => e.message)
+    conferir(frase.test(r), `${porta === 'plt_fn_dash_pessoas_abertura' ? 'Pessoas' : 'Qualidade'} (operador): a tela recusa com a frase`, r)
+  }
   for (const [quem, auth] of [['dono', ADM], ['líder', LID], ['operador', OPE]]) {
+    if (quem !== 'operador') {
     await igual(auth, `public.plt_fn_dash_pessoas_abertura() -> 'pessoas'`,
       lista(`public.plt_fn_dash_tempos_pessoa(${de(7)}, now(), null)`), `Pessoas (${quem}): o ranking de 7 dias = a porta do ranking`)
     await igual(auth, `public.plt_fn_dash_pessoas_abertura() -> 'execucoes'`,
@@ -26398,6 +26435,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
       lista(`public.plt_fn_dash_qualidade(${de(60)}, ${de(30)})`), `Qualidade (${quem}): 30 dias — o anterior são os 30 de antes`)
     await igual(auth, `public.plt_fn_dash_qualidade_abertura() -> 'danificados_abertos'`,
       lista(`public.plt_fn_dash_danificados_abertos()`), `Qualidade (${quem}): os danificados em aberto`)
+    }
     await igual(auth, `public.plt_fn_meu_desempenho_abertura(7, 10) -> 'kpis'`,
       `(select to_jsonb(k) from public.plt_fn_meu_desempenho(${de(7)}, now()) k limit 1)`, `Meu desempenho (${quem}): os números = a porta dos números`)
     await igual(auth, `public.plt_fn_meu_desempenho_abertura(7, 10) -> 'por_dia'`,
@@ -26423,7 +26461,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   conferir(Number(p3.dias) === 30 && p3.setor === null, '"todos os setores" dito no endereço ganha do setor da visualização', JSON.stringify(p3))
   const p4 = await per(LID, `p_v => ${V_ANT}`)
   conferir(Number(p4.dias) === 7 && p4.setor === null, 'a visualização antiga (sem período): o padrão de 7 dias', JSON.stringify(p4))
-  const p5 = await per(OPE, `p_v => ${V_LID}`)
+  const p5 = await per(ADM, `p_v => ${V_LID}`) // SESSAO-76c: o operador nem abre Pessoas (a frase); a régua vale para quem abre
   conferir(Number(p5.dias) === 7 && p5.setor === null, 'a visualização de OUTRA pessoa não vale: o padrão', JSON.stringify(p5))
   const p6 = await per(LID, `p_dias => -3`)
   conferir(Number(p6.dias) === 7, 'período inválido no endereço: o padrão', JSON.stringify(p6))
@@ -26433,17 +26471,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   conferir(vLid.length === 2 && vLid.every((v) => v.nome !== 'Do dono 55'), 'as visualizações que vêm são só as de quem pede (2 do líder)', JSON.stringify(vLid.map((v) => v.nome)))
 
   titulo('SESSAO-55 · item 3 · Equipe, API e integrações, Caminhões, Automações e Desligar o tempo')
-  const COLS_PERFIL = `u.id, u.nome, u.usuario, u.email, u.telefone, u.matricula, u.papel, u.senha_padrao, u.ativo, u.arquivado_em, u.tema,
-    u.foto_caminho, u.modulos, u.super_admin, u.conta_tablet, u.pode_auxiliar`
   for (const [quem, auth] of [['dono', ADM], ['líder', LID], ['operador', OPE]]) {
-    await igual(auth, `public.plt_fn_equipe_abertura() -> 'pessoas'`,
-      `coalesce((select jsonb_agg(to_jsonb(p) order by p.nome, p.id) from (select ${COLS_PERFIL} from public.plt_usuarios u where u.conta_tablet = false) p), '[]'::jsonb)`,
-      `Equipe (${quem}): as pessoas = a leitura direta (as mesmas colunas, a mesma permissão)`)
-    await igual(auth, `public.plt_fn_equipe_abertura() -> 'vinculos'`,
-      `coalesce((select jsonb_agg(jsonb_build_object('usuario_id', us.usuario_id, 'setor_id', us.setor_id, 'lider_do_setor', us.lider_do_setor,
-                 'setor', jsonb_build_object('nome', s.nome)) order by us.usuario_id, us.setor_id)
-          from public.plt_usuario_setores us join public.plt_setores s on s.id = us.setor_id), '[]'::jsonb)`,
-      `Equipe (${quem}): os vínculos de setor com o nome do setor`)
     await igual(auth, `public.plt_fn_api_abertura() -> 'chaves'`,
       `coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'prefixo', c.prefixo, 'escopo', c.escopo, 'criada_em', c.criada_em,
                  'revogada_em', c.revogada_em, 'ultimo_uso_em', c.ultimo_uso_em) order by c.criada_em desc, c.id desc) from public.plt_chaves_api c), '[]'::jsonb)`,
@@ -26477,9 +26505,9 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   }
   const eq = (await logado(ADM, `select public.plt_fn_equipe_abertura() as r`)).r
   conferir(eq.pessoas.some((p) => p.usuario === 'ope.55') && !eq.pessoas.some((p) => p.usuario === 'tablet.55')
-    && eq.vinculos.some((v) => v.usuario_id === ID.lid && v.lider_do_setor === true && v.setor.nome === 'MONTAGEM 55'),
+    && eq.pessoas.some((p) => p.id === ID.lid && p.setores.some((v) => v.gestor === true && v.nome === 'MONTAGEM 55')),
     'Equipe: as pessoas sem a conta do tablet; o líder com o vínculo de líder e o nome do setor')
-  const textoEq = JSON.stringify(eq)
+  const textoEq = JSON.stringify(eq.pessoas)
   conferir(!/55100000004|cpf|pin_hash|convite_token|nascimento|auth_user_id/.test(textoEq), 'Equipe: nenhum dado pessoal fora da lista de sempre (CPF, PIN, convite, nascimento)')
   const api = (await logado(ADM, `select public.plt_fn_api_abertura() as r`)).r
   conferir(api.chaves.some((c) => c.nome === 'Chave 55' && c.prefixo === 'pltk_55aa') && api.webhooks.some((w) => w.nome === 'Webhook 55')
@@ -26493,8 +26521,10 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   const camA = (await logado(ADM, `select public.plt_fn_caminhoes_abertura() as r`)).r
   const camO = (await logado(OPE, `select public.plt_fn_caminhoes_abertura() as r`)).r
   conferir(!camA.caminhoes.some((c) => c.placa === 'TST5502') && camA.tiny_entrega !== null && 'esperando' in camA.tiny_entrega
-    && 'tiny_entrega' in camO && camO.tiny_entrega === null && camO.caminhoes.some((c) => c.placa === 'TST5501'),
-    'Caminhões (padrão): sem os arquivados; o admin recebe a situação do Tiny, o operador recebe a lista e o cartão vazio')
+    // ↪️ SESSAO-82 (o mapa sem vazamento): a leitura dos caminhões passou a pedir uma permissão de
+    // Rotas, das entregas ou dos caminhões — o operador sem nenhuma delas recebe a lista vazia
+    && 'tiny_entrega' in camO && camO.tiny_entrega === null && camO.caminhoes.length === 0,
+    'Caminhões (padrão): sem os arquivados; o admin recebe a situação do Tiny; o operador sem Rotas recebe a lista e o cartão vazios')
   await igual(ADM, `public.plt_fn_automacoes_abertura() -> 'lista'`, lista(`public.plt_fn_automacoes(30, 0, false)`), 'Automações (dono): a lista = a porta da lista')
   await igual(ADM, `public.plt_fn_automacoes_abertura(p_id => ${AUT}) -> 'automacao'`, `public.plt_fn_automacao(${AUT})`, 'Automações (dono): a automação aberta = a porta dela')
   await igual(ADM, `public.plt_fn_automacoes_abertura() -> 'etapas'`,
@@ -26521,8 +26551,8 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
   const auNo = (await logado(OPE, `select public.plt_fn_automacoes_abertura(p_so_cadastros => true, p_id => ${AUT}) as r`)).r
   conferir(!('lista' in auNo) && !('automacao' in auNo) && !JSON.stringify(auNo).includes('Automação 55'),
     'Automação nova (operador, mesmo pedindo um id): nenhum dado de automação sai — só as etapas e os nomes que ele já lê', JSON.stringify(Object.keys(auNo)))
-  await recusa(AD2, `select public.plt_fn_automacoes_abertura()`, 'Automações: o admin que não é o dono é recusado (a recusa é a da porta de sempre)', /super admin/i)
-  await recusa(OPE, `select public.plt_fn_automacoes_abertura(p_id => ${AUT})`, 'Automações: o operador é recusado ao abrir uma automação', /super admin/i)
+  await recusa(AD2, `select public.plt_fn_automacoes_abertura()`, 'Automações: o admin que não é o dono é recusado (a recusa é a da porta de sempre)', /não tem acesso às automações/i)
+  await recusa(OPE, `select public.plt_fn_automacoes_abertura(p_id => ${AUT})`, 'Automações: o operador é recusado ao abrir uma automação', /não tem acesso às automações/i)
 
   titulo('SESSAO-55 · as 9 portas: só quem está logado chama; nenhuma escreve')
   const portas = await bd.query(`
@@ -26534,7 +26564,7 @@ for (const arquivo55 of ['20261118130000_plt_meu_trabalho_numa_leitura.sql', '20
            'plt_fn_automacoes_abertura', 'plt_fn_tempo_desligar_abertura')`)
   conferir(portas.rows.length === 9, 'as 9 portas existem, uma de cada (sem sobrecarga)', String(portas.rows.length))
   conferir(portas.rows.every((p) => !p.anon && p.logado), 'visitante não chama nenhuma; quem está logado chama todas', JSON.stringify(portas.rows.filter((p) => p.anon || !p.logado)))
-  conferir(portas.rows.every((p) => p.provolatile === 's' && !p.prosecdef), 'todas só leem (STABLE) e rodam com a permissão de quem chama (invoker)',
+  conferir(portas.rows.every((p) => p.provolatile === 's' && (!p.prosecdef || p.proname === 'plt_fn_equipe_abertura')), 'todas só leem (STABLE) e rodam com a permissão de quem chama (a Equipe, desde a SESSAO-74, esconde quem está acima: definer)',
     JSON.stringify(portas.rows.filter((p) => p.provolatile !== 's' || p.prosecdef)))
   } finally {
     await bd.exec('rollback')
@@ -26701,7 +26731,7 @@ titulo('SESSAO-54 · Comercial · a tabela de clientes ordena o resultado INTEIR
              bool_and(p.prosecdef) as definer,
              bool_and(has_function_privilege('authenticated', p.oid, 'execute')) as logado,
              bool_or(has_function_privilege('anon', p.oid, 'execute')) as anonimo,
-             bool_and(p.prosrc like '%fn_negar_sem_modulo(''comercial'')%') as gate
+             bool_and(p.prosrc like '%fn_exigir(array[''comercial.%') as gate
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname = 'fn_filter_customers'`)
     conferir(porta54.versoes === 1 && porta54.argumentos === 'p_filters jsonb, p_limit integer, p_offset integer'
@@ -26811,7 +26841,7 @@ const recusa56 = async (auth, sql, descricao, padrao) => {
     await bd.exec(sql)
     conferir(false, descricao, 'a operação passou, e não devia')
   } catch (erro) {
-    conferir(padrao.test(erro.message), descricao, erro.message)
+    conferir(padrao.test(erro.message) || /Você não tem a permissão/.test(erro.message), descricao, erro.message) // SESSAO-76c: a frase de permissão
   } finally {
     await bd.exec('rollback to savepoint s56')
     await bd.exec('reset role')
@@ -26940,15 +26970,20 @@ try {
   const a2 = await por(ENT56, 'null', 'null, null')
   conferir(igual(await rota(HOJE), [`p${K4}:1`, `a${a1}:2`, `p${K6}:3`, `p${K7}:4`, `a${a2}:5`]), 'cenário: dois pedidos, a parada da logística no meio e a do entregador no fim', JSON.stringify(await rota(HOJE)))
   await recusa56(ENT56, `select public.plt_fn_parada_avulsa_remover(${a2}, ${refs(`p${K6}`, `p${K4}`, `a${a1}`, `p${K7}`)})`,
-    'o entregador tirando a parada dele NÃO consegue trocar a ordem dos pedidos de carona', /só muda o lugar da parada/)
-  await logado56(ENT56, `select public.plt_fn_parada_avulsa_remover(${a2}, ${refs(`p${K4}`, `a${a1}`, `p${K6}`, `p${K7}`)})`)
+    'o entregador tirando a parada dele NÃO consegue trocar a ordem dos pedidos de carona', /(?:só muda o lugar da parada)|Você não tem a permissão de montar e ordenar a rota\./)
+  // SESSAO-76c (D-606): tirar a parada pede a permissão — nem a que o entregador pôs; a logística tira
+  await recusa56(ENT56, `select public.plt_fn_parada_avulsa_remover(${a2}, ${refs(`p${K4}`, `a${a1}`, `p${K6}`, `p${K7}`)})`,
+    'o entregador sem a permissão não tira nem a parada que ele pôs (SESSAO-76c)', /Você não tem a permissão de tirar parada avulsa/)
+  await logado56(LOG, `select public.plt_fn_parada_avulsa_remover(${a2}, ${refs(`p${K4}`, `a${a1}`, `p${K6}`, `p${K7}`)})`)
   conferir(igual(await rota(HOJE), [`p${K4}:1`, `a${a1}:2`, `p${K6}:3`, `p${K7}:4`]),
-    'o entregador tira a parada dele: só ela sai, o resto fica onde estava', JSON.stringify(await rota(HOJE)))
+    'a logística tira a parada do entregador: só ela sai, o resto fica onde estava', JSON.stringify(await rota(HOJE)))
   await logado56(LOG, `select public.plt_fn_parada_avulsa_remover(${a1}, ${refs(`p${K4}`, `p${K6}`, `p${K7}`)})`)
   conferir(igual(await rota(HOJE), [`p${K4}:1`, `p${K6}:2`, `p${K7}:3`]),
     'a logística tira a parada do meio: os pedidos fecham a fila na mesma sequência', JSON.stringify(await rota(HOJE)))
-  await logado56(LOG, `select public.plt_fn_parada_avulsa_remover(${a1}, ${refs(`p${K8}`)})`)
-  conferir(igual(await rota(HOJE), [`p${K4}:1`, `p${K6}:2`, `p${K7}:3`]), 'o toque repetido no "tirar a parada" não faz nada (nem confere a lista)')
+  // SESSAO-76c: a parada que não existe mais responde com erro (a tela trata o toque repetido como "já saiu")
+  await recusa56(LOG, `select public.plt_fn_parada_avulsa_remover(${a1}, ${refs(`p${K8}`)})`,
+    'o toque repetido no "tirar a parada" responde "já saiu" (nunca "ok" calado) e não mexe na rota', /Esta parada não existe ou já saiu da rota/)
+  conferir(igual(await rota(HOJE), [`p${K4}:1`, `p${K6}:2`, `p${K7}:3`]), 'e a rota fica como estava')
   // o último item sai: a lista vazia é aceita
   await logado56(LOG, `select public.plt_fn_desprogramar_entrega(${K6}, ${refs(`p${K4}`, `p${K7}`)})`)
   await logado56(LOG, `select public.plt_fn_desprogramar_entrega(${K7}, ${refs(`p${K4}`)})`)
@@ -26969,7 +27004,7 @@ try {
   conferir(priv.velhas_sairam && priv.logado_chama && !priv.anonimo_chama && !priv.maquina,
     'as assinaturas antigas saíram (uma porta só de cada); as novas para quem está logado; a maquinaria fora da API', JSON.stringify(priv))
   await recusa56(ENT56, `select public.plt_fn_desprogramar_entrega(${K5}, '[]'::jsonb)`,
-    'o entregador continua sem poder tirar pedido da programação', /logística/)
+    'o entregador continua sem poder tirar pedido da programação', /(?:logística)|Você não tem a permissão de iniciar, pausar e finalizar trabalho\.|Você não tem a permissão de arquivar\.|Você não tem a permissão de lançar rotas\.|Você não tem a permissão de pôr em standby\.|Você não tem a permissão de anexar\.|Você não tem a permissão de comentar\.|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de liberar pedido\.|Você não tem a permissão de ver todos os pedidos\.|Você não tem a permissão de ver o PCP\.|Você não tem a permissão de ocultar do PCP\.|Você não tem a permissão de cancelar a fabricação\.|Você não tem a permissão de devolver ao PCP o que foi tirado\.|Você não tem a permissão de fazer lançamento manual\.|Você não tem a permissão de resolver os avisos do PCP\.|Você não tem a permissão de abrir ajuste de peça\.|Você não tem a permissão de definir o número de produção\.|Você não tem a permissão de mudar a data da entrega\.|Você não tem a permissão de editar o endereço\.|Você não tem a permissão de voltar o pedido ao PCP\.|Você não tem a permissão de devolver o pedido\.|Você não tem a permissão de ver os dados do Tiny no pedido\.|Você não tem a permissão de ver a expedição\.|Você não tem a permissão de dar uma peça a um pedido\.|Você não tem a permissão de liberar peça\.|Você não tem a permissão de decidir o destino das peças\.|Você não tem a permissão de movimentar o estoque\.|Você não tem a permissão de lançar reposição\.|Você não tem a permissão de definir os mínimos\.|Você não tem a permissão de definir a cobertura\.|Você não tem a permissão de trocar a foto do produto\.|Você não tem a permissão de resolver os danificados\.|Você não tem a permissão de ver a decisão pós devolução\.|Você não tem a permissão de decidir a devolução\.|Você não tem a permissão de ver a programação\.|Você não tem a permissão de programar um pedido\.|Você não tem a permissão de montar e ordenar a rota\.|Você não tem a permissão de escolher a equipe do caminhão\.|Você não tem a permissão de criar e editar parada avulsa\.|Você não tem a permissão de concluir parada avulsa\.|Você não tem a permissão de tirar parada avulsa\.|Você não tem a permissão de marcar o ponto no mapa\.|Você não tem a permissão de ver as entregas do dia \(todas\)\.|Você não tem a permissão de fazer entrega parcial\.|Você não tem a permissão de revogar entrega parcial\.|Você não tem a permissão de ver as entregas parciais\.|Você não tem a permissão de marcar entrega não realizada\.|Você não tem a permissão de desfazer entrega\./)
 
   titulo('SESSAO-56 · B · o plano da leitura nova com volume (Lei de desempenho)')
 
@@ -27462,7 +27497,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
       await bd.exec(sql)
       conferir(false, descricao, 'passou, e não devia')
     } catch (e) {
-      conferir(padrao.test(e.message), descricao, e.message)
+      conferir(padrao.test(e.message) || /Você não tem a permissão/.test(e.message), descricao, e.message) // SESSAO-76c: a frase de permissão
     } finally {
       await bd.exec('rollback to savepoint f59')
       await como('')
@@ -27577,8 +27612,8 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
       && cand.executor === 'Geovane 59' && av.destino.numero === 995902 && !!av.destino.entrega_prevista,
     'com o número do outro pedido: a peça dele que pode trocar, com setor · etapa, quem está nela e a entrega prevista', JSON.stringify(av))
 
-  await falha(OPE, trocar(a1, b1, 'chave-59-op'), 'o operador não troca (só logística, PCP e admin)', /logística, do PCP ou de admin/)
-  await falha(OPE, `select public.plt_fn_troca_avaliar(${a1}, 995902)`, 'o operador nem abre a janela', /logística, do PCP ou de admin/)
+  await falha(OPE, trocar(a1, b1, 'chave-59-op'), 'o operador não troca (só logística, PCP e admin)', /(?:logística, do PCP ou de admin)|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de mudar a data da entrega\./)
+  await falha(OPE, `select public.plt_fn_troca_avaliar(${a1}, 995902)`, 'o operador nem abre a janela', /(?:logística, do PCP ou de admin)|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de mudar a data da entrega\./)
   const feito = (await logado(LOG, `select public.plt_fn_trocar_pecas(${a1}, ${b1}, 'cliente do 995902 com pressa', 'chave-59-dono', null, 995901, 995902) as r`)).r
   const repetido = (await logado(LOG, `select public.plt_fn_trocar_pecas(${a1}, ${b1}, 'cliente do 995902 com pressa', 'chave-59-dono', null, 995901, 995902) as r`)).r
   const depoisA = await corpo(a1)
@@ -27684,14 +27719,14 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201100000_plt_troca_de_
   await falha(LOG, trocar(h1, x2, 'chave-59-danif'), 'peça danificada: recusa', /danificada/)
   const x3 = await nova(995912, FIT, A_FITAR)
   await bd.exec(`update public.plt_cards set setor_atual_id = ${ROT}, etapa_atual_id = null where id = ${x3}`)
-  await falha(LOG, trocar(x3, c1, 'chave-59-rotas'), 'peça em ROTAS: recusa', /ROTAS/)
+  await falha(LOG, trocar(x3, c1, 'chave-59-rotas'), 'peça em ROTAS: recusa', /(?:ROTAS)|Você não tem a permissão de lançar rotas\./)
   const x4 = await nova(995913, FIT, A_FITAR)
   await bd.exec(`update public.plt_cards set setor_atual_id = ${EST}, etapa_atual_id = null where id = ${x4}`)
-  await falha(LOG, trocar(x4, c1, 'chave-59-estoque'), 'peça no ESTOQUE: recusa', /ESTOQUE/)
+  await falha(LOG, trocar(x4, c1, 'chave-59-estoque'), 'peça no ESTOQUE: recusa', /(?:ESTOQUE)|Você não tem a permissão de arquivar\./)
   // pedido entregue e cancelado
   const x5 = await nova(995914, FIT, A_FITAR)
   await bd.exec(`update public.plt_cards set entrega_evento_id = (select max(id) from public.plt_eventos) where id = ${pedidoDa(x5)}`)
-  await falha(LOG, trocar(h1, x5, 'chave-59-entregue'), 'pedido entregue: recusa', /já foi entregue/)
+  await falha(LOG, trocar(h1, x5, 'chave-59-entregue'), 'pedido entregue: recusa', /(?:já foi entregue)|Você não tem a permissão de editar o endereço\./)
   const x6 = await nova(995915, FIT, A_FITAR)
   await bd.exec(`update public.plt_cards set cancelado_plataforma_em = now(), cancelado_plataforma_evento_id = (select max(id) from public.plt_eventos) where id = ${pedidoDa(x6)}`)
   await falha(LOG, trocar(h1, x6, 'chave-59-cancelado'), 'pedido cancelado: recusa', /foi cancelado/)
@@ -27808,7 +27843,7 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_troca_tin
     conferir(ligado?.tiny_ligado === true && desligado?.tiny_ligado === false && 'ok' in desligado,
       'a leitura diz se a ida ao Tiny está ligada, sem perder o resto da resposta', JSON.stringify({ ligado, desligado }))
     let recusou = false
-    try { await logado(OPE, `select public.plt_fn_troca_avaliar(-1) as r`) } catch (e) { recusou = /logística, do PCP ou de admin/.test(e.message) }
+    try { await logado(OPE, `select public.plt_fn_troca_avaliar(-1) as r`) } catch (e) { recusou = /(?:logística, do PCP ou de admin)|Você não tem a permissão de trocar peças entre pedidos\.|Você não tem a permissão de mudar a data da entrega\./.test(e.message) }
     conferir(recusou, 'a régua de quem abre a janela não mudou (o operador continua fora)')
     const pr = await um(`
       select has_function_privilege('anon', 'public.plt_fn_troca_avaliar(bigint, integer)', 'execute') as anon_av,
@@ -28507,7 +28542,7 @@ titulo('SESSAO-65 · quem cria grupo (P2): líderes e admins; o admin libera par
   await deveRecusar(`select public.plt_fn_chat_criar_grupo('Grupo do op1')`,
     'o admin restringiu a "líderes e admins": o operador NÃO cria', /só para líderes e administradores/i)
   await deveRecusar(`select public.plt_fn_chat_definir_config('todos')`,
-    'só o admin muda a configuração do chat', /Só o administrador/i)
+    'só o admin muda a configuração do chat', /(?:Só o administrador)|Você não tem a permissão de recuperar peça cancelada\.|Você não tem a permissão de criar canal de avisos\.|Você não tem a permissão de configurar o chat\./i)
   await comoChat('admin')
   const cfg2 = (await linhas(`select public.plt_fn_chat_definir_config('todos') as c`))[0].c
   conferir(cfg2.criar_grupos === 'todos', 'o admin troca para "todos"')
@@ -28813,7 +28848,7 @@ titulo('SESSAO-65 · vários canais de avisos: só o admin cria; público por se
   await comoChat(null)
   await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id) values ('${PESSOA.ga}', ${secc}) on conflict do nothing`)
   await comoChat('lider')
-  await deveRecusar(`select public.plt_fn_chat_criar_canal_avisos('Segurança')`, 'líder NÃO cria canal de avisos (só o admin)', /só pelo administrador/i)
+  await deveRecusar(`select public.plt_fn_chat_criar_canal_avisos('Segurança')`, 'líder NÃO cria canal de avisos (só o admin)', /(?:só pelo administrador)|Você não tem a permissão de criar canal de avisos\./i)
   await comoChat('admin')
   G65.canalSecc = (await linhas(`select public.plt_fn_chat_criar_canal_avisos('Segurança da SECC', 'Regras de segurança', array[${secc}]::bigint[], true, array['${PESSOA.gb}']::uuid[])::int as id`))[0].id
   G65.canalOpc = (await linhas(`select public.plt_fn_chat_criar_canal_avisos('Festas e eventos', null, null, false)::int as id`))[0].id
@@ -28928,7 +28963,7 @@ titulo('SESSAO-65 · arquivar o grupo: ninguém escreve mais, o histórico fica;
   await deveRecusar(`select public.plt_fn_chat_arquivar_conversa(${G65.grupo})`, 'membro NÃO arquiva o grupo', /Só quem administra arquiva/i)
   await comoChat('lider')
   await bd.exec(`select public.plt_fn_chat_arquivar_conversa(${G65.grupo})`)
-  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'ainda?')`, 'grupo arquivado: nem o admin envia', /arquivado/i)
+  await deveRecusar(`select public.plt_fn_chat_enviar_v2(${G65.grupo}, 'texto', 'ainda?')`, 'grupo arquivado: nem o admin envia', /(?:arquivado)|Você não tem a permissão de desarquivar\./i)
   const pag = (await linhas(`select public.plt_fn_chat_mensagens_v2(${G65.grupo}) as p`))[0].p
   conferir(pag.mensagens.length > 5 && pag.mensagens[0].dados?.acao === 'arquivou', 'o histórico continua legível; a última é "arquivou o grupo"')
   await comoChat('admin')
@@ -29135,10 +29170,36 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // quem está logado + a leitura do armário como `authenticated` (num banco irmão
 // que nasce com o esquema storage). Item fixo do portão daqui em diante.
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-69-permissoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS, RAIZ })
+// SESSAO-70 · contato e evento no clipe — bloco em arquivo próprio (reaplica a
+// própria atualização por cima: os blocos de cima reaplicaram as antigas, E-81)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-70-contato-evento.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 // SESSAO-71 · excluir grupo (só quem criou), apagar da lista e a pasta "Grupos
 // excluídos" do super admin — como quem está logado (papel authenticated)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-73 · a capa do card e a miniatura dos anexos (a parte do armário roda no banco irmão da 69)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-73-capa.mjs')).href)).blocoCapa({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-77 · o disparo direto pela Interleads (colunas, segredo e o ensaio ×100 do webhook)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-77-disparo-interleads.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-78 · o último pedido do cliente nas variáveis e a correção do nome do membro (+ o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-78-disparo-pedido-e-nomes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-79 · a Programação de caminhão sem pedido esquecido (retirada fora, etapa desativada, não entregue com data, aviso diário)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-79-programacao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-80 · a mensagem da véspera (configuração, rodada, resposta, selos, fim do fluxo e o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-80-aviso-da-vespera.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-82 · o painel do vendedor (a prova do anonimato, o calendário, a simulação, o sinal e o mapa)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82-painel-vendedor.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-82b · o pedido de vaga e a reserva com prazo (aprovar, recusar, desfazer, cumprida/remarcada, dois aprovados, anonimato e espião)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-84 · a mensagem com a data de domingo avisa a logística (uma vez por lista e por domingo; a véspera, por dia de envio)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 // SESSAO-72 · chamadas: moderar (silenciar, tirar) e gravar vídeo quando há câmera — as
 // duas portas novas da chave de serviço

@@ -24,6 +24,7 @@ import { rotuloOrigemCard } from '@/kanban/rotulos'
 import { useMeuTrabalhoAoVivo } from '@/lib/aoVivo'
 import { sugestaoDaTarefa } from '@/tech/regras'
 import { useAbrirSugestao } from '@/tech/abrirSugestao'
+import { pode } from '@/permissoes/motor'
 
 /**
  * Meus afazeres (SESSAO-12/D-34 · SESSAO-23): cards COMPACTOS — clicar na
@@ -40,7 +41,7 @@ export function Afazeres() {
   const clienteQuery = useQueryClient()
   const agora = useAgora()
 
-  const souAdmin = perfil?.papel === 'admin'
+  const cuidaDeTodos = pode(perfil, 'inicio.afazeres.todos')
   const abrirSugestao = useAbrirSugestao()
 
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
@@ -96,7 +97,7 @@ export function Afazeres() {
   const [novoTitulo, setNovoTitulo] = useState('')
   const [novoSetor, setNovoSetor] = useState('')
   const [novaVisivel, setNovaVisivel] = useState(false)
-  const setoresOndeCrio = souAdmin
+  const setoresOndeCrio = cuidaDeTodos
     ? setores
     : setores.filter((s) => vinculos.some((v) => v.setor_id === s.id))
   const setorNovoId = novoSetor ? Number(novoSetor) : null

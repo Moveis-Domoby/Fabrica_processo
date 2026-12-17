@@ -16,6 +16,7 @@ import { Heroi } from '@/dashboards/componentes/Heroi'
 import { Visualizacoes } from '@/dashboards/componentes/Visualizacoes'
 import { FiltroPill, FiltroSetor } from '@/dashboards/componentes/Filtros'
 import { OPCOES_PERIODO } from '@/dashboards/opcoes'
+import { pode } from '@/permissoes/motor'
 
 const pct = (parte: number, todo: number) =>
   todo > 0 ? `${((parte / todo) * 100).toFixed(1).replace('.', ',')}%` : '—'
@@ -30,13 +31,14 @@ const NENHUMA_QUALIDADE: QualidadeSetor[] = []
 const NENHUM_DANIFICADO: DanificadoAberto[] = []
 
 export function Qualidade() {
-  const { perfil, ehLider, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
   const clienteQuery = useQueryClient()
   const { config, pedido, visualizacoes, selecionada, mudar, aplicarVisualizacao } =
     usePainelDash('qualidade', { comPorta: true })
 
-  const souAdmin = perfil?.papel === 'admin'
-  const podeVer = perfil !== null && (souAdmin || ehLider)
+  const veTela = pode(perfil, 'dashboards.qualidade.ver')
+  const todosOsSetores = pode(perfil, 'producao.setor.qualquer')
+  const podeVer = perfil !== null && veTela
 
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
   // SESSAO-55 (Lei §2): a tela numa requisição — o período, o período
@@ -95,7 +97,7 @@ export function Qualidade() {
 
   if (carregando) return null
   if (!perfil) return null
-  if (!souAdmin && !ehLider) return <Navigate to="/" replace />
+  if (!veTela) return <Navigate to="/" replace />
 
   const rotuloPeriodo =
     OPCOES_PERIODO.find((o) => o.valor === String(config.periodoDias))?.rotulo ??
@@ -110,7 +112,7 @@ export function Qualidade() {
         ajuda={
           <>
             A marcação de saída da dupla atestação: quem entrega marca, quem recebe confirma.
-            {!souAdmin && ' Você vê os setores em que é líder.'}
+            {!todosOsSetores && ' Você vê os setores em que é gestor.'}
           </>
         }
       />

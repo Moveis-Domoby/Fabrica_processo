@@ -74,6 +74,31 @@ export function thumbhashDe(fonte: CanvasImageSource, largura: number, altura: n
   return base64(rgbaToThumbHash(m.largura, m.altura, dados.data))
 }
 
+export interface MiniaturaPronta {
+  miniatura: Blob
+  /** As medidas do original (não da miniatura). */
+  largura: number
+  altura: number
+  thumbhash: string
+}
+
+/** SESSAO-73: só a miniatura e a prévia borrada de algo já desenhável (a foto, a página do PDF). */
+export async function miniaturaDe(
+  fonte: CanvasImageSource,
+  largura: number,
+  altura: number,
+  lado: number,
+): Promise<MiniaturaPronta> {
+  const m = medidas(largura, altura, lado)
+  const mime = suportaWebp() ? 'image/webp' : 'image/jpeg'
+  return {
+    miniatura: await paraBlob(desenhar(fonte, m.largura, m.altura), mime, 0.7),
+    largura,
+    altura,
+    thumbhash: thumbhashDe(fonte, largura, altura),
+  }
+}
+
 /**
  * Comprime a foto. `original`: "Enviar como arquivo (qualidade original)" —
  * nem passa por aqui (vai como documento). O bitmap é fechado no fim (memória).

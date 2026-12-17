@@ -23,11 +23,10 @@ export interface EscolhaAviso {
 export interface PessoaAvisos {
   id: string
   nome: string
-  papel: string
 }
 
 export interface TelaAvisos {
-  pessoa: PessoaAvisos & { super_admin: boolean }
+  pessoa: PessoaAvisos
   avisos: EscolhaAviso[]
   /** Só para o administrador: as pessoas ativas, para escolher de quem. */
   pessoas: PessoaAvisos[] | null

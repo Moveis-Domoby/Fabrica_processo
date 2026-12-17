@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPinPlus, Pencil, Route, Truck, X } from 'lucide-react'
+import { Bookmark, MapPinPlus, Pencil, Route, Truck, X } from 'lucide-react'
 import { Botao, Dica, useNotificacao } from '@/componentes/ui'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
 import { filtroAplicavel } from '@/kanban/filtroQuadro'
@@ -8,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { listarCaminhoes } from '@/admin/caminhoes'
 import {
   chaveDoGesto,
+  dataLegivel,
   listarCandidatos,
   listarParadasAvulsas,
   listarProgramadas,
@@ -20,7 +22,7 @@ import type { DadosParadaAvulsa, PedidoProgramacao } from './api'
 import { CartaoParadaAvulsa, NumeroParadaAvulsa } from './CartaoParadaAvulsa'
 import { CartaoPedido } from './CartaoPedido'
 import { FiltrosProgramar } from './FiltrosProgramar'
-import { SEM_FILTROS, filtrosDoServidor, marcadosVivos, temFiltro } from './filtrosProgramacao'
+import { escolhaInicial, filtrosDoServidor, marcadosVivos, temFiltro } from './filtrosProgramacao'
 import type { EscolhaDosFiltros } from './filtrosProgramacao'
 import { ListaArrastavel } from './ListaArrastavel'
 import { MapaProgramacao } from './MapaProgramacao'
@@ -64,6 +66,8 @@ import type { Trajeto } from './trechos'
 import { useGeocodificarFaltantes } from './useGeocodificarFaltantes'
 import { useRotaPelasRuas } from './useRotaPelasRuas'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 // SESSAO-50 (bloco C): a janela "Editar endereço" só baixa no clique (Lei §9)
 const JanelaEnderecoPedido = lazy(() =>
@@ -135,7 +139,12 @@ export function AbaProgramar({
   // SEMPRE uma lista guardada. A sugestão só propõe o lugar de quem entra;
   // tirar um pedido só o tira da lista — os outros não mudam de lugar.
   const [rascunho, setRascunho] = useState<number[]>([])
-  const [escolha, setEscolha] = useState<EscolhaDosFiltros>(SEM_FILTROS)
+  // SESSAO-79: o aviso "Pedidos prontos esperando programação" abre a lista já
+  // no filtro de atrasados (?previsao=atrasados) — só a escolha inicial
+  const [parametros] = useSearchParams()
+  const [escolha, setEscolha] = useState<EscolhaDosFiltros>(() =>
+    escolhaInicial(parametros.get('previsao')),
+  )
   const [confirmando, setConfirmando] = useState(false)
   const [caminhaoId, setCaminhaoId] = useState('')
   const [trajeto, setTrajeto] = useState<Trajeto>('inteira')
@@ -146,6 +155,33 @@ export function AbaProgramar({
   const [janelaParada, setJanelaParada] = useState<number | null>(null)
   // SESSAO-45: a janela de marcar/acertar o ponto do endereço no mapa
   const [pontoDe, setPontoDe] = useState<PedidoParaMarcar | null>(null)
+  // SESSAO-76c: marcar o ponto no mapa é uma permissão (a mesma da porta: ou quem edita o endereço)
+  const permissao = usePermissao()
+  const podeMarcarNoMapa = permissao.podeAlguma('rotas.mapa.marcar', 'pedidos.endereco.editar')
+  const podeEditarEndereco = permissao.podeAlguma('pedidos.endereco.editar', 'pedidos.endereco.editar_entregue')
+  // SESSAO-82b: "Programar na reserva" — a porta de programar que já existe, no dia, caminhão e saída
+  // da reserva do vendedor; o gatilho no fato da programação fecha a reserva como "cumprida"
+  const podeProgramar = permissao.pode('rotas.programacao.programar')
+  const naReserva = useMutation({
+    mutationFn: (p: PedidoProgramacao) =>
+      programarEntrega({ cardId: p.card_id, data: p.reserva!.dia, caminhaoId: p.reserva!.caminhao_id, rota: p.reserva!.rota }),
+    onSuccess: async (_r, p) => {
+      notificar({ titulo: `Pedido ${p.numero} programado na reserva`, tom: 'perfeito' })
+      await Promise.all([
+        clienteQuery.invalidateQueries({ queryKey: ['programacao'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['programadas'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['rotas'] }),
+        clienteQuery.invalidateQueries({ queryKey: ['vagas'] }),
+      ])
+      aoProgramar(p.reserva!.dia, p.reserva!.caminhao_id, p.reserva!.rota)
+    },
+    onError: (excecao) =>
+      notificar({
+        titulo: 'Não deu para programar na reserva',
+        descricao: excecao instanceof Error ? excecao.message : undefined,
+        tom: 'danificado',
+      }),
+  })
   // SESSAO-50 (bloco C): editar a parada da montagem (o rascunho, ainda fora do
   // banco — muda só na tela) e o endereço de entrega do pedido
   const [editandoRascunho, setEditandoRascunho] = useState<number | null>(null)
@@ -487,14 +523,16 @@ export function AbaProgramar({
   // para o ? ao lado dele.
   const botaoParada = (
     <span className="flex shrink-0 items-center gap-0.5">
-      <Botao
-        variante="secundaria"
-        tamanho="sm"
-        icone={<MapPinPlus />}
-        onClick={() => setJanelaParada(Date.now())}
-      >
-        Adicionar parada avulsa
-      </Botao>
+      <Pode permissao="rotas.parada.salvar">
+        <Botao
+          variante="secundaria"
+          tamanho="sm"
+          icone={<MapPinPlus />}
+          onClick={() => setJanelaParada(Date.now())}
+        >
+          Adicionar parada avulsa
+        </Botao>
+      </Pode>
       <Dica rotulo="Como montar a rota" compacta>
         Marque pedidos na lista para montar a rota — ela sai da fábrica, passa pelas entregas e
         volta. Dá para pôr também uma parada avulsa (buscar material, passar num endereço).
@@ -591,9 +629,11 @@ export function AbaProgramar({
                       </span>
                       <CartaoPedido
                         pedido={p}
-                        aoMarcarNoMapa={p.geo_chave ? () => setPontoDe(p) : undefined}
-                        aoEditarEndereco={() =>
-                          setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                        aoMarcarNoMapa={p.geo_chave && podeMarcarNoMapa ? () => setPontoDe(p) : undefined}
+                        aoEditarEndereco={
+                          podeEditarEndereco
+                            ? () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                            : undefined
                         }
                       />
                     </div>
@@ -661,9 +701,11 @@ export function AbaProgramar({
                       />
                       <CartaoPedido
                         pedido={p}
-                        aoMarcarNoMapa={p.geo_chave ? () => setPontoDe(p) : undefined}
-                        aoEditarEndereco={() =>
-                          setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                        aoMarcarNoMapa={p.geo_chave && podeMarcarNoMapa ? () => setPontoDe(p) : undefined}
+                        aoEditarEndereco={
+                          podeEditarEndereco
+                            ? () => setEnderecoDe({ pedidoId: p.pedido_id, numero: p.numero })
+                            : undefined
                         }
                         selo={
                           distancia !== undefined ? (
@@ -674,6 +716,27 @@ export function AbaProgramar({
                         }
                       />
                     </label>
+                    {p.reserva && (
+                      <div className="-mt-1 flex flex-wrap items-center gap-2 rounded-b-dm-lg border border-t-0 border-borda bg-superficie-sutil px-3 py-2 text-sm">
+                        <span className="inline-flex items-center gap-1 font-semibold text-texto">
+                          <Bookmark className="size-4" aria-hidden />
+                          Reservado: {dataLegivel(p.reserva.dia)} · {p.reserva.caminhao_nome ?? 'caminhão'} · Saída {p.reserva.rota}
+                        </span>
+                        {p.reserva.vendedor && <span className="text-texto-suave">({p.reserva.vendedor})</span>}
+                        {podeProgramar && (
+                          <Botao
+                            tamanho="sm"
+                            variante="secundaria"
+                            className="min-h-11"
+                            icone={<Truck />}
+                            carregando={naReserva.isPending && naReserva.variables?.card_id === p.card_id}
+                            onClick={() => naReserva.mutate(p)}
+                          >
+                            Programar na reserva
+                          </Botao>
+                        )}
+                      </div>
+                    )}
                   </li>
                 )
               })}
@@ -719,7 +782,7 @@ export function AbaProgramar({
                 : 'h-[22rem] shrink-0 @3xl:h-[clamp(16rem,calc(100dvh-11rem),32rem)]'
             }
             aoEditarAvulsa={aoEditarAvulsaNoMapa}
-            aoEditarEndereco={aoEditarEnderecoNoMapa}
+            aoEditarEndereco={podeEditarEndereco ? aoEditarEnderecoNoMapa : undefined}
           />
           {ordemMontando.length > 0 && (
             <PainelRota
@@ -769,13 +832,15 @@ export function AbaProgramar({
             <Botao variante="fantasma" onClick={limpar}>
               Limpar
             </Botao>
-            <Botao
-              icone={<Truck />}
-              onClick={() => setConfirmando(true)}
-              disabled={listaSelecionados.length === 0}
-            >
-              Programar
-            </Botao>
+            <Pode permissao="rotas.programacao.programar">
+              <Botao
+                icone={<Truck />}
+                onClick={() => setConfirmando(true)}
+                disabled={listaSelecionados.length === 0}
+              >
+                Programar
+              </Botao>
+            </Pode>
           </span>
         </div>
       )}

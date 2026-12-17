@@ -23,6 +23,11 @@ export interface SinalChamada {
   por?: string
   /** atendida: o aparelho (aba) que atendeu. */
   aparelho?: string | null
+  /**
+   * SESSAO-85: o aviso veio de REPRISE do canal (reconexão), não agora. O
+   * "tocar" de reprise nunca abre a janela direto: o banco confere antes.
+   */
+  reprise?: boolean
 }
 
 /** A chamada como a função devolve (iniciar/entrar). */

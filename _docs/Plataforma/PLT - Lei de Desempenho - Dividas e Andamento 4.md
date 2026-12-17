@@ -52,7 +52,7 @@ tags: [plataforma, desempenho, dividas]
 |---|---|---|
 | 38 | **A lista de pedidos com duas portas** (SESSAO-52): a porta nova (com a hora do registro) e a antiga, que segue para o site de antes. | Aberta, pequena. **Caminho:** quando o retorno da porta antiga for mudado de vez, a hora entra nela e a porta nova sai. |
 | 39 | **A tabela de clientes do Comercial com 100× o volume passa do teto de 50 ms** (`fn_filter_customers`, medida na SESSAO-54): conta e ordena o resultado inteiro a cada página, pagina por deslocamento e não tem teto de página. | Aberta (já existia). **Caminho:** cursor por (última compra, chave do cliente) + total só quando a tela mostra + teto de 100. |
-| 40 | **A lista de disparo abre com 4 leituras em cascata** (lista, números, membros, eventos) e relê 3 a cada aviso (SESSAO-54). | Aberta (já existia). **Caminho:** a porta de abertura da tela. |
+| 40 | **A lista de disparo abre com 4 leituras em cascata** (lista, números, membros, eventos) e relê 3 a cada aviso (SESSAO-54). ↪️ SESSAO-77: as 4 saem **juntas** (sem cascata), e o aviso relê as 4 (os eventos mostram a resposta e o motivo da falha). | Aberta (já existia). **Caminho:** a porta de abertura da tela. |
 | 41 | **As metas com muitas metas:** `plt_fn_metas_painel` calcula o progresso ao vivo — 292 ms com 300 metas (Pessoas e Meu Painel). | Aberta. **Caminho:** o progresso como projeção mantida no fato, ou a 1ª página de metas menor. |
 | 42 | **O tempo em afazeres do Meu desempenho:** ~300 ms em 7 dias e ~1,3 s em 90 dias com o volume ×100. | Aberta. **Caminho:** resumo por pessoa × dia mantido no gesto (como o da produção). |
 | 43 | **As últimas entregas dos webhooks sem índice por data:** 79 ms com 100 mil linhas (varredura inteira). | Aberta. **Caminho:** índice por (criada_em desc, id desc) — mudança de esquema, **pede o OK do dono** — e o plano de crescimento da tabela. |
@@ -133,3 +133,22 @@ Medições ×100 (a mesma bancada da 67) e o pacote: [[SESSAO-68 - Portao de qua
 - ✅ Figurinhas: links assinados em lote, guardados até perto de vencer (abrir a aba = 1 ida de links; abrir conversa com figurinhas = 1).
 - Realtime com o "online/ausente" novo: ≈ 0,36 milhão/mês da presença (só a troca de estado é anunciada; uma aba por navegador no canal) + ≈ 1,44 milhão do resto = **≈ 1,8 de 2 milhões** — cabe com ~10% de folga. **Atenção:** é a parte que mais cresce com gente nova; com mais de ~35 pessoas, rever (o caminho: anunciar só a entrada/saída e calcular o "ausente" no aparelho de quem vê).
 - Dívida: ligar a chave "Chamadas" deixa a lista guardada dos OUTROS aparelhos com o "posso ligar" antigo até a pessoa reabrir o app (no aparelho do admin a lista é relida). **Caminho:** um sinal "recursos" no canal pessoal (1 mensagem por pessoa, só no gesto do admin).
+
+## SESSAO-73 (08/12/2026) — o padrão da mídia privada
+
+- **Mídia privada = 1 ida ao armário por desenho**, em lote e em cache, junto da leitura da tela (`criarLinks`, do chat; agora um assinador por armário). Quadro com capas e janela do card: 1 leitura + 1 ida, contado em teste e na vitrine. Nada é pedido de hora em hora: a imagem na tela guarda o link.
+- Biblioteca pesada (pdf.js) só no uso: o JS inicial foi de 239,4 para 239,5 KB.
+- Medido ×100 no banco local (20.000 cards vivos): o quadro do setor tem mediana de 56 ms **sem** as capas e 61 com elas — acima dos 50 ms já antes desta sessão, num volume que a fábrica não tem hoje.
+
+## SESSAO-75 (10/12/2026) — o modo espião
+
+- **Dívida nova — as portas ficam 2 a 4 vezes mais lentas para quem está DENTRO de um teste do modo espião** (×100 local: a programação do admin 203 → 826 ms; o quadro 63 → 165 ms). Para quem está fora, no ruído (−5% a +12%). Só afeta quem testa. **Caminho:** `EXPLAIN ANALYZE` no banco real na SESSAO-76, como admin dentro de um teste; suspeita: o guarda por linha nas gravações que as portas de leitura fazem (registro de atividade, projeções) e o filtro do espião sem índice combinado.
+- **Dívida nova — 204 portas antigas leem tabela marcada sem o filtro do espião** (`supabase/testes/permissoes/espiao-divida.json`): a lista só diminui; porta nova sem o filtro reprova.
+- ↪️ Rodada 2 (10/12): com o filtro do espião em 177 portas de leitura, para quem está fora a medição ×100 ficou de −29% a +5% (ruído); a lentidão dentro do teste não se repetiu (quadro 62 ms, programação do admin 179 ms). Continua a conferir na 76, no banco real. A dívida das portas sem filtro caiu de 204 para 105 (as que gravam).
+
+## SESSAO-82b (14/12/2026) — o pedido de vaga e a reserva
+
+- **Dívida nova — o contador da aba "Pedidos de vaga"**: a Programação de caminhão abre com **1 requisição a mais** (uma conta pelo índice do estado), só para quem vê os pedidos de vaga ([[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]]). **Caminho:** levar o número para a abertura do app (o mesmo lugar dos números do sino) ou para a porta da aba Programar.
+- **Dívida nova — as reservas em "Já programadas"**: 1 requisição a mais junto da das paradas avulsas, na mesma janela de dias ([[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]]). **Caminho:** a porta das paradas avulsas (ou a de "Já programadas") devolver as reservas junto.
+- ↪️ Rodada 2: depois de cada gesto, 1 leitura (a do que está na tela) — o eco ao vivo do próprio gesto não relê; a lista da logística com p95 12,7 ms no ensaio local (era 80,8).
+- Dentro da lei: a aba do vendedor continua com 1 requisição na abertura ("Meus pedidos de vaga" só no toque, por cursor); os pedidos de vaga por cursor (teto 50); escrita idempotente pela chave do gesto; nenhum relógio (vencida na leitura); o sinal sem dado no websocket. O ×100 e o EXPLAIN no banco real ficam para o publicador (o roteiro está no handoff).

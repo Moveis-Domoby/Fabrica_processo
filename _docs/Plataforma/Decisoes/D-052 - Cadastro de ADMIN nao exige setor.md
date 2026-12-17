@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-09-23
 status: vigente
 revisa: []
-revisada_por: []
+revisada_por: ["[[D-540 - Nivel area e cargo a base nova das permissoes|D-540]]"]
 complementa: []
 area: [acesso-usuarios]
 tags: [decisao, area/acesso-usuarios]
 ---
 # D-52 · Cadastro de ADMIN não exige setor (23/09/2026)
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 **Decidido (regra do dono, 23/09, durante os ajustes da SESSAO-23):** ao criar um usuário com papel **admin**, o vínculo de setor é **opcional** — admin já tem permissão total e acesso a todos os setores. **Líder e operador continuam obrigados** a ter pelo menos um setor.
 

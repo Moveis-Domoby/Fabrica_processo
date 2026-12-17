@@ -2,7 +2,7 @@
 titulo: "Memória de aprendizado — Desempenho e Tempo Real"
 tipo: memoria-tema
 tema: desempenho
-atualizado: 2026-11-18
+atualizado: 2026-12-17
 tags: [memoria, aprendizado, tema/desempenho]
 ---
 
@@ -19,6 +19,10 @@ tags: [memoria, aprendizado, tema/desempenho]
 ### E-65
 
 - [2026-09-28] **E-65** (Claude Code, ajuste do Frete) · Pus a regra "frete não é unidade" numa cadeia de funções pequenas (`fn_unidades_do_pedido` → `fn_unidades_do_item` → `fn_eh_frete` → `fn_normalizar_texto`), todas com `set search_path` (regra da casa) — e **função com SET nunca é embutida pelo planner**: cada item de cada pedido pagava 3 chamadas. O harness passou verde (PGlite não mede tempo), mas o **ensaio no banco real com EXPLAIN ANALYZE** mostrou a aba Pedidos em aguardo de 5 → 245 ms no servidor, o painel do dia de 8 → 193 ms, e a soma dos 242 pedidos de 1 → 51 ms → **correção:** a regra por item foi para a VIEW `plt_privado.vw_itens_producao` (embutida pelo planner, sem custo de chamada), com uma regex ancorada no começo da descrição; função com SET só nos gestos (lançar, entregar, recalcular). Medido de novo: aguardo ~4 → ~7,5 ms, painel ~5 → 7–19 ms, busca em todos os pedidos ~41 → ~57 ms. **Lição: regra que roda por LINHA em porta que varre muitas linhas não mora em função com SET — mora em view ou expressão; e medir no servidor (EXPLAIN ANALYZE antes/depois, em transação desfeita) faz parte do ensaio de toda migration que troca contagem.**
+
+### E-437
+
+- [2026-12-17] **E-437** (Claude Code, SESSAO-85, fila) · **A reprise do canal se repete em TODA reconexão:** o canal pessoal entrava pedindo "reprise desde a abertura da página" e o comentário dizia "usado uma vez". A biblioteca do Supabase (2.112.4) guarda o pedido de entrada e o **reenvia igual a cada reconexão** — cada queda de internet trazia até 25 avisos antigos, entre eles o "tocar" de ligações já encerradas (a janela fantasma de 15–16/12). **Correção:** a cada queda, `updateJoinPayload` troca o "desde" da próxima entrada pela hora (do servidor) do último aviso recebido, menos 5 s de folga, mantendo o resto do pedido; e cada ouvinte recebe a marca de reprise. **Lição: opção de entrada de canal vale para todas as entradas, não só a primeira — quem age sobre o "agora" precisa saber se o aviso é reprise.**
 
 ## 🟢 Acertos que viraram padrão (A-NN)
 

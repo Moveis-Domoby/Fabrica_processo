@@ -1,0 +1,3 @@
+/* A vitrine usa os estilos da plataforma e manda o Tailwind olhar o src/ */
+@import '../src/estilos/global.css';
+@source '../src';

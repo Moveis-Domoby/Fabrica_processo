@@ -35,6 +35,9 @@ export function ModalPecaCancelada({
   aoFechar,
   aoCancelar,
   aoOcultar,
+  podeResolver = true,
+  podeCancelar = true,
+  podeOcultar = true,
 }: {
   /** O card do PEDIDO (o do aviso); nulo = fechada. */
   cardId: number | null
@@ -43,6 +46,11 @@ export function ModalPecaCancelada({
   aoCancelar: (numero: number | null) => void
   /** Abre "Ocultar do PCP" para este pedido (a página fecha esta janela). */
   aoOcultar: (numero: number | null) => void
+  /** SESSAO-76c: "Produzir de novo" resolve o aviso — a página pergunta a permissão e passa aqui. */
+  podeResolver?: boolean
+  /** SESSAO-76c: as duas saídas, cada uma com a pergunta da página. */
+  podeCancelar?: boolean
+  podeOcultar?: boolean
 }) {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
@@ -152,23 +160,27 @@ export function ModalPecaCancelada({
                 </li>
               </ul>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                <Botao
-                  variante="secundaria"
-                  icone={<EyeOff />}
-                  disabled={produzir.isPending}
-                  onClick={() => aoOcultar(data.numero)}
-                >
-                  Ocultar do PCP
-                </Botao>
-                <Botao
-                  variante="secundaria"
-                  icone={<Ban />}
-                  disabled={produzir.isPending}
-                  onClick={() => aoCancelar(data.numero)}
-                >
-                  Cancelar pedido
-                </Botao>
-                {data.aviso && (
+                {podeOcultar && (
+                  <Botao
+                    variante="secundaria"
+                    icone={<EyeOff />}
+                    disabled={produzir.isPending}
+                    onClick={() => aoOcultar(data.numero)}
+                  >
+                    Ocultar do PCP
+                  </Botao>
+                )}
+                {podeCancelar && (
+                  <Botao
+                    variante="secundaria"
+                    icone={<Ban />}
+                    disabled={produzir.isPending}
+                    onClick={() => aoCancelar(data.numero)}
+                  >
+                    Cancelar pedido
+                  </Botao>
+                )}
+                {data.aviso && podeResolver && (
                   <Botao
                     icone={<RotateCcw />}
                     carregando={produzir.isPending}

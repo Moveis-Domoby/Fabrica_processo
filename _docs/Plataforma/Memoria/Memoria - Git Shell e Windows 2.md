@@ -77,3 +77,49 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-400
 
 - [2026-12-04] **E-400** (Claude Code, SESSAO-72) · **`git worktree remove --force` numa pasta temporária com `node_modules` em JUNÇÃO apagou o `node_modules` de VERDADE da mesa:** para medir o pacote da base, criei uma worktree temporária com uma junção para as dependências da mesa; ao removê-la, o git seguiu a junção e apagou o que estava lá (sumiu o `.bin`; o build seguinte falhou com "'tsc' não é reconhecido"). *Correção:* desfazer a junção ANTES (`cmd /c rmdir <junção>` — apaga só o atalho), depois remover a pasta; para restaurar, `npm ci` (com nenhum servidor da mesa segurando arquivo nativo — o `vite preview` prendia o `lightningcss` e o `npm ci` dava EPERM).
+
+### E-413
+
+- [2026-12-09] **E-413** (Claude Code, SESSAO-78, fila) · **O `\u00a0` escrito num teste virou o caractere de verdade** (o espaço invisível) e o lint recusou o arquivo ("irregular whitespace"); duas tentativas de consertar por roteiro no shell desfizeram o escape de novo — reincidência do [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 1#E-15|E-15]]. *Correção:* no código, não escrever o escape: `String.fromCharCode(160)`. Caractere invisível em teste se constrói pelo número, nunca pelo escape.
+
+### E-414
+
+- [2026-12-09] **E-414** (Claude Code, SESSAO-78 rodada 2, fila) · **Depois de trazer a main, o build quebrou** ("não acha o módulo pdfjs-dist"): a main tinha ganhado uma dependência nova (a capa dos cards) e a mesa ainda tinha as antigas. O `npm ci` da correção então falhou no meio ("operation not permitted") porque um servidor da vitrine, deixado aberto na mesa, segurava um arquivo — e apagou metade das dependências **com a bateria do banco rodando**, que perdeu a validade. *Correção:* derrubar todo processo da mesa, `npm ci`, e rodar lint, build, testes e as duas baterias de novo, do zero. *Regra:* junção com a main que mexe em `package-lock.json` → `npm ci` antes de qualquer conferência, com nada da mesa aberto.
+
+### E-416
+
+- [2026-12-10] **E-416** (Claude Code, SESSAO-75, fila) · **O `$$` de uma função do banco virou `$`** ao editar a migration por roteiro em JavaScript: `texto.replace(a, b)` com `b` em texto trata `$$` como "um cifrão" (e `$1`, `$&` como pedaços do que casou). A migration ficou com `$;` no fim da função e só não foi adiante porque o aviso de mudança no arquivo mostrou. *Correção:* na troca, a substituição vai como função — `texto.replace(a, () => b)` — sempre que o texto novo for SQL (tem `$$`, `$1`). Conferir o arquivo depois da troca.
+
+### E-417
+
+- [2026-12-10] **E-417** (Claude Code, SESSAO-75, fila) · **`git cherry-pick --no-commit` com vários commits não continua depois de um conflito**: o primeiro conflito parou a série e o `--continue` recusou ("suas mudanças seriam sobrescritas"), porque o índice já tinha as mudanças dos commits anteriores sem commit. *Correção:* trazer os commits **com** commit (`git cherry-pick A B C…`, resolvendo cada conflito e `--continue`), e só no fim juntar num commit só com `git reset --soft <base>` + `git commit`.
+### E-418
+
+- [2026-12-10] **E-418** (Claude Code, SESSAO-79, fila) · **O [[Memoria - Git Shell e Windows 1#E-74|E-74]] mais uma vez**: para ler o número da última decisão rodei `cd ".../_docs" && ls …` num comando composto, e o app adotou `_docs` como pasta de trabalho pelo resto da sessão. Também: **o shell desfaz crase e cifrão dentro de `node -e "…"`** — um comentário com crase virou comando e um trecho com `${…}` sumiu (conferido e consertado na hora com a ferramenta de arquivo) → **correção:** daí em diante só caminho absoluto em variável (`R="…"; ls "$R/…"`), e texto com crase, cifrão ou `\n` vai pela ferramenta de edição ou por um roteiro em arquivo, nunca por `node -e` dentro de aspas duplas. **Lição: `cd` "só para ler" também muda a pasta; e roteiro com template de JS não cabe em aspas duplas do shell.**
+
+### E-422
+
+- [2026-12-11] **E-422** (Claude Code, SESSAO-76, fila) · **Matar processo pelo nome derrubou o próprio agente**: para derrubar os servidores do ambiente de teste, rodei um `Stop-Process` em todo `node.exe` cujo comando tinha "sessao-76". O processo do Escritório e o do próprio agente também tinham — o job caiu sem reporte e sem commit (05:53). **Correção, regra para sempre:** nunca derrubar processo pelo nome do programa nem por pedaço do comando (`node`, `vite`, `npm`, o nome da mesa). Quem sobe guarda o **PID** e derruba só ele; o ambiente de teste das permissões grava os seus PIDs em `.teste-permissoes/<porta>.pid` (fora do git) e tem o `npm run teste:permissoes:desligar`, que derruba só esses (com os filhos, `taskkill /PID … /T /F`). E commitar por frente assim que a bateria passa, para a queda não levar o trabalho.
+### E-426
+
+- [2026-12-11] **E-426** (Claude Code, SESSAO-80, fila) · **`cd` de novo (sexta reincidência de [[Memoria - Git Shell e Windows 1#E-74|E-74]]):** um laço de `sed` sobre as decisões começou com `cd` na pasta das decisões "para encurtar" — o app adotou a pasta como a de trabalho. Nenhum estrago (os caminhos do laço já eram absolutos). *Correção:* o laço com o caminho absoluto em cada arquivo; o `cd` não ajuda nem quando os caminhos já são absolutos — é só tirar.
+
+### E-429
+
+- [2026-12-11] **E-429** (Claude Code, SESSAO-76c, fila) · **O shell da fila come as barras invertidas dos roteiros escritos por heredoc**: um `/\bbegin\b/` num roteiro Node escrito com `cat <<'EOF'` virou `/<backspace>begin<backspace>/` dentro de um template literal, e `\s+` virou `s+`; o gerador parou com "sem begin" e uma troca "não casou". **Correção:** os roteiros com barra invertida (regex, `\n` dentro de template) vão pela ferramenta de escrever arquivo; conferir com `grep -c $'\x08'` que não sobrou caractere de controle. Reforça a [[Memoria - Git Shell e Windows 1#E-9|E-9]].
+
+### E-430
+
+- [2026-12-11] **E-430** (Claude Code, SESSAO-76c r2, fila) · **`String.replace(texto, novo)` em JavaScript come o `$$` do texto novo**: o roteiro que acrescentou uma função plpgsql à atualização gravou `as $` e `end $;` no lugar de `as $$` e `end $$;` (no texto de troca, `$$` quer dizer "um cifrão"), e o banco local parou com "syntax error at or near $". **Correção:** em troca com SQL, usar `s.split(a).join(b)` ou `replace(a, () => b)`; e conferir o número de `$$` do arquivo depois de mexer.
+
+### E-432
+
+- [2026-12-14] **E-432** (Claude Code, SESSAO-81, fila) · **Reincidência da [[Memoria - Git Shell e Windows 2#E-429|E-429]] (duas vezes na mesma sessão) e da [[Memoria - Git Shell e Windows 1#E-74|E-74]].** (1) Um roteiro de troca escrito por heredoc com `'\n'` e `/\r/g` gravou um caractere de volta de linha DENTRO da expressão regular da bateria ("Invalid regular expression: missing /"); antes, outra troca por heredoc falhou ao casar e o gerador rodou pela metade, reescrevendo uma atualização ligada (desfeito com `git checkout` do arquivo). (2) Um `cd` para dentro do cofre, numa consulta só de leitura, mudou a pasta da sessão. **Correção:** roteiro de troca com barra invertida vai num arquivo escrito pela ferramenta de arquivo (ou a troca pela ferramenta Edit); sempre caminho absoluto; depois de qualquer troca, `git diff --stat` antes de rodar o gerador.
+
+### E-435
+
+- [2026-12-14] **E-435** (Claude Code, SESSAO-82b, fila) · **Reincidência da [[Memoria - Git Shell e Windows 2#E-430|E-430]] — agora com `$'`** — e da [[Memoria - Git Shell e Windows 1#E-74|E-74]]. (1) Um roteiro que acrescentou uma função SQL à atualização usou `m.replace(marca, texto)`; o texto tinha a expressão regular `'…([0-9]+)$'`, e no texto de troca `$'` quer dizer "o resto do arquivo depois da marca": o bloco das permissões saiu duplicado e o meio da função sumiu ("syntax error at or near public"). Consertado recortando pelas posições e colando com `slice`. (2) Um `cd` na própria mesa para rodar os tipos (sem estrago). **Correção:** em troca com SQL, NUNCA `replace(a, b)` com texto — `split(a).join(b)`, `slice` ou `replace(a, () => b)`; e a bateria roda de novo depois de qualquer troca.
+
+### E-436
+
+- [2026-12-17] **E-436** (Claude Code, SESSAO-84, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` antes de rodar um teste** (o shell voltou sozinho para a mesa; sem estrago). E um roteiro de troca com `\d` e crases num texto de JavaScript dentro de um heredoc não achou o trecho (o arquivo não foi gravado: a troca falhou antes). **Correção:** `npx --prefix <mesa> vitest run --root <mesa> …` em vez de `cd`; para trocar trecho com barra invertida ou crase, a ferramenta de edição de arquivo — e o roteiro sempre lança erro quando não acha (assim nada sai pela metade).

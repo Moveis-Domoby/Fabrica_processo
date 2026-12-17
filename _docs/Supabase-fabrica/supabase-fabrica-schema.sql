@@ -1238,12 +1238,119 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_privado.fn_chat_figurinha_pode_ler(text) para authenticated — sem ele NENHUMA leitura de arquivo privado
 --       funcionava (o incidente de 03/12, 02:21–03:01). JÁ APLICADO à mão pelo orquestrador às ~03:01 de 03/12,
 --       com o OK do dono; o arquivo só registra. Nunca reaplicar a 26 sozinha depois desta.)
--- 29. 20261203120000_plt_chat_excluir_grupo.sql  (SESSAO-71: excluir grupo — só quem criou; plt_chat_conversas
+-- 29. 20261203110000_plt_chat_contato_e_evento.sql  (SESSAO-70: tipos contato e evento em plt_chat_mensagens,
+--       validadores e ajudantes em plt_privado, respostas do evento em plt_chat_votos, plt_fn_chat_responder_evento /
+--       plt_fn_chat_editar_evento / plt_fn_chat_cancelar_evento; nenhum dado mexido. Ligada pela fila em 03/12 ~05:44.)
+-- 30. 20261203120000_plt_chat_excluir_grupo.sql  (SESSAO-71: excluir grupo — só quem criou; plt_chat_conversas
 --       + excluida_por (arquivada_em passa a ser "excluída em"); plt_chat_participantes + excluida_na_lista; o
 --       gatilho que recusa mensagem nova em conversa excluída; a pasta "Grupos excluídos" (os vazios) só do super
 --       admin, só leitura. Só estrutura e funções — nenhuma linha existente muda. Vem DEPOIS da 20261203110000
---       (contato e evento, SESSAO-70) e não recria nenhuma função dela.)
+--       (contato e evento, SESSAO-70) e não recria nenhuma função dela. Ligada pela fila em 04/12 ~05:50.)
+-- 31. 20261209100000_plt_disparo_interleads.sql  (SESSAO-77: listas_disparo + modelo, atendimento;
+--       listas_disparo_membros + interleads_contato_id / _conversa_id / _mensagem_id e 2 índices parciais;
+--       plt_interleads_config (uma linha, só o servidor, nasce vazia). Só estrutura. APLICADA pela fila em 09/12/2026 ~02:08 de Brasília.)
+-- 32. 20261208100000_plt_capa_dos_cards.sql  (SESSAO-73: a capa do card — plt_cards + capa_anexo_id, capa_tirada_em;
+--       plt_anexos + miniatura, thumbhash, largura, altura; fatos capa_escolhida/capa_tirada; plt_fn_card_capa e
+--       plt_fn_anexo_miniatura. Só estrutura — nenhuma linha existente muda. APLICADA pela fila em 09/12/2026 ~02:56 de Brasília.)
+-- 33. 20261210100000_plt_disparo_pedido_e_nomes.sql  (SESSAO-78: tipo_evento_disparo + 'nome_corrigido';
+--       plt_fn_disparo_pedidos(p_lista_id uuid, p_membro_id uuid default null) — DEFINER com a regra do Comercial:
+--       o último pedido de cada membro pelo telefone (com e sem o 9º dígito), lendo plt_comercial_vendas + pedidos;
+--       plt_fn_disparo_corrigir_nome(p_membro_id uuid, p_nome text) — INVOKER: grava listas_disparo_membros.nome_cliente
+--       + o evento. Só estrutura. ✅ NO AR — ligada pela fila em 09/12/2026.)
+-- 34. 20261210110000_plt_programacao_sem_retirada.sql  (SESSAO-79: plt_privado.fn_eh_retirada / fn_transporte_selo /
+--       fn_transportador_comparavel (lêem pedidos.raw->>'nome_transportador', a integração não muda); índice parcial
+--       plt_eventos_nao_entregue_card_idx; plt_fn_programacao_candidatos, plt_fn_programacao, plt_fn_rotas_calendario e
+--       plt_fn_dash_dia recriadas sem a retirada + os selos. Só estrutura. NÃO aplicada — espera o publicador.)
+-- 35. 20261210120000_plt_etapa_desativada.sql  (SESSAO-79: gatilho plt_eventos_validar_etapa_ativa; plt_fn_quadro_setor
+--       e plt_fn_card_janela recriadas; DADO: update de UMA linha de plt_etapas — a "ENTREGUE" de LIMPEZA E EMBALAGEM que não
+--       conclui vira ativa = false, autorizado pelo dono em 10/12/2026. NÃO aplicada — espera o publicador.)
+-- 36. 20261210130000_plt_nao_entregue_com_data_e_aviso.sql  (SESSAO-79: plt_privado.fn_mudar_data_entrega e fn_motivo_pede_data;
+--       plt_fn_pedido_data_entrega vira porta fina; plt_fn_entrega_nao_realizada drop + create com p_data_combinada e
+--       p_colocar_na_rota; catálogo + 'prontos_sem_programacao'; índice parcial plt_notificacoes_prontos_sem_prog_idx;
+--       plt_privado.fn_avisar_prontos_sem_programacao; relógio plt-aviso-prontos-sem-programacao '30 10 * * 1-6'.
+--       Só estrutura. NÃO aplicada — espera o publicador.)
+-- 37. 20261211100000_plt_aviso_da_vespera.sql  (SESSAO-80: a mensagem da véspera — plt_avisos_entrega_config (1 linha,
+--       DESLIGADA), plt_rotas_saida, plt_programacoes + nao_avisar, plt_avisos_entrega + plt_avisos_entrega_eventos (fatos só
+--       acrescentados; o aviso é projeção por gatilho); portas da tela (config, salvar, clientes, sai às, não avisar) e da máquina
+--       (preparar, anotar, fim_rodada, achar, responder, falha_whatsapp, para_encerrar); plt_fn_programadas drop + create (+ aviso,
+--       rota_aviso, nao_avisar); plt_fn_programacao_candidatos (+ aviso_cliente); catálogo + 'cliente_aviso_entrega'; relógios
+--       plt-aviso-entrega (horário da tela), plt-aviso-entrega-encerrar '55 2 * * *'. Só estrutura. NÃO aplicada — espera o publicador.)
 --    A 21 (grupos_dados_existentes) virou só conferência de leitura na SESSAO-68: achou 1 grupo sem administrador
 --    (o de teste antigo, vazio) e NÃO mexeu nele — o dono mandou deixar quieto (02/12).
 --    PENDENTE (dono): a linha da limpeza das figurinhas em plt_webhooks (evento figurinhas_limpar) não está em
 --    nenhuma atualização — sem ela a limpeza de sábado só não roda.
+--
+-- SESSAO-75 (10/12/2026 — ⏳ SÓ NO RAMO, sobe com a 74 e a 76):
+-- 34. 20261211100000…190000_plt_permissoes_*  (a SESSAO-74 renumerada: motor, catálogo, portas, políticas, conversão)
+-- 35. 20261211140000_plt_permissoes_dono_e_servidor.sql  (gatilho plt_usuarios_so_o_dono_mexe_em_admin;
+--       public.plt_fn_servidor_pode(uuid, text[]) só para a chave de serviço)
+-- 36. 20261211300000_plt_espiao.sql  (o modo espião, SEM TABELA NOVA: plt_usuarios.espiao_sessao uuid e .espiao uuid;
+--       a coluna espiao uuid default public.plt_espiao_marca() + índice parcial "where espiao is not null" + o gatilho
+--       plt_espiao_guarda + a regra restritiva plt_espiao_mundo em 31 tabelas (plt_privado.fn_espiao_tabelas());
+--       as portas plt_fn_espiao_abrir/_entrar/_voltar/_convidar/_testes/_conta_registrar/_encerrar)
+-- 37. 20261211310000…350000_plt_espiao_*  (SESSAO-75 rodada 2: nada sai, o filtro gerado nas portas de leitura,
+--       nada conta, os sinais ao vivo, "Copiar para o teste" — só estrutura, nenhuma tabela nova)
+-- 38. 20261211360000_plt_espiao_estoque.sql  (SESSAO-76: os 3 gatilhos por comando dos números do estoque e o recontar
+--       pulam a peça do teste — c.espiao is null)
+-- 39. 20261211370000_plt_espiao_portas_escrita.sql  (SESSAO-76, GERADO por scripts/permissoes/espiao-filtro.mjs: o filtro
+--       do espião nas portas que gravam + a recusa de dentro do teste nas que gravam o que não tem marca; só corpo de função)
+-- 40. 20261211380000_plt_espiao_so_o_real.sql  (SESSAO-76: a função de gatilho plt_privado.fn_espiao_so_o_real (não é
+--       security definer) e o gatilho plt_espiao_so_o_real em 12 tabelas sem marca que o navegador grava direto:
+--       de dentro de um teste, recusa — o "visto agora" (plt_presencas) ignora sem gravar)
+-- 41. 20261211400000_plt_76c_juiz.sql  (SESSAO-76c: public.plt_fn_servidor_pode_sair(uuid, text[]) só para a chave de
+--       serviço + plt_privado.fn_espiao_de; os gatilhos plt_espiao_chamada_nao_sai (4 tabelas do chat de chamadas),
+--       plt_recusa_em_portugues (7 tabelas de configuração), plt_tarefas_para_outros (plt_tarefas) e
+--       plt_espiao_marca_da_conta (plt_logs_atividade, plt_notificacoes); plt_privado.fn_ler_ou_recusar na leitura das
+--       listas de disparo — só estrutura)
+-- ✅ 34–41 (as permissões e o modo espião, 20261211100000…400000) LIGADAS no banco real pela fila em 14/12/2026, 03:39–03:41.
+--
+-- SESSAO-81 (14/12/2026 — ⏳ SÓ NO RAMO; publicação autorizada pelo dono na janela da madrugada):
+-- 42. 20261214100000_plt_81_tablets_sem_chat.sql  (DADO, autorizado 14/12: tira de plt_usuarios.permissoes_extra os 7
+--       códigos de chat e sugestões SÓ das contas conta_tablet com o cargo 'tablet'; idempotente)
+-- 43. 20261214110000_plt_81_catalogo.sql  (GERADO: plt_privado.fn_catalogo() com avisos.peca_pronta; recalcula a conta
+--       pronta de quem tem cargo — o Admin ganha a permissão nova pelo "tudo"; não gera mais fn_permissoes_da_regra)
+-- 44. 20261214120000_plt_81_peca_pronta.sql  (fn_aviso_publico_de + o público 'peca_pronta'; fn_avisos_catalogo:
+--       chegada_aguardo → 'peca_pronta'; fn_reagir_qualidade: a peça pronta vai a quem tem avisos.peca_pronta, a do
+--       ESTOQUE continua avisos.admin; DADO autorizado: o João Lucas ganha avisos.peca_pronta como ajuste)
+-- 45. 20261214130000_plt_81_espiao_marca_fechada.sql  (revoke execute de public.plt_espiao_marca() de public e anon;
+--       authenticated e service_role continuam)
+-- 46. 20261214140000_plt_81_limpeza_ninguem_le.sql  (o gatilho fn_usuario_permissoes sem as colunas antigas: sem cargo,
+--       conta de aparelho → 'tablet', o resto recusa "Escolha o cargo da pessoa."; saem fn_converter_pela_reserva,
+--       fn_permissoes_de_hoje, fn_regras_de_hoje, fn_reserva_chave, fn_permissoes_da_regra — só estrutura)
+-- 47. 20261214150000_plt_81_limpeza_apaga_colunas.sql  (DADO, autorizado 14/12 — a ÚNICA que apaga: plt_privado.
+--       fn_colunas_antigas_citadas() (o guarda) e, se ele vier vazio, DROP de plt_usuarios.papel, .modulos,
+--       .super_admin, .pode_auxiliar + plt_usuarios_papel_idx + plt_usuarios_papel_check. Falha sem apagar se alguém
+--       ainda cita. FICAM plt_usuarios.conta_tablet e plt_usuario_setores.lider_do_setor.)
+-- O plano de volta de 14/12 (scripts/permissoes/plano-de-volta.mjs) DEIXA DE VALER depois da 47.
+--
+-- SESSAO-82 (14/12/2026 — o Painel do vendedor, parte 1; ✅ LIGADAS no banco real pela fila em 14/12/2026, 23:28–23:31):
+-- 48. 20261214160000_plt_82_catalogo.sql  (GERADO: plt_privado.fn_catalogo() com comercial.painel_vendedor.ver/
+--       .ver_todos/.pedir_vaga, rotas.vagas.ver/.responder (reservadas até a 82b) e rotas.capacidade.definir; recalcula
+--       a conta pronta de quem tem cargo)
+-- 49. 20261214170000_plt_82_painel_vendedor.sql  (plt_caminhoes.carga_limite/carga_unidade/saidas_semana/saidas_sabado/
+--       visivel_vendedores; a tabela plt_saidas_fechadas (RLS, sem acesso direto); plt_usuarios.vendedor_tiny_id (único,
+--       sem leitura direta — E-50); plt_privado.fn_carga_*; as portas plt_fn_vendedor_painel/_dia/_simular/_moveis,
+--       plt_fn_capacidade_abertura, plt_fn_caminhao_capacidade_salvar, plt_fn_saida_fechar/_reabrir,
+--       plt_fn_vendedores_tiny, plt_fn_pessoa_vendedor_tiny(_definir); plt_fn_vagas_pontos só para a chave de serviço;
+--       os gatilhos do sinal 'plt-aviso:vagas'; plt_geocache e plt_caminhoes só para quem tem Rotas/entregas/endereço)
+-- 50. 20261214180000_plt_82_cargos.sql  (DADO, autorizado pelo dono 14/12 04:52: o cargo vendedor só com 9 permissões
+--       (o chat, as sugestões e o painel); adm_logistica, adm_pcp_logistica e operador_rotas ganham rotas.vagas.ver,
+--       rotas.vagas.responder e rotas.capacidade.definir; recalcula a conta pronta dessas pessoas)
+--
+-- SESSAO-82b (14/12/2026 — o pedido de vaga e a reserva com prazo; ✅ LIGADAS no banco real pela fila em 15/12/2026, 00:00–00:05):
+-- 51. 20261214190000_plt_82b_catalogo.sql  (GERADO: fn_catalogo() sem as reservadas — comercial.painel_vendedor.pedir_vaga,
+--       rotas.vagas.ver e rotas.vagas.responder passam a valer; recalcula a conta pronta de quem tem cargo)
+-- 52. 20261214195000_plt_82b_motivo_tipo.sql  (plt_motivos_tipo_ck com o tipo 'vaga_recusa', validado)
+-- 53. 20261214200000_plt_82b_pedidos_de_vaga.sql  (as tabelas plt_vagas (projeção) e plt_vagas_fatos (fatos, append-only),
+--       as duas do modo espião; plt_tempo_config.vaga_reserva_horas (padrão 48, 1–720); as portas plt_fn_vaga_* e
+--       plt_fn_vagas_* (pedir, cancelar, minhas, ligar, aceitar a sugestão, contador, lista, detalhe, aprovar com a trava
+--       da saída, recusar, desfazer, reservas, validade); o fechamento ao programar (cumprida/remarcada) por gatilho no
+--       fato; os avisos vaga_pedido e vaga_resposta; as portas da 82 com as reservas)
+-- 54. 20261214210000_plt_82b_motivos_recusa.sql  (DADO, autorizado nos pedidos da 82 e da 82b: os 4 motivos iniciais de
+--       recusa — Saída lotada, Fora da região da rota, O móvel não fica pronto até a data, Dia sem saída)
+-- (20261116010000, 20261211320000 e 20261211370000 só mudaram para rodar de novo na bateria: NÃO reaplicadas.)
+--
+-- SESSAO-84 (17/12/2026 — a variável "Data" e o aviso do domingo; ⏳ só no ramo, espera o publicador):
+-- 55. 20261217100000_plt_84_aviso_domingo.sql  (fn_avisos_catalogo + 'mensagem_domingo' (43 avisos); índices únicos
+--       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
+--       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)

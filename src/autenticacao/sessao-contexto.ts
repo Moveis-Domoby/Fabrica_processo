@@ -9,8 +9,6 @@ export interface EstadoSessao {
   /** null = sem cadastro aprovado na plataforma (conta não acessa nada). */
   perfil: Perfil | null
   vinculos: VinculoSetor[]
-  /** admin, papel líder ou líder de pelo menos um setor. */
-  ehLider: boolean
   recarregarPerfil: () => Promise<void>
   sair: () => Promise<void>
 }

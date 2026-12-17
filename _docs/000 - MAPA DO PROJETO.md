@@ -59,6 +59,7 @@ tags: [mapa, indice, moc]
 - **Automações n8n e Tiny** (pasta `Fabrica n8n/`) — comece por [[N8N - Visao Geral da Migracao]] e [[N8N - Tiny Modelos Mentais]]; problemas e riscos em [[N8N - Pendencias e Riscos]]. Todas as notas: [[MOC - Tiny e n8n]].
 - **Banco** (pasta `Supabase-fabrica/`) — [[SUPA - Visao Geral]] · o comercial: [[SUPA - Comercial - Dominio de Dados]] · [[SUPA - Comercial - Edge Functions]] · [[SUPA - Comercial - Cron e Rotinas]].
 - **Módulo Comercial** — [[MOC - Comercial]].
+- **Interleads** (pasta `Interleads/`: o atendimento, o WhatsApp oficial e a **API inteira**, com as rotas, os ids da conta e os eventos) — comece por [[000 - INTERLEADS (indice)]]. O lado da plataforma: [[PLT - Comercial - Integracao Interleads]].
 - **Atendimento** (memória de negócio, não código) — [[000 - ATENDIMENTO (indice)]] · [[ATD - Equipe - Felipe Padrao Ouro]] · [[ATD - Equipe - Gabriel]] · [[ATD - Equipe - Gessica]] · [[ATD - FAQ e Respostas Padrao]] · [[ATD - Follow-up DataCrazy - Anatomia]] · [[ATD - Follow-up DataCrazy - Defeitos]] · [[ATD - Follow-up DataCrazy - Especificacao Importavel]] · [[ATD - Follow-up DataCrazy - Fluxo v2]] · [[ATD - Por que Convertemos Pouco]] · [[ATD - Recepcao e Follow-up]].
 - **Processos fabris** — [[FAB - Estrutura de Producao (Trello e ClickUp)]] · [[FAB - Processo Alvo - Um Clique Um Evento]].
 - **Pesquisa e ideias** — [[001 - HANDOFF - Pesquisa e Ideias de Plataformas]] · [[003 - PLANO - Integracao Completa Tiny da Fabrica]].

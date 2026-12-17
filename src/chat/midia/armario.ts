@@ -99,9 +99,12 @@ export async function subir(
   })
 }
 
-/** Os links de leitura de vários arquivos numa ida (1 h). Contado nos testes. */
-export async function assinar(caminhos: string[]): Promise<Map<string, string>> {
-  const { data, error } = await supabase.storage.from(BALDE_CHAT).createSignedUrls(caminhos, 3600)
+/**
+ * Os links de leitura de vários arquivos numa ida (1 h). Contado nos testes.
+ * SESSAO-73: o armário é parâmetro (os anexos dos cards usam o deles).
+ */
+export async function assinar(caminhos: string[], balde: string = BALDE_CHAT): Promise<Map<string, string>> {
+  const { data, error } = await supabase.storage.from(balde).createSignedUrls(caminhos, 3600)
   if (error) throw new Error(mensagemDeErro(error.message))
   const saida = new Map<string, string>()
   for (const item of data ?? []) {
@@ -111,10 +114,22 @@ export async function assinar(caminhos: string[]): Promise<Map<string, string>> 
 }
 
 /** O link de baixar, com o nome de verdade (só no clique; 1 min). */
-export async function linkDeBaixar(caminho: string, nome: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(BALDE_CHAT).createSignedUrl(caminho, 60, { download: nome })
+export async function linkDeBaixar(caminho: string, nome: string, balde: string = BALDE_CHAT): Promise<string> {
+  const { data, error } = await supabase.storage.from(balde).createSignedUrl(caminho, 60, { download: nome })
   if (error || !data?.signedUrl) throw new Error(mensagemDeErro(error?.message ?? 'Não deu para baixar o arquivo.'))
   return data.signedUrl
+}
+
+/** Baixa o arquivo com o nome de verdade (o visualizador do chat e o dos cards). */
+export async function baixarArquivo(caminho: string, nome: string, balde: string = BALDE_CHAT): Promise<void> {
+  const url = await linkDeBaixar(caminho, nome, balde)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nome
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
 }
 
 /** O envio cancelado ou largado: some do armário (falhar aqui não atrapalha — a limpeza da madrugada pega). */

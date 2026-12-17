@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import type { RotaDoAviso, SeloDoAviso } from './avisoEntrega/api'
 import { supabase } from '@/lib/supabase'
 import type { SituacaoCalendario } from './calendario'
 import { cepNoTexto, pontoDaResposta, respostaDoCep } from './cepNoNavegador'
@@ -207,7 +208,7 @@ export type TipoMotivo = 'nao_entregue' | 'desfazer_entrega' | 'devolucao' | 'pa
  * da entrega fazem um registro por TipoMotivo — o stand-by não é da entrega).
  * SESSAO-39 (D-173): + os motivos do botão MOVER, pelo mesmo motivo.
  */
-export type TipoMotivoComStandby = TipoMotivo | 'standby' | 'mover' | 'entrega_parcial' | 'conferencia'
+export type TipoMotivoComStandby = TipoMotivo | 'standby' | 'mover' | 'entrega_parcial' | 'conferencia' | 'vaga_recusa'
 
 export interface Motivo {
   id: number
@@ -256,16 +257,26 @@ export async function desfazerEntrega(parametros: {
   if (error) throw new Error(error.message)
 }
 
-/** Não entregue (com motivo): o pedido volta para "Programar"; o Tiny não muda. */
+/**
+ * Não entregue (com motivo): o pedido volta para "Programar"; o Tiny não muda.
+ * ↪️ SESSAO-79: com a data combinada, a data de entrega do pedido muda na
+ * plataforma no mesmo gesto; com `colocarNaRota` (só logística e admin), ele
+ * volta programado para esse dia, no mesmo caminhão e rota, no fim da ordem.
+ */
 export async function marcarNaoEntregue(parametros: {
   cardId: number
   motivoId: number
   observacao?: string
+  /** AAAA-MM-DD, de hoje em diante. */
+  dataCombinada?: string | null
+  colocarNaRota?: boolean
 }): Promise<void> {
   const { error } = await supabase.rpc('plt_fn_entrega_nao_realizada', {
     p_card_id: parametros.cardId,
     p_motivo_id: parametros.motivoId,
     p_observacao: parametros.observacao?.trim() || null,
+    p_data_combinada: parametros.dataCombinada || null,
+    p_colocar_na_rota: !!parametros.dataCombinada && !!parametros.colocarNaRota,
   })
   if (error) throw new Error(error.message)
 }
@@ -428,6 +439,24 @@ export interface PedidoProgramacao extends Prontidao {
   contagem_total: number
   /** SESSAO-53: o pedido já teve uma parte entregue (ausente = não teve, ou o banco de antes). */
   entregue_em_parte?: EntregueEmParte | null
+  /** SESSAO-79: o transportador do Tiny quando não é entrega própria (ausente = entrega própria). */
+  transporte?: string | null
+  /** SESSAO-79: há quantos dias a última peça ficou pronta (só o pronto). */
+  pronto_ha_dias?: number | null
+  /** SESSAO-79: a última volta de rota, enquanto o pedido está fora da rota. */
+  nao_entregue?: VoltaDeRota | null
+  /** SESSAO-80: o cliente saiu da rota por não confirmar a mensagem da véspera. */
+  aviso_cliente?: { dia: string; respondido_em?: string; conversa_id?: number } | null
+}
+
+/** SESSAO-79: o último "não entregue" do pedido (o selo da lista "sem programação"). */
+export interface VoltaDeRota {
+  /** O dia da rota de onde ele voltou (AAAA-MM-DD). */
+  dia: string
+  motivo: string
+  observacao?: string
+  /** O dia combinado com o cliente (AAAA-MM-DD), quando foi dito. */
+  combinado?: string
 }
 
 /**
@@ -601,6 +630,12 @@ export interface PedidoProgramado extends Prontidao {
   contagem_total: number
   /** SESSAO-53: o pedido já teve uma parte entregue (nulo/ausente = não teve, ou o banco de antes). */
   entregue_em_parte?: EntregueEmParte | null
+  /** SESSAO-80: quem programa marcou "Não avisar" (a mensagem da véspera não sai). */
+  nao_avisar?: boolean
+  /** SESSAO-80: o selo da mensagem da véspera (nulo = nenhum; desligada = nulo). */
+  aviso?: SeloDoAviso | null
+  /** SESSAO-80: a rota — o "Sai às", a janela, a janela já enviada e os clientes removidos. */
+  rota_aviso?: RotaDoAviso | null
 }
 
 /**
@@ -1168,15 +1203,6 @@ export async function salvarDetalheEntrega(cardId: number, detalhe: string): Pro
   if (error) throw new Error(error.message)
 }
 
-/** Admin: tornar (ou deixar de ser) entregador — só "Entregas do dia" (D-115). */
-export async function definirEntregador(usuarioId: string, entregador: boolean): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_usuario_entregador', {
-    p_usuario_id: usuarioId,
-    p_entregador: entregador,
-  })
-  if (error) throw new Error(error.message)
-}
-
 /** O mapa do endereço (o ponto, quando há; senão a busca pelo texto). */
 export function linkMapaEntrega(e: EntregaDoDia): string | null {
   if (e.latitude !== null && e.longitude !== null)
@@ -1232,6 +1258,21 @@ export interface CalendarioRotas {
   dias: DiaCalendario[]
   /** O que não cabe em dia nenhum: sem rota com a previsão vencida e sem previsão. */
   fora: { atrasados_sem_rota: number; sem_previsao: number }
+  /** SESSAO-82b: as reservas dos vendedores que valem no período (ausente = o banco de antes). */
+  reservas?: ReservaNoCalendario[]
+}
+
+/** SESSAO-82b: "Reserva · vendedor · N volumes · bairro" — conta na ocupação, mas não é parada. */
+export interface ReservaNoCalendario {
+  id: number
+  dia: string
+  caminhao_id: number
+  caminhao_nome: string | null
+  rota: number
+  vendedor: string | null
+  bairro: string | null
+  cidade: string | null
+  volumes: number
 }
 
 export async function calendarioRotas(parametros: {
@@ -1376,7 +1417,14 @@ export async function removerParadaAvulsa(
     p_id: id,
     p_ordem_fica: ordemQueFica ?? null,
   })
-  if (error) throw new Error(error.message)
+  // SESSAO-76c: o banco responde com erro a parada que não existe — no toque
+  // repetido ela já saiu da rota, e isso é o que a pessoa queria (não é erro).
+  if (error && !paradaJaSaiu(error)) throw new Error(error.message)
+}
+
+/** A resposta do banco para "tirar" uma parada que não existe mais (o toque repetido). */
+export function paradaJaSaiu(erro: { code?: string; message?: string }): boolean {
+  return erro.code === 'P0002' || /não existe ou já saiu da rota/i.test(erro.message ?? '')
 }
 
 /** As paradas de um período (só a logística; até dois meses por vez). */
@@ -1556,4 +1604,6 @@ export interface ParadaAvulsa {
 export interface PedidoProgramacao {
   /** O endereço foi mudado na plataforma: o original do Tiny, para o selo do cartão. */
   endereco_plataforma?: import('./enderecoDoPedido').SeloEndereco | null
+  /** SESSAO-82b: o pedido ligado a uma reserva de vendedor que vale — o selo e o "Programar na reserva". */
+  reserva?: { id: number; dia: string; caminhao_id: number; caminhao_nome: string | null; rota: number; vendedor: string | null } | null
 }

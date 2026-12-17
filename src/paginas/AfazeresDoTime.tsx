@@ -12,6 +12,7 @@ import { membrosDoSetor } from '@/tablet/api'
 import { afazeresDoSetor, criarTarefa } from '@/afazeres/api'
 import { rotuloOrigemCard } from '@/kanban/rotulos'
 import { useAoVivo } from '@/lib/aoVivo'
+import { pode, podeAlguma, podeComoGestor } from '@/permissoes/motor'
 
 const SEM_DONO = 'sem-dono'
 
@@ -22,38 +23,39 @@ const SEM_DONO = 'sem-dono'
  * organiza, não trava — D-34).
  */
 export function AfazeresDoTime() {
-  const { perfil, vinculos, ehLider, carregando } = useSessao()
+  const { perfil, vinculos, carregando } = useSessao()
+  const cuidaDoTime = podeAlguma(perfil, ['inicio.afazeres.time', 'inicio.afazeres.todos'])
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
 
-  const souAdmin = perfil?.papel === 'admin'
+  const cuidaDeTodos = pode(perfil, 'inicio.afazeres.todos')
 
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
 
-  const setoresQueLidero = souAdmin
+  const setoresQueLidero = cuidaDeTodos
     ? setores.filter((s) => s.codigo !== 'pcp')
-    : setores.filter((s) => vinculos.some((v) => v.setor_id === s.id && v.lider_do_setor))
+    : setores.filter((s) => vinculos.some((v) => v.setor_id === s.id && v.gestor))
   const [setorTime, setSetorTime] = useState('')
   const setorTimeId = setorTime ? Number(setorTime) : (setoresQueLidero[0]?.id ?? null)
 
   const { data: doTime } = useQuery({
     queryKey: ['afazeres', 'time', setorTimeId],
     queryFn: () => afazeresDoSetor(setorTimeId!),
-    enabled: ehLider && setorTimeId !== null,
+    enabled: cuidaDoTime && setorTimeId !== null,
     staleTime: Infinity,
   })
   // SESSAO-32 (Lei §4): ao vivo pelo canal do setor — as tarefas ('tarefas') e
   // os cards ('mudou'); o relógio de 15 s saiu.
   useAoVivo(`setor_${setorTimeId ?? 0}`, [['afazeres', 'time', setorTimeId]], {
-    ligado: ehLider && setorTimeId !== null,
+    ligado: cuidaDoTime && setorTimeId !== null,
     eventos: ['tarefas', 'mudou'],
   })
   const { data: pedidosDoTime = new Map() } = usePedidosDosCards(doTime?.cards ?? [])
   const { data: membrosDoTime = [] } = useQuery({
     queryKey: ['membros-setor', setorTimeId],
     queryFn: () => membrosDoSetor(setorTimeId!),
-    enabled: ehLider && setorTimeId !== null,
+    enabled: cuidaDoTime && setorTimeId !== null,
     staleTime: 5 * 60_000,
   })
 
@@ -118,7 +120,7 @@ export function AfazeresDoTime() {
 
   if (carregando) return null
   if (!perfil) return null
-  if (!ehLider) return <Navigate to="/inicio/afazeres" replace />
+  if (!cuidaDoTime) return <Navigate to="/inicio/afazeres" replace />
 
   return (
     <div className="flex flex-col gap-4">
@@ -195,6 +197,8 @@ export function AfazeresDoTime() {
                     })),
                   ]}
                   valor={card.responsavel_id ?? SEM_DONO}
+                  // SESSAO-76c: entregar o card a uma pessoa é do gestor do setor do card
+                  desabilitado={!podeComoGestor(perfil, vinculos, 'producao.card.delegar', card.setor_atual_id)}
                   aoMudar={(v) =>
                     delegarMutacao.mutate({
                       card,

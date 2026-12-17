@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, KeyRound, ListChecks, Play } from 'lucide-react'
+import { Flag, KeyRound, ListChecks, Play, Plus } from 'lucide-react'
 import { Botao, Campo, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { FiltroDoQuadro } from '@/kanban/componentes/FiltroDoQuadro'
@@ -27,6 +27,13 @@ import { ModalLevarLote } from '@/kanban/componentes/ModalLevarLote'
 import { acaoLevaOLote, outrosDoLote } from '@/kanban/lote'
 import type { Card, Etapa } from '@/kanban/tipos'
 import { textoPecaConcluida } from '@/kanban/situacaoPlataforma'
+import { pode, podeComoGestor, podeNoSetor } from '@/permissoes/motor'
+import { Pode } from '@/permissoes/Pode'
+
+// SESSAO-76c (A-034): o "Novo card avulso" é pedaço próprio — só baixa no clique (Lei §9).
+const ModalNovoCardAvulso = lazy(() =>
+  import('@/kanban/lancamento/ModalNovoCardAvulso').then((m) => ({ default: m.ModalNovoCardAvulso })),
+)
 
 /**
  * O quadro de um setor (RF-01): etapas internas como colunas, cards de
@@ -56,14 +63,18 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   const agora = useAgora()
   const abrirCard = useAbrirCard()
 
-  const souAdmin = perfil?.papel === 'admin'
-  // SESSAO-37 (D-147): os níveis novos — logística vê tudo só olhando; a linha
-  // de produção abre os setores dela livre e os outros pelo PIN do setor.
-  const souLogistica = perfil?.papel === 'logistica'
-  const souProducao = perfil?.papel === 'producao'
+  // SESSAO-74: o que a pessoa faz aqui sai das permissões dela, neste setor.
+  const veOQuadro =
+    pode(perfil, 'producao.quadro.ver_todos') || podeNoSetor(perfil, vinculos, 'producao.quadro.ver', setorId)
+  const soOlha = !podeNoSetor(perfil, vinculos, 'producao.card.executar', setorId)
+  // SESSAO-76c: a mesma pergunta da porta de mover (quem é da logística move com o próprio PIN)
+  const podeMoverCard = pode(perfil, 'producao.card.mover') || pode(perfil, 'producao.pin.mover_logistica')
+  // SESSAO-76c (A-034): o card avulso nasce no quadro do setor para quem pode criar
+  const [criandoAvulso, setCriandoAvulso] = useState(false)
+  /** Não é do setor, mas pode abrir com o PIN de entrada dele. */
+  const pedePin = !veOQuadro && pode(perfil, 'producao.quadro.espiar_pin')
   const [, marcarDestravado] = useState(0)
   const destravadoAqui = setoresDestravados.has(setorId)
-  const vinculoAqui = vinculos.find((v) => v.setor_id === setorId)
 
   const { data: setores = [], isPending: carregandoSetores } = useQuery({
     queryKey: ['setores'],
@@ -255,11 +266,9 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
 
   if (
     !carregando &&
-    !souAdmin &&
-    !vinculoAqui &&
-    !souLogistica &&
-    // a linha de produção chega até aqui para a tela do PIN decidir
-    !souProducao
+    !veOQuadro &&
+    // quem pode espiar chega até aqui para a tela do PIN decidir
+    !pedePin
   )
     return <Navigate to="/" replace />
   if (!perfil) return null
@@ -270,7 +279,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
 
   // SESSAO-37 (D-147): a linha de produção abre livre os setores DELA; outro
   // setor só depois do PIN de entrada daquele setor (conferido no servidor).
-  if (souProducao && !vinculoAqui && !destravadoAqui) {
+  if (pedePin && !destravadoAqui) {
     return (
       <div className="flex flex-col gap-3">
         <CabecalhoDaTela titulo={setor.nome} />
@@ -312,13 +321,13 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   }
 
   const terminal = setor.papel_no_fluxo === 'terminal'
-  const podeGerirEtapas = souAdmin || vinculoAqui?.lider_do_setor === true
+  const podeGerirEtapas = podeComoGestor(perfil, vinculos, 'configuracoes.setores.etapas', setorId)
   const setorAtual = setor
 
   function aoSoltarNaEtapa(card: Card, etapaId: number | null, loteTodo: boolean | null = null) {
     // SESSAO-37 (D-147): o nível logística acompanha só olhando (o banco
     // recusa de todo jeito — aqui a tela poupa o gesto).
-    if (souLogistica) {
+    if (soOlha) {
       notificar({
         titulo: 'A logística acompanha a produção só olhando',
         descricao: 'Mover e executar é gesto do pessoal da produção.',
@@ -327,6 +336,24 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
       return
     }
     const acao = acaoAoSoltar({ setor: setorAtual, etapas, card, etapaDestinoId: etapaId })
+    // SESSAO-76c: mover (de etapa, para outro setor ou concluindo) é uma permissão própria
+    if ((acao.tipo === 'mover' || acao.tipo === 'encaminhar' || acao.tipo === 'concluir') && !podeMoverCard) {
+      notificar({ titulo: 'Você não tem a permissão de mover card.', tom: 'atencao' })
+      return
+    }
+    // o card que espera o parecer da qualidade só começa com o parecer de quem pode dá-lo
+    if (
+      acao.tipo === 'iniciar' &&
+      card.parecer_pendente_id != null &&
+      !podeNoSetor(perfil, vinculos, 'producao.qualidade.parecer', setorId)
+    ) {
+      notificar({
+        titulo: 'Este card espera o parecer da qualidade',
+        descricao: 'Você não tem a permissão de dar o parecer — peça a quem pode.',
+        tom: 'atencao',
+      })
+      return
+    }
     // SESSAO-42 ("Concluir o lote"): o card montado junto com outros que ainda
     // rodam, solto numa etapa que leva adiante — pergunta antes: só ele ou o lote?
     if (loteTodo === null && acaoLevaOLote(acao)) {
@@ -433,6 +460,11 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
             </Botao>
           </Link>
         )}
+        <Pode permissao="producao.avulso.criar">
+          <Botao variante="secundaria" icone={<Plus />} onClick={() => setCriandoAvulso(true)}>
+            Novo card avulso
+          </Botao>
+        </Pode>
         <FiltroDoQuadro
           texto={filtroQuadro.texto}
           aoMudar={filtroQuadro.mudar}
@@ -449,9 +481,13 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
         agora={agora}
         setores={setores}
         aoSoltarNaEtapa={(card, etapaId) => aoSoltarNaEtapa(card, etapaId)}
-        aoAbrirConcluir={(card) => card.tipo === 'avulso' && setConcluindoAvulso(card)}
+        aoAbrirConcluir={
+          pode(perfil, 'producao.avulso.concluir')
+            ? (card) => card.tipo === 'avulso' && setConcluindoAvulso(card)
+            : undefined
+        }
         // SESSAO-42 ("Montar juntos"): só no setor que monta em lote (o quadro decide pela régua).
-        aoMontarJuntos={souLogistica ? undefined : (cards) => mutacaoMontar.mutate(cards)}
+        aoMontarJuntos={soOlha || !pode(perfil, 'producao.card.montar_juntos') ? undefined : (cards) => mutacaoMontar.mutate(cards)}
         montandoJuntos={mutacaoMontar.isPending}
         camposPorCard={camposPorCard}
         carregando={quadro.carregando}
@@ -469,7 +505,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
           temposPorCard,
           // SESSAO-36 (D-146): no computador o Auxiliar age pela própria sessão.
           // SESSAO-37 (D-147): a logística só olha — sem gesto nenhum.
-          ...(souLogistica
+          ...(soOlha
             ? {}
             : {
                 aoAuxiliar: (card: Card) => mutacaoAuxiliar.mutate(card.id),
@@ -478,6 +514,16 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
               }),
         }}
       />
+
+      {criandoAvulso && (
+        <Suspense fallback={null}>
+          <ModalNovoCardAvulso
+            aberto
+            setorInicial={{ id: setor.id, nome: setor.nome }}
+            aoFechar={() => setCriandoAvulso(false)}
+          />
+        </Suspense>
+      )}
 
       <ModalPausarGeral
         aberto={pausarGeralAberto}

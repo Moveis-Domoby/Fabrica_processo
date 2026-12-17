@@ -5,8 +5,10 @@ import {
   Check,
   Copy,
   Crown,
+  Eye,
   MessageCircle,
   Pencil,
+  SlidersHorizontal,
   Trash2,
   UserRoundPlus,
 } from 'lucide-react'
@@ -22,7 +24,6 @@ import {
 } from '@/componentes/ui'
 import type { ColunaTabela } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
-import { supabase } from '@/lib/supabase'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import {
   arquivarUsuario,
@@ -31,58 +32,14 @@ import {
   excluirUsuario,
 } from '@/autenticacao/api'
 import type { UsuarioCriado } from '@/autenticacao/api'
-import { ehSoEntregador, ROTULO_PAPEL } from '@/autenticacao/tipos'
-import { definirEntregador } from '@/rotas/api'
-import { definirModoTv } from '@/dashboards/tempos/api'
-import type { Papel, Perfil } from '@/autenticacao/tipos'
+import { buscarEquipe } from '@/permissoes/api'
+import type { PessoaDaEquipe } from '@/permissoes/api'
+import { ROTULO_NIVEL } from '@/permissoes/catalogo'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { buscarSetores } from '@/kanban/api'
 import { EditarUsuario } from './equipe/EditarUsuario'
-import type { PessoaDaEquipe } from './equipe/EditarUsuario'
+import { CamposDeAcesso } from './equipe/CamposDeAcesso'
 
-type LinhaEquipe = PessoaDaEquipe
-
-/**
- * SESSAO-55 (Lei §2): a Equipe numa requisição — as pessoas e os vínculos de
- * setor vêm da porta de abertura da tela (antes eram 2 leituras). A porta lê as
- * mesmas colunas do perfil, com a mesma permissão de quem pede.
- */
-async function buscarEquipe(): Promise<LinhaEquipe[]> {
-  // A conta do tablet de cada setor é do APARELHO, não de uma pessoa: fica
-  // fora da Equipe (arquivá-la por engano trava o tablet do setor) — a porta
-  // já a deixa de fora.
-  const { data, error } = await supabase.rpc('plt_fn_equipe_abertura')
-  if (error) throw new Error(`Não deu para carregar a equipe: ${error.message}`)
-  const { pessoas, vinculos } = (data ?? { pessoas: [], vinculos: [] }) as {
-    pessoas: Perfil[]
-    vinculos: {
-      usuario_id: string
-      setor_id: number
-      lider_do_setor: boolean
-      setor: { nome: string } | null
-    }[]
-  }
-  const setoresPorPessoa = new Map<string, string[]>()
-  const listaPorPessoa = new Map<string, { nome: string; lider: boolean }[]>()
-  const vinculosPorPessoa = new Map<string, { setor_id: number; lider: boolean }[]>()
-  for (const v of vinculos) {
-    if (!v.setor) continue
-    const lista = setoresPorPessoa.get(v.usuario_id) ?? []
-    lista.push(v.lider_do_setor ? `${v.setor.nome} (líder)` : v.setor.nome)
-    setoresPorPessoa.set(v.usuario_id, lista)
-    const pilulas = listaPorPessoa.get(v.usuario_id) ?? []
-    pilulas.push({ nome: v.setor.nome, lider: v.lider_do_setor })
-    listaPorPessoa.set(v.usuario_id, pilulas)
-    const ids = vinculosPorPessoa.get(v.usuario_id) ?? []
-    ids.push({ setor_id: Number(v.setor_id), lider: v.lider_do_setor })
-    vinculosPorPessoa.set(v.usuario_id, ids)
-  }
-  return pessoas.map((p) => ({
-    ...p,
-    setores: (setoresPorPessoa.get(p.id) ?? []).join(' · ') || '—',
-    listaSetores: listaPorPessoa.get(p.id) ?? [],
-    vinculos: vinculosPorPessoa.get(p.id) ?? [],
-  }))
-}
 
 const FORMULARIO_VAZIO = {
   nome: '',
@@ -90,40 +47,48 @@ const FORMULARIO_VAZIO = {
   usuario: '',
   cpf: '',
   telefone: '',
-  papel: 'operador' as Papel,
   pin: '',
-  /** SESSAO-30 (D-115): o tipo "Entregador (só ROTAS)" — operador com o módulo de entregas. */
-  entregador: false,
-  /** SESSAO-43 (F3): a conta só da TV do galpão — operador só com o módulo "tv". */
-  soTv: false,
+  cargoId: null as number | null,
+  areas: [] as string[],
 }
 
-/** Gestão mínima de usuários e convites (RF-20/RF-21) — o painel completo é a SESSAO-14. */
+/**
+ * Configurações › Gestão da equipe. ↩️ SESSAO-74: cada pessoa com o nível, a área,
+ * o cargo, os setores, o selo "personalizado" e a última atividade. O admin vê todo
+ * mundo e mexe em quem está abaixo; o gestor vê e mexe só no time dele.
+ */
 export function Equipe() {
-  const { perfil, vinculos } = useSessao()
+  const { perfil } = useSessao()
+  const { pode } = usePermissao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
 
-  const souAdmin = perfil?.papel === 'admin'
-  const meusSetoresLiderados = useMemo(
-    () => vinculos.filter((v) => v.lider_do_setor).map((v) => v.setor_id),
-    [vinculos],
-  )
 
-  const { data: equipe = [], isPending: carregandoEquipe } = useQuery({
-    queryKey: ['equipe'],
-    queryFn: buscarEquipe,
-  })
+  const {
+    data: tela,
+    isPending: carregandoEquipe,
+    error: erroEquipe,
+  } = useQuery({ queryKey: ['equipe'], queryFn: buscarEquipe })
+  const [filtroNivel, setFiltroNivel] = useState('todos')
+  const [filtroArea, setFiltroArea] = useState('todas')
+  const equipe = useMemo(
+    () =>
+      (tela?.pessoas ?? []).filter(
+        (p) => (filtroNivel === 'todos' || p.nivel === filtroNivel) && (filtroArea === 'todas' || p.areas.includes(filtroArea)),
+      ),
+    [tela, filtroNivel, filtroArea],
+  )
+  const niveisNaLista = [...new Set((tela?.pessoas ?? []).map((p) => p.nivel))]
+  const nomesDasAreas = (codigos: string[]) =>
+    codigos.map((c) => tela?.areas.find((a) => a.codigo === c)?.nome ?? c).join(', ') || '—'
   // D-49: arquivado sai da lista do dia a dia — vive atrás do botão "Arquivados".
   const [verArquivados, setVerArquivados] = useState(false)
   const ativos = useMemo(() => equipe.filter((p) => !p.arquivado_em), [equipe])
   const arquivados = useMemo(() => equipe.filter((p) => p.arquivado_em), [equipe])
   const { data: setores = [] } = useQuery({ queryKey: ['setores'], queryFn: () => buscarSetores() })
 
-  // Líder só cadastra nos setores em que é líder (a Edge Function confere de novo).
-  const setoresDisponiveis = souAdmin
-    ? setores
-    : setores.filter((s) => meusSetoresLiderados.includes(s.id))
+  // O gestor só cadastra e vincula nos setores que gere (o servidor confere de novo).
+  const setoresDisponiveis = setores.filter((s) => tela?.setores_que_giro.includes(s.id))
 
   const [modalNovo, setModalNovo] = useState(false)
   const [formulario, setFormulario] = useState(FORMULARIO_VAZIO)
@@ -134,11 +99,11 @@ export function Equipe() {
   const [linkCopiado, setLinkCopiado] = useState(false)
 
   // Pedido do dono (19/10): UMA caneta por pessoa — edita tudo num lugar só.
-  const [alvoEdicao, setAlvoEdicao] = useState<LinhaEquipe | null>(null)
+  const [alvoEdicao, setAlvoEdicao] = useState<PessoaDaEquipe | null>(null)
 
   // Arquivar / excluir (SESSAO-22 / D-49) — modais da casa, nada do navegador.
-  const [alvoArquivar, setAlvoArquivar] = useState<LinhaEquipe | null>(null)
-  const [alvoExcluir, setAlvoExcluir] = useState<LinhaEquipe | null>(null)
+  const [alvoArquivar, setAlvoArquivar] = useState<PessoaDaEquipe | null>(null)
+  const [alvoExcluir, setAlvoExcluir] = useState<PessoaDaEquipe | null>(null)
   const [erroDestino, setErroDestino] = useState('')
   const [processando, setProcessando] = useState(false)
 
@@ -151,7 +116,7 @@ export function Equipe() {
       notificar({
         titulo: `${alvoArquivar.nome} arquivado(a)`,
         descricao:
-          `Tudo segue registrado no nome dele(a). Realocado ao líder: ` +
+          `Tudo segue registrado no nome dele(a). Realocado ao gestor: ` +
           `${resumo.cards_realocados} card(s) delegado(s) e ${resumo.tarefas_realocadas} tarefa(s)` +
           (resumo.execucoes_encerradas > 0
             ? `; ${resumo.execucoes_encerradas} execução(ões) encerrada(s) no ato.`
@@ -167,7 +132,7 @@ export function Equipe() {
     }
   }
 
-  async function aoReativar(pessoa: LinhaEquipe) {
+  async function aoReativar(pessoa: PessoaDaEquipe) {
     try {
       await desarquivarUsuario(pessoa.id)
       notificar({
@@ -206,23 +171,6 @@ export function Equipe() {
     }
   }
 
-  function alternarSetor(id: number) {
-    setSetoresEscolhidos((atual) => {
-      const novo = new Map(atual)
-      if (novo.has(id)) novo.delete(id)
-      else novo.set(id, false)
-      return novo
-    })
-  }
-
-  function alternarLiderDe(id: number) {
-    setSetoresEscolhidos((atual) => {
-      const novo = new Map(atual)
-      if (novo.has(id)) novo.set(id, !novo.get(id))
-      return novo
-    })
-  }
-
   async function aoCriar() {
     const dados = formulario
     if (!dados.nome.trim()) return setErroFormulario('Informe o nome.')
@@ -233,17 +181,7 @@ export function Equipe() {
       )
     if (dados.cpf.replace(/\D/g, '').length !== 11)
       return setErroFormulario('Informe o CPF completo — a matrícula é gerada a partir dele.')
-    // D-52: admin tem acesso a tudo — o setor é opcional só para ele.
-    const papelFinal = souAdmin ? dados.papel : 'operador'
-    const entregador = souAdmin && dados.entregador
-    const soTv = souAdmin && dados.soTv
-    // O entregador fica ligado à ROTAS (o banco confere de novo).
-    const rotas = setores.find((s) => s.codigo === 'rotas')
-    const vinculos = new Map(setoresEscolhidos)
-    if (entregador && rotas) vinculos.set(rotas.id, false)
-    // SESSAO-37 (D-147): a logística também pode nascer sem setor — o nível já dá o acesso.
-    if (!['admin', 'logistica'].includes(papelFinal) && !soTv && vinculos.size === 0)
-      return setErroFormulario('Escolha pelo menos um setor.')
+    if (dados.cargoId === null) return setErroFormulario('Escolha o cargo da pessoa.')
     if (dados.pin && !/^[0-9]{2,4}$/.test(dados.pin))
       return setErroFormulario('PIN: 2 a 4 dígitos, só números.')
 
@@ -256,16 +194,11 @@ export function Equipe() {
         usuario: dados.usuario.trim().toLowerCase(),
         cpf: dados.cpf.replace(/\D/g, ''),
         telefone: dados.telefone.trim() || undefined,
-        papel: entregador || soTv ? 'operador' : papelFinal,
-        setores: [...vinculos.entries()].map(([setor_id, lider]) => ({
-          setor_id,
-          lider: souAdmin ? lider : false,
-        })),
+        cargo_id: dados.cargoId,
+        areas: dados.areas.length > 0 ? dados.areas : undefined,
+        setores: [...setoresEscolhidos.entries()].map(([setor_id, gestor]) => ({ setor_id, gestor })),
         pin: dados.pin || undefined,
       })
-      if (entregador) await definirEntregador(resultado.id, true)
-      // SESSAO-43 (F3): a conta da TV nasce só com o Modo TV (entra direto nele)
-      if (soTv) await definirModoTv(resultado.id, true, true)
       setCriado({ ...resultado, nome: dados.nome.trim() })
       setModalNovo(false)
       setFormulario(FORMULARIO_VAZIO)
@@ -300,7 +233,7 @@ export function Equipe() {
     }
   }
 
-  const colunas: ColunaTabela<LinhaEquipe>[] = [
+  const colunas: ColunaTabela<PessoaDaEquipe>[] = [
     {
       chave: 'matricula',
       cabecalho: 'Matrícula',
@@ -323,14 +256,28 @@ export function Equipe() {
     },
     { chave: 'usuario', cabecalho: 'Usuário', celula: (p) => p.usuario },
     {
-      chave: 'papel',
-      cabecalho: 'Papel',
-      celula: (p) => (ehSoEntregador(p) ? 'Entregador' : ROTULO_PAPEL[p.papel]),
+      chave: 'cargo',
+      cabecalho: 'Cargo',
+      celula: (p) => (
+        <span className="flex flex-col items-start gap-0.5">
+          <span>{p.cargo ?? '—'}</span>
+          <span className="text-xs text-texto-suave">
+            {ROTULO_NIVEL[p.nivel]} · {nomesDasAreas(p.areas)}
+          </span>
+          {p.personalizado && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-borda-forte px-2 text-xs text-texto-suave">
+              <SlidersHorizontal aria-hidden className="size-3" />
+              personalizado
+            </span>
+          )}
+          {p.conta_teste && <span className="text-xs text-texto-fraco">conta de teste</span>}
+        </span>
+      ),
     },
     {
       chave: 'setores',
       cabecalho: 'Setores',
-      celula: (p) => <SetoresDaPessoa lista={p.listaSetores} />,
+      celula: (p) => <SetoresDaPessoa lista={p.setores} />,
     },
     {
       chave: 'situacao',
@@ -348,14 +295,25 @@ export function Equipe() {
         ),
     },
     {
+      chave: 'atividade',
+      cabecalho: 'Última atividade',
+      celula: (p) => (
+        <span className="text-sm whitespace-nowrap tabular-nums">
+          {p.ultima_atividade
+            ? new Date(p.ultima_atividade).toLocaleString('pt-BR', { timeZone: 'America/Fortaleza', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+            : '—'}
+        </span>
+      ),
+    },
+    {
       chave: 'acoes',
-      cabecalho: 'Editar',
+      cabecalho: 'Ficha',
       celula: (p) => (
         <Botao
           variante="secundaria"
           tamanho="sm"
-          icone={<Pencil />}
-          aria-label={`Editar ${p.nome}`}
+          icone={p.pode_mexer ? <Pencil /> : <Eye />}
+          aria-label={`${p.pode_mexer ? 'Editar' : 'Ver'} ${p.nome}`}
           className="toque-seguro px-2"
           onClick={() => setAlvoEdicao(p)}
         />
@@ -369,9 +327,9 @@ export function Equipe() {
         titulo="Gestão da equipe"
         rotuloAjuda="Sobre a gestão da equipe"
         ajuda={
-          souAdmin
-            ? 'Cadastro e convites de toda a fábrica.'
-            : 'Cadastro e convites dos setores em que você é líder.'
+          pode('producao.setor.qualquer')
+            ? 'Todas as pessoas da plataforma. Você mexe em quem está abaixo do seu nível.'
+            : 'O seu time: quem está abaixo de você nos setores que você gere.'
         }
       >
         {/* D-49: os arquivados moram aqui — fora da lista do dia a dia. */}
@@ -384,10 +342,33 @@ export function Equipe() {
         >
           {verArquivados ? 'Voltar aos ativos' : `Arquivados (${arquivados.length})`}
         </Botao>
-        <Botao icone={<UserRoundPlus />} onClick={() => setModalNovo(true)}>
-          Novo usuário
-        </Botao>
+        {pode('configuracoes.equipe.cadastrar') && (
+          <Botao icone={<UserRoundPlus />} onClick={() => setModalNovo(true)}>
+            Novo usuário
+          </Botao>
+        )}
       </CabecalhoDaTela>
+
+      <div className="grid grid-cols-1 gap-3 sm:max-w-xl sm:grid-cols-2">
+        <Selecao
+          rotulo="Nível"
+          valor={filtroNivel}
+          aoMudar={setFiltroNivel}
+          opcoes={[{ valor: 'todos', rotulo: 'Todos os níveis' }, ...niveisNaLista.map((n) => ({ valor: n, rotulo: ROTULO_NIVEL[n] }))]}
+        />
+        <Selecao
+          rotulo="Área"
+          valor={filtroArea}
+          aoMudar={setFiltroArea}
+          opcoes={[{ valor: 'todas', rotulo: 'Todas as áreas' }, ...(tela?.areas ?? []).map((a) => ({ valor: a.codigo, rotulo: a.nome }))]}
+        />
+      </div>
+
+      {erroEquipe && (
+        <p className="text-sm text-danificado-forte" role="alert">
+          {erroEquipe.message}
+        </p>
+      )}
 
       <Tabela
         legenda={verArquivados ? 'Usuários arquivados' : 'Usuários da plataforma'}
@@ -454,38 +435,6 @@ export function Equipe() {
             value={formulario.telefone}
             onChange={(e) => setFormulario({ ...formulario, telefone: e.target.value })}
           />
-          {souAdmin ? (
-            <Selecao
-              rotulo="Papel"
-              opcoes={[
-                { valor: 'operador', rotulo: 'Operador' },
-                // SESSAO-37 (D-147): só os setores de produção, chat e afazeres.
-                { valor: 'producao', rotulo: 'Linha de produção' },
-                // SESSAO-37 (D-147): produção só de olhar + módulo de logística.
-                { valor: 'logistica', rotulo: 'Logística' },
-                { valor: 'lider', rotulo: 'Líder' },
-                { valor: 'admin', rotulo: 'Admin' },
-                // SESSAO-30 (D-115): vê só "Entregas do dia".
-                { valor: 'entregador', rotulo: 'Entregador (só ROTAS)' },
-                // SESSAO-43 (F3): a TV do galpão — entra direto no Modo TV.
-                { valor: 'so_tv', rotulo: 'Só Modo TV (a TV do galpão)' },
-              ]}
-              valor={
-                formulario.entregador ? 'entregador' : formulario.soTv ? 'so_tv' : formulario.papel
-              }
-              aoMudar={(v) =>
-                setFormulario(
-                  v === 'entregador'
-                    ? { ...formulario, papel: 'operador', entregador: true, soTv: false }
-                    : v === 'so_tv'
-                      ? { ...formulario, papel: 'operador', entregador: false, soTv: true }
-                      : { ...formulario, papel: v as Papel, entregador: false, soTv: false },
-                )
-              }
-            />
-          ) : (
-            <Campo rotulo="Papel" value="Operador" disabled ajuda="Líder cadastra operadores." />
-          )}
           <Campo
             rotulo="PIN do tablet (opcional)"
             inputMode="numeric"
@@ -495,52 +444,23 @@ export function Equipe() {
           />
         </div>
 
-        <fieldset className="mt-4">
-          <legend className="text-sm font-medium text-texto">
-            Setores
-            {souAdmin && formulario.papel === 'admin' && (
-              <span className="ml-1 font-normal text-texto-fraco">(opcional para admin)</span>
-            )}
-          </legend>
-          {souAdmin && formulario.papel === 'admin' && (
-            <p className="mt-1 text-sm text-texto-suave">
-              Admin tem acesso a todos os setores — vincular é opcional.
-            </p>
-          )}
-          <ul className="mt-2 flex flex-col divide-y divide-borda rounded-dm border border-borda">
-            {setoresDisponiveis.map((setor) => {
-              const marcado = setoresEscolhidos.has(setor.id)
-              const lider = setoresEscolhidos.get(setor.id) ?? false
-              return (
-                <li
-                  key={setor.id}
-                  className="flex min-h-toque-md items-center justify-between gap-3 px-3 py-1.5"
-                >
-                  <label className="flex flex-1 cursor-pointer items-center gap-3 py-1.5">
-                    <input
-                      type="checkbox"
-                      className="size-5 accent-[var(--dm-acao)]"
-                      checked={marcado}
-                      onChange={() => alternarSetor(setor.id)}
-                    />
-                    <span className="text-texto">{setor.nome}</span>
-                  </label>
-                  {souAdmin && marcado && (
-                    <label className="flex cursor-pointer items-center gap-2 py-1.5 text-sm text-texto-suave">
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-[var(--dm-acao)]"
-                        checked={lider}
-                        onChange={() => alternarLiderDe(setor.id)}
-                      />
-                      líder deste setor
-                    </label>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </fieldset>
+        {tela && (
+          <div className="mt-4 flex flex-col gap-4">
+            <CamposDeAcesso
+              tela={tela}
+              setores={setoresDisponiveis}
+              cargoId={formulario.cargoId}
+              aoMudarCargo={(id) => {
+                const area = tela.cargos.find((c) => c.id === id)?.area
+                setFormulario({ ...formulario, cargoId: id, areas: area ? [area] : [] })
+              }}
+              areas={formulario.areas}
+              aoMudarAreas={(areas) => setFormulario({ ...formulario, areas })}
+              vinculos={setoresEscolhidos}
+              aoMudarVinculos={setSetoresEscolhidos}
+            />
+          </div>
+        )}
 
         {erroFormulario && (
           <p className="mt-3 text-sm text-danificado-forte" role="alert">
@@ -593,12 +513,12 @@ export function Equipe() {
       </Modal>
 
       {/* ---------- A caneta: editar tudo da pessoa (pedido do dono, 19/10) ---------- */}
-      {alvoEdicao && (
+      {alvoEdicao && tela && (
         <EditarUsuario
           key={alvoEdicao.id}
           pessoa={alvoEdicao}
-          setores={souAdmin ? setores : setoresDisponiveis}
-          souAdmin={souAdmin}
+          tela={tela}
+          setores={setoresDisponiveis}
           meuId={perfil?.id}
           aoFechar={() => setAlvoEdicao(null)}
           aoArquivar={(p) => {
@@ -646,9 +566,9 @@ export function Equipe() {
             </li>
             <li>
               <strong className="text-texto">
-                Cards delegados e tarefas abertas passam ao líder direto
+                Cards delegados e tarefas abertas passam ao gestor
               </strong>{' '}
-              do setor de cada um, para realocar (sem líder, vêm para você).
+              do setor de cada um, para realocar (sem gestor, vêm para você).
             </li>
             <li>Dá para reativar depois — as pendências realocadas não voltam.</li>
           </ul>
@@ -726,12 +646,12 @@ const PILULAS_VISIVEIS = 3
  * Os setores da pessoa na tabela da Equipe — ↩️ ajuste do dono (06/11: "os
  * setores do usuário ficaram ruins"): pílulas compactas no padrão de nome do
  * menu, até três e um "+N" (a lista inteira no `title` e para o leitor de
- * tela), para a linha da tabela ficar baixa. Líder ganha a coroa.
+ * tela), para a linha da tabela ficar baixa. O gestor ganha a coroa.
  */
-function SetoresDaPessoa({ lista }: { lista: { nome: string; lider: boolean }[] }) {
+function SetoresDaPessoa({ lista }: { lista: { nome: string; gestor: boolean }[] }) {
   if (lista.length === 0) return <span className="text-texto-fraco">—</span>
-  const rotulo = (s: { nome: string; lider: boolean }) =>
-    s.lider ? `${nomeNoMenu(s.nome)} (líder)` : nomeNoMenu(s.nome)
+  const rotulo = (s: { nome: string; gestor: boolean }) =>
+    s.gestor ? `${nomeNoMenu(s.nome)} (gestor)` : nomeNoMenu(s.nome)
   const todos = lista.map(rotulo).join(' · ')
   const visiveis = lista.slice(0, PILULAS_VISIVEIS)
   const resto = lista.length - visiveis.length
@@ -744,7 +664,7 @@ function SetoresDaPessoa({ lista }: { lista: { nome: string; lider: boolean }[] 
           aria-hidden
           className="inline-flex items-center gap-1 rounded-full bg-superficie-sutil px-2 py-0.5 text-xs whitespace-nowrap text-texto"
         >
-          {s.lider && <Crown className="size-3 shrink-0 text-acao-ativa" />}
+          {s.gestor && <Crown className="size-3 shrink-0 text-acao-ativa" />}
           {nomeNoMenu(s.nome)}
         </span>
       ))}

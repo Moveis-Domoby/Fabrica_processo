@@ -1,50 +1,30 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, Cake, Check, Handshake, ImageUp, KeyRound, RotateCcw, Trash2, Tv } from 'lucide-react'
-import { AvatarPessoa, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
-import { supabase } from '@/lib/supabase'
+import { Archive, Cake, Check, Eye, IdCard, ImageUp, KeyRound, ListChecks, RotateCcw, Trash2 } from 'lucide-react'
+import { Abas, AvatarPessoa, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
+import { ligarVendedorTiny, listarVendedoresTiny } from '@/admin/vendedorTiny'
 import { editarUsuario, pinDefinir } from '@/autenticacao/api'
-import { ehSoEntregador, ehSoTv, temModoTv } from '@/autenticacao/tipos'
-import type { Papel, Perfil } from '@/autenticacao/tipos'
-import { definirEntregador } from '@/rotas/api'
-import { definirModoTv } from '@/dashboards/tempos/api'
 import { definirNascimento, enviarFotoPerfil, lerNascimento } from '@/perfil/api'
 import { reduzirImagem } from '@/lib/imagem'
 import type { Setor } from '@/kanban/tipos'
+import type { PessoaDaEquipe, TelaEquipe } from '@/permissoes/api'
+import { usePermissao } from '@/permissoes/usePermissao'
+import { CamposDeAcesso } from './CamposDeAcesso'
+import { PermissoesDaPessoa } from './PermissoesDaPessoa'
+import { SetoresDoTime } from './SetoresDoTime'
 
-/** A linha da Equipe com os vínculos (a caneta precisa saber os setores e quem é líder). */
-export interface PessoaDaEquipe extends Perfil {
-  setores: string
-  /** ↩️ 06/11: os setores em lista (as pílulas da tabela da Equipe). */
-  listaSetores: { nome: string; lider: boolean }[]
-  vinculos: { setor_id: number; lider: boolean }[]
-}
-
-const OPCOES_NIVEL = [
-  { valor: 'operador', rotulo: 'Operador' },
-  // SESSAO-37 (D-147): só os setores de produção, chat e afazeres.
-  { valor: 'producao', rotulo: 'Linha de produção' },
-  // SESSAO-37 (D-147): produção só de olhar + módulo de logística.
-  { valor: 'logistica', rotulo: 'Logística' },
-  { valor: 'lider', rotulo: 'Líder' },
-  { valor: 'admin', rotulo: 'Admin' },
-  // SESSAO-30 (D-115): vê só "Entregas do dia".
-  { valor: 'entregador', rotulo: 'Entregador (só ROTAS)' },
-  // SESSAO-43 (F3): a conta da TV do galpão — entra direto no Modo TV e não abre outra tela.
-  { valor: 'so_tv', rotulo: 'Só Modo TV (a TV do galpão)' },
-]
+type Aba = 'cadastro' | 'permissoes' | 'como-ve'
 
 /**
- * A CANETA da Equipe (pedido do dono, 19/10 — "remova essas opções laterais e
- * deixe apenas uma caneta para editar qualquer informação do usuário"): tudo
- * de uma pessoa num lugar só — foto, dados, nível, setores (e quem é líder),
- * auxiliar em todo setor, PIN, aniversário e, no fim, arquivar/excluir.
- * O líder vê só o PIN (como antes); o resto é do admin — e o servidor confere.
+ * A CANETA da Equipe (pedido do dono, 19/10): tudo de uma pessoa num lugar só.
+ * ↩️ SESSAO-74: o cargo no lugar do papel, as permissões dela (com os ajustes) e o
+ * "ver como esta pessoa vê". Cada bloco aparece pela permissão de quem abre; quem
+ * está no mesmo nível ou acima não se edita (o servidor confere de novo).
  */
 export function EditarUsuario({
   pessoa,
+  tela,
   setores,
-  souAdmin,
   meuId,
   aoFechar,
   aoArquivar,
@@ -52,8 +32,8 @@ export function EditarUsuario({
   aoReativar,
 }: {
   pessoa: PessoaDaEquipe
+  tela: TelaEquipe
   setores: Setor[]
-  souAdmin: boolean
   meuId: string | undefined
   aoFechar: () => void
   aoArquivar: (p: PessoaDaEquipe) => void
@@ -61,70 +41,66 @@ export function EditarUsuario({
   aoReativar: (p: PessoaDaEquipe) => void
 }) {
   const notificar = useNotificacao()
-  const clienteQuery = useQueryClient()
+  const cliente = useQueryClient()
+  const { pode } = usePermissao()
   const arquivado = pessoa.arquivado_em !== null
-  const eraEntregador = ehSoEntregador(pessoa)
-  const eraSoTv = ehSoTv(pessoa)
+  const ehEu = pessoa.id === meuId
+  const mexe = pessoa.pode_mexer && !arquivado
+  const podeEditar = mexe && pode('configuracoes.equipe.editar')
+  const podeAjustar = mexe && pode('configuracoes.permissoes.ajustar')
+  const podeNascimento = mexe && pode('configuracoes.equipe.nascimento')
 
+  const [aba, setAba] = useState<Aba>('cadastro')
   const [nome, setNome] = useState(pessoa.nome)
   const [usuario, setUsuario] = useState(pessoa.usuario)
   const [email, setEmail] = useState(pessoa.email)
   const [telefone, setTelefone] = useState(pessoa.telefone ?? '')
-  const [nivel, setNivel] = useState<string>(eraEntregador ? 'entregador' : eraSoTv ? 'so_tv' : pessoa.papel)
+  const [cargoId, setCargoId] = useState(pessoa.cargo_id)
+  const [areas, setAreas] = useState<string[]>(pessoa.areas)
   const [vinculos, setVinculos] = useState<Map<number, boolean>>(
-    () => new Map(pessoa.vinculos.map((v) => [v.setor_id, v.lider])),
+    () => new Map(pessoa.setores.map((v) => [v.setor_id, v.gestor])),
   )
-  const [podeAuxiliar, setPodeAuxiliar] = useState(Boolean(pessoa.pode_auxiliar))
-  // SESSAO-43 (F3): a permissão Modo TV junto das outras (o botão ▶ Modo TV)
-  const [modoTv, setModoTv] = useState(temModoTv(pessoa))
   const [pin, setPin] = useState('')
   const [nascimentoEditado, setNascimentoEditado] = useState<string | null>(null)
+  // SESSAO-82: o vendedor do Tiny desta pessoa (o Painel do vendedor)
+  const [vendedorEditado, setVendedorEditado] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const entradaFoto = useRef<HTMLInputElement>(null)
 
   const nascimento = useQuery({
     queryKey: ['equipe', 'nascimento', pessoa.id],
     queryFn: () => lerNascimento(pessoa.id),
-    enabled: souAdmin,
+    enabled: podeNascimento,
     gcTime: 0,
   })
-  const valorNascimento = nascimentoEditado ?? nascimento.data ?? ''
 
-  const reler = () => clienteQuery.invalidateQueries({ queryKey: ['equipe'] })
+  // SESSAO-82: uma leitura traz a lista e quem está ligado a cada código
+  const vendedores = useQuery({
+    queryKey: ['equipe', 'vendedores-tiny'],
+    queryFn: listarVendedoresTiny,
+    enabled: podeEditar,
+    gcTime: 0,
+  })
+  const vendedorAtual = vendedores.data?.find((v) => v.pessoa_id === pessoa.id)?.codigo ?? ''
+
+  const reler = () => cliente.invalidateQueries({ queryKey: ['equipe'] })
   const falhou = (titulo: string) => (e: unknown) =>
     notificar({ titulo, descricao: e instanceof Error ? e.message : undefined, tom: 'danificado' })
 
-  // ---------- salvar o cadastro (dados + nível + setores + auxiliar + aniversário) ----------
   const salvar = useMutation({
     mutationFn: async () => {
-      const entregador = nivel === 'entregador'
-      const soTv = nivel === 'so_tv'
-      const papel = (entregador || soTv ? 'operador' : nivel) as Papel
-      const lista = new Map(vinculos)
-      // o entregador fica ligado à ROTAS (o banco confere de novo)
-      const rotas = setores.find((s) => s.codigo === 'rotas')
-      if (entregador && rotas) lista.set(rotas.id, lista.get(rotas.id) ?? false)
       await editarUsuario({
         usuario_id: pessoa.id,
         nome: nome.trim(),
         usuario: usuario.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
         telefone: telefone.trim() || undefined,
-        papel,
-        setores: [...lista.entries()].map(([setor_id, lider]) => ({ setor_id, lider })),
+        cargo_id: cargoId,
+        areas: areas.join() === pessoa.areas.join() ? undefined : areas,
+        setores: [...vinculos.entries()].map(([setor_id, gestor]) => ({ setor_id, gestor })),
       })
-      if (entregador !== eraEntregador) await definirEntregador(pessoa.id, entregador)
-      // SESSAO-43: a conta só da TV (módulos = só "tv"), ou a permissão junto das outras
-      if (soTv !== eraSoTv || (!soTv && modoTv !== temModoTv(pessoa)))
-        await definirModoTv(pessoa.id, soTv || modoTv, soTv)
-      if (podeAuxiliar !== Boolean(pessoa.pode_auxiliar)) {
-        const { error } = await supabase.rpc('plt_fn_usuario_pode_auxiliar', {
-          p_usuario: pessoa.id,
-          p_pode: podeAuxiliar,
-        })
-        if (error) throw new Error(error.message)
-      }
       if (nascimentoEditado !== null) await definirNascimento(pessoa.id, nascimentoEditado || null)
+      if (vendedorEditado !== null && vendedorEditado !== vendedorAtual) await ligarVendedorTiny(pessoa.id, vendedorEditado || null)
     },
     onSuccess: async () => {
       notificar({ titulo: `Cadastro de ${nome.trim()} salvo`, tom: 'perfeito' })
@@ -140,12 +116,9 @@ export function EditarUsuario({
     if (!/^[a-z0-9._-]{3,32}$/.test(usuario.trim().toLowerCase()))
       return setErro('Nome de usuário: 3 a 32 caracteres, só letras, números, ponto, hífen ou underline.')
     if (!email.includes('@')) return setErro('Informe um e-mail válido.')
-    if (!['admin', 'logistica', 'entregador', 'so_tv'].includes(nivel) && vinculos.size === 0)
-      return setErro('Escolha pelo menos um setor.')
     salvar.mutate()
   }
 
-  // ---------- PIN (admin e líder) ----------
   const gravarPin = useMutation({
     mutationFn: () => pinDefinir(pessoa.id, pin),
     onSuccess: () => {
@@ -155,7 +128,6 @@ export function EditarUsuario({
     onError: falhou('Não deu para gravar o PIN'),
   })
 
-  // ---------- foto (admin) ----------
   const gravarFoto = useMutation({
     mutationFn: async (arquivo: File) => {
       const reduzida = await reduzirImagem(arquivo, 512)
@@ -171,39 +143,31 @@ export function EditarUsuario({
     onError: falhou('Não deu para gravar a foto'),
   })
 
-  function alternarSetor(id: number) {
-    setVinculos((atual) => {
-      const novo = new Map(atual)
-      if (novo.has(id)) novo.delete(id)
-      else novo.set(id, false)
-      return novo
-    })
-  }
-  function alternarLider(id: number) {
-    setVinculos((atual) => {
-      const novo = new Map(atual)
-      if (novo.has(id)) novo.set(id, !novo.get(id))
-      return novo
-    })
-  }
-
-  const ehEu = pessoa.id === meuId
+  const abas = [
+    { valor: 'cadastro' as const, rotulo: 'Cadastro', icone: <IdCard aria-hidden /> },
+    ...(podeAjustar
+      ? [
+          { valor: 'permissoes' as const, rotulo: 'Permissões', icone: <ListChecks aria-hidden /> },
+          { valor: 'como-ve' as const, rotulo: 'Ver como esta pessoa vê', icone: <Eye aria-hidden /> },
+        ]
+      : []),
+  ]
 
   return (
     <Modal
       aberto
       aoFechar={(v) => !v && aoFechar()}
-      titulo={`Editar ${pessoa.nome}`}
-      descricao={`Matrícula ${pessoa.matricula}${arquivado ? ' · arquivado(a)' : ''}`}
+      titulo={pessoa.nome}
+      descricao={`${pessoa.cargo ?? 'Sem cargo'} · matrícula ${pessoa.matricula}${arquivado ? ' · arquivado(a)' : ''}`}
       tamanho="galpao"
       rodape={
-        souAdmin && !arquivado ? (
+        podeEditar && aba === 'cadastro' ? (
           <>
             <Botao variante="secundaria" onClick={aoFechar}>
               Cancelar
             </Botao>
             <Botao icone={<Check />} carregando={salvar.isPending} onClick={aoSalvar}>
-              Salvar alterações
+              Salvar cadastro
             </Botao>
           </>
         ) : (
@@ -214,221 +178,159 @@ export function EditarUsuario({
       }
     >
       <div className="flex flex-col gap-5">
-        {/* ---------- foto ---------- */}
-        <div className="flex items-center gap-3">
-          <AvatarPessoa nome={pessoa.nome} foto={pessoa.foto_caminho} tamanho="lg" />
-          {souAdmin && !arquivado && (
-            <>
-              <input
-                ref={entradaFoto}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const arquivo = e.target.files?.[0]
-                  e.target.value = ''
-                  if (arquivo) gravarFoto.mutate(arquivo)
-                }}
-              />
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone={<ImageUp />}
-                carregando={gravarFoto.isPending}
-                onClick={() => entradaFoto.current?.click()}
-              >
-                Trocar foto
-              </Botao>
-            </>
-          )}
-        </div>
+        {abas.length > 1 && <Abas idBase={`pessoa-${pessoa.id}`} rotulo="O que ver desta pessoa" abas={abas} valor={aba} aoMudar={(v) => setAba(v as Aba)} />}
 
-        {/* ---------- dados, nível e setores (admin) ---------- */}
-        {souAdmin && !arquivado && (
+        {aba !== 'cadastro' && <PermissoesDaPessoa pessoa={pessoa} cargos={tela.cargos} soVer={aba === 'como-ve'} />}
+
+        {aba === 'cadastro' && (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Campo rotulo="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
-              <Campo
-                rotulo="Nome de usuário"
-                autoCapitalize="none"
-                ajuda="É com ele que a pessoa entra (ou com o e-mail)."
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
-              />
-              <Campo
-                rotulo="E-mail"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <Campo
-                rotulo="Telefone (opcional)"
-                inputMode="tel"
-                value={telefone}
-                onChange={(e) => setTelefone(e.target.value)}
-              />
-              <Selecao
-                rotulo="Nível de acesso"
-                opcoes={OPCOES_NIVEL}
-                valor={nivel}
-                aoMudar={setNivel}
-              />
-              <Campo
-                rotulo="Aniversário"
-                type="date"
-                prefixo={<Cake />}
-                min="1900-01-01"
-                max={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' })}
-                value={valorNascimento}
-                disabled={nascimento.isPending}
-                ajuda="O chat publica os parabéns no dia. Em branco = sem data."
-                onChange={(e) => setNascimentoEditado(e.target.value)}
-              />
+            <div className="flex items-center gap-3">
+              <AvatarPessoa nome={pessoa.nome} foto={pessoa.foto_caminho} tamanho="lg" />
+              {podeEditar && (
+                <>
+                  <input
+                    ref={entradaFoto}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const arquivo = e.target.files?.[0]
+                      e.target.value = ''
+                      if (arquivo) gravarFoto.mutate(arquivo)
+                    }}
+                  />
+                  <Botao variante="secundaria" tamanho="sm" icone={<ImageUp />} carregando={gravarFoto.isPending} onClick={() => entradaFoto.current?.click()}>
+                    Trocar foto
+                  </Botao>
+                </>
+              )}
             </div>
-            {ehEu && nivel !== 'admin' && (
-              <p className="text-sm text-atencao-texto">
-                Você não pode tirar o seu próprio nível de admin — peça a outro admin.
+
+            {!pessoa.pode_mexer && (
+              <p className="rounded-dm border border-borda p-3 text-sm text-texto-suave">
+                {ehEu
+                  ? 'Este é o seu cadastro. Nome, login, e-mail e foto você muda em Meu perfil; o cargo, quem está acima de você.'
+                  : 'Esta pessoa está no seu nível ou acima, então o cadastro dela não se edita por aqui.'}
               </p>
             )}
 
-            <fieldset>
-              <legend className="text-sm font-medium text-texto">
-                Setores
-                {['admin', 'logistica'].includes(nivel) && (
-                  <span className="ml-1 font-normal text-texto-fraco">(opcional neste nível)</span>
-                )}
-              </legend>
-              <ul className="mt-2 flex flex-col divide-y divide-borda rounded-dm border border-borda">
-                {setores.map((setor) => {
-                  const marcado = vinculos.has(setor.id)
-                  const lider = vinculos.get(setor.id) ?? false
-                  return (
-                    <li
-                      key={setor.id}
-                      className="flex min-h-toque-md items-center justify-between gap-3 px-3 py-1.5"
-                    >
-                      <label className="flex flex-1 cursor-pointer items-center gap-3 py-1.5">
-                        <input
-                          type="checkbox"
-                          className="size-5 accent-[var(--dm-acao)]"
-                          checked={marcado}
-                          onChange={() => alternarSetor(setor.id)}
-                        />
-                        <span className="text-texto">{setor.nome}</span>
-                      </label>
-                      {marcado && (
-                        <label className="flex cursor-pointer items-center gap-2 py-1.5 text-sm text-texto-suave">
-                          <input
-                            type="checkbox"
-                            className="size-4 accent-[var(--dm-acao)]"
-                            checked={lider}
-                            onChange={() => alternarLider(setor.id)}
-                          />
-                          líder deste setor
-                        </label>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </fieldset>
-
-            <label className="flex cursor-pointer items-center gap-3 rounded-dm border border-borda px-3 py-2">
-              <input
-                type="checkbox"
-                className="size-5 accent-[var(--dm-acao)]"
-                checked={podeAuxiliar}
-                onChange={(e) => setPodeAuxiliar(e.target.checked)}
-              />
-              <Handshake aria-hidden className="size-4 text-texto-suave" />
-              <span className="text-sm text-texto">
-                Pode ajudar em qualquer setor{' '}
-                <span className="text-texto-suave">(não só nos dele)</span>
-              </span>
-            </label>
-
-            {nivel !== 'so_tv' && (
-              <label className="flex cursor-pointer items-center gap-3 rounded-dm border border-borda px-3 py-2">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-[var(--dm-acao)]"
-                  checked={modoTv}
-                  onChange={(e) => setModoTv(e.target.checked)}
-                />
-                <Tv aria-hidden className="size-4 text-texto-suave" />
-                <span className="text-sm text-texto">
-                  Pode abrir o Modo TV{' '}
-                  <span className="text-texto-suave">(o botão abre a TV numa guia nova, para levar a outra tela)</span>
-                </span>
-              </label>
-            )}
-
-            {erro && (
-              <p className="text-sm text-danificado-forte" role="alert">
-                {erro}
-              </p>
-            )}
-          </>
-        )}
-
-        {/* ---------- PIN (admin e líder) ---------- */}
-        {!arquivado && (
-          <form
-            className="flex flex-wrap items-end gap-2 rounded-dm border border-borda p-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (/^[0-9]{2,4}$/.test(pin)) gravarPin.mutate()
-            }}
-          >
-            <div className="w-40">
-              <Campo
-                rotulo="PIN novo"
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="2 a 4 dígitos"
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              />
-            </div>
-            <Botao
-              type="submit"
-              variante="secundaria"
-              icone={<KeyRound />}
-              carregando={gravarPin.isPending}
-              disabled={!/^[0-9]{2,4}$/.test(pin)}
-            >
-              Gravar PIN
-            </Botao>
-            <p className="w-full text-xs text-texto-fraco">
-              Identifica a pessoa no tablet do setor. Ninguém consegue ler o PIN depois — para
-              trocar, grave um novo. Não pode repetir o PIN de outra pessoa nem de um setor.
-            </p>
-          </form>
-        )}
-
-        {/* ---------- arquivar / excluir / reativar (admin, nunca a si mesmo) ---------- */}
-        {souAdmin && !ehEu && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-4">
-            {arquivado ? (
-              <Botao variante="secundaria" icone={<RotateCcw />} onClick={() => aoReativar(pessoa)}>
-                Reativar
-              </Botao>
-            ) : (
+            {podeEditar && (
               <>
-                <Botao variante="secundaria" icone={<Archive />} onClick={() => aoArquivar(pessoa)}>
-                  Arquivar
-                </Botao>
-                <Botao variante="perigo" icone={<Trash2 />} onClick={() => aoExcluir(pessoa)}>
-                  Excluir
-                </Botao>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Campo rotulo="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
+                  <Campo rotulo="Nome de usuário" autoCapitalize="none" ajuda="É com ele que a pessoa entra (ou com o e-mail)." value={usuario} onChange={(e) => setUsuario(e.target.value)} />
+                  <Campo rotulo="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Campo rotulo="Telefone (opcional)" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+                  {podeNascimento && (
+                    <Campo
+                      rotulo="Aniversário"
+                      type="date"
+                      prefixo={<Cake />}
+                      min="1900-01-01"
+                      max={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' })}
+                      value={nascimentoEditado ?? nascimento.data ?? ''}
+                      disabled={nascimento.isPending}
+                      ajuda="O chat publica os parabéns no dia. Em branco = sem data."
+                      onChange={(e) => setNascimentoEditado(e.target.value)}
+                    />
+                  )}
+                  <Selecao
+                    rotulo="Vendedor no Tiny"
+                    placeholder={vendedores.isPending ? 'Carregando…' : 'Nenhum'}
+                    desabilitado={vendedores.isPending || vendedores.isError}
+                    ajuda="No Painel do vendedor, os clientes dos pedidos deste vendedor aparecem inteiros para esta pessoa."
+                    opcoes={[
+                      { valor: 'nenhum', rotulo: 'Nenhum' },
+                      ...(vendedores.data ?? []).map((v) => ({
+                        valor: v.codigo,
+                        rotulo: v.pessoa && v.pessoa_id !== pessoa.id ? `${v.nome} (ligado a ${v.pessoa})` : v.nome,
+                        desabilitada: v.pessoa_id !== null && v.pessoa_id !== pessoa.id,
+                      })),
+                    ]}
+                    valor={(vendedorEditado ?? vendedorAtual) || 'nenhum'}
+                    aoMudar={(v) => setVendedorEditado(v === 'nenhum' ? '' : v)}
+                  />
+                </div>
+                <CamposDeAcesso
+                  tela={tela}
+                  setores={setores}
+                  cargoAtual={pessoa.cargo_id !== null ? { id: pessoa.cargo_id, nome: pessoa.cargo ?? '' } : null}
+                  cargoId={cargoId}
+                  aoMudarCargo={(id) => {
+                    setCargoId(id)
+                    const area = tela.cargos.find((c) => c.id === id)?.area
+                    if (id !== pessoa.cargo_id && area) setAreas([area])
+                    else setAreas(pessoa.areas)
+                  }}
+                  areas={areas}
+                  aoMudarAreas={setAreas}
+                  vinculos={vinculos}
+                  aoMudarVinculos={setVinculos}
+                />
+                {erro && (
+                  <p className="text-sm text-danificado-forte" role="alert">
+                    {erro}
+                  </p>
+                )}
               </>
             )}
-            <span className="text-xs text-texto-fraco">
-              Arquivar tira o acesso e guarda tudo no nome dela; excluir só vale para quem ainda não
-              tem nada registrado.
-            </span>
-          </div>
+
+            {/* SESSAO-76c (B-047): quem só põe e tira gente dos setores (o Gestor) vê os setores que gere */}
+            {mexe && !podeEditar && <SetoresDoTime pessoa={pessoa} setores={setores} />}
+
+            {(mexe || (ehEu && pode('configuracoes.equipe.editar'))) && pode('configuracoes.equipe.pin') && (
+              <form
+                className="flex flex-wrap items-end gap-2 rounded-dm border border-borda p-3"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (/^[0-9]{2,4}$/.test(pin)) gravarPin.mutate()
+                }}
+              >
+                <div className="w-40">
+                  <Campo
+                    rotulo="PIN novo"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="2 a 4 dígitos"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  />
+                </div>
+                <Botao type="submit" variante="secundaria" icone={<KeyRound />} carregando={gravarPin.isPending} disabled={!/^[0-9]{2,4}$/.test(pin)}>
+                  Gravar PIN
+                </Botao>
+                <p className="w-full text-xs text-texto-fraco">
+                  Identifica a pessoa no tablet do setor. Ninguém consegue ler o PIN depois — para trocar, grave um
+                  novo. Não pode repetir o PIN de outra pessoa nem de um setor.
+                </p>
+              </form>
+            )}
+
+            {pessoa.pode_mexer && (pode('configuracoes.equipe.arquivar') || pode('configuracoes.equipe.excluir')) && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-4">
+                {arquivado
+                  ? pode('configuracoes.equipe.arquivar') && (
+                      <Botao variante="secundaria" icone={<RotateCcw />} onClick={() => aoReativar(pessoa)}>
+                        Reativar
+                      </Botao>
+                    )
+                  : pode('configuracoes.equipe.arquivar') && (
+                      <Botao variante="secundaria" icone={<Archive />} onClick={() => aoArquivar(pessoa)}>
+                        Arquivar
+                      </Botao>
+                    )}
+                {!arquivado && pode('configuracoes.equipe.excluir') && (
+                  <Botao variante="perigo" icone={<Trash2 />} onClick={() => aoExcluir(pessoa)}>
+                    Excluir
+                  </Botao>
+                )}
+                <span className="text-xs text-texto-fraco">
+                  Arquivar tira o acesso e guarda tudo no nome dela; excluir só vale para quem ainda não tem nada registrado.
+                </span>
+              </div>
+            )}
+          </>
         )}
       </div>
     </Modal>

@@ -254,7 +254,7 @@ export function Compositor({
       <form onSubmit={enviar} className="relative flex items-end gap-1.5 p-2">
         <EncaixeEmoji {...propsEncaixe} />
         {/* SESSAO-66: a enquete (grupos e canais) é um item do clipe */}
-        <EncaixeAnexo {...propsEncaixe} comEnquete={emGrupo && !editando} />
+        <EncaixeAnexo {...propsEncaixe} comEnquete={emGrupo && !editando} eu={eu} />
         <label htmlFor={`chat-texto-${conversaId}`} className="sr-only">
           {editando ? 'Editar a mensagem' : 'Mensagem'}
         </label>

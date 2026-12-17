@@ -42,8 +42,8 @@ export async function moverParaFila(parametros: {
 
 /**
  * O botão aparece? Só no card de produção (peça ou avulso) vivo, num setor de
- * produção. No computador/celular, só para quem é líder (de qualquer setor) ou
- * admin — o nível logística nunca; no tablet do setor, aparece pelo estado e o
+ * produção. No computador/celular, só para quem tem a permissão de mover para
+ * a fila (SESSAO-74); no tablet do setor, aparece pelo estado e o
  * banco decide com o PIN (como o Pausar).
  */
 export function mostraMover(parametros: {
@@ -51,11 +51,11 @@ export function mostraMover(parametros: {
   vivo: boolean
   papelDoSetor: 'entrada' | 'producao' | 'terminal' | null | undefined
   tablet: boolean
-  ehLider: boolean
-  nivelLogistica: boolean
+  /** Tem a permissão "mover para a fila de outro setor". */
+  liberado: boolean
 }): boolean {
-  const { card, vivo, papelDoSetor, tablet, ehLider, nivelLogistica } = parametros
+  const { card, vivo, papelDoSetor, tablet, liberado } = parametros
   if (!vivo || papelDoSetor !== 'producao') return false
   if (card.tipo !== 'unidade' && card.tipo !== 'avulso') return false
-  return tablet || (ehLider && !nivelLogistica)
+  return tablet || liberado
 }

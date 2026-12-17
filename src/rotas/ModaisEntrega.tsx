@@ -5,6 +5,8 @@ import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { desfazerEntrega, listarMotivos, marcarDevolvido, marcarNaoEntregue } from './api'
 import type { TipoMotivo } from './api'
+import { regraDataCombinada } from './dataCombinada'
+import { diaCurto, hojeNaFabrica } from './diaDaEntrega'
 
 /** O pedido em que se está mexendo (o mínimo que os modais mostram). */
 export interface PedidoDaEntrega {
@@ -89,6 +91,7 @@ export function ModalMotivoEntrega({
   reabrir = false,
   pedido,
   pecas,
+  podeProgramar = false,
   aoFechar,
 }: {
   tipo: Exclude<TipoMotivo, 'pausa' | 'saida'>
@@ -100,6 +103,11 @@ export function ModalMotivoEntrega({
    * marcadas de início). Só no "Pedido devolvido".
    */
   pecas?: { id: number; rotulo: string }[]
+  /**
+   * SESSAO-79: quem pode programar (logística e admin) vê, no "Não entregue" com a
+   * data combinada, o "Já colocar na rota de dd/mm" (marcado). O entregador não.
+   */
+  podeProgramar?: boolean
   aoFechar: () => void
 }) {
   const notificar = useNotificacao()
@@ -109,6 +117,10 @@ export function ModalMotivoEntrega({
   const [motivoId, setMotivoId] = useState<number | null>(null)
   const [observacao, setObservacao] = useState('')
   const [escolhidas, setEscolhidas] = useState<number[]>(() => (pecas ?? []).map((p) => p.id))
+  // SESSAO-79: "Para quando ficou combinado?" (só no "Não entregue") e o "Já colocar na rota"
+  const [dataCombinada, setDataCombinada] = useState('')
+  const [colocarNaRota, setColocarNaRota] = useState(true)
+  const hoje = hojeNaFabrica()
 
   const { data: motivos = [], isPending } = useQuery({
     queryKey: ['motivos', tipo],
@@ -116,6 +128,14 @@ export function ModalMotivoEntrega({
     enabled: pedido !== null,
     staleTime: 5 * 60_000,
   })
+
+  const motivoEscolhido = motivos.find((m) => m.id === motivoId) ?? null
+  const regraData =
+    tipo === 'nao_entregue' && motivoEscolhido ? regraDataCombinada(motivoEscolhido.texto) : null
+  const dataValendo = regraData !== null && regraData !== 'escondida' && dataCombinada ? dataCombinada : null
+  const dataNoPassado = dataValendo !== null && dataValendo < hoje
+  const faltaData = regraData === 'obrigatoria' && !dataValendo
+  const vaiNaRota = podeProgramar && dataValendo !== null && colocarNaRota
 
   const confirmar = useMutation({
     mutationFn: () =>
@@ -126,9 +146,23 @@ export function ModalMotivoEntrega({
             observacao,
             pecas: escolhidas,
           })
-        : textos.acao({ cardId: pedido!.card_id, motivoId: motivoId!, observacao }),
+        : tipo === 'nao_entregue'
+          ? marcarNaoEntregue({
+              cardId: pedido!.card_id,
+              motivoId: motivoId!,
+              observacao,
+              dataCombinada: dataValendo,
+              colocarNaRota: vaiNaRota,
+            })
+          : textos.acao({ cardId: pedido!.card_id, motivoId: motivoId!, observacao }),
     onSuccess: async () => {
-      notificar({ titulo: `Pedido ${pedido?.numero}: ${textos.feito}`, tom: 'perfeito' })
+      const feito =
+        tipo === 'nao_entregue' && dataValendo
+          ? vaiNaRota
+            ? `não entregue — volta na rota de ${diaCurto(dataValendo)}`
+            : `não entregue — combinado para ${diaCurto(dataValendo)}`
+          : textos.feito
+      notificar({ titulo: `Pedido ${pedido?.numero}: ${feito}`, tom: 'perfeito' })
       aoFechar()
       await Promise.all(
         CHAVES_ENTREGA.map((queryKey) => clienteQuery.invalidateQueries({ queryKey })),
@@ -153,7 +187,8 @@ export function ModalMotivoEntrega({
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          if (motivoId !== null && (!pecas || escolhidas.length > 0)) confirmar.mutate()
+          if (motivoId !== null && (!pecas || escolhidas.length > 0) && !faltaData && !dataNoPassado)
+            confirmar.mutate()
         }}
       >
         <p className="text-sm text-texto-suave">{textos.explica}</p>
@@ -202,6 +237,40 @@ export function ModalMotivoEntrega({
             ))}
           </div>
         </fieldset>
+        {regraData !== null && regraData !== 'escondida' && (
+          <div className="flex flex-col gap-2">
+            <Campo
+              type="date"
+              rotulo={
+                regraData === 'obrigatoria'
+                  ? 'Para quando ficou combinado?'
+                  : 'Para quando ficou combinado? (opcional)'
+              }
+              ajuda="Vira a data de entrega do pedido aqui na plataforma (o Tiny não muda)."
+              min={hoje}
+              required={regraData === 'obrigatoria'}
+              value={dataCombinada}
+              onChange={(e) => setDataCombinada(e.target.value)}
+              erro={dataNoPassado ? 'A data combinada é de hoje em diante.' : undefined}
+            />
+            {podeProgramar && dataValendo && !dataNoPassado && (
+              <label className="flex min-h-toque-md cursor-pointer items-start gap-2 text-sm text-texto">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--dm-acao)]"
+                  checked={colocarNaRota}
+                  onChange={(e) => setColocarNaRota(e.target.checked)}
+                />
+                <span>
+                  Já colocar na rota de {diaCurto(dataValendo)}
+                  <span className="block text-xs text-texto-suave">
+                    No mesmo caminhão e na mesma rota de onde saiu, no fim da ordem.
+                  </span>
+                </span>
+              </label>
+            )}
+          </div>
+        )}
         <Campo
           rotulo="Detalhe (opcional)"
           placeholder="Ex.: volta amanhã depois das 10h"
@@ -220,7 +289,12 @@ export function ModalMotivoEntrega({
                 <Undo2 />
               )
             }
-            disabled={motivoId === null || (pecas !== undefined && escolhidas.length === 0)}
+            disabled={
+              motivoId === null ||
+              (pecas !== undefined && escolhidas.length === 0) ||
+              faltaData ||
+              dataNoPassado
+            }
             carregando={confirmar.isPending}
           >
             {textos.botao}

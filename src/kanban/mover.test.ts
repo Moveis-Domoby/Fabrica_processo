@@ -8,22 +8,20 @@ describe('mostraMover', () => {
     vivo: true,
     papelDoSetor: 'producao' as const,
     tablet: false,
-    ehLider: true,
-    nivelLogistica: false,
+    liberado: true,
   }
 
-  it('aparece para o líder (ou admin) na peça e no card avulso de um setor de produção', () => {
+  it('aparece para quem tem a permissão na peça e no card avulso de um setor de produção', () => {
     expect(mostraMover(base)).toBe(true)
     expect(mostraMover({ ...base, card: { tipo: 'avulso' } })).toBe(true)
   })
 
-  it('não aparece para quem não é líder nem para o nível logística', () => {
-    expect(mostraMover({ ...base, ehLider: false })).toBe(false)
-    expect(mostraMover({ ...base, nivelLogistica: true })).toBe(false)
+  it('não aparece para quem não tem a permissão', () => {
+    expect(mostraMover({ ...base, liberado: false })).toBe(false)
   })
 
   it('no tablet aparece pelo estado — o banco decide com o PIN', () => {
-    expect(mostraMover({ ...base, tablet: true, ehLider: false })).toBe(true)
+    expect(mostraMover({ ...base, tablet: true, liberado: false })).toBe(true)
   })
 
   it('fica de fora o card do pedido, a reposição, o card fora da produção e o arquivado', () => {

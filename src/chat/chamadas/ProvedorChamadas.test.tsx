@@ -89,7 +89,7 @@ async function montar(
       return () => undefined
     },
   }
-  const sessao = { perfil: { id: EU, nome: 'Eu', papel: 'operador', conta_tablet: extra.tablet === true } } as unknown as EstadoSessao
+  const sessao = { perfil: { id: EU, nome: 'Eu', nivel: 'operador', permissoes: [], conta_tablet: extra.tablet === true } } as unknown as EstadoSessao
   const ui = render(
     <ContextoSessao.Provider value={sessao}>
       <ComRecursos>

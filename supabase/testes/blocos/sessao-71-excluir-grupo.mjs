@@ -184,7 +184,7 @@ export default async function blocoExcluirGrupo({ bd, conferir, titulo, MIGRATIO
       [`select public.plt_fn_chat_vazia_mensagens(${G})`, 'ler pela porta do super admin'],
     ]
     for (const [sql, oque] of exMembro) {
-      await recusa('bia', sql, `ex-membro: ${oque} — recusado`, /não participa|não encontrad|super administrador|permission denied/i)
+      await recusa('bia', sql, `ex-membro: ${oque} — recusado`, /não participa|não encontrad|não tem acesso aos grupos excluídos|permission denied/i)
     }
     // "responder ao evento" (SESSAO-70): só existe depois de juntar com ela — aí é provado aqui também
     const temEvento = (await um(`select to_regprocedure('public.plt_fn_chat_responder_evento(bigint,smallint)') is not null as t`)).t
@@ -263,8 +263,8 @@ export default async function blocoExcluirGrupo({ bd, conferir, titulo, MIGRATIO
     conferir(supLista.linhas.length <= 7, 'a pasta vem de 7 em 7 (o teto da lista, no banco)', String(supLista.linhas.length))
     const supTodas = await comoLogado('sup', `select conversa_id from public.plt_fn_chat_conversas_v2('todas') where conversa_id = ${G}`)
     conferir(supTodas.linhas.length === 0, 'fora da pasta, o vazio não aparece nem para ele')
-    await recusa('adm', `select * from public.plt_fn_chat_conversas_v2('excluidos')`, 'o admin comum NÃO vê a pasta', /super administrador/)
-    await recusa('bia', `select * from public.plt_fn_chat_conversas_v2('excluidos')`, 'o funcionário também não', /super administrador/)
+    await recusa('adm', `select * from public.plt_fn_chat_conversas_v2('excluidos')`, 'o admin comum NÃO vê a pasta', /não tem acesso aos grupos excluídos/)
+    await recusa('bia', `select * from public.plt_fn_chat_conversas_v2('excluidos')`, 'o funcionário também não', /não tem acesso aos grupos excluídos/)
     const admUm = await comoLogado('adm', `select conversa_id from public.plt_fn_chat_conversas_v2('todas', null, null, null, 7, ${G})`)
     conferir(admUm.linhas.length === 0, 'o admin comum não abre o vazio nem pedindo só ele')
 
@@ -287,8 +287,8 @@ export default async function blocoExcluirGrupo({ bd, conferir, titulo, MIGRATIO
     conferir(midiaSup.erro === null && midiaSup.linhas[0].m.length === 1, 'e a mídia do grupo', js(midiaSup))
     const arqSup = await comoLogado('sup', `select plt_privado.fn_chat_pode_ler_arquivo('${ARQ}') as pode`)
     conferir(arqSup.erro === null && arqSup.linhas[0].pode === true, 'e o armário deixa ele baixar o arquivo do vazio', js(arqSup))
-    await recusa('adm', `select public.plt_fn_chat_vazia_mensagens(${G})`, 'o admin comum não lê o vazio', /super administrador/)
-    await recusa('adm', `select public.plt_fn_chat_vazia_dados(${G})`, 'nem os dados dele', /super administrador/)
+    await recusa('adm', `select public.plt_fn_chat_vazia_mensagens(${G})`, 'o admin comum não lê o vazio', /não tem acesso aos grupos excluídos/)
+    await recusa('adm', `select public.plt_fn_chat_vazia_dados(${G})`, 'nem os dados dele', /não tem acesso aos grupos excluídos/)
     const arqAdm = await comoLogado('adm', `select plt_privado.fn_chat_pode_ler_arquivo('${ARQ}') as pode`)
     conferir(arqAdm.erro === null && arqAdm.linhas[0].pode === false, 'nem baixa o arquivo', js(arqAdm))
 

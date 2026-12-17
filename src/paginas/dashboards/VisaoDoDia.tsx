@@ -25,6 +25,7 @@ import { usePainelDash } from '@/dashboards/painel'
 import { Heroi } from '@/dashboards/componentes/Heroi'
 import { TooltipGrafico } from '@/dashboards/componentes/TooltipGrafico'
 import { Visualizacoes } from '@/dashboards/componentes/Visualizacoes'
+import { pode } from '@/permissoes/motor'
 
 const ROTULO_DESTINO: Record<string, string> = {
   rotas: 'Expedição / ROTAS',
@@ -61,10 +62,10 @@ function esperaDaFila(s: { na_fila: number; esperaMs: number }, comRegua: boolea
  * números de fim de linha só aparecem para quem mede os terminais.
  */
 export function VisaoDoDia() {
-  const { perfil, ehLider, carregando } = useSessao()
+  const { perfil, carregando } = useSessao()
   const { config, visualizacoes, selecionada, aplicarVisualizacao } = usePainelDash('visao-do-dia')
 
-  const souAdmin = perfil?.papel === 'admin'
+  const veTela = pode(perfil, 'dashboards.visao_do_dia.ver')
 
   // SESSAO-32 (Lei §2/§4): a tela inteira numa requisição e ao vivo pelo aviso
   // do painel (um por transação; rajadas viram uma releitura) — sem o relógio
@@ -176,7 +177,7 @@ export function VisaoDoDia() {
 
   if (carregando) return null
   if (!perfil) return null
-  if (!souAdmin && !ehLider) return <Navigate to="/" replace />
+  if (!veTela) return <Navigate to="/" replace />
 
   return (
     <div className="flex flex-col gap-4">

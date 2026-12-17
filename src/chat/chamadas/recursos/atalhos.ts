@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import type { Room } from 'livekit-client'
+import { nomeDoSistema } from '../captura'
 
 /**
  * SESSAO-72 — os atalhos de teclado da chamada (como no Meet) e o aviso
@@ -13,6 +14,11 @@ import type { Room } from 'livekit-client'
  * o Espaço e o "?" só fora de um campo de texto (no chat da chamada o Espaço é
  * espaço). As letras vão pela TECLA (e.code), não pelo caractere: com o Alt,
  * alguns teclados trocam a letra.
+ *
+ * SESSAO-72b (o Mac do Guilherme): a TECLA física vale também no Mac, onde o
+ * Option troca o caractere (Control+Option+H dá "˙", não "h"). No Mac, ⌘ faz o
+ * papel do Ctrl (⌘+D e ⌘+E, como no Meet) — e a lista do "?" mostra as teclas
+ * do computador da pessoa.
  *
  * O Espaço NUNCA aperta um botão em que a pessoa não chegou pelo Tab (revisão
  * r2): ao entrar o foco está no "Sair", e depois de um clique ele fica no botão
@@ -27,6 +33,21 @@ export const ATALHOS: ReadonlyArray<{ teclas: string; faz: string }> = [
   { teclas: 'Espaço (segurando)', faz: 'Fala enquanto está no mudo; soltou, volta ao mudo' },
   { teclas: '?', faz: 'Mostra esta lista' },
 ]
+
+/** SESSAO-72b (provisória): a lista do "?" no Mac — as mesmas teclas, com os nomes do Mac. */
+export const ATALHOS_MAC: ReadonlyArray<{ teclas: string; faz: string }> = [
+  { teclas: '⌘ + D', faz: 'Liga e desliga o microfone (Control + D também)' },
+  { teclas: '⌘ + E', faz: 'Liga e desliga a câmera (Control + E também)' },
+  { teclas: 'Control + Option + H', faz: 'Levanta e abaixa a mão' },
+  { teclas: 'Control + Option + C', faz: 'Abre e fecha o chat da chamada' },
+  { teclas: 'Espaço (segurando)', faz: 'Fala enquanto está no mudo; soltou, volta ao mudo' },
+  { teclas: '?', faz: 'Mostra esta lista' },
+]
+
+/** As teclas do computador da pessoa (Mac pelo texto de identificação do navegador). */
+export function atalhosDoComputador(ua?: string): ReadonlyArray<{ teclas: string; faz: string }> {
+  return nomeDoSistema(ua) === 'Mac' ? ATALHOS_MAC : ATALHOS
+}
 
 export interface AcoesDoTeclado {
   microfone: () => void

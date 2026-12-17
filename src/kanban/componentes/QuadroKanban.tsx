@@ -9,7 +9,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -37,11 +37,16 @@ import type { OrdemDaFila } from '../prioridade'
 import { useCamposDasPecas } from '@/utilitarios/consultas'
 import type { CampoMostrado } from '@/utilitarios/consultas'
 import { etapaDeInicio } from '../arrasto'
+import { AVISO_ETAPA_DESATIVADA } from '../etapaDesativada'
 import { SensorDoMouse, useArrastarParaOLado } from './arrastarQuadro'
 import { useAlturaAteOFim } from './alturaDoQuadro'
 import { useReguaTempo } from '../useReguaTempo'
 import type { TempoVivo } from '../tempoUtil'
+import { aceitaCapa } from '../anexos/previa'
 import type { Card, Etapa, ExecucaoAberta, MotivoCancelamento, PedidoDoCard, Setor } from '../tipos'
+
+// SESSAO-73: o visualizador dos anexos — pedaço próprio, só baixa ao tocar numa capa.
+const VisualizadorDeAnexos = lazy(() => import('../anexos/VisualizadorDeAnexos'))
 
 /** SESSAO-42: o banco aceita de 2 a 20 cards no "Montar juntos". */
 const LOTE_MAXIMO = 20
@@ -143,10 +148,17 @@ interface ColunaProps {
   camposPorCard: Map<number, CampoMostrado[]>
   /** true logo depois de um arrasto — o clique que vem junto não abre a janela. */
   acabouDeArrastar: () => boolean
+  /** SESSAO-73: tocar na capa abre o arquivo; ausente = este setor não tem capa (o PCP). */
+  aoAbrirCapa?: (card: Card) => void
   /** SESSAO-40 (D-187): o quadro está filtrado — a coluna diz quantos batem. */
   filtrando?: boolean
   /** SESSAO-42: a coluna da FILA no setor que monta em lote — o "Montar juntos". */
   lote?: SelecaoDoLote
+  /**
+   * SESSAO-79: a etapa foi desativada em Configurações, mas ainda tem peça — a
+   * coluna aparece com o aviso e não recebe card (o banco também recusa).
+   */
+  desativada?: boolean
 }
 
 /**
@@ -219,10 +231,12 @@ function Coluna({
   tamanho,
   camposPorCard,
   acabouDeArrastar,
+  aoAbrirCapa,
   filtrando = false,
   lote,
+  desativada = false,
 }: ColunaProps) {
-  const { setNodeRef, isOver } = useDroppable({ id })
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: desativada })
   const marcados = lote?.marcados ?? null
   const { cards, total } = dados
   const restantes = total - cards.length
@@ -242,7 +256,9 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={
-        levaPara
+        desativada
+          ? `Etapa ${titulo}, desativada, com ${total} card(s): mova cada peça para a etapa certa`
+          : levaPara
           ? `Etapa ${titulo}: solte aqui para mandar o card para ${levaPara}`
           : conclui
             ? `Etapa ${titulo}: solte aqui a peça pronta para concluir a produção`
@@ -314,6 +330,16 @@ function Coluna({
                 : total === 1
                   ? '1 card bate com o filtro'
                   : `${total} cards batem com o filtro`}
+            </span>
+          )}
+          {/* SESSAO-79: a etapa desativada com peça dentro — o aviso, ícone + texto (M-12). */}
+          {desativada && (
+            <span
+              role="status"
+              className="flex items-start gap-1 rounded-dm border border-atencao-borda bg-atencao-fundo px-2 py-1 text-xs font-medium text-atencao-texto"
+            >
+              <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+              {AVISO_ETAPA_DESATIVADA}
             </span>
           )}
           {/* SESSAO-24: o que soltar aqui faz — ícone + texto (M-12). */}
@@ -456,6 +482,10 @@ function Coluna({
                       if (!acabouDeArrastar()) execucao.aoAbrirCard?.(c)
                     }
                   : undefined,
+                semCapa: !aoAbrirCapa,
+                aoAbrirCapa: (c: Card) => {
+                  if (!acabouDeArrastar()) aoAbrirCapa?.(c)
+                },
                 // SESSAO-42 (F4): o tempo do móvel no setor (o fechado + o vivo)
                 tempoVivo: execucao.temposPorCard?.get(card.id),
                 // SESSAO-48: na coluna que cancela, em quantos dias a peça some dela
@@ -473,7 +503,7 @@ function Coluna({
                     }
                     aoAlternar={() => lote.aoAlternar(card)}
                   >
-                    <CartaoUnidade {...comuns} aoAbrir={undefined} />
+                    <CartaoUnidade {...comuns} aoAbrir={undefined} aoAbrirCapa={undefined} />
                   </CardSelecionavel>
                 )
               }
@@ -732,6 +762,12 @@ export function QuadroKanban({
       : undefined
 
   const dadosDe = (chave: string) => colunas.get(chave) ?? COLUNA_VAZIA
+  // SESSAO-73: a capa tocada, aberta em tela cheia
+  const [capaAberta, setCapaAberta] = useState<{ card: Card; anexoId: number } | null>(null)
+  const fecharCapa = useCallback(() => setCapaAberta(null), [])
+  const abrirCapa = aceitaCapa('unidade', setor.papel_no_fluxo)
+    ? (card: Card) => card.capa && setCapaAberta({ card, anexoId: card.capa.anexo_id })
+    : undefined
   const chegada = dadosDe(CHEGADA)
   // Produção com fila não desenha a "Chegada" — a menos que tenha sobrado card
   // sem etapa (situação de exceção, avisada abaixo).
@@ -760,6 +796,8 @@ export function QuadroKanban({
     if (!card || evento.over === null) return
     const etapaId = evento.over.id === CHEGADA ? null : Number(evento.over.id)
     if (etapaId === card.etapa_atual_id) return
+    // SESSAO-79: a etapa desativada não recebe card (a coluna só existe para esvaziar)
+    if (etapaId !== null && etapas.find((e) => e.id === etapaId)?.ativa === false) return
     aoSoltarNaEtapa(card, etapaId)
   }
 
@@ -820,6 +858,7 @@ export function QuadroKanban({
                 execucao={execucao}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
+                aoAbrirCapa={abrirCapa}
                 tamanho={tamanho}
                 filtrando={filtrando}
               />
@@ -844,6 +883,7 @@ export function QuadroKanban({
                     : undefined
                 }
                 lote={loteDaFila(etapa)}
+                desativada={etapa.ativa === false}
                 dados={dadosDe(String(etapa.id))}
                 pedidosPorId={pedidosPorId}
                 agora={agora}
@@ -853,6 +893,7 @@ export function QuadroKanban({
                 execucao={execucao}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
+                aoAbrirCapa={abrirCapa}
                 tamanho={tamanho}
                 filtrando={filtrando}
               />
@@ -885,6 +926,20 @@ export function QuadroKanban({
             </p>
           )}
         </DndContext>
+      )}
+      {capaAberta && (
+        <Suspense fallback={null}>
+          <VisualizadorDeAnexos
+            cardId={capaAberta.card.id}
+            anexoId={capaAberta.anexoId}
+            // a capa de AGORA (o quadro relê ao trocar); o card saiu da página → a de quando abriu
+            capa={(todosOsCards.find((c) => c.id === capaAberta.card.id) ?? capaAberta.card).capa}
+            podeMudarCapa
+            // no tablet só se vê (como a janela do card)
+            somenteVer={tamanho === 'galpao'}
+            aoFechar={fecharCapa}
+          />
+        </Suspense>
       )}
     </>
   )

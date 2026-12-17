@@ -19,10 +19,11 @@ import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { buscarEtapasAtivas } from '@/kanban/api'
 import { formatarDuracao, useAgora } from '@/kanban/tempo'
-import { useAcessoLogistica } from '@/logistica/acesso'
+import { useAcesso } from '@/logistica/acesso'
 import { arquivarCard, listarDanificados, resolverDanificado } from '@/logistica/api'
 import type { Danificado } from '@/logistica/api'
 import { useAoVivo } from '@/lib/aoVivo'
+import { Pode } from '@/permissoes/Pode'
 
 const POR_PAGINA = 20
 
@@ -46,7 +47,7 @@ function dataHora(iso: string | null): string {
  * na história). Os arquivados só são carregados quando alguém pede.
  */
 export function Danificados() {
-  const { perfil, semAcesso, tenhoAcesso, setores } = useAcessoLogistica()
+  const { perfil, semAcesso, tenhoAcesso, setores } = useAcesso('logistica.danificados.ver')
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const agora = useAgora()
@@ -174,16 +175,20 @@ export function Danificados() {
                 </span>
               ) : (
                 <>
-                  <Botao icone={<Wrench />} onClick={() => setResolvendo(item)}>
-                    Resolvido →
-                  </Botao>
-                  <Botao
-                    variante="secundaria"
-                    icone={<Archive />}
-                    onClick={() => setArquivando(item)}
-                  >
-                    Arquivar
-                  </Botao>
+                  <Pode permissao="logistica.danificados.resolver">
+                    <Botao icone={<Wrench />} onClick={() => setResolvendo(item)}>
+                      Resolvido →
+                    </Botao>
+                  </Pode>
+                  <Pode permissao="logistica.danificados.resolver">
+                    <Botao
+                      variante="secundaria"
+                      icone={<Archive />}
+                      onClick={() => setArquivando(item)}
+                    >
+                      Arquivar
+                    </Botao>
+                  </Pode>
                 </>
               )
             }

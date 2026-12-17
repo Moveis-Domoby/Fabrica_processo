@@ -99,3 +99,16 @@ tags: [memoria, aprendizado, tema/tiny-n8n]
 ### E-326
 
 - [2026-11-24] **E-326** (Claude Code, validação de 24/11) · **"O CEP é de outra rua" estava errado:** o serviço de CEP e o mapa ainda chamam a rua pelo nome antigo. *Correção:* antes de dizer que o endereço está errado, conferir o nome oficial da rua do CEP nos Correios (ViaCEP).
+
+### A-305
+
+- [2026-12-09] **A-305** (Claude Code, SESSAO-77) · **Envio para fora que cai no meio é "não sei", não é "falhou".** Tempo esgotado ou erro 5xx no pedido que manda a mensagem não diz se ela saiu; devolver para a fila e mandar de novo a cada minuto enche o cliente de mensagens repetidas. *Padrão:* só o pedido que MANDA marca a tentativa como incerta; a próxima procura o que já saiu antes de mandar. E o que vem depois do envio (etiqueta, registro) nunca o desfaz.
+
+### A-312
+
+- [2026-12-09] **A-312** (Claude Code, SESSAO-78, fila) · **Prévia da tela e envio do servidor com a MESMA regra: a busca numa porta do banco, o formato no arquivo de regras puro.** A porta (`plt_fn_disparo_pedidos`) devolve o dado bruto do último pedido — a tela pede a lista inteira numa requisição, o envio pede o membro dele na hora; o formato (data, valor, "e mais N"), as faltas e a limpeza das regras da Meta moram em `interleads-puro.ts`, que a tela e as funções importam. Nada da regra se repete em dois lugares; o teste do arquivo puro vale para os dois lados. Bom também para o aviso: a conta de "quem não vai receber" é a mesma função que o envio usa para recusar ([[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]]).
+
+
+### A-320
+
+- [2026-12-11] **A-320** (Claude Code, SESSAO-80, fila) · **O fluxo com a Interleads em duas metades: o banco decide e grava (uma porta da máquina por passo, testada na bateria), o servidor só conversa (testado no Vitest com a Interleads falsa).** A mensagem da véspera: `preparar` (quem recebe), `anotar` (cada fato — o aviso é projeção por gatilho), `responder` (selo, sair da rota, sino) e `para_encerrar`; o servidor só manda mensagem, etiqueta e time, e anota o que fez. A reivindicação ("enviando" só de pendente/tentar) e o fato com a mensagem do cliente como chave única garantem "nunca duas vezes" e "o mesmo evento duas vezes não muda nada" no banco, não no código. Vale para o próximo fluxo automático (o aviso de hoje, a saída, o "você é o próximo").

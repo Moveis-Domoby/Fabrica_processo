@@ -647,19 +647,6 @@ export async function buscarModoTv(
   return data as RespostaTv
 }
 
-/** Liga/desliga a permissão Modo TV (só admin). `soTv` = a conta só da TV. */
-export async function definirModoTv(
-  usuarioId: string,
-  ligado: boolean,
-  soTv = false,
-): Promise<void> {
-  const { error } = await supabase.rpc('plt_fn_usuario_modo_tv', {
-    p_usuario_id: usuarioId,
-    p_ligado: ligado,
-    p_so_tv: soTv,
-  })
-  erroDe(error, 'Não deu para mudar o Modo TV.')
-}
 
 // ---------------------------------------------------------------------------
 // Configurações → Controle de tempo → Modelos: "Nomes do Trello sem modelo"

@@ -15,6 +15,7 @@ import {
 import type { LinhaConfiguracaoEstoque, ResumoEstoque } from '@/logistica/api'
 import { formatarQuantidade, rotuloPosicao, textoCorte } from '@/logistica/estoque'
 import { FotoProduto } from './FotoProduto'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 /** Coberturas de 1 a 8 semanas (resposta 2 do dono): três prontas + digitar. */
 const COBERTURAS = [
@@ -40,6 +41,10 @@ function lerNumero(texto: string): number | null {
  * mínimo do Tiny é só referência. A regra mora no banco; a tela mostra e grava.
  */
 export function PainelConfiguracoes({ ativo, podeMexer }: { ativo: boolean; podeMexer: boolean }) {
+  // SESSAO-76c: a cobertura e os mínimos são permissões próprias (ver o estoque não basta)
+  const permissao = usePermissao()
+  const podeCobertura = podeMexer && permissao.pode('logistica.estoque.cobertura')
+  const podeMinimos = podeMexer && permissao.pode('logistica.estoque.minimos')
   const [busca, setBusca] = useState('')
   const [pagina, setPagina] = useState(1)
   const notificar = useNotificacao()
@@ -135,7 +140,7 @@ export function PainelConfiguracoes({ ativo, podeMexer }: { ativo: boolean; pode
                     return
                   }
                   setCoberturaTexto(null)
-                  if (podeMexer && Number(v) !== cobertura) mudarCobertura.mutate(Number(v))
+                  if (podeCobertura && Number(v) !== cobertura) mudarCobertura.mutate(Number(v))
                 }}
               />
               {coberturaPill === 'outra' && (
@@ -143,7 +148,7 @@ export function PainelConfiguracoes({ ativo, podeMexer }: { ativo: boolean; pode
                   className="flex items-end gap-2"
                   onSubmit={(e) => {
                     e.preventDefault()
-                    if (podeMexer && coberturaValida && coberturaDigitada !== cobertura)
+                    if (podeCobertura && coberturaValida && coberturaDigitada !== cobertura)
                       mudarCobertura.mutate(coberturaDigitada)
                   }}
                 >
@@ -160,7 +165,7 @@ export function PainelConfiguracoes({ ativo, podeMexer }: { ativo: boolean; pode
                       onChange={(e) => setCoberturaTexto(e.target.value)}
                     />
                   </div>
-                  {coberturaValida && coberturaDigitada !== cobertura && podeMexer && (
+                  {coberturaValida && coberturaDigitada !== cobertura && podeCobertura && (
                     <Botao
                       type="submit"
                       variante="secundaria"
@@ -205,7 +210,7 @@ export function PainelConfiguracoes({ ativo, podeMexer }: { ativo: boolean; pode
             <LinhaConfiguracao
               key={`${linha.tiny_id}-${linha.minimo ?? 'x'}-${linha.minimo_travado}`}
               linha={linha}
-              podeMexer={podeMexer}
+              podeMexer={podeMinimos}
             />
           ))}
         </ul>

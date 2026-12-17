@@ -43,6 +43,7 @@ import { avisoDaMensagem, comoAvisar, mostrarAvisoNavegador, tituloComContador, 
 // SESSAO-61: o mini reprodutor de áudio só baixa depois que algum áudio tocou
 const MiniReprodutor = lazy(() => import('./midia/MiniReprodutor'))
 import type { ConversaResumo, PreviaDados, SinalMensagem } from './tipos'
+import { pode } from '@/permissoes/motor'
 
 /**
  * O chat de quem está logado (SESSAO-26 → Chat 2.0): UM canal de websocket
@@ -54,7 +55,7 @@ import type { ConversaResumo, PreviaDados, SinalMensagem } from './tipos'
  */
 export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode }) {
   const { perfil } = useSessao()
-  const souAdmin = perfil?.papel === 'admin'
+  const administraGrupos = pode(perfil, 'chat.grupos.administrar')
   const clienteQuery = useQueryClient()
   const visivel = useRef<number | null>(null)
   const navegar = useNavigate()
@@ -66,7 +67,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
   const [pronto, setPronto] = useState(false)
 
   const { data: lista } = useConversas(eu, pronto)
-  usePresenca(eu, perfil?.conta_tablet !== true)
+  // SESSAO-75: dentro de um teste do modo espião, ninguém vê a pessoa online
+  usePresenca(eu, perfil?.conta_tablet !== true && !perfil?.espiao)
 
   useEffect(() => {
     const chaveLista = chaveConversas(eu)
@@ -256,7 +258,7 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
         } else if (evento === 'permissao') {
           // admin escreve sempre nos avisos — o "pode escrever" do sinal só vale para os demais
           const mudanca: Partial<ConversaResumo> = {}
-          if (!souAdmin) mudanca.pode_escrever = dados.pode_escrever === true
+          if (!administraGrupos) mudanca.pode_escrever = dados.pode_escrever === true
           // SESSAO-65: virou (ou deixou de ser) administrador do grupo
           if (typeof dados.administra === 'boolean') mudanca.administra = dados.administra
           // SESSAO-68: pode (ou não) começar chamada — a regra mora no banco
@@ -290,7 +292,7 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
       clearTimeout(desistir)
       parar()
     }
-  }, [eu, souAdmin, clienteQuery])
+  }, [eu, administraGrupos, clienteQuery])
 
   // Saiu da conta: o cache do chat vai embora junto (nada fica para a próxima).
   useEffect(
@@ -311,7 +313,7 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     [pronto, lista, definirConversaVisivel],
   )
   // SESSAO-72: o chat dentro da chamada usa o mesmo estado
-  useEffect(() => void (ponteChat.v = valor), [valor])
+  useEffect(() => ponteChat.definir(valor), [valor])
 
   // SESSAO-66 (P18): "(3) Sistema Domoby" — o contador no título da aba
   const total = totalNaoLidas(lista)

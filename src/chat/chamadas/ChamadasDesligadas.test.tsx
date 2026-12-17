@@ -27,7 +27,7 @@ describe('o telefone apagado do administrador (SESSAO-69)', () => {
 
   it('a conversa só o mostra ao administrador, com a chave desligada, e o arquivo não importa nada pesado das chamadas', () => {
     const painel = readFileSync('src/chat/componentes/PainelConversa.tsx', 'utf8')
-    expect(painel).toMatch(/souAdmin && !chamadasLigadas && podeLigarNaConversa\(resumo\?\.tipo\) && !perfil\?\.conta_tablet/)
+    expect(painel).toMatch(/podeConfigurarChat && !chamadasLigadas && podeLigarNaConversa\(resumo\?\.tipo\) && !perfil\?\.conta_tablet/)
     const proprio = readFileSync('src/chat/chamadas/ChamadasDesligadas.tsx', 'utf8')
     expect(proprio).not.toMatch(/livekit|ProvedorLigado|TelaChamada|sala/)
   })

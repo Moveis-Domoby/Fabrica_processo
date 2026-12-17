@@ -49,6 +49,12 @@
   --dm-atencao-forte: #ea580c;
   --dm-atencao-texto: #7c2d12;
 
+  /* SESSAO-75: o modo espião — uma cor que não existe no resto do sistema (magenta),
+     para ninguém confundir o mundo à parte com o real. Vale em todos os temas. */
+  --dm-espiao-fundo: #86198f;
+  --dm-espiao-texto: #fdf4ff;
+  --dm-espiao-borda: #f0abfc;
+
   --dm-danificado-fundo: #fee2e2;
   --dm-danificado-borda: #fca5a5;
   --dm-danificado-forte: #dc2626;

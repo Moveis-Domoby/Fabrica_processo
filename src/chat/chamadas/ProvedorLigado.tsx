@@ -2,6 +2,9 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { ComponentType } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useNotificacao } from '@/componentes/ui'
+import { horaDoServidor } from '../canais'
+import { Captura } from './captura'
+import { ehAparelhoDeToque } from './toque'
 import { ContextoChamadas, ContextoTela } from './contexto'
 import type { EstadoChamadas, NaChamada, Recebendo } from './contexto'
 import { APARELHO, TEMPO_JANELA_RECEBENDO_MS, TEMPO_TOCANDO_MS } from './regras'
@@ -20,8 +23,14 @@ const TelaChamada = lazy(() => import('./TelaChamada'))
 const preCarregarTela = () => void import('./TelaChamada').catch(() => undefined)
 
 const TERMINOU = new Set(['encerrada', 'perdida', 'recusada', 'cancelada'])
+/**
+ * SESSAO-85: a rajada da reprise (os avisos que o servidor repete ao
+ * reconectar chegam todos de uma vez). Espera ela acabar antes de conferir.
+ */
+export const FIM_DA_RAJADA_MS = 300
 
-type BaseChamada = Omit<NaChamada, 'conexao' | 'chamadaId' | 'situacao' | 'atendidaEm' | 'minimizada'>
+type BaseChamada = Omit<NaChamada, 'conexao' | 'chamadaId' | 'situacao' | 'atendidaEm' | 'minimizada' | 'captura'>
+type Atualizar<T> = T | ((anterior: T) => T)
 
 export default function ProvedorLigado({
   eu,
@@ -38,19 +47,43 @@ export default function ProvedorLigado({
   aoValor: (v: EstadoChamadas | null) => void
 }) {
   const notificar = useNotificacao()
-  const [chamada, setChamada] = useState<NaChamada | null>(null)
-  const [recebendo, setRecebendo] = useState<Recebendo | null>(null)
-  const [espera, setEspera] = useState<NaChamada | null>(null)
-  const [vivas, setVivas] = useState<Map<number, { chamadaId: number; video: boolean }>>(() => new Map())
-  // espelhos para o ouvinte do canal (que não se reassina a cada mudança)
+  const [chamada, setChamadaTela] = useState<NaChamada | null>(null)
+  const [recebendo, setRecebendoTela] = useState<Recebendo | null>(null)
+  const [espera, setEsperaTela] = useState<NaChamada | null>(null)
+  const [vivas, setVivasTela] = useState<ReadonlyMap<number, { chamadaId: number; video: boolean }>>(() => new Map())
+  /*
+   * ↩️ SESSAO-85 (a janela que voltava sozinha): os espelhos eram atualizados
+   * DEPOIS de a tela desenhar. Na reprise os avisos chegam todos de uma vez: o
+   * "tocar" abria a janela e o "encerrar" seguinte ainda via "nenhuma janela
+   * aberta" — a janela ficava. Agora o estado que o ouvinte consulta MUDA JUNTO
+   * com o aviso (a referência é a verdade; a tela só acompanha).
+   */
   const chamadaRef = useRef<NaChamada | null>(null)
   const recebendoRef = useRef<Recebendo | null>(null)
   const esperaRef = useRef<NaChamada | null>(null)
-  useEffect(() => {
-    chamadaRef.current = chamada
-    recebendoRef.current = recebendo
-    esperaRef.current = espera
-  }, [chamada, recebendo, espera])
+  const vivasRef = useRef<ReadonlyMap<number, { chamadaId: number; video: boolean }>>(new Map())
+  const setChamada = useCallback((v: Atualizar<NaChamada | null>) => {
+    chamadaRef.current = typeof v === 'function' ? v(chamadaRef.current) : v
+    setChamadaTela(chamadaRef.current)
+  }, [])
+  const setRecebendo = useCallback((v: Recebendo | null) => {
+    recebendoRef.current = v
+    setRecebendoTela(v)
+  }, [])
+  const setEspera = useCallback((v: NaChamada | null) => {
+    esperaRef.current = v
+    setEsperaTela(v)
+  }, [])
+  const setVivas = useCallback((f: (m: ReadonlyMap<number, { chamadaId: number; video: boolean }>) => ReadonlyMap<number, { chamadaId: number; video: boolean }>) => {
+    vivasRef.current = f(vivasRef.current)
+    setVivasTela(vivasRef.current)
+  }, [])
+  /** SESSAO-85: as ligações que terminaram NESTA aba — "tocar" de uma delas é ignorado. */
+  const terminadas = useRef(new Set<number>())
+  /** SESSAO-85: os avisos de reprise sem "encerrar", esperando a rajada acabar. */
+  const pendentes = useRef(new Map<number, SinalChamada>())
+  const rajada = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const conferindo = useRef(0)
 
   const aviso = useCallback(
     (titulo: string, tom: 'informativo' | 'atencao' | 'danificado' = 'informativo') => notificar({ titulo, tom }),
@@ -59,28 +92,95 @@ export default function ProvedorLigado({
 
   // ---- o canal pessoal: o banco empurra tocar / atendida / recusou / saiu / encerrar
   useEffect(() => {
-    const aoSinal = (s: SinalChamada) => {
+    const vivaNaConversa = (s: Pick<SinalChamada, 'conversa_id' | 'chamada_id' | 'video'>) =>
       setVivas((m) => {
+        if (terminadas.current.has(s.chamada_id)) return m
         const novo = new Map(m)
-        if (s.acao === 'encerrar' || TERMINOU.has(s.situacao)) {
-          if (novo.get(s.conversa_id)?.chamadaId === s.chamada_id) novo.delete(s.conversa_id)
-        } else {
-          novo.set(s.conversa_id, { chamadaId: s.chamada_id, video: s.video })
-        }
+        novo.set(s.conversa_id, { chamadaId: s.chamada_id, video: s.video })
         return novo
       })
+
+    const abrirJanela = (s: SinalChamada, tocaPorMs?: number) => {
+      // SESSAO-68: o tablet do setor não recebe ligação particular (o banco já
+      // não deixa; aqui é a garantia de que ele nunca toca por isso)
+      if (souTablet && s.tipo_conversa === 'particular') return
+      if (terminadas.current.has(s.chamada_id)) return
+      const atual = chamadaRef.current
+      const naEspera = esperaRef.current
+      if (atual?.chamadaId === s.chamada_id || naEspera?.chamadaId === s.chamada_id || recebendoRef.current) return // a segunda espera a primeira
+      preCarregarTela()
+      setRecebendo(tocaPorMs === undefined ? { sinal: s } : { sinal: s, tocaPorMs })
+    }
+
+    /*
+     * SESSAO-85: depois da rajada da reprise, sobrou aviso de ligação sem
+     * "encerrar"? Pergunta UMA vez ao banco (a minha ligação mais recente).
+     * Só abre se ela ainda estiver tocando para mim, com menos de 45 s na hora
+     * do servidor — e toca só o que falta. Sem resposta do banco: não abre.
+     */
+    const conferirPendentes = () => {
+      rajada.current = null
+      const candidatos = [...pendentes.current.values()]
+      pendentes.current.clear()
+      if (candidatos.length === 0 || !servico.ultimaChamada) return
+      const minha = ++conferindo.current
+      void servico
+        .ultimaChamada()
+        .then((linha) => {
+          if (minha !== conferindo.current || !linha) return
+          const s = candidatos.find((c) => c.chamada_id === linha.chamada_id)
+          if (!s || terminadas.current.has(s.chamada_id)) return
+          if (linha.situacao === 'em_andamento') {
+            vivaNaConversa(s)
+            return
+          }
+          if (linha.situacao !== 'tocando') {
+            terminadas.current.add(s.chamada_id)
+            return
+          }
+          vivaNaConversa(s)
+          const agora = horaDoServidor(Date.now())
+          const idade = agora === null ? null : agora - Date.parse(linha.criada_em)
+          if (idade === null || !Number.isFinite(idade) || idade >= TEMPO_TOCANDO_MS) return
+          if (linha.minha_resposta !== 'tocando' || linha.iniciada_por === eu) return
+          const tocar = candidatos.find((c) => c.chamada_id === s.chamada_id && c.acao === 'tocar') ?? s
+          abrirJanela({ ...tocar, acao: 'tocar', reprise: false }, TEMPO_TOCANDO_MS - Math.max(0, idade))
+        })
+        .catch(() => undefined) // o banco não respondeu: a janela não abre (o histórico da conversa mostra)
+    }
+
+    const aoSinal = (s: SinalChamada) => {
+      const terminou = s.acao === 'encerrar' || TERMINOU.has(s.situacao)
+      if (terminou) {
+        terminadas.current.add(s.chamada_id)
+        pendentes.current.delete(s.chamada_id)
+        setVivas((m) => {
+          if (m.get(s.conversa_id)?.chamadaId !== s.chamada_id) return m
+          const novo = new Map(m)
+          novo.delete(s.conversa_id)
+          return novo
+        })
+      } else if (s.reprise) {
+        // SESSAO-85: reprise de ligação que não se sabe se acabou — nem janela,
+        // nem "Entrar na chamada" até o banco confirmar
+        if (!terminadas.current.has(s.chamada_id)) {
+          const antes = pendentes.current.get(s.chamada_id)
+          pendentes.current.set(s.chamada_id, antes?.acao === 'tocar' ? { ...antes, ...s, acao: 'tocar' } : s)
+        }
+      } else {
+        vivaNaConversa(s)
+      }
+      if (s.reprise) {
+        if (rajada.current) clearTimeout(rajada.current)
+        rajada.current = setTimeout(conferirPendentes, FIM_DA_RAJADA_MS)
+      }
 
       const atual = chamadaRef.current
       const tocandoAgora = recebendoRef.current
       const naEspera = esperaRef.current
 
       if (s.acao === 'tocar') {
-        // SESSAO-68: o tablet do setor não recebe ligação particular (o banco já
-        // não deixa; aqui é a garantia de que ele nunca toca por isso)
-        if (souTablet && s.tipo_conversa === 'particular') return
-        if (atual?.chamadaId === s.chamada_id || naEspera?.chamadaId === s.chamada_id || tocandoAgora) return // a segunda espera a primeira
-        preCarregarTela()
-        setRecebendo({ sinal: s })
+        if (!s.reprise) abrirJanela(s)
         return
       }
 
@@ -92,7 +192,8 @@ export default function ProvedorLigado({
           setRecebendo(null)
         } else if (s.acao === 'encerrar') {
           setRecebendo(null)
-          if (s.situacao !== 'recusada') aviso(`Chamada perdida de ${tocandoAgora.sinal.de_nome ?? 'alguém'}.`, 'atencao')
+          // SESSAO-85: a perdida que chega de reprise não vira aviso de canto (a conversa mostra)
+          if (s.situacao !== 'recusada' && !s.reprise) aviso(`Chamada perdida de ${tocandoAgora.sinal.de_nome ?? 'alguém'}.`, 'atencao')
         }
       }
 
@@ -126,8 +227,18 @@ export default function ProvedorLigado({
         }
       }
     }
-    return servico.ouvir(eu, aoSinal)
-  }, [eu, souTablet, servico, aviso])
+    const parar = servico.ouvir(eu, aoSinal)
+    const pend = pendentes.current
+    const conf = conferindo
+    const raj = rajada
+    return () => {
+      parar()
+      if (raj.current) clearTimeout(raj.current)
+      raj.current = null
+      pend.clear()
+      conf.current++ // uma conferência ainda no caminho não abre mais nada
+    }
+  }, [eu, souTablet, servico, aviso, setChamada, setRecebendo, setEspera, setVivas])
 
   // ---- 45 s tocando sem ninguém atender → "perdida" (o fato nasce daqui)
   const tocandoId = chamada?.souQuemLigou && chamada.situacao === 'tocando' ? chamada.chamadaId : null
@@ -135,19 +246,56 @@ export default function ProvedorLigado({
     if (tocandoId === null) return
     const relogio = setTimeout(() => {
       void servico.pedir({ acao: 'encerrar', chamada_id: tocandoId, motivo: 'sem_resposta' }).catch(() => undefined)
+      terminadas.current.add(tocandoId)
       setChamada((f) => (f?.chamadaId === tocandoId ? null : f))
       aviso('Ninguém atendeu.')
     }, TEMPO_TOCANDO_MS)
     return () => clearTimeout(relogio)
-  }, [tocandoId, servico, aviso])
+  }, [tocandoId, servico, aviso, setChamada])
 
   // ---- quem recebe: a janela some sozinha se o fim nunca chegar (rede caiu)
+  // (SESSAO-85: a que o banco confirmou depois de uma reprise toca só o que falta)
   const recebendoId = recebendo?.sinal.chamada_id ?? null
+  const tocaPorMs = recebendo?.tocaPorMs ?? TEMPO_JANELA_RECEBENDO_MS
   useEffect(() => {
     if (recebendoId === null) return
-    const relogio = setTimeout(() => setRecebendo(null), TEMPO_JANELA_RECEBENDO_MS)
+    const relogio = setTimeout(() => {
+      if (recebendoRef.current?.sinal.chamada_id === recebendoId) setRecebendo(null)
+    }, tocaPorMs)
     return () => clearTimeout(relogio)
-  }, [recebendoId])
+  }, [recebendoId, tocaPorMs, setRecebendo])
+
+  // ---- SESSAO-85: o microfone e a câmera da ligação, pedidos no clique
+  const capturas = useRef(new Set<Captura>())
+  const novaCaptura = useCallback(
+    (video: boolean) => {
+      const c = new Captura({ video, toque: ehAparelhoDeToque() }, { registrar: servico.registrar })
+      capturas.current.add(c)
+      return c
+    },
+    [servico],
+  )
+  // a ligação saiu da tela (cancelou, recusaram, ninguém atendeu, saiu, falhou):
+  // solta o microfone e a câmera na hora — e o que o navegador entregar depois também
+  useEffect(() => {
+    for (const c of capturas.current) {
+      if (c !== chamada?.captura && c !== espera?.captura) {
+        c.encerrar()
+        capturas.current.delete(c)
+      }
+    }
+  }, [chamada, espera])
+  useEffect(() => {
+    const todas = capturas.current
+    return () => {
+      for (const c of todas) c.encerrar()
+      todas.clear()
+    }
+  }, [])
+  // o registro do motivo espera o número da ligação
+  useEffect(() => {
+    chamada?.captura?.definirChamada(chamada.chamadaId)
+  }, [chamada?.captura, chamada?.chamadaId])
 
   // ---- as ações
   const conectar = useCallback(
@@ -155,7 +303,9 @@ export default function ProvedorLigado({
       base: BaseChamada,
       pedido: { acao: 'iniciar'; conversa_id: number; video: boolean } | { acao: 'entrar'; chamada_id: number },
     ) => {
-      setChamada({ ...base, chamadaId: null, situacao: 'iniciando', atendidaEm: null, conexao: null, minimizada: false })
+      // SESSAO-85: a pergunta do navegador sai JÁ, no clique — a ligação segue enquanto isso
+      const captura = novaCaptura(base.comCamera)
+      setChamada({ ...base, chamadaId: null, situacao: 'iniciando', atendidaEm: null, conexao: null, minimizada: false, captura })
       preCarregarTela()
       try {
         const r = await servico.pedir({ ...pedido, aparelho: APARELHO })
@@ -179,7 +329,7 @@ export default function ProvedorLigado({
         aviso(e instanceof Error ? e.message : 'Não deu para completar a chamada.', 'danificado')
       }
     },
-    [servico, eu, aviso],
+    [servico, eu, aviso, novaCaptura, setChamada],
   )
 
   const sairDaAtual = useCallback(() => {
@@ -205,13 +355,11 @@ export default function ProvedorLigado({
       setRecebendo(null)
       if (atual) {
         if (emCurso) {
-          const indo = { ...atual, minimizada: true }
-          esperaRef.current = indo
-          setEspera(indo)
+          setEspera({ ...atual, minimizada: true })
         } else {
           sairDaAtual()
         }
-        chamadaRef.current = null
+        setChamada(null)
       }
       const s = r.sinal
       const particular = s.tipo_conversa === 'particular'
@@ -228,7 +376,7 @@ export default function ProvedorLigado({
         { acao: 'entrar', chamada_id: s.chamada_id },
       )
     },
-    [conectar, sairDaAtual, aviso],
+    [conectar, sairDaAtual, aviso, setRecebendo, setEspera, setChamada],
   )
 
   const ligar = useCallback(
@@ -262,18 +410,19 @@ export default function ProvedorLigado({
     const r = recebendoRef.current
     if (!r) return
     setRecebendo(null)
+    terminadas.current.add(r.sinal.chamada_id)
     void servico.pedir({ acao: 'recusar', chamada_id: r.sinal.chamada_id }).catch(() => undefined)
-  }, [servico])
+  }, [servico, setRecebendo])
 
   const encerrar = useCallback(() => {
     sairDaAtual()
     setChamada(null)
-  }, [sairDaAtual])
+  }, [sairDaAtual, setChamada])
 
   const entrarNaViva = useCallback(
     (conversa: ConversaParaLigar) => {
-      const viva = vivas.get(conversa.conversa_id)
-      if (!viva || chamadaRef.current) return
+      const viva = vivasRef.current.get(conversa.conversa_id)
+      if (!viva || chamadaRef.current || terminadas.current.has(viva.chamadaId)) return
       // a janela "chamada entrando" desta chamada está aberta: entrar = atender
       // (fecha a janela e para o toque; um pedido só)
       if (recebendoRef.current?.sinal.chamada_id === viva.chamadaId) {
@@ -293,7 +442,7 @@ export default function ProvedorLigado({
         { acao: 'entrar', chamada_id: viva.chamadaId },
       )
     },
-    [vivas, conectar, atender],
+    [conectar, atender],
   )
 
   // SESSAO-66: pela mensagem da linha do tempo ou pela notificação do sistema
@@ -328,9 +477,10 @@ export default function ProvedorLigado({
   const recusarPorId = useCallback(
     (chamadaId: number) => {
       if (recebendoRef.current?.sinal.chamada_id === chamadaId) setRecebendo(null)
+      terminadas.current.add(chamadaId)
       void servico.pedir({ acao: 'recusar', chamada_id: chamadaId }).catch(() => undefined)
     },
-    [servico],
+    [servico, setRecebendo],
   )
 
   // SESSAO-66: o app foi aberto pela notificação da chamada (sistema fechado):
@@ -370,7 +520,7 @@ export default function ProvedorLigado({
     return () => sw.removeEventListener('message', aoMensagem)
   }, [navegar])
 
-  const minimizar = useCallback((sim: boolean) => setChamada((f) => (f ? { ...f, minimizada: sim } : f)), [])
+  const minimizar = useCallback((sim: boolean) => setChamada((f) => (f ? { ...f, minimizada: sim } : f)), [setChamada])
 
   // ---- SESSAO-68: a chamada em espera
   const alternar = useCallback(() => {
@@ -383,11 +533,9 @@ export default function ProvedorLigado({
     }
     const volta = { ...esp, minimizada: false }
     const vai = ativa ? { ...ativa, minimizada: true } : null
-    chamadaRef.current = volta
-    esperaRef.current = vai
     setChamada(volta)
     setEspera(vai)
-  }, [aviso])
+  }, [aviso, setChamada, setEspera])
 
   const encerrarEspera = useCallback(() => {
     const esp = esperaRef.current
@@ -395,9 +543,8 @@ export default function ProvedorLigado({
     if (esp.chamadaId !== null) {
       void servico.pedir({ acao: 'encerrar', chamada_id: esp.chamadaId, motivo: 'sair' }).catch(() => undefined)
     }
-    esperaRef.current = null
     setEspera(null)
-  }, [servico])
+  }, [servico, setEspera])
 
   const falhouEspera = useCallback(
     (mensagem: string) => {
@@ -409,11 +556,16 @@ export default function ProvedorLigado({
 
   const falhou = useCallback(
     (mensagem: string) => {
+      // SESSAO-72b: caiu, ou quem administra o grupo tirou a pessoa da chamada —
+      // esta ligação não toca mais nesta aba (nem pela reprise do canal); a
+      // câmera e o microfone apagam na hora (a captura sai junto com a chamada)
+      const id = chamadaRef.current?.chamadaId
+      if (id != null) terminadas.current.add(id)
       sairDaAtual()
       setChamada(null)
       aviso(mensagem, 'danificado')
     },
-    [sairDaAtual, aviso],
+    [sairDaAtual, aviso, setChamada],
   )
 
   // SESSAO-72: moderar a chamada ativa (o banco confere quem administra)

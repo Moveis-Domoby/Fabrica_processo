@@ -8,7 +8,7 @@ import { SecaoAvisosDoChat } from '@/chat/notificacoes/AvisosDoChat'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { lembrarLogin, lerUltimoLogin } from '@/autenticacao/ultimoLogin'
-import { ROTULO_PAPEL } from '@/autenticacao/tipos'
+import { nivelDaTela } from '@/permissoes/motor'
 import {
   alterarSenha,
   atualizarPerfil,
@@ -127,17 +127,19 @@ export function MeuPerfil() {
   const trocarTema = useMutation({
     mutationFn: (tema: Tema) => salvarTema(perfil!.id, tema),
     onSuccess: () => void recarregarPerfil(),
-    onError: () => {
+    onError: (e) => {
       // Não gravou: volta a tela para o tema que de fato está guardado.
       if (perfil && ehTema(perfil.tema)) aplicarTema(perfil.tema)
-      notificar({ titulo: 'Não consegui guardar o tema. Tente de novo.', tom: 'danificado' })
+      // SESSAO-76: a recusa do modo espião aparece como o banco disse (salvarTema repassa)
+      notificar({ titulo: e instanceof Error ? e.message : 'Não consegui guardar o tema. Tente de novo.', tom: 'danificado' })
     },
   })
 
   if (!perfil) return null // a guarda já cuidou
 
   const temaAtual: Tema = ehTema(perfil.tema) ? perfil.tema : 'claro'
-  const temaEscolhido = trocarTema.variables ?? temaAtual
+  // não gravou: a marcação volta ao tema guardado (SESSAO-76)
+  const temaEscolhido = trocarTema.isError ? temaAtual : (trocarTema.variables ?? temaAtual)
   const fotoUrl = urlDaFoto(perfil.foto_caminho)
 
   function aoSalvarDados(evento: FormEvent) {
@@ -182,7 +184,7 @@ export function MeuPerfil() {
         rotuloAjuda="Seus dados"
         ajuda={
           <>
-            {ROTULO_PAPEL[perfil.papel]} · matrícula{' '}
+            {nivelDaTela(perfil)} · matrícula{' '}
             <span className="tabular-nums">{perfil.matricula}</span>
           </>
         }

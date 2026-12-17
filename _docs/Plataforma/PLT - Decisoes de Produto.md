@@ -17,9 +17,9 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**477 decisões** · 178 vigentes · 241 provisórias ⏳ (valem até o dono dizer o contrário) · 58 revisadas por outra. **Próxima livre: D-528.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**600 decisões** · 210 vigentes · 330 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-651.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (35) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -56,6 +56,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-318 - O preenchimento das observacoes antigas|D-318]] · O preenchimento das observações antigas ⏳
 - [[D-326 - Os detalhes da peca que sai e volta pela entrega parcial|D-326]] · Os detalhes da peça que sai e volta pela entrega parcial ⏳
 - [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
+- [[D-528 - A capa do card a regra quem muda e nunca no PCP|D-528]] · A capa do card: a regra, quem muda e nunca no PCP ⏳
+- [[D-529 - A janela do card mostra os anexos direto|D-529]] · A janela do card mostra os anexos direto, sem 'Ver os anexos' ⏳
+- [[D-530 - A miniatura nasce no aparelho e o PDF antigo ganha ao abrir|D-530]] · A miniatura nasce no aparelho; o PDF antigo ganha a dele na primeira vez que alguém abre ⏳
+- [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello ⏳
+- [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça ⏳
+- [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia ⏳
 
 ### PCP (33) — [[MOC - PCP]]
 
@@ -127,7 +133,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (83) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (104) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -212,6 +218,27 @@ tags: [plataforma, decisoes, produto]
 - [[D-400 - A lista do pino a conferir conta de hoje em diante pelo dia da|D-400]] · A lista do pino a conferir conta de hoje em diante pelo dia da fábrica ⏳
 - [[D-401 - A aba Programar avisa o ponto aproximado como Ja programadas|D-401]] · A aba Programar avisa o ponto aproximado como Já programadas
 - [[D-402 - O ponto do CEP e consultado pelo navegador|D-402]] · O ponto do CEP é consultado pelo navegador
+- [[D-571 - O cliente retira e o pedido de retirada fora da lista sem programacao|D-571]] · O cliente retira: o pedido de retirada fora da lista "sem programação" ⏳
+- [[D-572 - O selo do transporte so quando nao e entrega propria|D-572]] · O selo do transporte só quando não é entrega própria ⏳
+- [[D-575 - A data combinada no nao entregue|D-575]] · A data combinada no "não entregue": obrigatória na reagendada, escondida no cancelado ⏳
+- [[D-576 - Quem marca nao entregue da a data e Ja colocar na rota e de quem programa|D-576]] · Quem marca "não entregue" dá a data; "Já colocar na rota" é de quem programa ⏳
+- [[D-577 - O aviso diario dos pedidos prontos esperando programacao|D-577]] · O aviso diário "Pedidos prontos esperando programação": 7h30, de segunda a sábado ⏳
+- [[D-578 - O que o aviso diario conta|D-578]] · O que o aviso diário conta: pronto com entrega vencida ou de hoje, ou sem data há 3 dias ⏳
+- [[D-579 - Os selos Nao entregue em e Pronto ha N dias na lista sem programacao|D-579]] · Os selos "Não entregue em…" e "Pronto há N dias" na lista "sem programação" ⏳
+- [[D-591 - A mensagem da vespera sai todo dia no horario da tela|D-591]] · A mensagem da véspera sai todo dia no horário da tela ⏳
+- [[D-592 - A janela de chegada por rota e o Sai as|D-592]] · A janela de chegada é por rota, com o "Sai às" ⏳
+- [[D-593 - Um aviso por cliente por dia juntando os pedidos|D-593]] · Um aviso por cliente por dia, juntando os pedidos ⏳
+- [[D-594 - O teste ate 3 contatos amostra e Enviar teste agora|D-594]] · O teste: até 3 contatos, a amostra e o "Enviar teste agora" ⏳
+- [[D-595 - Os botoes valem pela ordem|D-595]] · Os botões valem pela ordem (editável) ⏳
+- [[D-596 - Texto digitado lembrete e depois a logistica|D-596]] · Texto digitado: um lembrete; depois, a logística ⏳
+- [[D-599 - Nao avisar por pedido e os lembretes de quem ja foi avisado|D-599]] · "Não avisar" por pedido e o lembrete de quem já foi avisado ⏳
+- [[D-600 - Vale a ultima resposta e o sistema nunca devolve a rota|D-600]] · Vale a última resposta; o sistema nunca devolve o pedido à rota ⏳
+- [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h ⏳
+- [[D-624 - A capacidade dos caminhoes e o dia ou a saida fechada|D-624]] · A capacidade dos caminhões e o dia ou a saída fechada ⏳
+- [[D-625 - A regra unica da carga e a ocupacao do dia somando os previstos|D-625]] · A regra única da carga e a ocupação do dia somando os previstos ⏳
+- [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido ⏳
+- [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data… ⏳
+- [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -286,7 +313,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (9) — [[MOC - Comercial]]
+### Comercial (35) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -297,8 +324,34 @@ tags: [plataforma, decisoes, produto]
 - [[D-355 - Durante o gesto a janela fica aberta com o botao girando|D-355]] · Durante o gesto a janela fica aberta com o botão girando ⏳
 - [[D-356 - Trocar a ordem da tabela de clientes volta a pagina 1|D-356]] · Trocar a ordem da tabela de clientes volta à página 1 ⏳
 - [[D-357 - A ordem da tabela de clientes viaja dentro dos filtros|D-357]] · A ordem da tabela de clientes viaja dentro dos filtros ⏳
+- [[D-532 - O disparo sai direto pela Interleads com modelo aprovado|D-532]] · O disparo sai direto pela Interleads, com modelo aprovado pela Meta
+- [[D-533 - Etiquetas e quem atende se configuram por lista na tela|D-533]] · Etiquetas e quem atende se configuram por lista, na tela
+- [[D-534 - A conversa e passada quando o cliente responde|D-534]] · A conversa é passada quando o cliente responde, não no envio ⏳
+- [[D-535 - O segredo das respostas mora numa tabela so do servidor|D-535]] · O segredo do endereço das respostas mora numa tabela própria, só do servidor ⏳
+- [[D-536 - O que cada falha do disparo faz e nunca mandar duas vezes|D-536]] · O que cada falha do disparo faz, e nunca mandar duas vezes ⏳
+- [[D-559 - O ultimo pedido do cliente no disparo e o mais recente em qualquer situacao|D-559]] · O último pedido do cliente no disparo é o mais recente, em qualquer situação ⏳
+- [[D-560 - A regra do nome de pessoa nas listas de disparo|D-560]] · A regra do "nome de pessoa" nas listas de disparo ⏳
+- [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
+- [[D-590 - A tela Mensagens de entrega e so de admin|D-590]] · A tela "Mensagens de entrega" é só de admin ⏳
+- [[D-597 - O toque e do aviso o texto vai para o envio mais recente|D-597]] · O toque é do aviso; o texto vai para o envio mais recente ⏳
+- [[D-598 - A IA volta no Falar com a loja e no fim do fluxo|D-598]] · A IA volta no "Falar com a loja" e no fim do fluxo ⏳
+- [[D-601 - Os botoes do Outro assunto|D-601]] · Os botões do "Outro assunto": "Falar com a loja" e "Falar com logística" ⏳
+- [[D-602 - Falar com a loja volta ao atendimento e Falar com logistica vai ao time|D-602]] · "Falar com a loja" volta ao atendimento; "Falar com logística" vai ao time Logística ⏳
+- [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads" ⏳
+- [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas ⏳
+- [[D-623 - O Painel do vendedor a programacao da rota sem os dados dos outros vendedores|D-623]] · O Painel do vendedor: a programação da rota sem os dados dos outros vendedores ⏳
+- [[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]] · O pedido de vaga e a reserva com prazo: duas tabelas, a validade geral e a vencida na leitura ⏳
+- [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no toque ⏳
+- [[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]] · D é o dia em que cada mensagem sai para o cliente
+- [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
+- [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
+- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30 ⏳
+- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares ⏳
+- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente ⏳
+- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem ⏳
+- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
 
-### Acesso e Usuários (12) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (64) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -312,6 +365,58 @@ tags: [plataforma, decisoes, produto]
 - [[D-192 - A REVISAO DE SEGURANCA a segunda camada de permissoes a trava|D-192]] · A REVISÃO DE SEGURANÇA: a segunda camada de permissões, a trava geral do PIN de setor e os…
 - [[D-200 - O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA|D-200]] · O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA OS ADMINISTRADORES; a tela de quem…
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta ⏳
+- [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] · Nível, área e cargo: a base nova das permissões
+- [[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]] · Quem mexe em permissões, a hierarquia e o super admin invisível
+- [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]] · Modos de tela: tablet, TV e entregador viram permissão e cargo
+- [[D-543 - A conversao das pessoas de 08 12 ninguem perde o que usa|D-543]] · A conversão das pessoas de 08/12: ninguém perde o que usa
+- [[D-544 - Toda tela botao e porta nova nasce no catalogo com area e|D-544]] · Toda tela, botão e porta nova nasce no catálogo, com área e nível
+- [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão ⏳
+- [[D-547 - O admin cria outro admin como hoje so o super admin cria|D-547]] · O admin cria outro admin, como hoje; só o super admin cria super admin ⏳
+- [[D-548 - Para quem esta abaixo o super admin aparece como Admin|D-548]] · Para quem está abaixo, o super admin aparece como Admin
+- [[D-549 - O time do gestor|D-549]] · O time do gestor ⏳
+- [[D-550 - O gestor ve so o time dele na Equipe e cadastra com|D-550]] · O gestor vê só o time dele na Equipe e cadastra com cargo pronto ⏳
+- [[D-551 - Alcance diferente vira permissao separada|D-551]] · Alcance diferente vira permissão separada ⏳
+- [[D-552 - A conta Testes continua Admin com a marca de conta de teste|D-552]] · A conta Testes continua Admin, com a marca de conta de teste ⏳
+- [[D-553 - O cargo e generico e os setores sao da pessoa|D-553]] · O cargo é genérico e os setores são da pessoa ⏳
+- [[D-554 - A chamada do sistema passa o visitante sem login nao|D-554]] · A chamada do sistema passa; o visitante sem login não ⏳
+- [[D-555 - O admin nao mexe em outro admin a senha do dono e|D-555]] · O admin não mexe em outro admin; a senha do dono é decidida pelo próprio dono
+- [[D-556 - Entregador Modo TV e pode ajudar sairam do cadastro viram cargo e|D-556]] · Entregador, Modo TV e 'pode ajudar' saíram do cadastro: viram cargo e ajuste
+- [[D-557 - Espiar outro setor pelo PIN fica so para quem tinha o nivel|D-557]] · 'Espiar outro setor pelo PIN' fica só para quem tinha o nível 'linha de produção' ⏳
+- [[D-558 - Os acessos por acidente que saem na conversao|D-558]] · Os acessos por acidente que saem na conversão
+- [[D-562 - Voltar ao real sai do teste sem apagar|D-562]] · 'Voltar ao real' sai do teste sem apagar; só 'Encerrar e apagar' apaga ⏳
+- [[D-563 - O teste esquecido se apaga sozinho depois de 24 horas sem gravacao|D-563]] · O teste esquecido se apaga sozinho depois de 24 horas sem gravação
+- [[D-564 - A copia do real aponta para os anexos do real|D-564]] · A cópia do real aponta para os anexos do real, sem copiar arquivo ⏳
+- [[D-565 - As automacoes nao rodam dentro do teste|D-565]] · As automações não rodam dentro do teste ⏳
+- [[D-566 - O convite para pessoa real chega so pelo sino dela|D-566]] · O convite para pessoa real chega só pelo sino dela ⏳
+- [[D-567 - O dono pode ter varios testes abertos cada pessoa num so|D-567]] · O dono pode ter vários testes abertos; cada pessoa está em um só por vez ⏳
+- [[D-568 - Os vendedores ganham o Comercial inteiro menos a Interleads|D-568]] · Os vendedores ganham o Comercial inteiro com o disparo, menos Configurações › Interleads ⏳
+- [[D-569 - O Comercial botao a botao e o disparo perguntando ao motor|D-569]] · O Comercial botão a botão, e as funções do servidor do disparo perguntando ao motor ⏳
+- [[D-570 - O modo espiao a marca o guarda e a limpeza sem tabela nova|D-570]] · O modo espião: a marca, o guarda e a limpeza, sem tabela nova ⏳
+- [[D-580 - A copia do teste e um card avulso ligado a peca real|D-580]] · A cópia do teste é um card avulso ligado à peça real
+- [[D-581 - Os sinais ao vivo de dentro do teste nao saem|D-581]] · Os sinais ao vivo de dentro do teste não saem para ninguém
+- [[D-582 - Marcar como lida no real de dentro do teste nao grava|D-582]] · Marcar como lida uma conversa ou um aviso real, de dentro do teste, não grava nada ⏳
+- [[D-583 - Os arquivos do teste nao tem pasta propria a limpeza apaga todos|D-583]] · Os arquivos do teste não têm pasta própria; a limpeza apaga todos
+- [[D-586 - O que cada porta que grava faz dentro do teste|D-586]] · O que cada porta que grava faz dentro de um teste do modo espião ⏳
+- [[D-587 - O navegador nao grava direto nas tabelas sem marca de dentro do teste|D-587]] · O navegador não grava direto nas tabelas sem marca de dentro do teste ⏳
+- [[D-589 - O guarda dos botoes e as excecoes da operacao|D-589]] · O guarda dos botões e as exceções da operação ⏳
+- [[D-606 - A parada avulsa pede a permissao nao so estar na equipe da rota|D-606]] · A parada avulsa pede a permissão, não só estar na equipe da rota
+- [[D-607 - O stand-by e de quem pode o stand-by|D-607]] · O stand-by é de quem pode o stand-by
+- [[D-608 - As contas de modo ficam com o que a tela delas abre|D-608]] · As contas de modo ficam com o que a tela delas abre
+- [[D-609 - O aviso de erro das automacoes e so do dono|D-609]] · O aviso de erro das automações é só do dono ⏳
+- [[D-610 - Ver como esta pessoa ve acompanha a permissao de ajustar|D-610]] · Ver como esta pessoa vê acompanha a permissão de ajustar
+- [[D-612 - O dono aparece como Admin e os testes seguem a decisao|D-612]] · O dono aparece como Admin para quem está abaixo e os testes seguem a decisão
+- [[D-613 - Nada sai de dentro de um teste nem pelas funcoes do servidor|D-613]] · Nada sai de dentro de um teste, nem pelas funções do servidor ⏳
+- [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português ⏳
+- [[D-615 - Tarefa para outra pessoa pede a permissao do time|D-615]] · Tarefa para outra pessoa pede a permissão do time
+- [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo ⏳
+- [[D-617 - A trava das portas aceita as duas regras de programar sem comentario|D-617]] · A trava das portas aceita as duas regras de programar sem comentário
+- [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]] · Peça pronta na Expedição tem público próprio, e o João Lucas recebe
+- [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]] · A limpeza das colunas antigas: o que sai e o que fica
+- [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado ⏳
+- [[D-621 - O Raphael da Interleads continua Admin|D-621]] · O Raphael da Interleads continua Admin
+- [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
+- [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código ⏳
+- [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -335,7 +440,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (122) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (135) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -449,6 +554,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-508 - Na tela do chat as bolinhas flutuantes ficam acima da caixa de escrever|D-508]] · Na tela do chat, as bolinhas flutuantes ficam acima da caixa de escrever ⏳
 - [[D-509 - O microfone tem ate 2,5 s para acordar antes de gravar|D-509]] · O microfone tem até 2,5 s para acordar antes de gravar ⏳
 - [[D-510 - Controles proprios configuracao e interruptor escolha do envio e caixa de marcar|D-510]] · Controles próprios: configuração é interruptor, escolha do envio é caixa de marcar ⏳
+- [[D-511 - O contato da plataforma guarda so a pessoa o de fora guarda o nome|D-511]] · O contato da plataforma guarda só a pessoa; o de fora guarda o nome ⏳
+- [[D-512 - As respostas do evento moram na tabela dos votos|D-512]] · As respostas do evento moram na tabela dos votos ⏳
+- [[D-513 - Evento quem mexe e quando congela|D-513]] · Evento: quem mexe e quando congela ⏳
+- [[D-514 - Encaminhar contato sim evento nao|D-514]] · Encaminhar: contato sim, evento não ⏳
+- [[D-515 - Lembrete do evento pelo arquivo de agenda sem rotina nova|D-515]] · Lembrete do evento pelo arquivo de agenda, sem rotina nova no servidor ⏳
+- [[D-516 - O clipe na ordem do WhatsApp so com o que existe|D-516]] · O clipe na ordem do WhatsApp, só com o que existe ⏳
+- [[D-517 - Seletor de data e interruptor proprios no evento|D-517]] · Seletor de data e interruptor próprios no evento ⏳
 - [[D-518 - Grupo excluido quem estava ve so o aviso e o apagar|D-518]] · Grupo excluído: quem estava vê só o aviso e o "Apagar da minha lista" (sem histórico) ⏳
 - [[D-519 - Excluir grupo so quem criou a marca e a lista de cada um|D-519]] · Excluir grupo: só quem criou; a marca reaproveita a coluna sem uso e cada um guarda o grupo na… ⏳
 - [[D-520 - Grupos excluidos a pasta do super admin so leitura|D-520]] · "Grupos excluídos": os grupos vazios numa pasta só do super admin, só para leitura ⏳
@@ -459,6 +571,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-525 - Moderar a chamada so quem administra o grupo|D-525]] · Quem administra o grupo silencia alguém, silencia todos e tira alguém da chamada (não da… ⏳
 - [[D-526 - O chat da chamada e a conversa de sempre|D-526]] · O chat da chamada é a própria conversa (mesma porta de envio, mesmo compositor); sem tabela… ⏳
 - [[D-527 - Mais dois recursos de mercado e as preferencias da chamada|D-527]] · Os dois recursos a mais: "Você está no mudo" e "Silenciar todos"; as preferências da chamada… ⏳
+- [[D-641 - A ligacao comeca a tocar sem esperar a permissao|D-641]] · A ligação começa a tocar sem esperar a permissão ⏳
+- [[D-642 - Ligacao com mais de 45 s nunca toca|D-642]] · Ligação com mais de 45 s nunca toca ⏳
+- [[D-643 - Ligacao perdida com a internet fora nao gera aviso de canto|D-643]] · Ligação perdida enquanto a internet estava fora não gera aviso de canto ⏳
+- [[D-644 - O motivo da camera e do microfone vai para o registro de atividade|D-644]] · O motivo da câmera e do microfone vai para o registro de atividade ⏳
+- [[D-649 - Silenciado continua no mudo mesmo com a permissao chegando depois|D-649]] · Silenciado continua no mudo mesmo com a permissão chegando depois ⏳
+- [[D-650 - No Mac os atalhos e a tela compartilhada falam a lingua do Mac|D-650]] · No Mac, os atalhos e a tela compartilhada falam a língua do Mac ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 
@@ -469,7 +587,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-188 - A BUSCA GERAL a lupa ao lado do sino acha os cards de TODOS|D-188]] · A BUSCA GERAL: a lupa ao lado do sino acha os cards de TODOS os setores e diz onde cada um está
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega ⏳
 
-### Processo de Trabalho (11) — [[MOC - Processo de Trabalho]]
+### Processo de Trabalho (14) — [[MOC - Processo de Trabalho]]
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-016 - Bloco 1 de construcao Sessoes 01 05|D-16]] · Bloco 1 de construção = Sessões 01→05
@@ -482,8 +600,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-337 - Uma nota por decisao com nome em portugues a citacao vira|D-337]] · Uma nota por decisão, com nome em português; a citação vira ligação com apelido; número pulado… ⏳
 - [[D-338 - Os tetos de tamanho do cofre o que e erro o que e aviso|D-338]] · Os tetos de tamanho do cofre: o que é erro, o que é aviso e o que não se cobra ⏳
 - [[D-339 - O que saiu da frente o Arquivo a Ordem curta e a copia|D-339]] · O que saiu da frente: o Arquivo, a Ordem curta e a cópia repetida ⏳
+- [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
+- [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo estiver…
+- [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 
-### Revisadas por outra decisão (58) — ficam para a história; vale a que revisou
+### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
 - [[D-003 - Destino do card manual hoje automacao via API amanha|D-3]] · Destino do card: manual hoje, automação via API amanhã → [[D-059 - Quadros de producao so por arrasto o unico botao e Concluir|D-59]], [[D-099 - A automacao pode mover o card sozinha e serve para tudo quem|D-99]]
 - [[D-004 - Produtividade e bonificacao|D-4]] · Produtividade e bonificação → [[D-094 - Bonificacao descartada|D-94]]
@@ -522,7 +643,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-110 - O mapa da Programacao mostra tambem a rota JA PROGRAMADA|D-110]] · O mapa da Programação mostra também a rota JÁ PROGRAMADA de cada… → [[D-111 - A Programacao em duas abas Programar e Ja programadas itens|D-111]]
 - [[D-111 - A Programacao em duas abas Programar e Ja programadas itens|D-111]] · A Programação em duas abas — "Programar" e "Já programadas"; itens… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-159 - O mapa da rota So a ida e So a volta o Programar sem espaco|D-159]]
 - [[D-114 - Cancelado ou devolvido com o movel pronto vai SOZINHO para|D-114]] · Cancelado ou devolvido com o móvel pronto vai SOZINHO para o estoque —… → [[D-124 - O marcador Devolvido do Tiny NAO e cancelamento a fabrica|D-124]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
-- [[D-115 - O entregador usuario so de ROTAS a tela das entregas do dia|D-115]] · O entregador: usuário só de ROTAS, a tela das entregas do dia, a… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
+- [[D-115 - O entregador usuario so de ROTAS a tela das entregas do dia|D-115]] · O entregador: usuário só de ROTAS, a tela das entregas do dia, a… → [[D-128 - Varias rotas por dia no mesmo caminhao cada rota com o seu|D-128]], [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]], [[D-542 - Modos de tela tablet TV e entregador viram permissao e cargo|D-542]]
 - [[D-124 - O marcador Devolvido do Tiny NAO e cancelamento a fabrica|D-124]] · O marcador "Devolvido" do Tiny NÃO é cancelamento — a fábrica ainda… → [[D-129 - Devolucao o entregador nao marca mais Pedido devolvido|D-129]]
 - [[D-125 - O card avulso quem cria como termina vinculo etiquetas quem|D-125]] · O card avulso: quem cria, como termina, vínculo, etiquetas, quem vê,… → [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]], [[D-152 - Os RESPONSAVEIS do card por setor|D-152]]
 - [[D-134 - A area PEDIDOS Todos os pedidos sai do PCP e Cancelados sai|D-134]] · A área PEDIDOS: "Todos os pedidos" sai do PCP e "Cancelados" sai da… → [[D-299 - A aba Cancelados e removidos volta para dentro do PCP|D-299]]
@@ -543,10 +664,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-467 - Apagar o grupo = arquivar|D-467]] · 'Apagar o grupo' = arquivar → [[D-494 - Arquivar e so pessoal e a conversa fica arquivada|D-494]]
 - [[D-486 - Comecar chamada em grupo segue a regra de escrever|D-486]] · Começar chamada em grupo segue a regra de escrever → [[D-501 - Chamadas no grupo todos so administradores ou desligadas|D-501]]
 - [[D-489 - Online agora e digitando mais economicos|D-489]] · “Online agora” e “digitando…” mais econômicos (5 min e 5 s) → [[D-498 - Online segue o temporizador de ausente da plataforma|D-498]]
+- [[D-545 - As colunas antigas ficam ate uma sessao de limpeza|D-545]] · As colunas antigas ficam até uma sessão de limpeza → [[D-619 - A limpeza das colunas antigas o que sai e o que fica|D-619]]
+- [[D-611 - Peca pronta na Expedicao continua so dos administradores|D-611]] · Peça pronta na Expedição continua só dos administradores → [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-511…D-517 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-645…D-648 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

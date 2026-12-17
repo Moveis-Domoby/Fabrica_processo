@@ -67,6 +67,17 @@ const lk = vi.hoisted(() => {
         eu.isMicrophoneEnabled = sim
       }
       eu.setCameraEnabled = async () => undefined
+      // SESSAO-72b (a junção com a 85): o microfone sobe pela faixa que a captura pediu no clique
+      eu.publishTrack = async (faixaLocal: { mediaStreamTrack: unknown }, o: { source: string }) => {
+        const pub = { source: o.source, isMuted: false, track: faixaLocal }
+        eu.publicacoes.set(o.source, pub)
+        if (o.source === 'microphone') eu.isMicrophoneEnabled = true
+        if (o.source === 'camera') eu.isCameraEnabled = true
+        this.emit('LocalTrackPublished', pub, eu)
+      }
+      eu.unpublishTrack = async (faixaLocal: unknown) => {
+        for (const [k, v] of eu.publicacoes) if ((v as { track: unknown }).track === faixaLocal) eu.publicacoes.delete(k)
+      }
       eu.setScreenShareEnabled = async (sim: boolean) => this.tela(sim)
       eu.publishData = async (d: Uint8Array, o?: { destinationIdentities?: string[] }) => {
         this.enviados.push({ r: JSON.parse(new TextDecoder().decode(d)), para: o?.destinationIdentities })
@@ -93,6 +104,20 @@ vi.mock('livekit-client', () => ({
   AudioPresets: { speech: {} },
   ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost' },
   ConnectionState: { Disconnected: 'disconnected' },
+  LocalAudioTrack: class {
+    mediaStreamTrack: unknown
+    constructor(m: unknown) {
+      this.mediaStreamTrack = m
+    }
+    stop() {}
+  },
+  LocalVideoTrack: class {
+    mediaStreamTrack: unknown
+    constructor(m: unknown) {
+      this.mediaStreamTrack = m
+    }
+    stop() {}
+  },
   DisconnectReason: {},
   MediaDeviceFailure: { getFailure: () => null },
   ParticipantEvent: { ConnectionQualityChanged: 'q' },
@@ -104,6 +129,15 @@ vi.mock('livekit-client', () => ({
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: { channel: () => ({}), rpc: async () => ({ data: null, error: null }) } }))
 vi.mock('./gravacao/registrar', () => ({}))
+// SESSAO-72b: a conversa do chat da chamada, simulada — conta cada vez que é desenhada
+const conversa = vi.hoisted(() => ({ desenhos: 0 }))
+vi.mock('../componentes/ConteudoDoBalao', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  default: function ConversaFalsa() {
+    conversa.desenhos++
+    return <textarea aria-label="Escreva uma mensagem" />
+  },
+}))
 vi.mock('./som', () => ({ tocar: () => () => undefined, avisoSonoro: vi.fn(), soltarAvisosSonoros: vi.fn() }))
 const EMOJIS = vi.hoisted(() => ({
   locale: 'pt',
@@ -121,6 +155,29 @@ import { ProvedorNotificacao } from '@/componentes/ui'
 import { ContextoChamadas } from './contexto'
 import type { EstadoChamadas, NaChamada } from './contexto'
 import TelaChamada from './TelaChamada'
+import { Captura } from './captura'
+import { ponteChat } from '../contexto'
+import { TOPICO_RECURSOS, codificarRecado } from './recursos/protocolo'
+
+/**
+ * SESSAO-72b: o navegador simulado da captura (a 85 pede o microfone no
+ * clique). `segurar` = a pergunta do navegador fica aberta até `permitir()`.
+ */
+const nav = { segurar: false, permitir: null as null | (() => void), faixas: [] as Array<{ kind: string; parada: boolean }> }
+const midiaFalsa = {
+  getUserMedia: async (c: MediaStreamConstraints) => {
+    if (nav.segurar) await new Promise<void>((ok) => (nav.permitir = ok))
+    const lista = [...(c.audio ? ['audio'] : []), ...(c.video ? ['video'] : [])].map((kind) => {
+      const f = { kind, parada: false, readyState: 'live', enabled: true, stop: () => void (f.parada = true), clone: () => f }
+      nav.faixas.push(f)
+      return f
+    })
+    return { getTracks: () => lista, getAudioTracks: () => lista.filter((x) => x.kind === 'audio') }
+  },
+} as unknown as MediaDevices
+let capturaAtual: Captura
+const novaCaptura = () =>
+  new Captura({ video: false }, { midia: midiaFalsa, permissoes: null, janela: null, registrar: () => undefined, navegador: 'Chrome', sistema: 'Windows' })
 
 const CHAMADA: NaChamada = {
   chamadaId: 7,
@@ -135,7 +192,7 @@ const CHAMADA: NaChamada = {
   conexao: { servidor: 'ws://x', credencial: 'y' },
   minimizada: false,
   comCamera: false,
-}
+} as Omit<NaChamada, 'captura'> as NaChamada
 const cliente = new QueryClient()
 const encerrar = vi.fn()
 const arvore = (mudar: Partial<NaChamada> = {}) => (
@@ -143,7 +200,7 @@ const arvore = (mudar: Partial<NaChamada> = {}) => (
     <MemoryRouter>
       <ProvedorNotificacao>
         <ContextoChamadas.Provider
-          value={{ eu: 'eu', chamada: { ...CHAMADA, ...mudar }, emEspera: null, souTablet: false, minimizar: vi.fn(), encerrar } as unknown as EstadoChamadas}
+          value={{ eu: 'eu', chamada: { ...CHAMADA, captura: capturaAtual, ...mudar }, emEspera: null, souTablet: false, minimizar: vi.fn(), encerrar } as unknown as EstadoChamadas}
         >
           <TelaChamada />
         </ContextoChamadas.Provider>
@@ -169,6 +226,10 @@ beforeAll(() => {
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getDisplayMedia: () => undefined } })
 })
 beforeEach(() => {
+  nav.segurar = false
+  nav.permitir = null
+  nav.faixas.length = 0
+  capturaAtual = novaCaptura()
   lk.atual.demora = 0
   encerrar.mockClear()
 })
@@ -392,5 +453,169 @@ describe('duas apresentações seguidas', () => {
     expect(screen.getByRole('button', { name: 'Permitir rabiscos' }).getAttribute('aria-pressed')).toBe('false')
     // a barra tem o espaço dela: não fica por cima da imagem
     expect(container.querySelector('[data-barra-palco]')!.className).not.toMatch(/absolute/)
+  })
+})
+
+// ============================================================================
+// SESSAO-72b · a junção com a 85 e o chat que comia letras
+// ============================================================================
+
+describe('72b · o chat da chamada não se redesenha com a chamada (a revisão 3 da 72)', () => {
+  it('o relógio, a troca de quem fala, a reação e a mão não redesenham a conversa; mensagem nova (o estado do chat) redesenha', async () => {
+    ponteChat.definir({ pronto: true, totalNaoLidas: 0, definirConversaVisivel: () => undefined })
+    const { sala } = await montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Chat da chamada' }))
+    await screen.findByRole('textbox', { name: 'Escreva uma mensagem' })
+    await passar(50)
+    const antes = conversa.desenhos
+    // o relógio da chamada corre (3 s)
+    await passar(3100)
+    // troca de quem fala
+    const bia = sala.remoteParticipants.get('bia')!
+    act(() => sala.emit('ActiveSpeakersChanged', [bia]))
+    act(() => sala.emit('ActiveSpeakersChanged', [sala.remoteParticipants.get('caio')]))
+    // reação e mão de quem está na sala
+    act(() => sala.emit('DataReceived', codificarRecado({ t: 'reacao', e: '👏' }), bia, undefined, TOPICO_RECURSOS))
+    act(() => sala.emit('DataReceived', codificarRecado({ t: 'mao', on: true, em: Date.now() }), bia, undefined, TOPICO_RECURSOS))
+    // a rede
+    act(() => sala.emit('ConnectionQualityChanged', 'poor', bia))
+    await passar(50)
+    expect(screen.getByText('Bia levantou a mão.')).toBeTruthy() // a chamada se redesenhou…
+    expect(conversa.desenhos).toBe(antes) // …e a conversa não
+    // o estado do chat muda (mensagem nova, não lidas): a conversa continua se atualizando sozinha
+    act(() => ponteChat.definir({ pronto: true, totalNaoLidas: 1, definirConversaVisivel: () => undefined }))
+    expect(conversa.desenhos).toBe(antes + 1)
+  }, 20_000)
+})
+
+describe('72b · com a pergunta do navegador aberta (a 85)', () => {
+  async function montarEsperando() {
+    capturaAtual.encerrar() // a do começo do teste (sem a pergunta aberta)
+    nav.faixas.length = 0
+    nav.segurar = true
+    capturaAtual = novaCaptura()
+    const r = render(arvore())
+    await passar(30)
+    return { ...r, sala: lk.atual.sala, eu: lk.atual.sala.localParticipant }
+  }
+  it('segurar Espaço mostra "Esperando você permitir"; soltou e permitiu depois: o microfone NÃO fica ligado', async () => {
+    const { eu } = await montarEsperando()
+    expect(screen.getByRole('button', { name: 'Microfone: esperando você permitir' })).toBeTruthy()
+    fireEvent.keyDown(document.body, espaco)
+    expect(await screen.findByText(/Esperando você permitir o microfone/)).toBeTruthy()
+    fireEvent.keyUp(document.body, espaco)
+    await passar(30)
+    await act(async () => {
+      nav.permitir!()
+      await new Promise((r) => setTimeout(r, 30))
+    })
+    expect(eu.isMicrophoneEnabled).toBe(false)
+    expect(nav.faixas.every((f) => f.parada)).toBe(true) // a faixa entregue depois foi desligada ao chegar
+  })
+  it('o atalho (Ctrl+D) com a pergunta aberta mostra "Esperando você permitir" e não marca ligado', async () => {
+    const { eu } = await montarEsperando()
+    fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD', ctrlKey: true })
+    expect(await screen.findByText(/Esperando você permitir o microfone/)).toBeTruthy()
+    expect(eu.isMicrophoneEnabled).toBe(false)
+  })
+  it('silenciado pelo administrador com a pergunta aberta: a pessoa permite depois e CONTINUA no mudo', async () => {
+    const { sala, eu } = await montarEsperando()
+    const bia = sala.remoteParticipants.get('bia')!
+    act(() => sala.emit('DataReceived', codificarRecado({ t: 'moderacao', acao: 'silenciou', por: 'Bia' }), bia, undefined, TOPICO_RECURSOS))
+    expect(await screen.findByText(/Bia silenciou o seu microfone/)).toBeTruthy()
+    await act(async () => {
+      nav.permitir!()
+      await new Promise((r) => setTimeout(r, 30))
+    })
+    expect(eu.isMicrophoneEnabled).toBe(false)
+    expect(eu.publicacoes.has('microphone')).toBe(false)
+  })
+})
+
+describe('72b · silenciado (pelo administrador ou por si mesmo) continua silenciado', () => {
+  it('o servidor silenciou o microfone que estava na sala: aparelho novo conectado não o reabre', async () => {
+    const { sala, eu } = await montar()
+    // o servidor (quem administra) silencia: a biblioteca avisa que a faixa foi para o mudo
+    eu.isMicrophoneEnabled = false
+    act(() => sala.emit('TrackMuted', eu.publicacoes.get('microphone'), eu))
+    expect(capturaAtual.quer('microfone')).toBe(false)
+    // o recado de quem silenciou chega DEPOIS do servidor: o aviso aparece (o microfone estava ligado)
+    act(() =>
+      sala.emit('DataReceived', codificarRecado({ t: 'moderacao', acao: 'silenciou', por: 'Bia' }), sala.remoteParticipants.get('bia'), undefined, TOPICO_RECURSOS),
+    )
+    expect(await screen.findByText(/Bia silenciou o seu microfone/)).toBeTruthy()
+    // um fone conectado / a pessoa voltou para a janela: "liberou, ligou" só liga o que ela quer
+    capturaAtual.pedir(['microfone'])
+    await passar(30)
+    expect(eu.isMicrophoneEnabled).toBe(false)
+  })
+  it('"silenciar todos" chega a quem já estava no mudo: fica no mudo, sem aviso', async () => {
+    const { sala, eu } = await montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Microfone' }))
+    await waitFor(() => expect(eu.isMicrophoneEnabled).toBe(false))
+    act(() =>
+      sala.emit('DataReceived', codificarRecado({ t: 'moderacao', acao: 'silenciou', por: 'Bia' }), sala.remoteParticipants.get('bia'), undefined, TOPICO_RECURSOS),
+    )
+    await passar(30)
+    expect(screen.queryByText(/Bia silenciou o seu microfone/)).toBeNull()
+    expect(eu.isMicrophoneEnabled).toBe(false)
+  })
+})
+
+describe('72b · "Você está no mudo" só para quem tem o microfone', () => {
+  const AudioCtxAlto = class {
+    createMediaStreamSource() {
+      return { connect: () => undefined }
+    }
+    createAnalyser() {
+      return { fftSize: 512, getFloatTimeDomainData: (a: Float32Array) => a.fill(0.5) }
+    }
+    close() {
+      return Promise.resolve()
+    }
+  }
+  beforeEach(() => {
+    ;(window as unknown as { AudioContext: unknown }).AudioContext = AudioCtxAlto
+    ;(globalThis as unknown as { MediaStream: unknown }).MediaStream ??= class {}
+  })
+  afterEach(() => {
+    delete (window as unknown as { AudioContext?: unknown }).AudioContext
+  })
+  it('com o microfone e no mudo, falando: aparece', async () => {
+    const { eu } = await montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Microfone' }))
+    await waitFor(() => expect(eu.isMicrophoneEnabled).toBe(false))
+    expect(await screen.findByText(/Você está no mudo/, undefined, { timeout: 3000 })).toBeTruthy()
+  })
+  it('sem permissão (bloqueado no navegador): não aparece — o aviso é o dos aparelhos', async () => {
+    const { eu } = await montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Microfone' }))
+    await waitFor(() => expect(eu.isMicrophoneEnabled).toBe(false))
+    // religar falha: o navegador bloqueou
+    eu.setMicrophoneEnabled = async () => {
+      throw Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Microfone' }))
+    await passar(1600)
+    expect(screen.queryByText(/Você está no mudo/)).toBeNull()
+    expect(screen.getByText(/bloque/i)).toBeTruthy()
+  })
+})
+
+describe('72b · compartilhar a tela no Mac (Frente 4)', () => {
+  it('o sistema bloqueou ("Permission denied by system"): a ligação diz o que fazer; desistir na janela não diz nada', async () => {
+    const { eu } = await montar()
+    eu.setScreenShareEnabled = async () => {
+      throw Object.assign(new Error('Permission denied by system'), { name: 'NotAllowedError' })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar a minha tela' }))
+    expect(await screen.findByText(/não deixou o navegador mostrar a tela|bloqueando o .* de mostrar a tela/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    eu.setScreenShareEnabled = async () => {
+      throw Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar a minha tela' }))
+    await passar(30)
+    expect(screen.queryByText(/mostrar a tela\./)).toBeNull()
   })
 })

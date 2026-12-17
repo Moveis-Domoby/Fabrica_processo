@@ -42,7 +42,7 @@ export const VARREDURA = `
 const ARMARIOS_PRIVADOS = ['plt-chat', 'plt-anexos', 'plt-sugestoes', 'plt-figurinhas']
 
 /** O mínimo do esquema `storage` da Supabase (como o harness já faz com o `realtime`). */
-const ESQUEMA_STORAGE = `
+export const ESQUEMA_STORAGE = `
   create schema if not exists storage;
   create table if not exists storage.buckets (
     id text primary key, name text not null, owner uuid, public boolean default false,
@@ -82,7 +82,7 @@ const ESQUEMA_STORAGE = `
 `
 
 /** O ambiente da Supabase do harness principal (papéis, auth.uid, realtime). */
-const AMBIENTE = `
+export const AMBIENTE = `
   do $$
   begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -173,11 +173,12 @@ export default async function blocoPermissoes({ bd, conferir, titulo, MIGRATIONS
       bia: '00000000-0000-0000-0000-0000006907a2',
       cid: '00000000-0000-0000-0000-0000006907a3',
     }
+    // SESSAO-81: este banco irmão não tem a ponte da bateria antiga — a pessoa nasce pelo cargo
     await irmao.exec(`
-      insert into public.plt_usuarios (nome, email, cpf, usuario, papel, auth_user_id) values
-        ('Permissões Ana', 'perm.ana@teste.com', '969.413.579-11', 'perm.ana', 'operador', '${AUTH.ana}'),
-        ('Permissões Bia', 'perm.bia@teste.com', '969.852.741-22', 'perm.bia', 'operador', '${AUTH.bia}'),
-        ('Permissões Cid', 'perm.cid@teste.com', '969.246.813-33', 'perm.cid', 'operador', '${AUTH.cid}');
+      insert into public.plt_usuarios (nome, email, cpf, usuario, cargo_id, auth_user_id) values
+        ('Permissões Ana', 'perm.ana@teste.com', '969.413.579-11', 'perm.ana', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.ana}'),
+        ('Permissões Bia', 'perm.bia@teste.com', '969.852.741-22', 'perm.bia', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.bia}'),
+        ('Permissões Cid', 'perm.cid@teste.com', '969.246.813-33', 'perm.cid', (select c.id from public.plt_cargos c where c.tipo = 'cargo' and c.chave = 'operador_producao'), '${AUTH.cid}');
       update public.plt_chat_config set criar_grupos = 'todos' where id = 1;
     `)
     const P = {}
@@ -281,6 +282,9 @@ export default async function blocoPermissoes({ bd, conferir, titulo, MIGRATIONS
     } finally {
       await irmao.exec('rollback')
     }
+
+    // SESSAO-73: a miniatura dos anexos no armário de verdade (o mesmo banco irmão)
+    await (await import('./sessao-73-capa.mjs')).blocoArmarioDaCapa({ bd: irmao, conferir, titulo })
   } finally {
     await irmao.close()
   }

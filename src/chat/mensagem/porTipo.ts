@@ -5,6 +5,7 @@ import { MensagemFigurinha } from '../figurinhas/MensagemFigurinha'
 import { soEmojis } from '../emojis/soEmojis'
 import { MensagemSistemaGrupo, MensagemTextoDoGrupo } from '../grupos/desenhos'
 import { MensagemEnqueteSobDemanda } from '../grupos/MensagemEnqueteSobDemanda'
+import { MensagemContatoSobDemanda, MensagemEventoSobDemanda } from '../contatoEvento/sobDemanda'
 import { MensagemAniversario, MensagemMencao, MensagemNaoSuportada } from './corpos'
 
 /**
@@ -58,6 +59,9 @@ export const porTipo: Record<TipoMensagem, DesenhoDoTipo> = {
   // SESSAO-66 (junção): a chamada na linha do tempo — pedaço próprio, só baixa
   // quando a conversa tem chamada
   chamada: { Corpo: lazy(() => import('../chamadas/MensagemChamada').then((m) => ({ default: m.MensagemChamada }))), formato: 'bolha' },
+  // SESSAO-70: contato e evento, pelo clipe — pedaços próprios, só baixam quando a conversa tem o tipo
+  contato: { Corpo: MensagemContatoSobDemanda, formato: 'bolha' },
+  evento: { Corpo: MensagemEventoSobDemanda, formato: 'bolha' },
 }
 
 /** O desenho de um tipo (tipo desconhecido — banco mais novo que a tela — cai no aviso). */

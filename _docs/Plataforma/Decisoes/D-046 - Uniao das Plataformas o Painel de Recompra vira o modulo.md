@@ -6,12 +6,14 @@ tipo: decisao
 data: 2026-09-15
 status: vigente
 revisa: []
-revisada_por: []
+revisada_por: ["[[D-540 - Nivel area e cargo a base nova das permissoes|D-540]]"]
 complementa: []
 area: [comercial]
 tags: [decisao, area/comercial]
 ---
 # D-46 · União das Plataformas: o Painel de Recompra vira o módulo Comercial (15/09/2026)
+
+> [!warning] ↪️ Substituída na parte de acesso pela [[D-540 - Nivel area e cargo a base nova das permissoes|D-540]] (SESSAO-74, 08/12/2026): quem pode o quê agora é o cargo (nível + área + permissões). O resto desta nota continua valendo.
 
 **Decidido (conversa de planejamento no Cowork, 15/09):** as duas plataformas viram uma. O plano completo vive em [[PLT - Plano Uniao das Plataformas]]; execução nas SESSÕES 19–21.
 
