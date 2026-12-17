@@ -32,7 +32,7 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (6)
+## Decisões vigentes (9)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -40,8 +40,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-533 - Etiquetas e quem atende se configuram por lista na tela|D-533]] · Etiquetas e quem atende se configuram por lista, na tela
 - [[D-561 - Falta o dado da variavel a mensagem nao sai|D-561]] · Falta o dado da variável: a mensagem não sai
 - [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
+- [[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]] · D é o dia em que cada mensagem sai para o cliente
+- [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
+- [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (34)
+## Provisórias ⏳ — valem até o dono dizer o contrário (39)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -77,6 +80,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita…
 - [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo
 - [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no…
+- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30
+- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares
+- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente
+- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
+- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 
 ## Onde mais ler (só o que a demanda tocar)
 

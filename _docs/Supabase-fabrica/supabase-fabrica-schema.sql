@@ -1349,3 +1349,8 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 54. 20261214210000_plt_82b_motivos_recusa.sql  (DADO, autorizado nos pedidos da 82 e da 82b: os 4 motivos iniciais de
 --       recusa — Saída lotada, Fora da região da rota, O móvel não fica pronto até a data, Dia sem saída)
 -- (20261116010000, 20261211320000 e 20261211370000 só mudaram para rodar de novo na bateria: NÃO reaplicadas.)
+--
+-- SESSAO-84 (17/12/2026 — a variável "Data" e o aviso do domingo; ⏳ só no ramo, espera o publicador):
+-- 55. 20261217100000_plt_84_aviso_domingo.sql  (fn_avisos_catalogo + 'mensagem_domingo' (43 avisos); índices únicos
+--       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
+--       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)

@@ -121,3 +121,7 @@ tags: [memoria, aprendizado, tema/front-react]
 ### A-329
 
 - [2026-12-14] **A-329** (Claude Code, SESSAO-82, fila) · **A `Selecao` (Radix) não aceita opção com valor vazio.** "Todos", "Nenhum" e "O dia inteiro" com `valor: ''` deixam o seletor mudo (o Radix reserva o vazio para "sem escolha" e mostra o "Selecione…"). **Padrão:** um valor sentinela (`'todos'`, `'nenhum'`, `'dia'`) e a troca na borda: `valor={x || 'todos'}` e `aoMudar={(v) => setX(v === 'todos' ? '' : v)}`.
+
+### A-331
+
+- [2026-12-17] **A-331** (Claude Code, SESSAO-84, fila) · **Conta de dia que a tela mostra e o servidor envia: um arquivo puro em `supabase/functions/_shared/`, com o relógio por parâmetro.** A variável "Data" (D+n contado do dia do envio, no fuso de Natal) mora em `data-envio-puro.ts`: a prévia, o envio do disparo, o da véspera e o `npm test` usam a mesma função, e o teste fixa a hora (23h59/00h01, 21h30 com o UTC já virado, 29/02). O `hojeNaFabrica` da tela passou a ser só um repasse dele. Na tela, a hora é lida UMA vez ao abrir (`useState(() => Date.now())`) — no modal que fica montado fechado, num componente de dentro que só monta aberto. **Regra:** toda data que sai para fora (mensagem, aviso) e aparece numa prévia = uma função pura comum com `agora` por parâmetro, nunca `Date.now()` escondido lá dentro.
