@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**580 decisões** · 206 vigentes · 314 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-633.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**584 decisões** · 206 vigentes · 318 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-645.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -432,7 +432,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (123) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (127) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -557,6 +557,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-519 - Excluir grupo so quem criou a marca e a lista de cada um|D-519]] · Excluir grupo: só quem criou; a marca reaproveita a coluna sem uso e cada um guarda o grupo na… ⏳
 - [[D-520 - Grupos excluidos a pasta do super admin so leitura|D-520]] · "Grupos excluídos": os grupos vazios numa pasta só do super admin, só para leitura ⏳
 - [[D-521 - Todo aviso de canto some em 5 segundos|D-521]] · Todo aviso de canto some em 5 s (pausa com o mouse ou o foco) ⏳
+- [[D-641 - A ligacao comeca a tocar sem esperar a permissao|D-641]] · A ligação começa a tocar sem esperar a permissão ⏳
+- [[D-642 - Ligacao com mais de 45 s nunca toca|D-642]] · Ligação com mais de 45 s nunca toca ⏳
+- [[D-643 - Ligacao perdida com a internet fora nao gera aviso de canto|D-643]] · Ligação perdida enquanto a internet estava fora não gera aviso de canto ⏳
+- [[D-644 - O motivo da camera e do microfone vai para o registro de atividade|D-644]] · O motivo da câmera e do microfone vai para o registro de atividade ⏳
 
 ### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
 
@@ -649,7 +653,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 · D-633…D-640 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
