@@ -385,6 +385,11 @@ declare
   v_dm      record;
   v_res     jsonb := '[]'::jsonb;
   v_agu     integer := 0;
+  v_lim     integer;
+  v_fech    text;
+  v_nr      numeric := 0;
+  v_rs      numeric := 0;
+  v_pv      numeric := 0;
 begin
   -- a pergunta ao motor também aqui, na porta (a matriz das permissões prova na porta pública)
   if not plt_privado.fn_pode_alguma(array['comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos']) then
@@ -518,7 +523,22 @@ begin
   if v_media then
     -- SESSAO-82d: o dia inteiro — o limite (a média), "X de Y móveis no dia", as reservas do dia
     -- (de outro vendedor, só bairro, cidade e móveis) e os pedidos de vaga aguardando (sem dizer de quem)
-    select * into v_dm from plt_privado.fn_vagas_dias_media(p_dia, p_dia);
+    -- a mesma conta de fn_vagas_dias_media, montada do que esta porta já leu (os previstos e as
+    -- rotas não são lidos duas vezes — o orçamento de 50 ms): na rota = a soma das rotas do dia,
+    -- previsto = a soma dos previstos, reservado = a soma das reservas abaixo
+    select * into v_dm from plt_privado.fn_vagas_media();
+    v_lim := case extract(isodow from p_dia)::int when 7 then null when 6 then v_dm.sabado else v_dm.semana end;
+    select (array_agg(f.motivo order by f.id))[1] into v_fech
+      from public.plt_saidas_fechadas f
+     where f.dia = p_dia and f.reaberta_em is null and f.caminhao_id is null and f.rota is null;
+    select coalesce(sum((s ->> 'ocupado')::numeric), 0) into v_nr from jsonb_array_elements(v_saidas) s;
+    v_pv := coalesce((v_prev ->> 'volumes')::numeric, 0);
+    select coalesce(sum(k.n), 0) into v_rs
+      from (select * from public.plt_vagas where (plt_vagas.espiao is null or plt_vagas.espiao = plt_privado.fn_espiao_atual())) vg
+     cross join lateral (select case when vg.pedido_id is not null then plt_privado.fn_moveis_pedido(vg.pedido_id)
+                                     else plt_privado.fn_vaga_qtd_moveis(vg.moveis) end as n) k
+     where vg.dia = p_dia and vg.estado = 'aprovada'
+       and plt_privado.fn_vaga_ativa(vg.estado, vg.dia, vg.pedido_id, vg.validade_ate);
     select coalesce(jsonb_agg(case
                                 when v_q.aberto or vg.vendedor_id = v_quem then
                                   jsonb_build_object('tipo', 'reserva', 'seu', vg.vendedor_id = v_quem, 'id', vg.id,
@@ -539,13 +559,13 @@ begin
      where ag.dia = p_dia and ag.estado = 'aguardando';
     return jsonb_build_object('dia', p_dia, 'unidade', 'moveis', 'modo', 'media',
                               'vendedor_ligado', v_q.codigo is not null, 'aberto', v_q.aberto,
-                              'limite', coalesce(v_dm.limite, 0),
-                              'fechado', v_dm.dia is null or v_dm.fechado is not null or coalesce(v_dm.limite, 0) <= 0,
-                              'motivo', case when v_dm.dia is null then 'Domingo não tem saída'
-                                             when v_dm.fechado is not null then v_dm.fechado
-                                             when coalesce(v_dm.limite, 0) <= 0 then 'Sem entregas nos últimos 60 dias para tirar a média deste dia' end,
-                              'na_rota', coalesce(v_dm.na_rota, 0), 'reservado', coalesce(v_dm.reservado, 0), 'previsto', coalesce(v_dm.previsto, 0),
-                              'ocupado', coalesce(v_dm.na_rota, 0) + coalesce(v_dm.reservado, 0) + coalesce(v_dm.previsto, 0),
+                              'limite', coalesce(v_lim, 0),
+                              'fechado', v_lim is null or v_fech is not null or coalesce(v_lim, 0) <= 0,
+                              'motivo', case when v_lim is null then 'Domingo não tem saída'
+                                             when v_fech is not null then v_fech
+                                             when coalesce(v_lim, 0) <= 0 then 'Sem entregas nos últimos 60 dias para tirar a média deste dia' end,
+                              'na_rota', v_nr, 'reservado', v_rs, 'previsto', v_pv,
+                              'ocupado', v_nr + v_rs + v_pv,
                               'reservas', v_res, 'aguardando', v_agu,
                               'saidas', v_saidas, 'previstos', v_prev);
   end if;
