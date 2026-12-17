@@ -175,6 +175,10 @@ export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRA
       return { pid, card, numero: Number(p.numero) }
     }
 
+    // os blocos de cima deixam programações nos últimos 60 dias: só nesta transação, elas saem da
+    // janela (a média do teste fica só com o passado abaixo — a bateria inteira e o bloco sozinho dão o mesmo)
+    await bd.exec(`update public.plt_programacoes set data_entrega = '${HOJE}'::date - 100
+                    where data_entrega between '${HOJE}'::date - 61 and '${HOJE}'::date - 1`)
     // o passado: 2 dias úteis (10 e 7 móveis) e 1 sábado (4 móveis) que saíram (a programação da data passada)
     const passado = async (dia, qtd) => {
       const p = await novo(pedido('8310002', `Cliente Passado ${dia}`, 'Rua Velha', 'Alecrim', '100.00', 'S82dB', 'Sofá Secreto B 82d', qtd, dia))
@@ -194,7 +198,7 @@ export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRA
              && pA.media.dias_semana === direta.dias_semana && pA.media.dias_sabado === direta.dias_sabado,
              `as duas médias da porta batem com a consulta direta (segunda a sexta ${direta.semana}, sábado ${direta.sabado}; ${direta.dias_semana} + ${direta.dias_sabado} dias)`,
              JSON.stringify([pA.media, direta]))
-    conferir(direta.semana >= 7 && direta.sabado >= 4, 'o passado do teste entra na média (os dias úteis e o sábado à parte)', JSON.stringify(direta))
+    conferir(direta.semana === 8 && direta.sabado === 4 && direta.dias_semana === 2 && direta.dias_sabado === 1, 'o passado do teste é a média: (10 + 7) / 2 = 8 para baixo nos dias úteis; 4 no sábado à parte', JSON.stringify(direta))
     const L = pA.media.semana
     const semanas = pA.dias.map((d) => new Date(`${d.dia}T12:00:00Z`).getUTCDay())
     conferir(pA.dias.length === 18 && !semanas.includes(0) && pA.dias.every((d) => d.dia !== DOMINGO),
