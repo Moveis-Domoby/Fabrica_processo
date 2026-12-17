@@ -162,6 +162,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   chat_chamada_entrou: 'Atendeu ou entrou numa chamada do chat',
   chat_chamada_recusada: 'Recusou uma chamada do chat',
   chat_chamada_encerrada: 'Saiu ou encerrou uma chamada do chat',
+  // SESSAO-85: o motivo de o microfone ou a câmera não ligar numa chamada
+  chat_chamada_aparelho: 'Microfone ou câmera não ligou numa chamada',
   chat_push_ligado: 'Ligou os avisos do chat neste aparelho',
   chat_push_desligado: 'Desligou os avisos do chat num aparelho',
   chat_gravacao_iniciada: 'Começou a gravar uma chamada',

@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as EventoPonteiro, ReactNode } from 'react'
 import {
   Activity,
@@ -32,8 +32,11 @@ import type { NaChamada } from './contexto'
 import { botaoGravarRegistrado, seloGravacaoRegistrado } from './encaixeGravacao'
 import './gravacao/registrar'
 import { QUADROS_POR_PAGINA, cronometro } from './regras'
+import { avisosDosAparelhos } from './avisosAparelho'
+import type { EstadoAparelhos } from './avisosAparelho'
+import type { Captura } from './captura'
 import { ehAparelhoDeToque, useSala } from './sala'
-import type { SalaViva } from './sala'
+import type { EstadoPermissao, SalaViva } from './sala'
 import { tocar } from './som'
 import { useFocoDeVolta } from '../foco'
 
@@ -58,9 +61,26 @@ export default function TelaChamada() {
 
 const FUNDO = 'fixed inset-0 z-[58] flex flex-col bg-grafite-950 text-texto-inverso'
 
+/**
+ * SESSAO-85: antes de a sala conectar, o estado dos aparelhos vem só da
+ * captura (a pergunta já foi feita no clique).
+ */
+function useAparelhosDaCaptura(captura: Captura): EstadoAparelhos {
+  const foto = useSyncExternalStore(captura.assinar, captura.foto)
+  const de = (a: 'microfone' | 'camera'): EstadoPermissao =>
+    foto.pedindo.has(a) ? 'esperando' : (foto.falhas[a] ?? (foto.prontas.has(a) ? 'ok' : 'desligado'))
+  return { microfone: de('microfone'), camera: de('camera'), semResposta: foto.semResposta }
+}
+
 function Iniciando({ chamada, aoCancelar }: { chamada: NaChamada; aoCancelar: () => void }) {
+  const aparelhos = useAparelhosDaCaptura(chamada.captura)
+  const tentar = (a: 'microfone' | 'camera') => {
+    chamada.captura.desejar(a, true)
+    chamada.captura.pedir([a])
+  }
   return (
     <div role="dialog" aria-modal="true" aria-label="Chamada" className={FUNDO}>
+      <ListaDeAvisos linhas={avisosDosAparelhos(aparelhos, tentar, { computador: !ehAparelhoDeToque() })} />
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <AvatarGrande chamada={chamada} />
         <p className="text-xl font-semibold">{chamada.titulo}</p>
@@ -103,6 +123,7 @@ function Conectada({
     comCamera: chamada.comCamera,
     aoFalhar: esperando ? ch.falhouEspera : ch.falhou,
     emEspera: esperando,
+    captura: chamada.captura,
   })
   const remotos = [...s.sala.remoteParticipants.values()]
   const chamando = chamada.situacao === 'tocando' && remotos.length === 0
@@ -434,8 +455,8 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
       <nav aria-label="Controles da chamada" className="flex flex-wrap items-start justify-center gap-3 px-2 pt-2 pb-6 sm:gap-4">
         {/* SESSAO-67 (auditoria): interruptores com nome fixo + "pressionado" (ligado) */}
         <Controle
-          rotulo="Microfone"
-          legenda="Microfone"
+          rotulo={s.microfone === 'esperando' ? 'Microfone: esperando você permitir' : 'Microfone'}
+          legenda={s.microfone === 'esperando' ? 'Esperando você permitir' : 'Microfone'}
           desligado={!s.sala.localParticipant.isMicrophoneEnabled}
           pressionado={s.sala.localParticipant.isMicrophoneEnabled}
           onClick={() => void s.alternarMicrofone()}
@@ -443,8 +464,8 @@ function Cheia({ chamada, s, chamando }: { chamada: NaChamada; s: SalaViva; cham
           {s.sala.localParticipant.isMicrophoneEnabled ? <Mic aria-hidden className="size-6" /> : <MicOff aria-hidden className="size-6" />}
         </Controle>
         <Controle
-          rotulo="Câmera"
-          legenda="Câmera"
+          rotulo={s.camera === 'esperando' ? 'Câmera: esperando você permitir' : 'Câmera'}
+          legenda={s.camera === 'esperando' ? 'Esperando você permitir' : 'Câmera'}
           desligado={!s.sala.localParticipant.isCameraEnabled}
           pressionado={s.sala.localParticipant.isCameraEnabled}
           onClick={() => void s.alternarCamera()}
@@ -531,49 +552,35 @@ function EscolherSaida({ s }: { s: SalaViva }) {
 // SESSAO-67 (auditoria): o link dentro do aviso ganha a área de toque de 44 px
 const LINK_DO_AVISO = 'toque-seguro underline'
 
-function avisoOcupado(chave: string, tentar: () => void) {
+/**
+ * SESSAO-85: os avisos da tela. A pergunta do navegador aberta é a linha
+ * FORTE (maior, em cima): ninguém fica sem saber por que não fala.
+ */
+function ListaDeAvisos({ linhas }: { linhas: { chave: string; forte?: boolean; conteudo: ReactNode }[] }) {
+  if (linhas.length === 0) return null
   return (
-    <span key={chave}>
-      O microfone (ou a câmera) está sendo usado por outro programa. Feche o outro programa e toque em{' '}
-      <button type="button" className={LINK_DO_AVISO} onClick={tentar}>
-        tentar de novo
-      </button>
-      .
-    </span>
+    <div role="status" className="mx-2 mt-2 flex flex-col gap-1 sm:mx-4">
+      {linhas.map((a) => (
+        <p
+          key={a.chave}
+          className={cn(
+            'rounded-dm bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto',
+            a.forte && 'border-2 border-atencao-borda py-3 text-base font-semibold',
+          )}
+        >
+          {a.conteudo}
+        </p>
+      ))}
+    </div>
   )
 }
 
 function Avisos({ s }: { s: SalaViva }) {
   const avisos: ReactNode[] = []
-  if (s.microfone === 'negado') {
-    avisos.push(
-      <span key="mic">
-        O navegador bloqueou o microfone: você está <b>só ouvindo</b>. Para falar, toque no cadeado ao lado do endereço
-        do site, permita o microfone e toque em{' '}
-        <button type="button" className={LINK_DO_AVISO} onClick={() => void s.tentarMicrofoneDeNovo()}>
-          tentar de novo
-        </button>
-        .
-      </span>,
-    )
-  } else if (s.microfone === 'ocupado') {
-    // SESSAO-67 (auditoria): o aparelho está preso em outro programa (não é bloqueio)
-    avisos.push(avisoOcupado('mic', () => void s.tentarMicrofoneDeNovo()))
-  } else if (s.microfone === 'sem_aparelho') {
-    avisos.push(<span key="mic">Nenhum microfone encontrado neste aparelho: você está só ouvindo.</span>)
-  }
-  if (s.camera === 'negado') {
-    avisos.push(
-      <span key="cam">
-        O navegador bloqueou a câmera: você segue <b>só com áudio</b>. Para aparecer, permita a câmera no cadeado ao lado do
-        endereço e toque no botão da câmera.
-      </span>,
-    )
-  } else if (s.camera === 'ocupado') {
-    if (s.microfone !== 'ocupado') avisos.push(avisoOcupado('cam', () => void s.alternarCamera()))
-  } else if (s.camera === 'sem_aparelho') {
-    avisos.push(<span key="cam">Nenhuma câmera encontrada neste aparelho: você segue só com áudio.</span>)
-  }
+  const linhas = avisosDosAparelhos(s, (a) => void s.tentarDeNovo(a), {
+    computador: !ehAparelhoDeToque(),
+    link: LINK_DO_AVISO,
+  })
   if (s.economiaAutomatica) {
     avisos.push(
       <span key="eco">
@@ -592,16 +599,7 @@ function Avisos({ s }: { s: SalaViva }) {
       </span>,
     )
   }
-  if (avisos.length === 0) return null
-  return (
-    <div role="status" className="mx-2 flex flex-col gap-1 sm:mx-4">
-      {avisos.map((a, i) => (
-        <p key={i} className="rounded-dm bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto">
-          {a}
-        </p>
-      ))}
-    </div>
-  )
+  return <ListaDeAvisos linhas={[...linhas, ...avisos.map((conteudo, i) => ({ chave: `outro-${i}`, conteudo }))]} />
 }
 
 // --------------------------------------------------------------------------
@@ -746,6 +744,12 @@ function Minimizada({ chamada, s }: { chamada: NaChamada; s: SalaViva }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{chamada.titulo}</p>
           <p className="text-xs text-grafite-300 tabular-nums">{tempo ?? 'Chamando…'}</p>
+          {/* SESSAO-85: a pergunta do navegador aberta aparece também na janelinha */}
+          {s.semResposta && (s.microfone === 'esperando' || s.camera === 'esperando') && (
+            <p role="status" className="text-xs font-semibold text-atencao-borda">
+              Toque em Permitir, no alto da janela.
+            </p>
+          )}
           {s.esperandoPor.size > 0 && <p className="truncate text-xs text-grafite-200">{fraseEspera(s)}</p>}
           {seloGravacao && chamada.chamadaId !== null &&
             createElement(seloGravacao, { sala: s.sala, chamadaId: chamada.chamadaId, compacto: true })}

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import {
   AudioPresets,
   ConnectionQuality,
   DisconnectReason,
-  MediaDeviceFailure,
+  LocalAudioTrack,
+  LocalVideoTrack,
   ParticipantEvent,
   Room,
   RoomEvent,
@@ -12,8 +13,13 @@ import {
   setLogLevel,
 } from 'livekit-client'
 import type { RemoteTrackPublication } from 'livekit-client'
+import { RESTRICOES_AUDIO, restricoesVideo } from './captura'
+import type { Aparelho, Captura, Motivo } from './captura'
 import { MSG_LIMITE } from './regras'
+import { ehAparelhoDeToque } from './toque'
 import type { ConexaoSala } from './tipos'
+
+export { ehAparelhoDeToque }
 
 /**
  * A sala do LiveKit (SESSAO-63) — só existe dentro do pedaço da chamada.
@@ -31,10 +37,6 @@ import type { ConexaoSala } from './tipos'
  *  · "Economia de dados": só áudio (a própria câmera desliga e o vídeo dos
  *    outros deixa de vir); liga sozinho quando a rede fica fraca por 6 s.
  */
-export const ehAparelhoDeToque = () =>
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(pointer: coarse)').matches === true || window.innerWidth < 768)
-
 // a biblioteca escreve muito no console por padrão: só avisos e erros
 setLogLevel('warn')
 
@@ -59,8 +61,12 @@ export function criarSala(): Room {
 }
 
 export type EstadoConexao = 'conectando' | 'conectada' | 'reconectando'
-// SESSAO-67 (auditoria): 'ocupado' = outro programa está usando o microfone/câmera
-export type EstadoPermissao = 'ok' | 'negado' | 'sem_aparelho' | 'ocupado' | 'desligado'
+/**
+ * SESSAO-67 (auditoria): 'ocupado' = outro programa está usando o microfone/câmera.
+ * SESSAO-85: 'esperando' = a pergunta do navegador está aberta; 'windows' =
+ * bloqueado pelo sistema; 'outro' = falhou por outro motivo (nunca "bloqueou").
+ */
+export type EstadoPermissao = 'ok' | 'desligado' | 'esperando' | Motivo
 
 export interface OpcoesSala {
   comCamera: boolean
@@ -74,6 +80,11 @@ export interface OpcoesSala {
   emEspera?: boolean
   /** O nome de quem sou eu (vai no aviso da espera). */
   meuNome?: string
+  /**
+   * SESSAO-85: o microfone e a câmera pedidos no clique (o motor das chamadas
+   * cria e solta quando a ligação sai da tela).
+   */
+  captura: Captura
 }
 
 /** O recado do canal de dados da sala (SESSAO-68): só este formato é aceito. */
@@ -100,20 +111,24 @@ function mensagemDaFalha(e: unknown): string {
   return 'Não deu para conectar à chamada. Confira a internet e tente de novo.'
 }
 
-function permissaoDaFalha(e: unknown): EstadoPermissao {
-  const f = MediaDeviceFailure.getFailure(e)
-  if (f === MediaDeviceFailure.NotFound) return 'sem_aparelho'
-  // SESSAO-67 (auditoria): aparelho em uso por outro programa não é "bloqueado"
-  if (f === MediaDeviceFailure.DeviceInUse || (e as { name?: string } | null)?.name === 'NotReadableError') return 'ocupado'
-  return 'negado'
+const FONTE: Record<Aparelho, Track.Source> = {
+  microfone: Track.Source.Microphone,
+  camera: Track.Source.Camera,
 }
 
 export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
   const [sala] = useState(criarSala)
   const [, atualizar] = useReducer((x: number) => x + 1, 0)
   const [estado, setEstado] = useState<EstadoConexao>('conectando')
-  const [microfone, setMicrofone] = useState<EstadoPermissao>('desligado')
-  const [camera, setCamera] = useState<EstadoPermissao>('desligado')
+  // SESSAO-85: o que a sala já ligou ou desligou; o "esperando" e o motivo da falha vêm da captura
+  const [microfoneSala, setMicrofone] = useState<'ok' | 'desligado'>('desligado')
+  const [cameraSala, setCamera] = useState<'ok' | 'desligado'>('desligado')
+  const captura = opcoes.captura
+  const foto = useSyncExternalStore(captura.assinar, captura.foto)
+  const estadoDe = (a: Aparelho, daSala: 'ok' | 'desligado'): EstadoPermissao =>
+    foto.pedindo.has(a) ? 'esperando' : (foto.falhas[a] ?? daSala)
+  const microfone = estadoDe('microfone', microfoneSala)
+  const camera = estadoDe('camera', cameraSala)
   const [economia, setEconomiaEstado] = useState(false)
   const [economiaAutomatica, setEconomiaAutomatica] = useState(false)
   const [redeFraca, setRedeFraca] = useState(false)
@@ -122,7 +137,6 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
   // SESSAO-68: quem colocou ESTA chamada em espera (identidade → sim)
   const [esperandoPor, setEsperandoPor] = useState<ReadonlySet<string>>(() => new Set())
   const aoFalhar = useRef(opcoes.aoFalhar)
-  const comCamera = useRef(opcoes.comCamera)
   useEffect(() => {
     aoFalhar.current = opcoes.aoFalhar
   }, [opcoes.aoFalhar])
@@ -206,11 +220,6 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
             : 'A conexão da chamada caiu. Ligue de novo.',
       )
     }) as never)
-    ouvir(RoomEvent.MediaDevicesError, ((e: Error) => {
-      const kind = (e as { kind?: string }).kind
-      if (kind === 'videoinput') setCamera(permissaoDaFalha(e))
-      else setMicrofone(permissaoDaFalha(e))
-    }) as never)
     // rede fraca por 6 s → só áudio, com aviso (volta pelo botão)
     const aoQualidade = (q: ConnectionQuality) => {
       const ruim = q === ConnectionQuality.Poor || q === ConnectionQuality.Lost
@@ -241,27 +250,9 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
         return
       }
       if (!vivo) return
+      // SESSAO-85: o microfone e a câmera NÃO são pedidos aqui — já foram, no
+      // clique (a captura); o efeito abaixo publica o que estiver pronto
       setEstado('conectada')
-      try {
-        await sala.localParticipant.setMicrophoneEnabled(true)
-        setMicrofone('ok')
-      } catch (e) {
-        setMicrofone(permissaoDaFalha(e))
-      }
-      // SESSAO-68: entrou já em espera (atendeu outra no meio da conexão): fica mudo
-      if (esperaRef.current) {
-        await sala.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
-        re()
-        return
-      }
-      if (comCamera.current && vivo) {
-        try {
-          await sala.localParticipant.setCameraEnabled(true)
-          setCamera('ok')
-        } catch (e) {
-          setCamera(permissaoDaFalha(e))
-        }
-      }
       re()
     })()
 
@@ -274,31 +265,91 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     }
   }, [sala, conexao.servidor, conexao.credencial, aplicarEconomia])
 
-  const alternarMicrofone = useCallback(async () => {
-    const ligar = !sala.localParticipant.isMicrophoneEnabled
-    try {
-      await sala.localParticipant.setMicrophoneEnabled(ligar)
-      setMicrofone(ligar ? 'ok' : 'desligado')
-    } catch (e) {
-      setMicrofone(permissaoDaFalha(e))
+  // ---- SESSAO-85: publica na sala o que o navegador entregou (no clique ou
+  // depois: "liberou, ligou") — só na chamada ativa e conectada
+  const publicando = useRef(new Set<Aparelho>())
+  useEffect(() => {
+    if (estado === 'conectando') return
+    for (const a of ['microfone', 'camera'] as const) {
+      if (!foto.prontas.has(a) || publicando.current.has(a)) continue
+      const faixa = captura.pegar(a)
+      if (!faixa) continue
+      // em espera, ou a economia de dados desligou o vídeo: não sobe (e não fica aceso)
+      if (esperaRef.current || (a === 'camera' && economiaRef.current)) {
+        faixa.stop()
+        continue
+      }
+      publicando.current.add(a)
+      const definir = a === 'microfone' ? setMicrofone : setCamera
+      void (async () => {
+        const eu = sala.localParticipant
+        const local =
+          a === 'microfone'
+            ? new LocalAudioTrack(faixa, RESTRICOES_AUDIO, false)
+            : new LocalVideoTrack(faixa, restricoesVideo(ehAparelhoDeToque()), false)
+        try {
+          const antiga = eu.getTrackPublication(FONTE[a])?.track
+          if (antiga) await eu.unpublishTrack(antiga, true)
+          await eu.publishTrack(local, { source: FONTE[a] })
+          if (captura.acabou) {
+            await eu.unpublishTrack(local, true).catch(() => undefined)
+            return
+          }
+          definir('ok')
+          captura.ligou(a)
+        } catch (e) {
+          local.stop()
+          captura.falhou(a, e)
+        } finally {
+          publicando.current.delete(a)
+          atualizar()
+        }
+      })()
     }
-    atualizar()
-  }, [sala])
+  }, [foto, estado, captura, sala])
+
+  /**
+   * Ligar/desligar pelo botão. Nunca publicado: pede pela captura (a
+   * pergunta, se houver, com a explicação depois de 2 s; o botão diz
+   * "Esperando você permitir"). Já publicado: liga/desliga na sala.
+   */
+  const alternar = useCallback(
+    async (a: Aparelho) => {
+      const eu = sala.localParticipant
+      const pub = eu.getTrackPublication(FONTE[a])
+      const ligado = a === 'microfone' ? eu.isMicrophoneEnabled : eu.isCameraEnabled
+      const definir = a === 'microfone' ? setMicrofone : setCamera
+      if (!pub?.track) {
+        captura.desejar(a, true)
+        captura.pedir([a])
+        atualizar()
+        return
+      }
+      const ligar = !ligado
+      captura.desejar(a, ligar)
+      try {
+        if (a === 'microfone') await eu.setMicrophoneEnabled(ligar)
+        else await eu.setCameraEnabled(ligar)
+        definir(ligar ? 'ok' : 'desligado')
+        if (ligar) captura.ligou(a)
+      } catch (e) {
+        definir('desligado')
+        captura.falhou(a, e)
+      }
+      atualizar()
+    },
+    [sala, captura],
+  )
+
+  const alternarMicrofone = useCallback(() => alternar('microfone'), [alternar])
 
   const alternarCamera = useCallback(async () => {
-    const ligar = !sala.localParticipant.isCameraEnabled
-    if (ligar && economiaRef.current) {
+    if (!sala.localParticipant.isCameraEnabled && economiaRef.current) {
       setEconomiaAutomatica(false)
       aplicarEconomia(false)
     }
-    try {
-      await sala.localParticipant.setCameraEnabled(ligar)
-      setCamera(ligar ? 'ok' : 'desligado')
-    } catch (e) {
-      setCamera(permissaoDaFalha(e))
-    }
-    atualizar()
-  }, [sala, aplicarEconomia])
+    await alternar('camera')
+  }, [sala, alternar, aplicarEconomia])
 
   // ---- SESSAO-68: pôr em espera / voltar (microfone e câmera só na ativa)
   const emEspera = opcoes.emEspera === true
@@ -334,12 +385,15 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       const antes = antesDaEspera.current
       antesDaEspera.current = null
       assinar(true)
-      if (antes.microfone) void eu.setMicrophoneEnabled(true).catch((e) => setMicrofone(permissaoDaFalha(e)))
-      if (antes.camera) void eu.setCameraEnabled(true).catch((e) => setCamera(permissaoDaFalha(e)))
+      if (antes.microfone) void eu.setMicrophoneEnabled(true).catch((e) => captura.falhou('microfone', e))
+      if (antes.camera) void eu.setCameraEnabled(true).catch((e) => captura.falhou('camera', e))
+      // SESSAO-85: o que foi descartado durante a espera (nunca chegou a subir) é pedido de novo
+      const faltam = (['microfone', 'camera'] as const).filter((a) => captura.quer(a) && !eu.getTrackPublication(FONTE[a])?.track)
+      if (faltam.length) captura.pedir(faltam)
       avisar(false)
     }
     atualizar()
-  }, [emEspera, estado, sala])
+  }, [emEspera, estado, sala, captura])
 
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
   const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([])
@@ -384,20 +438,29 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     [aplicarEconomia],
   )
 
-  const tentarMicrofoneDeNovo = useCallback(async () => {
-    try {
-      await sala.localParticipant.setMicrophoneEnabled(true)
-      setMicrofone('ok')
-    } catch (e) {
-      setMicrofone(permissaoDaFalha(e))
-    }
-  }, [sala])
+  /** "Tentar de novo" do aviso: pede outra vez pela captura (ou religa na sala). */
+  const tentarDeNovo = useCallback(
+    async (a: Aparelho) => {
+      const eu = sala.localParticipant
+      if (eu.getTrackPublication(FONTE[a])?.track) {
+        const ligado = a === 'microfone' ? eu.isMicrophoneEnabled : eu.isCameraEnabled
+        if (!ligado) await alternar(a)
+        return
+      }
+      captura.desejar(a, true)
+      captura.pedir([a])
+    },
+    [sala, captura, alternar],
+  )
+  const tentarMicrofoneDeNovo = useCallback(() => tentarDeNovo('microfone'), [tentarDeNovo])
 
   return {
     sala,
     estado,
     microfone,
     camera,
+    /** SESSAO-85: a pergunta do navegador está aberta há mais de 2 s. */
+    semResposta: foto.semResposta,
     economia,
     economiaAutomatica,
     redeFraca,
@@ -412,6 +475,7 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     alternarTela,
     definirEconomia,
     tentarMicrofoneDeNovo,
+    tentarDeNovo,
     ouvirAudio: () => void sala.startAudio().then(atualizar),
   }
 }
