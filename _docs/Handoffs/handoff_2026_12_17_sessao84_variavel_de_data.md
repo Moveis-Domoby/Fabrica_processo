@@ -48,7 +48,7 @@ Demanda: [[SESSAO-84 - Variavel de Data nas Mensagens]] · diário: [[SESSAO-84]
 - ✅ "Iniciar Disparo" com a linha do domingo só quando cabe — teste.
 - ✅ Catálogo: 42 + 1 — bateria.
 - ✅ Interleads falsa em tudo; nenhum WhatsApp.
-- ✅ tsc, lint, testes (1669), build. Bateria do banco e verificador: ver §8 e o reporte.
+- ✅ tsc, lint, testes (1669), build. ✅ Bloco "SESSAO-84" da bateria inteiro verde (28 provas; porta p95 2,2 ms com 20.000 eventos); permissões (207), espião (109) e varredura de escrita (38) verdes. ⚠️ A bateria inteira termina com **1 falha que não é desta sessão**: o tempo da lista "sem programação" de Rotas (~336 ms no banco de teste, teto 300) — a mesma que o revisor da 82c viu, sensível à carga; esta sessão não toca essa lista nem as tabelas dela. O publicador roda de novo com a máquina livre.
 - ✅ Prints das duas telas no computador, a 768 e a 375.
 
 ## 5. Decisões
@@ -73,7 +73,7 @@ Nada foi aplicado. Tudo só no ramo.
 - Pacote: só código pequeno nas telas já divididas; sem dependência nova.
 
 ## 8. O cofre
-Notas: a demanda, a linha na Ordem e no mapa das sessões, o diário, 8 decisões (D-633…D-640), A-331 (Front 2), E-436 (Git Shell 2), o bloco no fim de [[Banco - Comercial]], a linha 55 no esquema, a linha das variáveis em [[PLT - Comercial - Integracao Interleads]]. Verificador: ver o reporte da fila.
+Notas: a demanda, a linha na Ordem e no mapa das sessões, o diário, 8 decisões (D-633…D-640), A-331 (Front 2), E-436 (Git Shell 2), o bloco no fim de [[Banco - Comercial]], a linha 55 no esquema, a linha das variáveis em [[PLT - Comercial - Integracao Interleads]]. Verificador: **zero erro** (21 avisos antigos; camada 1 com 31,7 KB de 40).
 
 ## 9. Ficou pendente
 - **Retentativa que achou a mensagem já enviada depois da meia-noite:** o aviso do domingo é calculado com a hora da retentativa, não com a do envio original (caso raro: só se a Interleads cair exatamente no sábado 23h59 e a nova tentativa for no domingo).
