@@ -786,6 +786,7 @@ export function ListasDisparoDetalhe({ listaId, onBack }: ListasDisparoDetalhePr
             nomeExemplo={nomeExemplo}
             pedidoExemplo={pedidoExemplo}
             nomeInterleadsExemplo={nomeInterleadsExemplo}
+            aguardandoEnvio={totalAguardandoEnvio}
             aoEditar={pode('comercial.listas.mensagem') ? () => setIsMensagemOpen(true) : undefined}
           />
 

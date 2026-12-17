@@ -30,6 +30,7 @@ tags: [plataforma, comercial, interleads, whatsapp, disparo, webhook, integracao
 1. **A tela salva a configuração na lista** ("Mensagem e atendimento"):
    - modelo, idioma, categoria e texto;
    - variáveis: primeiro nome, nome completo, texto fixo ou dados do último pedido ([[D-559 - O ultimo pedido do cliente no disparo e o mais recente em qualquer situacao|D-559]]);
+   - **SESSAO-84:** "Data (a partir do dia do envio)", de D (Hoje) a D+30, gravada `{ fonte: 'data_envio', dias }` — sai "quarta-feira (16/12)", contada do dia em que cada mensagem sai, no fuso de Natal ([[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]], [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]]); vale também na mensagem da véspera; a data de domingo avisa a logística, uma vez por lista e por domingo ([[D-635 - D+1 que cai no domingo avisa a logistica|D-635]], [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]]);
    - etiquetas do envio;
    - quem atende quando o cliente responder.
 

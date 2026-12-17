@@ -7,6 +7,10 @@
 // ============================================================================
 import { FONTES, ehFonteDeNome, motivoDoNome, primeiroNome, umaLinha, variaveisDoTexto } from './interleads-puro.ts'
 import type { FonteNome, ModeloDoCatalogo } from './interleads-puro.ts'
+import { ROTULO_DATA_ENVIO, dataPorExtenso, diasValidos, valorDaDataDoEnvio } from './data-envio-puro.ts'
+
+// SESSAO-84: a conta da data mora em data-envio-puro (a mesma da variável "Data")
+export { dataPorExtenso }
 
 export type SituacaoAviso = 'desligada' | 'teste' | 'producao'
 /** A ação de cada botão de resposta rápida do modelo. */
@@ -23,6 +27,8 @@ export type FonteVespera =
   | 'janela_fim'
   | 'periodo'
   | 'endereco_curto'
+  /** SESSAO-84: a data D+n contada do dia em que a mensagem sai. */
+  | 'data_envio'
   | 'texto'
 
 const ROTULO_DO_NOME: Record<FonteNome, string> = {
@@ -44,6 +50,7 @@ export const FONTES_VESPERA: { valor: FonteVespera; rotulo: string }[] = [
   { valor: 'janela_fim', rotulo: 'Fim da janela ("12h30")' },
   { valor: 'periodo', rotulo: 'Período ("manhã" ou "tarde")' },
   { valor: 'endereco_curto', rotulo: 'Endereço curto' },
+  { valor: 'data_envio', rotulo: ROTULO_DATA_ENVIO },
   { valor: 'texto', rotulo: 'Texto fixo' },
 ]
 const FONTES_VALIDAS = new Set<string>(FONTES_VESPERA.map((f) => f.valor))
@@ -51,6 +58,8 @@ const FONTES_VALIDAS = new Set<string>(FONTES_VESPERA.map((f) => f.valor))
 export interface VariavelVespera {
   fonte: FonteVespera
   valor?: string
+  /** SESSAO-84: só na 'data_envio' — 0 (D, hoje) a 30 (D+30). */
+  dias?: number
 }
 export interface BotaoDoModelo {
   titulo: string
@@ -162,14 +171,6 @@ export function janelaDaRota(
 /** 'manhã' antes do meio-dia; 'tarde' depois. */
 export const periodo = (hhmm: string) => (hhmm && hhmm < '12:00' ? 'manhã' : 'tarde')
 
-const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
-/** '2026-12-11' → 'sexta-feira (11/12)' (só a data, sem fuso). */
-export function dataPorExtenso(iso: string | null | undefined): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
-  if (!m) return ''
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
-  return `${DIAS[d.getUTCDay()]} (${m[3]}/${m[2]})`
-}
 
 // ----------------------------------------------------------------------------
 // O modelo da véspera
@@ -202,7 +203,13 @@ export function lerModeloVespera(bruto: unknown): ModeloVespera | null {
     const e = Object.hasOwn(variaveis, v) ? variaveis[v] : null
     if (!objeto(e) || typeof e.fonte !== 'string' || !FONTES_VALIDAS.has(e.fonte)) return null
     if (e.fonte === 'texto' && (typeof e.valor !== 'string' || !e.valor.trim())) return null
-    lidas[v] = { fonte: e.fonte as FonteVespera, ...(e.fonte === 'texto' ? { valor: e.valor as string } : {}) }
+    // SESSAO-84: o dia da data é um inteiro de 0 a 30 (e não se perde na leitura)
+    if (e.fonte === 'data_envio' && !diasValidos(e.dias)) return null
+    lidas[v] = {
+      fonte: e.fonte as FonteVespera,
+      ...(e.fonte === 'texto' ? { valor: e.valor as string } : {}),
+      ...(e.fonte === 'data_envio' ? { dias: e.dias as number } : {}),
+    }
   }
   const acoes: AcaoBotao[] = ['confirma', 'nao_confirma', 'outro_assunto', 'nenhuma']
   const lidos = botoes
@@ -268,6 +275,13 @@ export function lerConfigAviso(bruto: unknown): ConfigAviso {
 /** A regra do dono: nenhuma mensagem do fluxo faz pergunta aberta. */
 export const fazPergunta = (t: string) => t.includes('?')
 
+/** SESSAO-84: os dias (D+n) das variáveis de data que o texto usa ([] = nenhuma). */
+export const diasDoModeloVespera = (modelo: Pick<ModeloVespera, 'texto' | 'variaveis'>): number[] =>
+  variaveisDoTexto(modelo.texto)
+    .map((v) => (Object.hasOwn(modelo.variaveis, v) ? modelo.variaveis[v] : undefined))
+    .filter((e): e is VariavelVespera => e?.fonte === 'data_envio' && diasValidos(e.dias))
+    .map((e) => e.dias!)
+
 /** Usa o nome NA INTERLEADS (o envio lê o contato antes de montar o texto). */
 export const usaNomeInterleadsVespera = (modelo: Pick<ModeloVespera, 'texto' | 'variaveis'>) =>
   variaveisDoTexto(modelo.texto).some((v) => {
@@ -286,7 +300,7 @@ export function problemasParaLigar(c: ConfigAviso, situacao: SituacaoAviso): str
       p.push(`Os botões do modelo precisam ter até ${LIMITE_BOTAO} letras.`)
     const vazia = variaveisDoTexto(c.modelo.texto).some((v) => {
       const e = c.modelo!.variaveis[v]
-      return !e || (e.fonte === 'texto' && !e.valor?.trim())
+      return !e || (e.fonte === 'texto' && !e.valor?.trim()) || (e.fonte === 'data_envio' && !diasValidos(e.dias))
     })
     if (vazia) p.push('Escolha o dado de cada variável do modelo.')
   }
@@ -310,6 +324,8 @@ export interface DadosDoAviso {
   janela_inicio: string
   janela_fim: string
   endereco_curto: string | null
+  /** SESSAO-84: a hora do envio (a variável "Data" conta daqui); sem ela, agora. */
+  agora_ms?: number
 }
 
 /** Os números juntos: "14038" · "14038 e 14096" · "1, 2 e 3". */
@@ -356,6 +372,9 @@ export function valoresDaVespera(modelo: Pick<ModeloVespera, 'texto' | 'variavei
       case 'endereco_curto':
         valores[v] = umaLinha(d.endereco_curto)
         break
+      case 'data_envio':
+        valores[v] = valorDaDataDoEnvio(e.dias, d.agora_ms ?? Date.now())
+        break
       default:
         valores[v] = umaLinha(e?.valor)
     }
@@ -370,6 +389,7 @@ const ROTULO_FALTA: Partial<Record<FonteVespera, string>> = {
   janela_fim: 'Sem o fim da janela',
   periodo: 'Sem o período',
   endereco_curto: 'Sem endereço no pedido',
+  data_envio: 'Sem o dia da data',
 }
 
 /** Por que a mensagem NÃO sai para este cliente ([] = sai) — D-561: falta o dado, não sai. */

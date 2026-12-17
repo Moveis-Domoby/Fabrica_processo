@@ -32,7 +32,7 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (13)
+## Decisões vigentes (16)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -46,9 +46,12 @@ tags: [mapa, moc, area/comercial]
 - [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita…
 - [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo
 - [[D-632 - A tela do vendedor o Pedir esta vaga o pino na fabrica e Meus pedidos de vaga no toque|D-632]] · A tela do vendedor: o "Pedir esta vaga", o pino na fábrica e "Meus pedidos de vaga" no…
-- [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
+- [[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]] · D é o dia em que cada mensagem sai para o cliente
+- [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
+- [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
+- [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (29)
+## Provisórias ⏳ — valem até o dono dizer o contrário (34)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -78,7 +81,12 @@ tags: [mapa, moc, area/comercial]
 - [[D-603 - Os dois nomes no sistema e na Interleads|D-603]] · Os dois nomes: "no sistema" e "na Interleads"
 - [[D-604 - Achar o aviso da resposta e o fluxo aberto por 48 horas|D-604]] · Achar o aviso da resposta: o fluxo aberto, por 48 horas
 - [[D-605 - Falha passageira tenta de novo ate as 20h|D-605]] · Falha passageira tenta de novo a cada 10 minutos, até as 20h
-- [[D-641 - O pedido de vaga e a aprovacao pelo dia no modo media|D-641]] · O pedido de vaga e a aprovação pelo dia no modo média
+- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30
+- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares
+- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente
+- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
+- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
+- [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média
 
 ## Onde mais ler (só o que a demanda tocar)
 

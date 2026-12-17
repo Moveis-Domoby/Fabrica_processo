@@ -15,7 +15,7 @@
  */
 import { assinarCredencial } from '../supabase/functions/chat-chamada/livekit.ts'
 import type { RespostaConexao, ServicoChamadas, PedidoChamada } from '../src/chat/chamadas/servico'
-import type { SinalChamada, SituacaoChamada } from '../src/chat/chamadas/tipos'
+import type { LinhaHistorico, SinalChamada, SituacaoChamada } from '../src/chat/chamadas/tipos'
 
 export const PESSOAS: Record<string, { id: string; nome: string }> = {
   ana: { id: '00000000-0000-4000-8000-0000000000a1', nome: 'Ana Souza' },
@@ -53,9 +53,18 @@ const quemDe = (id: string) => Object.keys(PESSOAS).find((k) => PESSOAS[k].id ==
 
 export function criarServicoFalso(eu: string): ServicoChamadas {
   const ouvintes = new Set<(s: SinalChamada) => void>()
+  // SESSAO-85: o que este canal já recebeu (a reprise depois da queda repete tudo)
+  const recebidos: SinalChamada[] = []
   const entregar = (para: string, s: SinalChamada) => {
-    if (para === eu) for (const o of ouvintes) o(s)
+    if (para !== eu) return
+    recebidos.push(s)
+    for (const o of ouvintes) o(s)
   }
+  /** Simula a queda e a volta da internet: o servidor repete, de uma vez, os avisos de antes. */
+  const quedaEVolta = () => {
+    for (const s of recebidos.slice(-25)) for (const o of ouvintes) o({ ...s, reprise: true })
+  }
+  ;(window as unknown as { quedaEVolta: () => void }).quedaEVolta = quedaEVolta
   canal?.addEventListener('message', (e: MessageEvent<{ para: string; s: SinalChamada }>) => entregar(e.data.para, e.data.s))
   const avisar = (destinos: string[], s: SinalChamada) => {
     for (const d of destinos) {
@@ -182,7 +191,30 @@ export function criarServicoFalso(eu: string): ServicoChamadas {
     return { situacao: c.situacao }
   }
 
+  // SESSAO-85: a porta do histórico com limite 1 (a minha ligação mais recente)
+  const ultimaChamada = async (): Promise<LinhaHistorico | null> => {
+    await new Promise((r) => setTimeout(r, 150))
+    const c = ler()
+      .filter((x) => membrosDe(x).includes(eu))
+      .sort((a, b) => b.id - a.id)[0]
+    if (!c) return null
+    return {
+      chamada_id: c.id,
+      conversa_id: c.conversa,
+      video: c.video,
+      situacao: c.situacao,
+      iniciada_por: idDe(c.de),
+      iniciada_nome: PESSOAS[c.de].nome,
+      criada_em: new Date(c.criada).toISOString(),
+      atendida_em: c.atendida ? new Date(c.atendida).toISOString() : null,
+      encerrada_em: null,
+      duracao_s: null,
+      minha_resposta: c.de === eu ? 'ligou' : c.tocando.includes(eu) ? 'tocando' : c.dentro.includes(eu) ? 'atendeu' : 'perdeu',
+    }
+  }
+
   return {
+    ultimaChamada,
     pedir: pedir as ServicoChamadas['pedir'],
     ouvir: (_eu, aoSinal) => {
       ouvintes.add(aoSinal)

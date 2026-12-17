@@ -7,16 +7,16 @@
  * Duas datas andam juntas em toda entrega: QUANDO ACONTECEU (o dia real — o que
  * as telas mostram) e QUANDO FOI REGISTRADA (o que decide o "desfazer do dia").
  */
+import { hojeNaFabrica } from '../../supabase/functions/_shared/data-envio-puro.ts'
+
 const FUSO_MS = -3 * 3_600_000
 
 /**
  * O dia de hoje na fábrica, "AAAA-MM-DD" — o limite de cima de toda escolha de
- * dia de entrega. (A mesma conta do painel de tempos; fica aqui para a tela do
- * entregador não carregar nada daquele painel.)
+ * dia de entrega. SESSAO-84: a conta mora no arquivo comum (o servidor usa a
+ * mesma na variável "Data"); aqui só se repassa.
  */
-export function hojeNaFabrica(agora = Date.now()): string {
-  return new Date(agora + FUSO_MS).toISOString().slice(0, 10)
-}
+export { hojeNaFabrica }
 
 /** O dia (AAAA-MM-DD) de um instante, no fuso da fábrica. */
 export function diaNaFabrica(instante: string | null | undefined): string | null {

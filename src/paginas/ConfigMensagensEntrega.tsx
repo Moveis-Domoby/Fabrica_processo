@@ -47,6 +47,24 @@ import {
 } from '@/rotas/avisoEntrega/api'
 import type { EstadoAvisoEntrega } from '@/rotas/avisoEntrega/api'
 import { formasDoTelefone, telefoneValido } from '../../supabase/functions/_shared/interleads-puro.ts'
+import {
+  AJUDA_DATA_ENVIO,
+  diasValidos,
+  hojeNaFabrica,
+  opcoesDeDia,
+  somarDias,
+} from '../../supabase/functions/_shared/data-envio-puro.ts'
+
+/** SESSAO-84: o dia de amanhã NO FUSO DA FÁBRICA (antes, depois das 21h dava depois de amanhã). */
+const amanhaNaFabrica = (agora = Date.now()) => somarDias(hojeNaFabrica(agora), 1)
+
+/** SESSAO-84: alguma variável "Data" do modelo está sem o dia? (a tela recusa salvar assim) */
+const dataSemDia = (c: ConfigAviso) =>
+  !!c.modelo &&
+  variaveisDoTexto(c.modelo.texto).some((v) => {
+    const e = c.modelo!.variaveis[v]
+    return e?.fonte === 'data_envio' && !diasValidos(e.dias)
+  })
 
 const CHAVE = ['aviso-entrega']
 
@@ -133,6 +151,7 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
   const [c, setC] = useState<ConfigAviso>(estado.config)
   const [janela, setJanela] = useState<Janela>(null)
   const [problemas, setProblemas] = useState<string[]>([])
+  const [tentouSalvar, setTentouSalvar] = useState(false)
   const mudou = JSON.stringify(c) !== JSON.stringify(estado.config)
   const situacao = estado.config.situacao
 
@@ -174,7 +193,7 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
   }
   const travarLigar = !estado.respostas_ligadas
   // revisão r1: a prévia das mensagens do fluxo usa o MESMO pedido e dia da prévia do modelo
-  const [amanha] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10))
+  const [amanha] = useState(() => amanhaNaFabrica())
   const ex = estado.proxima_rota?.exemplo
   const janelaEx = ex ? { inicio: ex.janela_inicio, fim: ex.janela_fim } : janelaDaRota(c.janelas, 1)
   const exemploDoFluxo = {
@@ -257,7 +276,7 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
         </Cartao>
       </div>
 
-      <CartaoModelo c={c} setC={setC} estado={estado} aoTrocar={() => setJanela('modelo')} />
+      <CartaoModelo c={c} setC={setC} estado={estado} tentou={tentouSalvar} aoTrocar={() => setJanela('modelo')} />
       <CartaoMensagens mensagens={c.mensagens} exemplo={exemploDoFluxo} aoMudar={(m) => setC({ ...c, mensagens: m })} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -287,11 +306,25 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
 
       {mudou && (
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-dm border border-borda bg-superficie p-3 shadow-md">
-          <span className="mr-auto text-sm text-texto-suave">Há alterações não salvas.</span>
+          {tentouSalvar && dataSemDia(c) ? (
+            <span role="alert" className="mr-auto text-sm text-danificado-texto">
+              Escolha o dia da variável de data.
+            </span>
+          ) : (
+            <span className="mr-auto text-sm text-texto-suave">Há alterações não salvas.</span>
+          )}
           <Botao variante="secundaria" disabled={salvar.isPending} onClick={() => setC(estado.config)}>
             Descartar
           </Botao>
-          <Botao carregando={salvar.isPending} onClick={() => salvar.mutate({ ...c, situacao })}>
+          <Botao
+            carregando={salvar.isPending}
+            onClick={() => {
+              // SESSAO-84: a data sem o dia não se salva (o modelo sumiria na leitura)
+              setTentouSalvar(true)
+              if (dataSemDia(c)) return
+              salvar.mutate({ ...c, situacao })
+            }}
+          >
             Salvar alterações
           </Botao>
         </div>
@@ -423,17 +456,23 @@ function CartaoModelo({
   c,
   setC,
   estado,
+  tentou = false,
   aoTrocar,
 }: {
   c: ConfigAviso
   setC: (c: ConfigAviso) => void
   estado: EstadoAvisoEntrega
+  /** SESSAO-84: tentou salvar — a data sem o dia mostra o erro. */
+  tentou?: boolean
   aoTrocar: () => void
 }) {
   const m = c.modelo
   const ex = estado.proxima_rota?.exemplo
   // sem rota programada, a prévia usa amanhã (lido uma vez, fora do desenho)
-  const [amanha] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10))
+  const [amanha] = useState(() => amanhaNaFabrica())
+  // SESSAO-84: a variável "Data" conta do dia do envio — a prévia mostra como sairia hoje
+  const [agora] = useState(() => Date.now())
+  const [opcoesDia] = useState(() => opcoesDeDia(agora))
   const dia = estado.proxima_rota?.dia ?? amanha
   const janela = ex ? { inicio: ex.janela_inicio, fim: ex.janela_fim } : janelaDaRota(c.janelas, 1)
   const nome = ex?.cliente_nome || 'Maria da Silva'
@@ -459,6 +498,7 @@ function CartaoModelo({
     janela_inicio: janela.inicio,
     janela_fim: janela.fim,
     endereco_curto: ex ? ex.endereco_curto : 'Rua das Dunas, 80 · Ponta Negra',
+    agora_ms: agora,
   }
   const variaveis = variaveisDoTexto(m.texto)
   return (
@@ -490,6 +530,19 @@ function CartaoModelo({
                   })
                 }
               />
+              {m.variaveis[v]?.fonte === 'data_envio' && (
+                <Selecao
+                  rotulo="Qual dia"
+                  opcoes={opcoesDia}
+                  valor={m.variaveis[v].dias === undefined ? '' : String(m.variaveis[v].dias)}
+                  placeholder="Escolha o dia"
+                  ajuda={AJUDA_DATA_ENVIO}
+                  erro={tentou && !diasValidos(m.variaveis[v].dias) ? 'Escolha o dia.' : undefined}
+                  aoMudar={(d) =>
+                    setC({ ...c, modelo: { ...m, variaveis: { ...m.variaveis, [v]: { fonte: 'data_envio', dias: Number(d) } } } })
+                  }
+                />
+              )}
               {m.variaveis[v]?.fonte === 'texto' && (
                 <Campo
                   rotulo="Texto"

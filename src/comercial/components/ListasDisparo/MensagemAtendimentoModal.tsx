@@ -10,9 +10,11 @@ import {
   lerAtendimento,
   usaNomeInterleads,
   lerModelo,
+  semDia,
   textoFinal,
   valoresDasVariaveis,
 } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { AJUDA_DATA_ENVIO, opcoesDeDia } from '../../../../supabase/functions/_shared/data-envio-puro.ts';
 import type {
   FonteVariavel,
   ModeloDoCatalogo,
@@ -94,10 +96,15 @@ function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { 
   const [etiquetasResposta, setEtiquetasResposta] = useState(salvo.resposta.etiquetas);
   const [tentou, setTentou] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  // SESSAO-84: a hora é lida UMA vez ao abrir (fora do desenho): os dias da lista e a prévia contam daqui
+  const [agora] = useState(() => Date.now());
+  const [opcoesDia] = useState(() => opcoesDeDia(agora));
+  // sem ninguém aguardando envio, ainda não se sabe o dia: a prévia mostra "D+1 do dia do envio"
+  const temQuemRecebe = lista.status !== 'encerrada' && membros.some((m) => m.status === 'aguardando_envio');
 
   // a variável de um modelo não vale para outro; a que falta começa sem escolha
   const escolhidas = Object.fromEntries((modelo?.variaveis ?? []).map((v) => [v, variaveis[v]]));
-  const variavelVazia = (v?: Variavel) => !v || (v.fonte === 'texto' && !v.valor?.trim());
+  const variavelVazia = (v?: Variavel) => !v || (v.fonte === 'texto' && !v.valor?.trim()) || semDia(v);
   const faltaVariavel = Object.values(escolhidas).some(variavelVazia);
   // SESSAO-78: os pedidos só são lidos quando uma variável usa o pedido (uma
   // requisição, dividida com o cartão da lista)
@@ -210,9 +217,21 @@ function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { 
                   placeholder="Escolha o que entra aqui"
                   erro={tentou && !escolhidas[v] ? 'Escolha o que entra aqui.' : undefined}
                   aoMudar={(fonte) =>
+                    // SESSAO-84: a data nasce SEM dia escolhido
                     setVariaveis({ ...escolhidas, [v]: { fonte: fonte as FonteVariavel, ...(fonte === 'texto' && { valor: '' }) } })
                   }
                 />
+                {escolhidas[v]?.fonte === 'data_envio' && (
+                  <Selecao
+                    rotulo="Qual dia"
+                    opcoes={opcoesDia}
+                    valor={escolhidas[v].dias === undefined ? '' : String(escolhidas[v].dias)}
+                    placeholder="Escolha o dia"
+                    ajuda={AJUDA_DATA_ENVIO}
+                    erro={tentou && semDia(escolhidas[v]) ? 'Escolha o dia.' : undefined}
+                    aoMudar={(d) => setVariaveis({ ...escolhidas, [v]: { fonte: 'data_envio', dias: Number(d) } })}
+                  />
+                )}
                 {escolhidas[v]?.fonte === 'texto' && (
                   <Campo
                     rotulo="Texto"
@@ -231,7 +250,13 @@ function Formulario({ lista, membros, aoFechar, aoSalvar, catalogo }: Props & { 
               <Previa
                 texto={textoFinal(
                   modelo.texto,
-                  valoresDasVariaveis({ texto: modelo.texto, variaveis: escolhidas }, nomeExemplo, pedidoExemplo, nomeNaInterleads.nome),
+                  valoresDasVariaveis(
+                    { texto: modelo.texto, variaveis: escolhidas },
+                    nomeExemplo,
+                    pedidoExemplo,
+                    nomeNaInterleads.nome,
+                    temQuemRecebe ? agora : null,
+                  ),
                 )}
               />
               {nomeNaInterleads.buscando && (

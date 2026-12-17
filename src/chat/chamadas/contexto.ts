@@ -1,9 +1,16 @@
 import { createContext, useContext } from 'react'
+import type { Captura } from './captura'
 import type { ConexaoSala, ConversaParaLigar, SinalChamada, SituacaoChamada } from './tipos'
 
 /** A janela "chamada entrando" (pode aparecer por cima de uma chamada em curso). */
 export interface Recebendo {
   sinal: SinalChamada
+  /**
+   * SESSAO-85: quanto tempo a janela ainda toca (ms). A que chegou ao vivo toca
+   * o tempo cheio; a que o banco confirmou depois de uma reprise, só o que
+   * falta dos 45 s.
+   */
+  tocaPorMs?: number
 }
 
 /** Ligando, chamando, conectando ou na chamada (uma sala só por aba). */
@@ -23,6 +30,11 @@ export interface NaChamada {
   minimizada: boolean
   /** Entrar com a câmera ligada (atender "só com voz" desliga). */
   comCamera: boolean
+  /**
+   * SESSAO-85: o microfone e a câmera pedidos NO CLIQUE (Ligar/Atender), sem
+   * esperar a ligação conectar. A sala publica o que vier daqui.
+   */
+  captura: Captura
 }
 
 export interface EstadoChamadas {

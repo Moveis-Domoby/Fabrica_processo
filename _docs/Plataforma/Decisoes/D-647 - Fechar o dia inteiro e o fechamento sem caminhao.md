@@ -1,17 +1,17 @@
 ---
-id: D-642
-aliases: [D-642]
+id: D-647
+aliases: [D-647]
 titulo: "\"Fechar o dia inteiro\" é o fechamento sem caminhão (a tabela que já existe)"
 tipo: decisao
 data: 2026-12-17
 status: provisoria
 revisa: []
 revisada_por: []
-complementa: [D-624, D-640]
+complementa: [D-624, D-645]
 area: [logistica-rotas]
 tags: [decisao, area/logistica-rotas, provisoria]
 ---
-# D-642 · ⏳ PROVISÓRIA — "Fechar o dia inteiro" é o fechamento sem caminhão (17/12/2026, SESSAO-82d)
+# D-647 · ⏳ PROVISÓRIA — "Fechar o dia inteiro" é o fechamento sem caminhão (17/12/2026, SESSAO-82d)
 
 ⏳ Escolha da [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] (o pedido mandou reaproveitar a tabela dos fechamentos "se der" e dizer a escolha aqui).
 

@@ -1,19 +1,19 @@
 ---
-id: D-641
-aliases: [D-641]
+id: D-646
+aliases: [D-646]
 titulo: "O pedido de vaga e a aprovação pelo dia no modo média"
 tipo: decisao
 data: 2026-12-17
 status: provisoria
 revisa: []
 revisada_por: []
-complementa: [D-629, D-630, D-631, D-640]
+complementa: [D-629, D-630, D-631, D-645]
 area: [comercial, logistica-rotas]
 tags: [decisao, area/comercial, area/logistica-rotas, provisoria]
 ---
-# D-641 · ⏳ PROVISÓRIA — O pedido de vaga e a aprovação pelo dia no modo média (17/12/2026, SESSAO-82d)
+# D-646 · ⏳ PROVISÓRIA — O pedido de vaga e a aprovação pelo dia no modo média (17/12/2026, SESSAO-82d)
 
-⏳ Escolhas da [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] para fazer o pedido de vaga ([[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]]) funcionar no modo média ([[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]). O que o pedido mandou está marcado; o resto espera o dono.
+⏳ Escolhas da [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] para fazer o pedido de vaga ([[D-629 - O pedido de vaga e a reserva com prazo duas tabelas a validade geral e a vencida na leitura|D-629]]) funcionar no modo média ([[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]]). O que o pedido mandou está marcado; o resto espera o dono.
 
 - **O pedido de vaga pede só o dia** (pedido): o caminhão e a saída do pedido de vaga deixam de ser obrigatórios — os dois juntos, ou nenhum. A carga gravada é a **soma das quantidades** (móveis), com a unidade "móveis".
 - **A simulação responde pelo dia** (pedido): "Cabe no dia" ou "Passa da média do dia em N móveis". Escolha: quando o dia já tem rota programada, mostra a **melhor rota existente** (o menor acréscimo em linha reta) com a posição, "entre o bairro A e o B" e o botão dos km pelas ruas; sem rota, só o cabe ou não cabe. "Melhores datas" = os **5 próximos dias com folga**; a "melhor" é o mais cedo.

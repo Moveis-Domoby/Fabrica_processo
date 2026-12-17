@@ -1,6 +1,6 @@
 ---
-id: D-643
-aliases: [D-643]
+id: D-648
+aliases: [D-648]
 titulo: "O ClickUp sai da casa: nenhuma sessão mexe mais nele"
 tipo: decisao
 data: 2026-12-17
@@ -11,7 +11,7 @@ complementa: []
 area: [processo]
 tags: [decisao, area/processo]
 ---
-# D-643 · O ClickUp sai da casa: nenhuma sessão mexe mais nele (17/12/2026, SESSAO-82d)
+# D-648 · O ClickUp sai da casa: nenhuma sessão mexe mais nele (17/12/2026, SESSAO-82d)
 
 **Decisão do dono** (17/12/2026, 01:16, chat do Cowork): *"Fodase o clickup, para de usar isso ai"*. Registrada na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]].
 

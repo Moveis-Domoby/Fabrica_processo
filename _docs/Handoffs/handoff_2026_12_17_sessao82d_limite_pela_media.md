@@ -14,12 +14,12 @@ Demanda: [[SESSAO-82d - Painel do Vendedor - Limite pela Media]] · diário: [[S
 17/12, 01:16: *"a media de moveis que realmente saem em uma entrega é o limite para os vendedores, pedidos que ainda nao foram programados devem ocupar a tela dos vendedores no dia da data de entregas"* — por dia, sábado à parte, só a média de móveis. *"J revisei e estou de acordo"* (as provisórias do plano). *"Fodase o clickup, para de usar isso ai"*.
 
 ## 2. O que foi feito
-- **O modo média** ([[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]): enquanto nenhum caminhão está liberado aos vendedores, o calendário mostra **segunda a sábado** das 3 semanas com **"X de Y móveis"**; o limite é a média de móveis que saiu por dia nos últimos 60 dias (todos os caminhões; segunda a sexta e sábado à parte). A ocupação soma o programado em qualquer caminhão, as reservas do dia e os **previstos sem programação na data de entrega** (o caso do dono). Liberar um caminhão volta ao modo por caminhão; desligar volta à média.
+- **O modo média** ([[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]]): enquanto nenhum caminhão está liberado aos vendedores, o calendário mostra **segunda a sábado** das 3 semanas com **"X de Y móveis"**; o limite é a média de móveis que saiu por dia nos últimos 60 dias (todos os caminhões; segunda a sexta e sábado à parte). A ocupação soma o programado em qualquer caminhão, as reservas do dia e os **previstos sem programação na data de entrega** (o caso do dono). Liberar um caminhão volta ao modo por caminhão; desligar volta à média.
 - **O dia num toque**: "X de Y móveis no dia", as rotas já programadas (anônimas, em móveis), as reservas do dia e os previstos.
 - **A simulação pelo dia**: "Cabe no dia" / "Passa da média do dia em N móveis"; com rota no dia, a melhor rota existente (posição e km); "Melhores datas" = os 5 próximos dias com folga.
-- **O pedido de vaga pelo dia**; na logística, **aprovar só o dia ou com caminhão e saída**, a **trava pelo dia** (o segundo não passa da média sem "Aprovar mesmo assim"), **recusar sugerindo dias** ([[D-641 - O pedido de vaga e a aprovacao pelo dia no modo media|D-641]]).
-- **Configurações › Caminhões › Capacidade e vagas**: o quadro **"Modo média ativo"** (as duas médias e de quantos dias) e **"Fechar o dia inteiro"** — o fechamento sem caminhão da tabela que já existia ([[D-642 - Fechar o dia inteiro e o fechamento sem caminhao|D-642]]).
-- **Cofre**: as provisórias D-623…D-632 confirmadas pelo dono (17/12, 01:16); o ClickUp fora do `CLAUDE.md` da raiz, da nota do repositório, do `CLAUDE.md` do cofre, das Regras de Ouro e do modelo de demanda ([[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]]).
+- **O pedido de vaga pelo dia**; na logística, **aprovar só o dia ou com caminhão e saída**, a **trava pelo dia** (o segundo não passa da média sem "Aprovar mesmo assim"), **recusar sugerindo dias** ([[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]]).
+- **Configurações › Caminhões › Capacidade e vagas**: o quadro **"Modo média ativo"** (as duas médias e de quantos dias) e **"Fechar o dia inteiro"** — o fechamento sem caminhão da tabela que já existia ([[D-647 - Fechar o dia inteiro e o fechamento sem caminhao|D-647]]).
+- **Cofre**: as provisórias D-623…D-632 confirmadas pelo dono (17/12, 01:16); o ClickUp fora do `CLAUDE.md` da raiz, da nota do repositório, do `CLAUDE.md` do cofre, das Regras de Ouro e do modelo de demanda ([[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]]).
 
 Prints (ambiente local de teste, nada no banco real): `C:\Users\wccau\.escritorio\telas\domoby\sessao-82d-limite-pela-media\` — 01 calendário (tablet), 02 a sexta com o previsto, 03 simulação (celular), 04 pedir só o dia, 05–09 a logística, 10 "Modo média ativo", 11–12 o dia fechado e o "Sem saída" no celular.
 
@@ -45,7 +45,7 @@ Prints (ambiente local de teste, nada no banco real): `C:\Users\wccau\.escritori
 - ✅ Cofre: provisórias confirmadas, ClickUp fora, diário, este handoff, verificador.
 
 ## 5. Decisões
-**Do dono:** [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]] (menos o "volta sozinho ao liberar um caminhão", ⏳) e [[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]]. **Provisórias (⏳):** D-641 (os detalhes do pedido de vaga e da aprovação pelo dia), D-642 (fechar o dia = fechamento sem caminhão). **Confirmadas:** D-623…D-632.
+**Do dono:** [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] (menos o "volta sozinho ao liberar um caminhão", ⏳) e [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]]. **Provisórias (⏳):** D-646 (os detalhes do pedido de vaga e da aprovação pelo dia), D-647 (fechar o dia = fechamento sem caminhão). **Confirmadas:** D-623…D-632.
 
 ## 6. A ordem de ligar (o publicador — só entre 22h e 5h; só depois da 82b no ar)
 **Nenhuma mudança de dado existente.** A atualização só acrescenta estrutura (o caminhão e a saída do pedido de vaga passam a aceitar vazio, com uma regra de "os dois ou nenhum" que valida as linhas existentes sem mudá-las) e recria funções.
@@ -103,4 +103,4 @@ select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between
 - Um defeito antigo, fora do escopo: o campo "Validade (horas)" da reserva tira a letra "D" em vez de tirar o que não é número (só aparece se alguém digitar letras).
 
 ### Aguardando decisão do dono
-As provisórias D-641 e D-642, e o "volta sozinho" da D-640.
+As provisórias D-646 e D-647, e o "volta sozinho" da D-645.

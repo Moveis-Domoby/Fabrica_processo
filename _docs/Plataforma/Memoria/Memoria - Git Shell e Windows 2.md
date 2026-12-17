@@ -115,3 +115,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-435
 
 - [2026-12-14] **E-435** (Claude Code, SESSAO-82b, fila) · **Reincidência da [[Memoria - Git Shell e Windows 2#E-430|E-430]] — agora com `$'`** — e da [[Memoria - Git Shell e Windows 1#E-74|E-74]]. (1) Um roteiro que acrescentou uma função SQL à atualização usou `m.replace(marca, texto)`; o texto tinha a expressão regular `'…([0-9]+)$'`, e no texto de troca `$'` quer dizer "o resto do arquivo depois da marca": o bloco das permissões saiu duplicado e o meio da função sumiu ("syntax error at or near public"). Consertado recortando pelas posições e colando com `slice`. (2) Um `cd` na própria mesa para rodar os tipos (sem estrago). **Correção:** em troca com SQL, NUNCA `replace(a, b)` com texto — `split(a).join(b)`, `slice` ou `replace(a, () => b)`; e a bateria roda de novo depois de qualquer troca.
+
+### E-436
+
+- [2026-12-17] **E-436** (Claude Code, SESSAO-84, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` antes de rodar um teste** (o shell voltou sozinho para a mesa; sem estrago). E um roteiro de troca com `\d` e crases num texto de JavaScript dentro de um heredoc não achou o trecho (o arquivo não foi gravado: a troca falhou antes). **Correção:** `npx --prefix <mesa> vitest run --root <mesa> …` em vez de `cd`; para trocar trecho com barra invertida ou crase, a ferramenta de edição de arquivo — e o roteiro sempre lança erro quando não acha (assim nada sai pela metade).

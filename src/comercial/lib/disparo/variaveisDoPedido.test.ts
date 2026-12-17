@@ -52,6 +52,8 @@ describe('as opções novas da variável', () => {
       'Previsão de entrega do último pedido',
       'Valor do último pedido',
       'Produtos do último pedido',
+      // SESSAO-84: a data contada do dia do envio, logo antes do texto fixo
+      'Data (a partir do dia do envio)',
       'Texto fixo',
     ]);
   });

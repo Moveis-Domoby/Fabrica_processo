@@ -7,7 +7,7 @@ atualizado: 2026-12-17
 tags: [plataforma, demanda, area/comercial, area/logistica-rotas]
 ---
 
-> Gravada pela fila do Escritório em 17/12/2026 a partir do pedido (o arquivo da fila: `_escritorio/handoffs/sessao-82d-limite-pela-media-prompt-claude-code.md`). O pedido é a demanda inteira; o texto abaixo é o dele. Nasce da [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]]. Entrega: [[handoff_2026_12_17_sessao82d_limite_pela_media]] · diário [[SESSAO-82d]] · decisões [[D-640 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-640]]…[[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]].
+> Gravada pela fila do Escritório em 17/12/2026 a partir do pedido (o arquivo da fila: `_escritorio/handoffs/sessao-82d-limite-pela-media-prompt-claude-code.md`). O pedido é a demanda inteira; o texto abaixo é o dele. Nasce da [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]]. Entrega: [[handoff_2026_12_17_sessao82d_limite_pela_media]] · diário [[SESSAO-82d]] · decisões [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]]…[[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]].
 
 # 🎯 SESSAO-82d — Painel do vendedor: o limite do dia pela média de móveis que sai, sem configurar caminhão
 

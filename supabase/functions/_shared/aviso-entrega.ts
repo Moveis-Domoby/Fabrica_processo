@@ -15,9 +15,11 @@ import { ErroInterleads, mensagemDoErro } from './interleads.ts'
 import type { Interleads } from './interleads.ts'
 import { acharContato, destinoDaFalha, mandarModelo, porEtiquetas } from './enviar-modelo.ts'
 import type { Banco } from './enviar-modelo.ts'
-import { resolverNomeInterleads, somarEtiquetas } from './interleads-puro.ts'
+import { nomeLegivel, resolverNomeInterleads, somarEtiquetas } from './interleads-puro.ts'
+import { domingosPrometidos } from './data-envio-puro.ts'
 import {
   ETIQUETA_IA,
+  diasDoModeloVespera,
   faltasDaVespera,
   lerConfigAviso,
   mensagemComBotoes,
@@ -71,7 +73,15 @@ async function anotar(banco: Banco, avisoId: number, tipo: string, dados: Record
 export async function rodadaDeAvisos(
   banco: Banco,
   api: Interleads,
-  opcoes: { criar: boolean; manual?: boolean; intervaloMs?: number; dormir?: (ms: number) => Promise<void>; registro?: Registro },
+  opcoes: {
+    criar: boolean
+    manual?: boolean
+    intervaloMs?: number
+    dormir?: (ms: number) => Promise<void>
+    registro?: Registro
+    /** SESSAO-84: o relógio (os testes fixam a hora); a variável "Data" conta do envio de CADA aviso. */
+    agora?: () => number
+  },
 ): Promise<ResumoDaRodada> {
   const registro = opcoes.registro ?? (() => {})
   const dormir = opcoes.dormir ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)))
@@ -88,7 +98,7 @@ export async function rodadaDeAvisos(
     if (i > 0) await dormir(opcoes.intervaloMs ?? 1500)
     // reivindica: duas rodadas juntas não mandam o mesmo aviso duas vezes
     if (!(await anotar(banco, aviso.id, 'enviando', {}, registro))) continue
-    const resultado = await enviarUmAviso(banco, api, cfg, aviso, registro)
+    const resultado = await enviarUmAviso(banco, api, cfg, aviso, registro, (opcoes.agora ?? Date.now)())
     resumo[resultado] += 1
   }
   try {
@@ -105,6 +115,7 @@ async function enviarUmAviso(
   cfg: ConfigAviso,
   aviso: AvisoParaEnviar,
   registro: Registro,
+  agoraMs: number,
 ): Promise<'enviados' | 'tentar_depois' | 'falharam'> {
   const modelo = cfg.modelo
   let envio
@@ -127,12 +138,14 @@ async function enviarUmAviso(
       janela_inicio: aviso.janela_inicio,
       janela_fim: aviso.janela_fim,
       endereco_curto: aviso.endereco_curto,
+      agora_ms: agoraMs,
     }
     // D-561: falta o dado numa variável → não sai para este cliente, com o motivo
     const faltas = faltasDaVespera(modelo, dados)
     if (faltas.length) throw new ErroInterleads('dado', `${faltas.join('. ')}.`)
     envio = await mandarModelo(api, modelo, valoresDaVespera(modelo, dados), aviso.telefone, aviso.cliente_nome, {
       conferirAntes: aviso.incerto,
+      agoraMs,
       achado,
     })
   } catch (e) {
@@ -172,6 +185,23 @@ async function enviarUmAviso(
     agente_off_posta: posta,
   }, registro)
   if (reserva) await anotar(banco, aviso.id, 'nome_interleads_reserva', { motivo: reserva }, registro)
+  // SESSAO-84: a data de domingo avisa a logística — só na Produção (o teste e a
+  // amostra não), um aviso por dia de envio (a trava mora no banco); falhou, segue
+  if (aviso.modo === 'producao') {
+    const domingos = domingosPrometidos(diasDoModeloVespera(modelo!), agoraMs)
+    if (domingos.length) {
+      try {
+        await porta(banco, 'plt_fn_aviso_entrega_domingo_avisar', {
+          p_aviso_id: aviso.id,
+          p_domingos: domingos,
+          p_modelo: nomeLegivel(modelo!.nome),
+          p_enviado_em: new Date(agoraMs).toISOString(),
+        })
+      } catch (e) {
+        registro(`aviso-entrega: aviso ${aviso.id}: o aviso do domingo não saiu: ${e instanceof Error ? e.message : e}`)
+      }
+    }
+  }
   return 'enviados'
 }
 

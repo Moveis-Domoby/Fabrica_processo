@@ -33,7 +33,7 @@ tags: [mapa, moc, area/processo]
 - [[D-141 - As respostas do dono sobre o que ficou da SESSAO-32 e|D-141]] · As respostas do dono sobre o que ficou da SESSAO-32 e as pendências antigas
 - [[D-584 - O corte das duas frases no arquivo de regras do projeto|D-584]] · O corte das duas frases no arquivo de regras do projeto
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo…
-- [[D-643 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-643]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
+- [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (6)
 

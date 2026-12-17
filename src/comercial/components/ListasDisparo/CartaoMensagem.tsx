@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Lock, MessageSquareText, Pencil } from 'lucide-react';
 import { Botao } from '@/componentes/ui';
@@ -53,6 +54,7 @@ export function CartaoMensagem({
   nomeExemplo,
   pedidoExemplo = null,
   nomeInterleadsExemplo = null,
+  aguardandoEnvio,
   aoEditar,
 }: {
   lista: ListaDisparo;
@@ -61,12 +63,17 @@ export function CartaoMensagem({
   pedidoExemplo?: PedidoDoMembro | null;
   /** SESSAO-80: o nome na Interleads do mesmo cliente (já com a reserva do sistema). */
   nomeInterleadsExemplo?: string | null;
+  /** SESSAO-84: quantos aguardam envio — sem ninguém (ou encerrada), a data mostra "D+1 do dia do envio". */
+  aguardandoEnvio?: number;
   /** SESSAO-75: sem a permissão de escolher a mensagem, o botão não aparece. */
   aoEditar?: () => void;
 }) {
   const modelo = lerModelo(lista.modelo);
   const atendimento = lerAtendimento(lista.atendimento);
   const travado = lista.status === 'disparando' || lista.status === 'encerrada';
+  // SESSAO-84: a hora é lida uma vez ao abrir a lista (fora do desenho)
+  const [agora] = useState(() => Date.now());
+  const semEnvio = lista.status === 'encerrada' || aguardandoEnvio === 0;
 
   return (
     <section aria-label="Mensagem e atendimento" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -79,7 +86,12 @@ export function CartaoMensagem({
             <span className="font-medium">{nomeLegivel(modelo.nome)}</span> · {rotuloCategoria(modelo.categoria)}
           </Linha>
           <Linha rotulo={nomeExemplo ? `Prévia para ${nomeExemplo}` : 'Prévia'}>
-            <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo))} />
+            <Previa
+              texto={textoFinal(
+                modelo.texto,
+                valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo, semEnvio ? null : agora),
+              )}
+            />
           </Linha>
           <Linha rotulo="Etiquetas no envio">
             <Etiquetas lista={atendimento.etiquetas_envio} />

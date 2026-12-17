@@ -1,6 +1,6 @@
 ---
-id: D-640
-aliases: [D-640]
+id: D-645
+aliases: [D-645]
 titulo: "O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)"
 tipo: decisao
 data: 2026-12-17
@@ -11,7 +11,7 @@ complementa: [D-624, D-625]
 area: [comercial, logistica-rotas]
 tags: [decisao, area/comercial, area/logistica-rotas]
 ---
-# D-640 · O limite do dia pela média de móveis que sai, sem configurar caminhão (17/12/2026, SESSAO-82d)
+# D-645 · O limite do dia pela média de móveis que sai, sem configurar caminhão (17/12/2026, SESSAO-82d)
 
 **Decisão do dono** (17/12/2026, 01:16, chat do Cowork): *"Vamos momentaneamente colocar uma regra de que a media de moveis que realmente saem em uma entrega é o limite para os vendedores, pedidos que ainda nao foram programados devem ocupar a tela dos vendedores no dia da data de entregas do mesmo [...] puxe apenas a media de moveis por enquanto, nada mais que isso"*. À pergunta "a média é por dia ou por saída do caminhão?": *"Por dia, sábado à parte"*. Pedido na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]].
 
