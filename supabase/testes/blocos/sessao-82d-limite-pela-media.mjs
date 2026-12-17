@@ -384,22 +384,25 @@ export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRA
     // data de entrega) — no banco da bateria inteira, cheio de pedidos dos blocos de cima, o dia do modo
     // por caminhão sozinho já passa de 40 ms. A prova aqui é o ACRÉSCIMO do modo média, no mesmo banco;
     // o teto de 50 ms se mede no banco real (o publicador, no handoff).
-    const p95De = async (auth, sql) => {
+    // R2 (a revisão): 5 chamadas de aquecimento antes de medir cada modo (a 1ª medida pegava o banco
+    // "frio") e a comparação pela MEDIANA de 30 — o p95 de 20 amostras oscila demais na bateria inteira.
+    const tempos = async (auth, sql) => {
+      for (let i = 0; i < 5; i += 1) await logado(auth, sql)
       const t = []
-      for (let i = 0; i < 20; i += 1) {
+      for (let i = 0; i < 30; i += 1) {
         const ini = performance.now()
         await logado(auth, sql)
         t.push(performance.now() - ini)
       }
       t.sort((a, b) => a - b)
-      return t[18]
+      return { mediana: t[15], p95: t[28] }
     }
-    const diaMedia = await p95De(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
+    const diaMedia = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
     await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, true) as r`)
-    const diaConf = await p95De(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
+    const diaConf = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
     await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, false) as r`)
-    conferir(diaMedia <= 50 || diaMedia <= diaConf + 15,
-             `o dia do vendedor: p95 ${diaMedia.toFixed(1)} ms no modo média × ${diaConf.toFixed(1)} ms no modo por caminhão, no mesmo banco (teto 50 ms, ou até 15 ms a mais que o modo de antes)`)
+    conferir(diaMedia.p95 <= 50 || diaMedia.mediana <= diaConf.mediana + 15,
+             `o dia do vendedor: modo média mediana ${diaMedia.mediana.toFixed(1)} ms (p95 ${diaMedia.p95.toFixed(1)}) × modo por caminhão mediana ${diaConf.mediana.toFixed(1)} ms (p95 ${diaConf.p95.toFixed(1)}), no mesmo banco (p95 até 50 ms, ou a mediana até 15 ms acima da do modo de antes)`)
     await medirP95('a lista da logística no modo média (20 por página)', LOG, `select public.plt_fn_vagas_lista('aguardando') as r`, 50)
     await medirP95('a simulação pelo dia', A, `select public.plt_fn_vendedor_simular(-5.82, -35.21, 1, '${SEXTA}') as r`, 150)
   } finally {
