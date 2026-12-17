@@ -27,7 +27,7 @@ Antes: o publicador liga a atualização do banco, as duas funções e o site (�
 7. Refaça os passos do handoff da 72 (tela compartilhada, rabiscos, fixar, gravação de 3 min) — o que só dá no real (o LiveKit da nuvem, o Drive).
 
 ## 3. Critérios (todos com prova no portão)
-40 textos sem perda · o teste do relógio × conversa · os testes da 85 intactos · os da 72 na junção · os 4 casos da Frente 3 · silenciado com a permissão pendente · atalhos com Mac simulado (**o Mac de verdade fica para o passo 6**) · quem não administra não modera, sem `chat.gravar` não grava, do espião nada sai · tsc, lint, testes, build (248,8 KB, teto 250) e a bateria do banco 2× · verificador do cofre.
+40 textos sem perda · o teste do relógio × conversa · os testes da 85 intactos · os da 72 na junção · os 4 casos da Frente 3 · silenciado com a permissão pendente · atalhos com Mac simulado (**o Mac de verdade fica para o passo 6**) · quem não administra não modera, sem `chat.gravar` não grava, do espião nada sai · tsc, lint, testes 2×, build (248,8 KB, teto 250), a bateria do banco (1ª toda verde, 3.786 ✔; 2ª e 3ª com 1 ✘ fora desta frente: o tempo de 300 ms da lista "sem programação" da SESSAO-79 no banco de teste, que oscila no limite nesta máquina — 299,8 / 346,9 / 300,1 ms; permissões e espião verdes 2×) · verificador do cofre.
 
 ## 4. Para o publicador — a ordem de ligar
 **Só depois da 85 como `publicado` (está) e só entre 22h e 5h.** Ordem: **banco → funções → site.**
@@ -53,6 +53,8 @@ Antes: o publicador liga a atualização do banco, as duas funções e o site (�
 - O Mac de verdade (atalhos e a tela bloqueada), o LiveKit da nuvem e o Drive só no teste do dono.
 - A gravação de 3 minutos não foi refeita na junção: o código da gravação não mudou desde a prova da 72 (rodada 2).
 - O silenciar de uma pessoa só fica disponível quando o microfone dela está ligado (como na 72); quem ainda não permitiu é alcançado pelo "Silenciar todos".
+
+- **Débito fora desta frente:** o teto de 300 ms da lista "sem programação" (bloco da SESSAO-79) no banco de teste está no limite nesta máquina e reprova a bateria de vez em quando; vale rever o teto ou a medida numa sessão própria.
 
 ## 6. O verificador do cofre
 Ver o portão (seção 72b): `node scripts/cofre/verificar.mjs` — zero erro.

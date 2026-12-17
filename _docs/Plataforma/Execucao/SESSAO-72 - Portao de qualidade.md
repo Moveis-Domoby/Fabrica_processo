@@ -2,13 +2,33 @@
 titulo: "SESSAO-72 — o portão de qualidade (chamadas: correções e recursos)"
 tipo: execucao
 data: 2026-12-04
-atualizado: 2026-12-06
+atualizado: 2026-12-17
 tags: [execucao, sessao-72, chat, portao, area/chat]
 ---
 
 # 🚦 SESSAO-72 — o portão de qualidade
 
 > Vale o portão da [[SESSAO-68 - Portao de qualidade|SESSAO-68]] (itens 1–9) + os itens fixos 10 e 11 da [[SESSAO-69 - Portao de qualidade|SESSAO-69]] + as chamadas de verdade pedidas pela demanda. Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-s72\portao-r3\` (rodada 3: o portão inteiro refeito depois do último ajuste; a junção com a main é da rodada 2, e a main não mudou desde então; fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72-chat-chamadas-recursos\`.
+
+## 72b · a junção com a 85, as permissões e o modo espião (17/12)
+
+Registros: `C:\Users\wccau\.escritorio\frentes\domoby\tmp-72b-*.log` (fora do repositório). Prints: `C:\Users\wccau\.escritorio\telas\domoby\sessao-72b-ligacoes-recursos\` (01–05 e 07–09; o Espaço com a permissão pendente ficou só no teste automático).
+
+| # | Item | Resultado |
+|---|---|---|
+| 1 | `tsc -b` + `npm run lint` | ✅ 0 erro |
+| 2 | `npm run build` | ✅ JS inicial **248,8 KB** (17 arquivos; a 85 mediu 248,7; teto 250) — a ponte do chat assinável é o único acréscimo no pacote inicial |
+| 3 | `npm test` 2× | ✅ **205 arquivos · 1.782** verdes, duas vezes; os testes da 85 (`sala`, `captura`, `janelaFantasma`) sem nenhuma mudança |
+| 4 | `npm run test:banco` 3× | ⚠️ 1ª: **3.786 ✔ / 0 ✘** (TUDO VERDE · PERMISSÕES VERDES 207 / matriz 6.499 · ESPIÃO VERDE 109 · ESCRITA VERDE 38); 2ª e 3ª: **3.431 ✔ / 1 ✘** — o único ✘ é o tempo da lista "sem programação" da SESSAO-79 no banco de teste (teto 300 ms: 299,8 na 1ª, 346,9 na 2ª, 300,1 na 3ª), que esta frente não toca (a atualização daqui só cria duas funções das chamadas); a bateria para nele, então as provas de permissões e do espião rodaram de novo à parte: **PERMISSÕES VERDES 207 / ESPIÃO VERDE 109 / ESCRITA VERDE 38** · todo o bloco da 72 verde nas três · bloco da 72 com `chat.gravar`, espião, "sem auth.uid()" e a permissão de administrar grupos; moderar ×100: 0,15 / 0,18 ms, a porta inteira 2,1 ms |
+| 5 | Varredura de permissão · `storage.objects` | ✅ 0 linhas · sem erro |
+| 6 | O chat da chamada (Frente 2) | ✅ teste: o relógio, quem fala, reação, mão e rede não redesenham a conversa (sem o `memo`: 6 desenhos); **vitrine com o LiveKit local, processador 4×: 40 textos de 79 letras, 0 perdas**, com a Bia reagindo e ligando/desligando o microfone (289 ações); celular 390: 10 textos, 0 perdas |
+| 7 | Frente 3 (os 4 casos) | ✅ testes: silenciado (pelo servidor e pelo recado, com a pergunta aberta) + permitir/fone → mudo; Espaço e Ctrl+D com a pergunta aberta → "Esperando você permitir o microfone", soltou + permitiu → mudo; "Você está no mudo" só com o microfone (bloqueado → o aviso dos aparelhos); tirado → as faixas paradas e a reprise (até com o banco dizendo "tocando") não abre a janela (sem a correção, abre). Vitrine: silenciar, "silenciar todos" com a pergunta aberta + Permitir → mudo; tirar |
+| 8 | Frente 4 (Mac) | ✅ testes com teclas de Mac simuladas (⌘+D/⌘+E, Control+Option+H com "˙", Option+Espaço não fala), a lista do "?" no Mac e no Windows, a tela: "by system" × desistiu; vitrine `?so=mac&nav=chrome&tela=sistema`: o aviso dos Ajustes do Sistema, ⌘+D, Control+Option+H e a lista. **O Mac de verdade: só no teste do dono** |
+| 9 | Os da 72 na junção | ✅ os 18 testes da tela inteira (o "+" das reações, o Espaço, fixar, duas apresentações) e a vitrine (chamada, chat, reação, mão, silenciar, tirar, atalhos). ⏭️ a gravação de 3 min e os rabiscos em duas telas não foram refeitos na vitrine (código igual ao da rodada 2) |
+| 10 | Console | ✅ sem erro nem aviso na vitrine |
+| 11 | Cofre | ✅ `verificar.mjs` zero erro (21 avisos, os da main) |
+
+## A 72 (04–06/12)
 
 | # | Item | Como | Resultado | Prova |
 |---|---|---|---|---|
