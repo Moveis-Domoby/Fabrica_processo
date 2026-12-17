@@ -32,6 +32,8 @@ const rotulo = (ev: ListaDisparoEvento) =>
     ? 'Atendimento'
     : ev.payload?.etapa === 'fila_parada'
       ? 'Disparo parado'
+      : ev.payload?.etapa === 'aviso_domingo'
+        ? 'Data de domingo: logística avisada'
       : (ROTULO[ev.tipo_evento] ?? ev.tipo_evento.replace(/_/g, ' '));
 
 export function AuditoriaModal({ isOpen, onClose, eventos }: AuditoriaModalProps) {

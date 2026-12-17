@@ -2,8 +2,15 @@ import { useEffect, useState } from 'react';
 import { Send, Clock, MessageSquareText, Users, X, Zap, TriangleAlert } from 'lucide-react';
 import { DISPARO_LIBERADO, MOTIVO_DISPARO_TRAVADO } from '../../travas';
 import { buscarTarifaVigente } from '../../lib/disparo/interleads';
-import { lerModelo, nomeLegivel, textoFinal, valoresDasVariaveis } from '../../../../supabase/functions/_shared/interleads-puro.ts';
-import type { PedidoDoMembro } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import {
+  diasDoModelo,
+  lerModelo,
+  nomeLegivel,
+  textoFinal,
+  valoresDasVariaveis,
+} from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import type { ModeloDaLista, PedidoDoMembro } from '../../../../supabase/functions/_shared/interleads-puro.ts';
+import { avisosDoDisparo } from '../../../../supabase/functions/_shared/data-envio-puro.ts';
 import { linhaNaoRecebem } from '../../lib/disparo/pedidosDaLista';
 import type { ListaDisparo } from '../../types';
 import { Previa } from './CartaoMensagem';
@@ -23,6 +30,59 @@ interface DispararModalProps {
   nomeInterleadsExemplo?: string | null;
   naoRecebem?: number;
   aoVerClientes?: () => void;
+}
+
+/**
+ * SESSAO-84 · a prévia com a data "como sairia hoje". Monta só com o modal
+ * aberto: a hora é lida uma vez, na abertura (fora do desenho).
+ */
+function PreviaDoDisparo({
+  modelo,
+  nomeExemplo,
+  pedidoExemplo,
+  nomeInterleadsExemplo,
+  semEnvio,
+}: {
+  modelo: ModeloDaLista;
+  nomeExemplo: string | null;
+  pedidoExemplo: PedidoDoMembro | null;
+  nomeInterleadsExemplo: string | null;
+  semEnvio: boolean;
+}) {
+  const [agora] = useState(() => Date.now());
+  return (
+    <Previa
+      texto={textoFinal(
+        modelo.texto,
+        valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo, semEnvio ? null : agora),
+      )}
+    />
+  );
+}
+
+/**
+ * SESSAO-84 · o que o "Iniciar Disparo" avisa, sem bloquear: passar da
+ * meia-noite (a data muda de um cliente para o outro) e a data de domingo
+ * (a logística será avisada). Ritmo real: o maior entre o intervalo e 1 minuto.
+ */
+function AvisosDaData({ dias, total, intervaloSegundos }: { dias: number[]; total: number; intervaloSegundos: number }) {
+  const [agora] = useState(() => Date.now());
+  const { meiaNoite, domingo } = avisosDoDisparo(dias, agora, total, intervaloSegundos);
+  if (!meiaNoite && !domingo) return null;
+  return (
+    <>
+      {[meiaNoite, domingo].filter(Boolean).map((t) => (
+        <p
+          key={t}
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-atencao-borda bg-atencao-fundo px-3 py-2 text-sm text-atencao-texto"
+        >
+          <TriangleAlert aria-hidden size={14} className="mt-0.5 shrink-0" />
+          {t}
+        </p>
+      ))}
+    </>
+  );
 }
 
 function formatarTempoTotal(totalSegundos: number): string {
@@ -207,7 +267,13 @@ export function DispararModal({
                   </div>
                   <span className="font-medium text-foreground text-right">{nomeLegivel(modelo.nome)}</span>
                 </div>
-                <Previa texto={textoFinal(modelo.texto, valoresDasVariaveis(modelo, nomeExemplo, pedidoExemplo, nomeInterleadsExemplo))} />
+                <PreviaDoDisparo
+                  modelo={modelo}
+                  nomeExemplo={nomeExemplo}
+                  pedidoExemplo={pedidoExemplo}
+                  nomeInterleadsExemplo={nomeInterleadsExemplo}
+                  semEnvio={totalAguardandoEnvio === 0}
+                />
               </div>
             )}
 
@@ -260,6 +326,10 @@ export function DispararModal({
               </span>
             </div>
           </div>
+
+          {modelo && (
+            <AvisosDaData dias={diasDoModelo(modelo)} total={totalAguardandoEnvio} intervaloSegundos={intervaloSegundos} />
+          )}
 
           {totalAguardandoEnvio === 0 && (
             <p className="text-sm text-yellow-500 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2">
