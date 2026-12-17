@@ -89,6 +89,11 @@ select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between
 ## 7. Desempenho
 1 requisição na abertura do Painel e 1 por toque (o dia, a simulação, o detalhe); nenhuma porta nova; nenhum relógio; nenhum `postgres_changes`. A média é uma leitura pelo índice `plt_programacoes (data_entrega, caminhao_id)` dentro da mesma requisição. Sem índice novo (o pedido de vaga por dia usa o índice parcial da saída, que começa pelo dia). JS: a tela do vendedor e a aba da logística continuam nos pedaços de antes (build verde).
 
+## 7b. Rodada 2 (a revisão r1)
+- A main de 17/12 (a 84 publicada, com a atualização `20261217100000` — vem antes desta) foi trazida para o ramo; a bateria roda o bloco da 84 antes do da 82d.
+- **As decisões desta sessão foram renumeradas para D-645…D-648** (a 84 e a 85 usaram D-640…D-644). Nenhum número repetido no cofre (verificador).
+- A prova de tempo do dia aquece os dois modos e compara pelas medianas (o p95 de 20 amostras oscilava).
+
 ## 8. O cofre e os testes
 - `npm run test:banco` inteira **verde**: TUDO VERDE (migrations idempotentes, integração intacta, eventos imutáveis) · PERMISSÕES VERDES (207 conferências, 6499 chamadas da matriz) · ESPIÃO VERDE (109) · VARREDURA DE ESCRITA VERDE (38). Bloco 82d: 49 conferências; blocos 82 e 82b verdes contra a versão nova. Na bateria inteira, o dia: p95 53,7 ms no modo média × 59,0 ms no modo por caminhão (mesmo banco).
 - Lint, tipos, 197 arquivos e 1647 testes do site, build: verdes.
