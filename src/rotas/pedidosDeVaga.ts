@@ -25,28 +25,42 @@ export interface SaidaAberta {
   limite: number
 }
 
+export interface DiaAberto {
+  dia: string
+  limite: number
+  livre: number
+}
+
 export interface DetalheDaVaga {
+  /** SESSAO-82d: "media" = a conta é do dia, em móveis; caminhão e saída são opcionais */
+  modo?: 'media' | 'configurado'
   vaga: VagaDaLista
   dia: string
-  caminhao_id: number
-  rota: number
+  caminhao_id: number | null
+  rota: number | null
   unidade: string
   limite: number | null
   ocupado: number
   depois: number
   passa_em: number
   aberta: boolean
-  posicao: number
+  motivo?: string | null
+  posicao: number | null
   paradas: { posicao: number; tipo: 'pedido' | 'outra'; numero: number | null; cliente: string; bairro: string | null; cidade: string | null; volumes: number }[]
   reservas: { id: number; vendedor: string | null; volumes: number; bairro: string | null; cidade: string | null }[]
   saidas: SaidaAberta[]
+  // SESSAO-82d · o modo média
+  dias?: DiaAberto[]
+  caminhoes?: { id: number; nome: string }[]
+  rotas_do_dia?: { caminhao_id: number; caminhao_nome: string; rota: number }[]
 }
 
 export interface ReservaDoPeriodo {
   id: number
   dia: string
-  caminhao_id: number
-  rota: number
+  /** SESSAO-82d: nulos na reserva só do dia */
+  caminhao_id: number | null
+  rota: number | null
   vendedor: string | null
   bairro: string | null
   cidade: string | null
@@ -61,19 +75,26 @@ export async function contarPedidosDeVaga(): Promise<number> {
   return Number(data ?? 0)
 }
 
-export async function listarPedidosDeVaga(
-  filtro: FiltroVagas,
-  antesId: number | null,
-): Promise<{ itens: VagaDaLista[]; tem_mais: boolean; aguardando: number; unidade: string; pode_responder: boolean }> {
+export interface ListaDeVagas {
+  itens: VagaDaLista[]
+  tem_mais: boolean
+  aguardando: number
+  unidade: string
+  pode_responder: boolean
+  /** SESSAO-82d: no modo média, o limite e a ocupação de cada item são do DIA (em móveis) */
+  modo?: 'media' | 'configurado'
+}
+
+export async function listarPedidosDeVaga(filtro: FiltroVagas, antesId: number | null): Promise<ListaDeVagas> {
   const { data, error } = await supabase.rpc('plt_fn_vagas_lista', { p_filtro: filtro, p_antes_id: antesId, p_limite: 20 })
   if (error) throw new Error(`Não deu para carregar os pedidos de vaga: ${error.message}`)
-  return data as { itens: VagaDaLista[]; tem_mais: boolean; aguardando: number; unidade: string; pode_responder: boolean }
+  return data as ListaDeVagas
 }
 
 /** O detalhe (um toque): a saída com o pedido encaixado — e, trocando a saída, a mesma conta na outra. */
 export async function detalheDoPedidoDeVaga(
   id: number,
-  saida?: { dia: string; caminhaoId: number; rota: number } | null,
+  saida?: { dia: string; caminhaoId: number | null; rota: number | null } | null,
 ): Promise<DetalheDaVaga> {
   const { data, error } = await supabase.rpc('plt_fn_vaga_detalhe', {
     p_id: id,
@@ -92,8 +113,9 @@ export type RespostaAprovar =
 export async function aprovarPedidoDeVaga(p: {
   id: number
   dia: string
-  caminhaoId: number
-  rota: number
+  /** SESSAO-82d: nulos no modo média = aprovar só o dia */
+  caminhaoId: number | null
+  rota: number | null
   confirmar: boolean
 }): Promise<RespostaAprovar> {
   const { data, error } = await supabase.rpc('plt_fn_vaga_aprovar', {
@@ -111,7 +133,8 @@ export async function recusarPedidoDeVaga(p: {
   id: number
   motivoId: number | null
   texto: string | null
-  sugestoes: { dia: string; caminhao_id: number; rota: number }[]
+  /** SESSAO-82d: no modo média, a sugestão é só o dia (caminhão e saída nulos) */
+  sugestoes: { dia: string; caminhao_id: number | null; rota: number | null }[]
 }): Promise<void> {
   const { error } = await supabase.rpc('plt_fn_vaga_recusar', {
     p_id: p.id,

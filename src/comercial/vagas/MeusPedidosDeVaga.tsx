@@ -17,6 +17,7 @@ import {
   pedidosParaLigar,
   quandoCurto,
   ROTULO_ESTADO_VAGA,
+  saidaOuDia,
 } from './api'
 import type { EstadoVaga, PedidoDeVaga } from './api'
 import type { SimulacaoInicial } from './ModalSimular'
@@ -46,8 +47,9 @@ function SeloEstado({ estado }: { estado: EstadoVaga }) {
   )
 }
 
-const saidaTexto = (s: { dia: string; caminhao_nome: string | null; rota: number }) =>
-  `${diaCurto(s.dia)} · ${s.caminhao_nome ?? 'Caminhão'} · Saída ${s.rota}`
+// SESSAO-82d: o pedido (ou a sugestão) só do dia aparece como "o dia (caminhão a definir)"
+const saidaTexto = (s: { dia: string; caminhao_id: number | null; caminhao_nome: string | null; rota: number | null }) =>
+  `${diaCurto(s.dia)} · ${saidaOuDia(s)}`
 
 /** "Ligar ao pedido do Tiny": os pedidos dele, vivos e sem programação (uma requisição ao abrir). */
 /** R2: o gesto relê só "Meus pedidos de vaga"; o calendário de trás relê uma vez, ao fechar. */

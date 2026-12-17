@@ -609,11 +609,12 @@ function Semana({
                     <span
                       key={`r${r.id}`}
                       className="flex items-center gap-1 rounded-sm border border-dashed border-borda px-1.5 py-1 text-xs text-texto-suave"
-                      title={`${r.caminhao_nome ?? 'Caminhão'} · Saída ${r.rota}`}
+                      title={r.caminhao_id == null ? 'Reserva do dia (caminhão a definir)' : `${r.caminhao_nome ?? 'Caminhão'} · Saída ${r.rota}`}
                     >
                       <Bookmark aria-hidden className="size-3 shrink-0" />
                       <span className="truncate">
-                        Reserva · {r.vendedor ?? 'vendedor'} · {r.volumes} {Number(r.volumes) === 1 ? 'volume' : 'volumes'}
+                        Reserva{r.caminhao_id == null ? ' do dia' : ''} · {r.vendedor ?? 'vendedor'}
+                        {r.caminhao_id == null ? '' : ` · ${r.volumes} ${Number(r.volumes) === 1 ? 'volume' : 'volumes'}`}
                         {r.bairro ? ` · ${r.bairro}` : ''}
                       </span>
                     </span>
