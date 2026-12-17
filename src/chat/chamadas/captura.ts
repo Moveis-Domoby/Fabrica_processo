@@ -46,7 +46,8 @@ export function nomeDoNavegador(ua: string = typeof navigator === 'undefined' ? 
   if (/\bEdg(e|A|iOS)?\//.test(ua)) return 'Edge'
   if (/\bOPR\/|\bOpera\b/.test(ua)) return 'Opera'
   if (/\bFirefox\/|\bFxiOS\//.test(ua)) return 'Firefox'
-  if (/\bChrome\/|\bCriOS\//.test(ua)) return 'Chrome'
+  // "HeadlessChrome" e "Chromium" também são Chrome (Safari só quando nenhum deles aparece)
+  if (/Chrome\/|CriOS\/|Chromium\//.test(ua)) return 'Chrome'
   if (/\bSafari\//.test(ua)) return 'Safari'
   return null
 }
@@ -98,6 +99,8 @@ interface Dependencias {
 }
 
 const TIPO: Record<Aparelho, 'audio' | 'video'> = { microfone: 'audio', camera: 'video' }
+/** O nome da permissão para o navegador (a API é em inglês). */
+const PERMISSAO: Record<Aparelho, PermissionName> = { microfone: 'microphone' as PermissionName, camera: 'camera' as PermissionName }
 
 export class Captura {
   private readonly midia: MediaDevices | null
@@ -305,7 +308,7 @@ export class Captura {
 
   private async lerPermissao(a: Aparelho): Promise<PermissionState | null> {
     try {
-      const r = await this.permissoes?.query({ name: a as PermissionName })
+      const r = await this.permissoes?.query({ name: PERMISSAO[a] })
       return r?.state ?? null
     } catch {
       return null // o Firefox antigo não sabe responder pela câmera
@@ -342,7 +345,7 @@ export class Captura {
     }
     for (const a of ['microfone', 'camera'] as const) {
       void this.permissoes
-        ?.query({ name: a as PermissionName })
+        ?.query({ name: PERMISSAO[a] })
         .then((status) => {
           if (this.encerrada) return
           const mudou = () => {

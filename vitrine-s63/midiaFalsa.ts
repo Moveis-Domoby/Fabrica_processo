@@ -55,9 +55,69 @@ function erroPermissao() {
   return new DOMException('Permission denied', 'NotAllowedError')
 }
 
+/*
+ * SESSAO-85 — ?midia=… simula o que o navegador e o Windows fazem:
+ *   pergunta   → a pergunta fica ABERTA (sem resposta) até tocar em "Permitir"
+ *                ou "Bloquear" no painel da simulação (canto de baixo);
+ *                "Liberar no cadeado" muda a permissão do site para liberada
+ *   windows    → bloqueado pelo sistema · sem_camera → PC sem câmera
+ *   sem_aparelho → sem microfone nem câmera · ocupado → câmera em outro programa
+ *   outro      → a câmera falha por outro motivo
+ */
+const modo = params.get('midia') ?? ''
+const permissao: Record<string, PermissionState> = { camera: 'prompt', microphone: 'prompt' }
+const alvosPermissao: Record<string, EventTarget & { state: PermissionState }> = {}
+for (const nome of ['camera', 'microphone']) {
+  const alvo = new EventTarget() as EventTarget & { state: PermissionState }
+  Object.defineProperty(alvo, 'state', { get: () => permissao[nome] })
+  alvosPermissao[nome] = alvo
+}
+if (navigator.permissions) {
+  const original = navigator.permissions.query.bind(navigator.permissions)
+  navigator.permissions.query = (async (d: PermissionDescriptor) =>
+    alvosPermissao[d.name] ?? original(d)) as typeof navigator.permissions.query
+}
+const esperando: Array<(r: 'permitir' | 'bloquear') => void> = []
+function mudarPermissao(estado: PermissionState) {
+  // como no navegador: a permissão do site muda inteira, depois avisa
+  for (const nome of ['camera', 'microphone']) permissao[nome] = estado
+  for (const nome of ['camera', 'microphone']) alvosPermissao[nome].dispatchEvent(new Event('change'))
+}
+function responder(r: 'permitir' | 'bloquear') {
+  mudarPermissao(r === 'permitir' ? 'granted' : 'denied')
+  for (const f of esperando.splice(0)) f(r)
+}
+;(window as unknown as { simulacao: unknown }).simulacao = { responder, liberar: () => mudarPermissao('granted') }
+if (modo === 'pergunta') {
+  const painel = document.createElement('div')
+  painel.setAttribute('data-vitrine', 'pergunta')
+  painel.style.cssText =
+    'position:fixed;left:8px;bottom:8px;z-index:99;background:#fff;border:2px dashed #64748b;border-radius:8px;padding:6px 8px;font:12px sans-serif;color:#0f172a;display:flex;gap:6px;align-items:center'
+  painel.innerHTML =
+    '<span>Simulação da vitrine — a pergunta do navegador:</span><button data-r="permitir">Permitir</button><button data-r="bloquear">Bloquear</button><button data-r="liberar">Liberar no cadeado</button>'
+  painel.addEventListener('click', (e) => {
+    const r = (e.target as HTMLElement).dataset.r
+    if (r === 'liberar') mudarPermissao('granted')
+    else if (r === 'permitir' || r === 'bloquear') responder(r)
+  })
+  addEventListener('DOMContentLoaded', () => document.body.appendChild(painel))
+  if (document.body) document.body.appendChild(painel)
+}
+const erroDe = (nome: string, msg: string) => new DOMException(msg, nome)
+
 const md = navigator.mediaDevices
 if (md) {
   md.getUserMedia = async (c?: MediaStreamConstraints) => {
+    if (modo === 'pergunta' && permissao.microphone !== 'granted') {
+      if (permissao.microphone === 'denied') throw erroPermissao()
+      const r = await new Promise<'permitir' | 'bloquear'>((ok) => esperando.push(ok))
+      if (r === 'bloquear') throw erroPermissao()
+    }
+    if (modo === 'windows') throw erroDe('NotAllowedError', 'Permission denied by system')
+    if (modo === 'sem_aparelho') throw erroDe('NotFoundError', 'Requested device not found')
+    if (c?.video && modo === 'sem_camera') throw erroDe('NotFoundError', 'Requested device not found')
+    if (c?.video && modo === 'ocupado') throw erroDe('NotReadableError', 'Could not start video source')
+    if (c?.video && modo === 'outro') throw erroDe('AbortError', 'Starting videoinput failed')
     const s = new MediaStream()
     if (c?.audio) {
       if (negar === 'microfone') throw erroPermissao()
