@@ -29198,6 +29198,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-82b · o pedido de vaga e a reserva com prazo (aprovar, recusar, desfazer, cumprida/remarcada, dois aprovados, anonimato e espião)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-84 · a mensagem com a data de domingo avisa a logística (uma vez por lista e por domingo; a véspera, por dia de envio)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

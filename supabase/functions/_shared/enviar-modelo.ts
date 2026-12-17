@@ -12,6 +12,7 @@ import { ErroInterleads, mensagemDoErro } from './interleads.ts'
 import type { ContatoInterleads, Interleads, MensagemInterleads } from './interleads.ts'
 import {
   corpoDoModelo,
+  diasDoModelo,
   faltasParaEnviar,
   formasDoTelefone,
   lerAtendimento,
@@ -30,6 +31,7 @@ import {
   valoresDasVariaveis,
 } from './interleads-puro.ts'
 import type { ModeloDaLista, PedidoDoMembro } from './interleads-puro.ts'
+import { domingosPrometidos } from './data-envio-puro.ts'
 
 /** O cliente do banco (supabase-js com a chave de serviço; nos testes, um falso). */
 export type Banco = {
@@ -147,7 +149,8 @@ export async function enviarModelo(
   // SESSAO-78: a mesma conta do aviso da tela — falta o nome de pessoa ou o dado do pedido
   const faltas = faltasParaEnviar(modelo, membro.nome_cliente, pedido, nomeInterleads)
   if (faltas.length) throw new ErroInterleads('dado', `${faltas.join('. ')}.`)
-  const valores = valoresDasVariaveis(modelo, membro.nome_cliente, pedido, nomeInterleads)
+  // SESSAO-84: a variável "Data" conta do dia DESTE envio (o relógio entra por parâmetro)
+  const valores = valoresDasVariaveis(modelo, membro.nome_cliente, pedido, nomeInterleads, agoraMs)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { conteudo: _conteudo, ...envio } = await mandarModelo(api, modelo, valores, telefone, (membro.nome_cliente ?? '').trim(), {
     conferirAntes: !!membro.interleads_contato_id,
@@ -250,6 +253,36 @@ export function destinoDaFalha(e: unknown): Destino {
 export type ResultadoDoDisparo = { ok: true; aviso?: string } | { ok: false; destino: Destino; mensagem: string }
 
 /**
+ * SESSAO-84 · a mensagem que JÁ SAIU promete um domingo (D+1 no sábado, D+2 na
+ * sexta…; D não conta): a logística é avisada uma vez por lista e por domingo —
+ * a trava e o registro no histórico moram no banco. Nunca atrapalha o envio:
+ * falhou, registra e segue. Devolve quantos avisos nasceram (0 = já tinha avisado).
+ */
+export async function avisarDomingoDaLista(
+  banco: Banco,
+  listaId: string,
+  modelo: ModeloDaLista,
+  agoraMs: number,
+  registro: (linha: string) => void = console.error,
+): Promise<number> {
+  const domingos = domingosPrometidos(diasDoModelo(modelo), agoraMs)
+  if (!domingos.length) return 0
+  try {
+    const { data, error } = await banco.rpc('plt_fn_disparo_domingo_avisar', {
+      p_lista_id: listaId,
+      p_domingos: domingos,
+      p_modelo: nomeLegivel(modelo.nome),
+      p_enviado_em: new Date(agoraMs).toISOString(),
+    })
+    if (error) throw new Error(error.message)
+    return typeof data === 'number' ? data : 0
+  } catch (e) {
+    registro(`disparo: lista ${listaId}: o aviso do domingo não saiu: ${e instanceof Error ? e.message : e}`)
+    return 0
+  }
+}
+
+/**
  * O disparo inteiro de um membro JÁ reivindicado (`aguardando_resposta`): manda,
  * guarda os números, põe as etiquetas e registra; na falha, devolve o membro,
  * encerra o membro ou para a fila.
@@ -260,7 +293,10 @@ export async function dispararPelaInterleads(
   lista: { id: string; modelo: unknown; atendimento?: unknown },
   membro: MembroDoDisparo,
   registro: (linha: string) => void = console.error,
+  /** SESSAO-84: o relógio (os testes fixam a hora); a data da mensagem conta daqui. */
+  agora: () => number = Date.now,
 ): Promise<ResultadoDoDisparo> {
+  const agoraMs = agora()
   const gravar = async (oque: string, pedido: PromiseLike<{ data?: unknown; error: { message: string } | null }>) => {
     const { data, error } = await pedido
     if (error) registro(`disparo: membro ${membro.id}: falha ao ${oque}: ${error.message}`)
@@ -277,7 +313,7 @@ export async function dispararPelaInterleads(
     if (!modelo) throw new ErroInterleads('modelo', 'O modelo desta lista está incompleto. Escolha o modelo de novo.')
     // o valor do pedido é o de AGORA: se o pedido mudou depois de salvar a lista, sai o atual
     const pedido = usaPedido(modelo) ? await lerPedidoDoMembro(banco, lista.id, membro.id) : null
-    envio = await enviarModelo(api, modelo, membro, Date.now(), pedido)
+    envio = await enviarModelo(api, modelo, membro, agoraMs, pedido)
   } catch (e) {
     const destino = destinoDaFalha(e)
     const mensagem = mensagemDoErro(e)
@@ -361,5 +397,7 @@ export async function dispararPelaInterleads(
     descricao: `Modelo '${nomeLegivel(modelo.nome)}' enviado pela Interleads.${reserva ? ` ${reserva}` : ''}${aviso ? ` ${aviso}` : ''}`,
     payload: numeros,
   })
+  // SESSAO-84: a data de domingo avisa a logística (depois de tudo: nunca devolve o membro)
+  await avisarDomingoDaLista(banco, lista.id, modelo!, agoraMs, registro)
   return { ok: true, aviso }
 }
