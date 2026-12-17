@@ -15,7 +15,7 @@ tags: [decisao, area/painel-chat-automacoes, provisoria, chat-2]
 
 ⏳ Escolha registrada pela demanda da SESSAO-85 (pedido do dono de 17/12), esperando a confirmação dele.
 
-Quando o microfone ou a câmera não ligam numa ligação, o sistema grava no **registro de atividade que já existe** (Auditoria: "Microfone ou câmera não ligou numa chamada"): a ligação, qual aparelho, o motivo (bloqueado no navegador, bloqueado pelo Windows, sem aparelho, em uso por outro programa, sem resposta em 2 s, outro) e o nome do navegador. **Um registro por ligação, por aparelho e por motivo.** Nada de mídia, nem o nome do aparelho da pessoa. Sem tabela nova, sem mudança no banco.
+Quando o microfone ou a câmera não ligam numa ligação, o sistema grava no **registro de atividade que já existe** (Auditoria: "Microfone ou câmera não ligou numa chamada"): a ligação, qual aparelho, o motivo (bloqueado no navegador, bloqueado pelo sistema do computador, sem aparelho, em uso por outro programa, sem resposta em 2 s, outro), o nome do navegador e o sistema (Windows, Mac ou outro — adendo do Mac, 17/12). **Um registro por ligação, por aparelho e por motivo.** Nada de mídia, nem o nome do aparelho da pessoa. Sem tabela nova, sem mudança no banco.
 
 **Como desfazer:** tirar a chamada ao registro no serviço das chamadas.
 

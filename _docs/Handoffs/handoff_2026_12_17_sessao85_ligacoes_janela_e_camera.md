@@ -12,17 +12,18 @@ Demanda: [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · diá
 
 ## 1. O que o dono pediu
 
-17/12, 01:04: na ligação do Guilherme para o Lucas a pergunta do Google não apareceu e ele não conseguia nem mostrar a câmera nem falar; para o João Lucas apareceu, mas a câmera não ligava; e a janela "está ligando" continuou aparecendo depois que a ligação acabou, até hoje.
+17/12, 01:04 (e o adendo das 01:40: o computador do Guilherme é um **Mac**): na ligação do Guilherme para o Lucas a pergunta do Google não apareceu e ele não conseguia nem mostrar a câmera nem falar; para o João Lucas apareceu, mas a câmera não ligava; e a janela "está ligando" continuou aparecendo depois que a ligação acabou, até hoje.
 
 ## 2. O que foi feito
 
 - **A janela só toca de verdade.** Quando a internet cai e volta, o sistema recebe de novo os avisos de antes. Antes, isso reabria a janela de ligações que já tinham acabado (era a janela fantasma do print). Agora: ligação que acabou não toca mais; aviso repetido nunca abre a janela direto — o sistema confere **uma vez** se aquela ligação ainda está tocando para a pessoa, e só abre se ainda estiver e tiver menos de 45 segundos (tocando só o que falta). Se não conseguir conferir, não abre. A "Chamada perdida de Fulano" de horas atrás não aparece mais no canto; o "Entrar na chamada" não aparece para ligação encerrada.
 - **A volta da internet traz só o que faltou** (antes trazia de novo os avisos desde a abertura da página, a cada queda). Vale para todos que ouvem pelo mesmo canal: sino, chat, perfil, troca de senha, quadros.
 - **Câmera e microfone pedidos no clique.** Ao tocar em Ligar ou Atender, o navegador pergunta na hora (uma pergunta só para os dois). Se a câmera falhar, o microfone é pedido sozinho. "Só voz" nunca pede a câmera.
-- **A tela explica.** Sem resposta em 2 segundos: "O navegador está pedindo para usar o microfone e a câmera. Toque em **Permitir**, no alto da janela", com o caminho no nome do navegador da pessoa (Chrome, Edge, Opera, Firefox, Safari). O botão diz "Esperando você permitir" e nunca marca ligado sem estar. Cada falha com o seu texto: bloqueado no navegador, bloqueado pelo Windows, sem aparelho, em uso por outro programa, ou "A câmera não ligou. Tente de novo."
+- **Mac e Windows (rodada 2).** O bloqueio pelo sistema do computador segue o computador da pessoa: no **Mac**, "Ajustes do Sistema → Privacidade e Segurança → Câmera / Microfone, ligue o navegador e abra o navegador de novo"; no **Windows**, "Configurações do Windows → Privacidade e segurança". Quem está no Mac nunca lê "Windows", e o contrário. O Safari, o Chrome, o Edge e o Firefox do Mac são reconhecidos.
+- **A tela explica.** Sem resposta em 2 segundos: "O navegador está pedindo para usar o microfone e a câmera. Toque em **Permitir**, no alto da janela", com o caminho no nome do navegador da pessoa (Chrome, Edge, Opera, Firefox, Safari). O botão diz "Esperando você permitir" e nunca marca ligado sem estar. Cada falha com o seu texto: bloqueado no navegador, bloqueado pelo sistema (Windows ou Mac), sem aparelho, em uso por outro programa, ou "A câmera não ligou. Tente de novo."
 - **Liberou, ligou.** Ao liberar no navegador, conectar o aparelho ou voltar do outro programa, liga sozinho, sem sair da ligação — só o que a pessoa queria ligado.
 - **Nada aceso depois.** Cancelou, recusou ou saiu com a pergunta aberta: nada fica ligado, nem se a pessoa permitir depois.
-- **O registro:** quando não liga, o motivo vai para a Auditoria ("Microfone ou câmera não ligou numa chamada"), com o navegador — uma vez por ligação, aparelho e motivo.
+- **O registro:** quando não liga, o motivo vai para a Auditoria ("Microfone ou câmera não ligou numa chamada"), com o navegador e o sistema (Windows ou Mac) — uma vez por ligação, aparelho e motivo.
 
 ## 3. Como testar, passo a passo
 
@@ -31,19 +32,20 @@ Demanda: [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · diá
 2. Bia atende. Na Ana, tocar Câmera e Microfone → continuam "Esperando"; nada é marcado ligado.
 3. Ana espera 30 s e toca "Permitir" no painel da simulação (canto de baixo) → câmera e microfone ligam sozinhos; a Bia vê e ouve a Ana.
 4. Bia sai; tocar "Simular queda e volta da internet" 5 vezes → nenhuma janela de ligação, nenhum aviso.
-5. `&midia=pergunta` + "Bloquear" → o texto de bloqueado; "Liberar no cadeado" → liga sozinho. `&midia=windows`, `sem_aparelho`, `sem_camera`, `ocupado`, `outro` → cada um com o seu texto.
+5. `&midia=pergunta` + "Bloquear" → o texto de bloqueado; "Liberar no cadeado" → liga sozinho. `&midia=sistema`, `sem_aparelho`, `sem_camera`, `ocupado`, `outro` → cada um com o seu texto. Acrescente `&so=mac` (Safari no Mac) ou `&so=mac&nav=chrome` (Chrome no Mac): com `&midia=sistema`, o aviso fala dos Ajustes do Sistema do Mac e nunca do Windows.
 6. Ligar com a pergunta aberta, cancelar e depois "Permitir" → nada fica ligado.
 
 **Depois de subir (o teste de verdade, com o Guilherme e o João Lucas, cada um no seu computador):**
-1. Antes: cada um confere se o computador tem câmera e microfone (Configurações do Windows → Bluetooth e dispositivos; e Privacidade e segurança → Câmera / Microfone com o acesso ligado para o navegador).
+1. Antes: cada um confere se o computador tem câmera e microfone e se o sistema deixa o navegador usá-los. **No Mac:** Ajustes do Sistema → Privacidade e Segurança → Câmera e depois Microfone, com o navegador ligado (se mudar, feche e abra o navegador). **No Windows:** Configurações do Windows → Privacidade e segurança → Câmera e depois Microfone, com o acesso ligado para o navegador.
+   ⚠️ **O Guilherme pode ter dois computadores**: o dono diz Mac, mas em 16/12 a conta dele entrou por um Windows com Chrome. O teste vale nos dois.
 2. Abrir o sistema e o chat; o Guilherme liga com vídeo para o João Lucas.
 3. Se o navegador perguntar, tocar em Permitir. Se não aparecer nada em 2 s, seguir o aviso laranja da tela.
 4. Os dois devem se ver e se ouvir. Desligar.
 5. Tirar o cabo de rede / desligar o Wi-Fi por uns segundos e voltar, várias vezes → a janela "está ligando" não pode aparecer.
-6. Repetir com o João Lucas ligando (ele usa o Firefox).
-7. Se algo não ligar, a Auditoria mostra "Microfone ou câmera não ligou numa chamada" com o motivo e o navegador.
+6. Repetir com o João Lucas ligando (ele usa o Firefox). Se o Guilherme tiver o Mac e o Windows, repetir nos dois.
+7. Se algo não ligar, a Auditoria mostra "Microfone ou câmera não ligou numa chamada" com o motivo, o navegador e o sistema.
 
-Prints (pasta da sala): esperando a permissão (computador, 768, 375), na chamada ainda esperando, permitiu aos 30 s, a Bia vendo a Ana, 5 quedas sem janela, bloqueado (computador, 768, 375), liberou no cadeado, sem aparelho (computador, 768, 375), Windows, em uso, outra falha.
+Prints (pasta da sala): rodada 2 — bloqueado pelo Mac no Safari (computador e 375) e no Chrome, bloqueado pelo Windows, Safari esperando e bloqueado no navegador; rodada 1 — esperando a permissão (computador, 768, 375), na chamada ainda esperando, permitiu aos 30 s, a Bia vendo a Ana, 5 quedas sem janela, bloqueado (computador, 768, 375), liberou no cadeado, sem aparelho (computador, 768, 375), Windows, em uso, outra falha.
 
 ## 4. Critérios de aceite
 
@@ -55,11 +57,11 @@ Prints (pasta da sala): esperando a permissão (computador, 768, 375), na chamad
 - ✅ Reconexão leva a hora do último aviso (teste com o canal simulado + teste com a biblioteca de verdade mostrando que a troca vale para a próxima entrada). ⏳ "1 minuto fora e o que saiu aparece" no servidor real: não provado aqui (sem login real); provado no simulado.
 - ✅ Sem resposta: em 2 s a tela explica; os botões "Esperando você permitir", nada marcado ligado (teste + vitrine).
 - ✅ Permitir aos 30 s liga os dois e a outra pessoa vê e ouve (vitrine).
-- ✅ Bloqueado, sem aparelho, em uso, Windows, outro: cada um com o seu texto (testes + vitrine).
+- ✅ Bloqueado, sem aparelho, em uso, Windows, **Mac** e outro: cada um com o seu texto (testes + vitrine; o Mac **simulado** — o navegador se apresenta como Safari/Chrome no Mac). ⏳ **Falta o Mac de verdade** (teste do dono).
 - ✅ PC sem câmera na ligação de vídeo: fala e ouve (teste + vitrine `sem_camera`).
 - ✅ "Só voz" não pede a câmera (teste).
 - ✅ Cancelar/recusar/sair com a pergunta aberta: nada ligado, nem permitindo depois (teste + vitrine: 0 faixas vivas).
-- ✅ O motivo no registro, uma vez por ligação/aparelho/motivo (teste).
+- ✅ O motivo no registro, uma vez por ligação/aparelho/motivo, com o navegador e o sistema (teste, inclusive Safari + Mac).
 - ⏳ **Chrome e Firefox de verdade, sem a opção que aceita sozinho:** a mesa só tem o Chrome automatizado, onde a pergunta do navegador não aparece — a vitrine simula a pergunta. **O Firefox não foi testado**; os textos do caminho em cada navegador não foram conferidos no navegador de verdade. Fica para o teste do dono.
 - ✅ tsc, lint, 1675 testes, build; pacote inicial 248,4 → 248,7 KB (teto 250). Verificador do cofre: §8.
 - ✅ Prints: esperando, bloqueada e sem aparelho em computador, 768 e 375.
@@ -93,7 +95,7 @@ Notas novas: a demanda, este handoff, o diário, D-641…D-644. Lições: [[Memo
 
 ## 9. Ficou pendente
 
-- O teste de verdade com o Guilherme e o João Lucas (Chrome e Firefox) — §3.
+- O teste de verdade com o Guilherme e o João Lucas (Chrome, Firefox e o **Mac de verdade**; o Guilherme nos dois computadores, se tiver) — §3.
 - Conferir no navegador de verdade os textos do "onde liberar" de cada navegador.
 - Confirmar com mensagem real se o servidor manda a marca de reprise (a regra de reserva cobre).
 - **A 72 (parada) toca os mesmos arquivos** — os trechos estão listados no fim do diário [[SESSAO-85]] para quem juntar.

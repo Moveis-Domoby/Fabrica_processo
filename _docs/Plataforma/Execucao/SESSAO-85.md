@@ -42,5 +42,13 @@ Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, o mapa do chat, D-44
 - Vitrine: servidor LiveKit local v1.14.1 (`--dev --bind 127.0.0.1`, baixado para uma pasta ignorada da mesa) + `npm run dev -- --port 5157`. Derrubados no fim.
 - Rede: nenhuma requisição nova na abertura nem nas telas; 1 leitura só depois de uma reprise com "tocar" sem "encerrar" (raro); 1 registro por falha. Sem relógio buscando dado.
 
+## Rodada 2 (review r1: o adendo do Mac)
+O adendo do pedido (17/12, 01:40: o computador do Guilherme é um Mac) ficou de fora na rodada 1 — o pedido foi lido antes do adendo e não relido. Feito agora:
+- `captura.ts`: o motivo `windows` virou `sistema` (bloqueado pelo sistema do computador); `nomeDoSistema(ua)` → Windows / Mac / null (iPhone, iPad e Android são null: texto geral); o registro leva `sistema` junto com o navegador.
+- `avisosAparelho.tsx`: o texto do bloqueio pelo sistema segue o computador — Mac: Ajustes do Sistema → Privacidade e Segurança → Câmera / Microfone, ligar o navegador e **abri-lo de novo**; Windows: o texto de antes; desconhecido: um texto geral que não nomeia nenhum dos dois.
+- Testes: os quatro navegadores do Mac reconhecidos (Safari, Chrome, Edge, Firefox), o texto do Mac nunca diz "Windows" (em nenhum motivo) e o do Windows nunca diz "Mac"; na sala, Safari + Mac bloqueado pelo sistema, com o registro levando Safari e Mac. 1680 testes verdes.
+- Vitrine: `?so=mac` (Safari no Mac; `&nav=chrome` → Chrome no Mac) e `?midia=sistema`. Prints 18–23 na pasta da sala.
+- Um escape `` virou um caractere estranho ao gravar por um roteiro em Python (a detecção do Windows não funcionava) — pego pelo teste e corrigido; lição antiga [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 1#E-15|E-15]] (editar com a ferramenta de arquivo, ou texto cru, e conferir).
+
 ## Os trechos que a 72 também toca (para quem juntar)
 A 72 (`sessao-72-chat-chamadas-recursos`, parada) mexe em: `ProvedorLigado.tsx` (14 linhas), `TelaChamada.tsx` (reescrita grande: 949 linhas), `contexto.ts`, `sala.ts` (106 linhas), `sala.test.ts`, `servico.ts`, `som.ts`, `ProvedorChat.tsx`. Os choques esperados: em `sala.ts`, o bloco de conectar (aqui não liga mais o microfone/câmera) e os `alternarMicrofone/alternarCamera` (aqui passam por `alternar(a)` e pela captura); em `TelaChamada.tsx`, `Avisos` (aqui virou `ListaDeAvisos` + `avisosDosAparelhos`), os rótulos dos botões Microfone/Câmera, `Iniciando` e `Minimizada`; em `contexto.ts`, `NaChamada.captura` e `Recebendo.tocaPorMs`; em `servico.ts`, o 3º argumento do ouvinte, `ultimaChamada` e `registrar`. Nada da 72 foi trazido.
