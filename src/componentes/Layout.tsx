@@ -31,6 +31,7 @@ import { ouvirCanal, topicoDaPessoa } from '@/chat/canais'
 import { SinoNotificacoes } from '@/notificacoes/SinoNotificacoes'
 import { AlertaTrocaSenha } from '@/notificacoes/AlertaTrocaSenha'
 import { AlertaCardEsquecido } from '@/notificacoes/AlertaCardEsquecido'
+import { AvisosUrgentes } from '@/notificacoes/AvisosUrgentes'
 import { BolhaExecucao } from '@/afazeres/BolhaExecucao'
 import { ProvedorChat } from '@/chat/ProvedorChat'
 import { BalaoChat } from '@/chat/BalaoChat'
@@ -733,6 +734,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {pode(perfil, 'configuracoes.equipe.resetar_senha') && <AlertaTrocaSenha usuarioId={perfil.id} />}
         {/* SESSAO-41 · ajuste (D-198): "ainda tem alguém neste card?" — para quem está no card e os admins. */}
         <AlertaCardEsquecido usuarioId={perfil.id} />
+        {/* SESSAO-86: o aviso urgente de quem remarca a entrega — no canto de cima, em toda tela, até o "Li". */}
+        <AvisosUrgentes usuarioId={perfil.id} />
         {/* A janela da busca geral (Ctrl+K, a lupa do celular e o mini menu). */}
         {temBusca && (
           <BuscaGeralNaCasca

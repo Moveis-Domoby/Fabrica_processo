@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Settings2, Trash2 } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCheck, Settings2, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { ouvirCanal, topicoDaPessoa } from '@/chat/canais'
 import {
@@ -12,8 +12,10 @@ import {
   destinoDoAviso,
   marcarAvisoLido,
   marcarTodosLidos,
+  urgenteAberto,
 } from './api'
-import type { Aviso } from './api'
+import type { Aviso, ExtraDoUrgente } from './api'
+import { ID_AVISOS_URGENTES } from './AvisosUrgentes'
 
 /** O sino guarda os 20 mais recentes (a página de Avisos tem o resto). */
 const NO_SINO = 20
@@ -104,11 +106,32 @@ export function SinoNotificacoes({
     const parar = ouvirCanal(
       topicoDaPessoa(usuarioId),
       (evento, dados) => {
+        // SESSAO-86: o "Li" (ou o "X") num aparelho tira o cartão de todos os aparelhos da pessoa
+        if (evento === 'aviso_lido') {
+          const { id, lida_em, fechada_em } = dados as { id: number; lida_em?: string; fechada_em?: string }
+          clienteQuery.setQueryData<Aviso[]>(['avisos', usuarioId], (atual) =>
+            atual?.map((a) =>
+              a.id === Number(id)
+                ? { ...a, lida_em: lida_em ?? a.lida_em, fechada_em: fechada_em ?? a.fechada_em, extra: null }
+                : a,
+            ),
+          )
+          return
+        }
+        // SESSAO-86: alguém remarcou o pedido — o cartão de quem não leu muda ao vivo
+        if (evento === 'aviso_mudou') {
+          const { id, extra } = dados as { id: number; extra: ExtraDoUrgente }
+          clienteQuery.setQueryData<Aviso[]>(['avisos', usuarioId], (atual) =>
+            atual?.map((a) => (a.id === Number(id) ? { ...a, extra } : a)),
+          )
+          return
+        }
         if (evento !== 'aviso') return
         const novo = dados as unknown as Aviso
         clienteQuery.setQueryData<Aviso[]>(['avisos', usuarioId], (atual) =>
           atual && !atual.some((a) => a.id === novo.id)
-            ? [novo, ...atual].slice(0, NO_SINO)
+            ? // o urgente em aberto nunca sai da lista pelo corte dos 20 (é o cartão)
+              [novo, ...atual].filter((a, i) => i < NO_SINO || urgenteAberto(a))
             : atual,
         )
         void clienteQuery.invalidateQueries({ queryKey: ['avisos', 'historico'] })
@@ -139,7 +162,9 @@ export function SinoNotificacoes({
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
-  const naoLidos = avisos.filter((a) => a.lida_em === null)
+  const naoLidos = avisos.filter((a) => a.lida_em === null && !a.fechada_em)
+  // SESSAO-86: o urgente só sai pelo "Li" do cartão — "Marcar todas" e "Apagar lidas" não o levam
+  const comunsNaoLidos = naoLidos.filter((a) => !a.urgente)
 
   const invalidar = () => clienteQuery.invalidateQueries({ queryKey: ['avisos'] })
   const lerUm = useMutation({ mutationFn: marcarAvisoLido, onSuccess: invalidar })
@@ -207,7 +232,7 @@ export function SinoNotificacoes({
           >
             <header className="flex items-center justify-between gap-2 border-b border-borda px-3 py-2">
               <span className="text-sm font-semibold text-texto">Notificações</span>
-              {naoLidos.length > 0 && (
+              {comunsNaoLidos.length > 0 && (
                 <button
                   type="button"
                   onClick={() => lerTodos.mutate()}
@@ -234,7 +259,13 @@ export function SinoNotificacoes({
                   <button
                     type="button"
                     onClick={() => {
-                      if (aviso.lida_em === null) lerUm.mutate(aviso.id)
+                      // SESSAO-86: o urgente em aberto leva ao cartão (no canto da tela) — o "Li" é lá
+                      if (urgenteAberto(aviso)) {
+                        setAberto(false)
+                        document.getElementById(ID_AVISOS_URGENTES)?.focus()
+                        return
+                      }
+                      if (aviso.lida_em === null && !aviso.urgente) lerUm.mutate(aviso.id)
                       const destino = destinoDoAviso(aviso)
                       if (destino) {
                         setAberto(false)
@@ -246,6 +277,12 @@ export function SinoNotificacoes({
                       aviso.lida_em === null && 'bg-superficie-sutil',
                     )}
                   >
+                    {aviso.urgente && (
+                      <span className="inline-flex items-center gap-1 self-start rounded-full bg-danificado-fundo px-2 py-0.5 text-xs font-semibold text-danificado-texto">
+                        <AlertTriangle aria-hidden className="size-3.5" />
+                        Urgente
+                      </span>
+                    )}
                     <span className="flex items-baseline justify-between gap-2">
                       <span
                         className={cn(
@@ -260,7 +297,9 @@ export function SinoNotificacoes({
                       </span>
                     </span>
                     <span className="text-xs text-texto-suave">{aviso.corpo}</span>
-                    {destinoDoAviso(aviso) ? (
+                    {urgenteAberto(aviso) ? (
+                      <span className="text-xs font-medium text-acao-ativa">Toque para ver o aviso</span>
+                    ) : destinoDoAviso(aviso) ? (
                       <span className="text-xs font-medium text-acao-ativa">Toque para abrir</span>
                     ) : (
                       aviso.lida_em === null && (
@@ -270,7 +309,7 @@ export function SinoNotificacoes({
                       )
                     )}
                   </button>
-                  {aviso.lida_em !== null && (
+                  {aviso.lida_em !== null && !aviso.urgente && (
                     <button
                       type="button"
                       aria-label={`Apagar o aviso "${aviso.titulo}"`}
@@ -288,7 +327,7 @@ export function SinoNotificacoes({
             {/* SESSAO-23: o histórico completo mora numa tela própria, paginada
                 no servidor — aqui só os mais recentes. */}
             <div className="flex border-t border-borda">
-              {avisos.some((a) => a.lida_em !== null) && (
+              {avisos.some((a) => a.lida_em !== null && !a.urgente) && (
                 <button
                   type="button"
                   disabled={apagarTodasLidas.isPending}

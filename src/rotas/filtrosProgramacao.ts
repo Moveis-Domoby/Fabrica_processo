@@ -65,10 +65,13 @@ export const SEM_FILTROS: EscolhaDosFiltros = {
  * SESSAO-79: a escolha com que a aba abre — o aviso "Pedidos prontos esperando
  * programação" leva a `?previsao=atrasados`; valor desconhecido vira "sem filtro".
  */
-export function escolhaInicial(previsao: string | null): EscolhaDosFiltros {
-  return previsao !== null && previsao in ROTULO_PREVISAO
-    ? { ...SEM_FILTROS, previsao: previsao as PrevisaoFiltro }
-    : SEM_FILTROS
+export function escolhaInicial(previsao: string | null, busca: string | null = null): EscolhaDosFiltros {
+  const base =
+    previsao !== null && previsao in ROTULO_PREVISAO
+      ? { ...SEM_FILTROS, previsao: previsao as PrevisaoFiltro }
+      : SEM_FILTROS
+  // SESSAO-86: o "Remarcar" do aviso urgente abre a lista já buscando o pedido (?busca=)
+  return busca?.trim() ? { ...base, busca: busca.trim() } : base
 }
 
 /** Algum filtro ligado (a ordem não conta — ela não esconde pedido). */

@@ -16,14 +16,47 @@ export interface Aviso {
   card_id: number | null
   lida_em: string | null
   criada_em: string
+  /** SESSAO-86: urgente = o cartão no canto da tela até o "Li" (só a porta lê ou fecha). */
+  urgente?: boolean
+  /** SESSAO-86: o super admin fechou o cartão no "X" (não conta como "Li"). */
+  fechada_em?: string | null
+  /** SESSAO-86: o que o cartão urgente mostra (só no urgente em aberto). */
+  extra?: ExtraDoUrgente | null
 }
+
+/** SESSAO-86: o que o cartão urgente mostra — calculado pelo banco. */
+export interface ExtraDoUrgente {
+  pedido?: number
+  conversa_id?: number
+  /** É o "Preciso remarcar" (o pedido saiu da rota pela resposta do cliente). */
+  remarcar?: boolean
+  /** O pedido continua fora da rota (o "Remarcar" aparece). */
+  fora_da_rota?: boolean
+  remarcado?: { dia: string; por?: string }
+  /** O "X" — só o super admin (a porta confere de novo). */
+  pode_fechar?: boolean
+}
+
+/** SESSAO-86: o urgente ainda em aberto (sem "Li" e sem o "X") — o que vira cartão. */
+export const urgenteAberto = (a: Pick<Aviso, 'urgente' | 'lida_em' | 'fechada_em'>) =>
+  a.urgente === true && a.lida_em === null && !a.fechada_em
+
+/** SESSAO-86: o número do pedido do aviso (o banco manda; os antigos trazem no texto). */
+export function pedidoDoAviso(aviso: Pick<Aviso, 'corpo' | 'extra'>): number | null {
+  if (aviso.extra?.pedido) return aviso.extra.pedido
+  const achado = /Pedido ([0-9]+)/.exec(aviso.corpo)
+  return achado ? Number(achado[1]) : null
+}
+
+/** SESSAO-86: "Remarcar" — Rotas › Programação › Programar, já buscando o pedido. */
+export const destinoRemarcar = (numero: number) => `/fabrica/rotas/programacao?busca=${numero}`
 
 /**
  * Para onde tocar no aviso leva (nulo = só marca como lido). SESSAO-31
  * (D-129): a devolução abre direto a telinha "Decidir situação" no Estoque.
  */
 export function destinoDoAviso(
-  aviso: Pick<Aviso, 'tipo' | 'card_id'> & { titulo?: string },
+  aviso: Pick<Aviso, 'tipo' | 'card_id'> & { titulo?: string; corpo?: string; extra?: ExtraDoUrgente | null },
 ): string | null {
   // SESSAO-46 (D-264): "Sugestão #N pronta para testar" / "… recusada" abrem a ficha da sugestão.
   const sugestao = sugestaoDoAviso({ tipo: aviso.tipo, titulo: aviso.titulo ?? '' })
@@ -56,8 +89,14 @@ export function destinoDoAviso(
   // SESSAO-79: o resumo diário dos pedidos prontos esperando programação abre a
   // Programação de caminhão já no filtro de atrasados.
   if (aviso.tipo === 'prontos_sem_programacao') return '/fabrica/rotas/programacao?previsao=atrasados'
-  // SESSAO-80: a resposta do cliente à mensagem da véspera abre a rota programada
-  if (aviso.tipo === 'cliente_aviso_entrega') return '/fabrica/rotas/programacao?aba=programadas'
+  // SESSAO-80: a resposta do cliente à mensagem da véspera abre a rota programada.
+  // ↪️ SESSAO-86: o "Preciso remarcar" (o pedido saiu da rota) abre Programar já no pedido.
+  if (aviso.tipo === 'cliente_aviso_entrega') {
+    const numero = pedidoDoAviso({ corpo: aviso.corpo ?? '', extra: aviso.extra })
+    if (numero !== null && (aviso.extra?.remarcar || aviso.titulo?.startsWith('Cliente tirado da rota')))
+      return destinoRemarcar(numero)
+    return '/fabrica/rotas/programacao?aba=programadas'
+  }
   // SESSAO-84: a mensagem com data de domingo abre a Programação (é lá que se vê o que foi prometido)
   if (aviso.tipo === 'mensagem_domingo') return '/fabrica/rotas/programacao'
   // SESSAO-82b: o pedido de vaga abre a aba da logística; a resposta, os pedidos de vaga do vendedor
@@ -76,13 +115,14 @@ export function destinoDoAviso(
   return null
 }
 
-export async function buscarAvisos(usuarioId: string, limite = 20): Promise<Aviso[]> {
-  const { data, error } = await supabase
-    .from('plt_notificacoes')
-    .select('id, tipo, titulo, corpo, card_id, lida_em, criada_em')
-    .eq('destinatario_id', usuarioId)
-    .order('criada_em', { ascending: false })
-    .limit(limite)
+/**
+ * O sino: os mais novos E todos os urgentes em aberto (por mais antigos que
+ * sejam), numa requisição só — a mesma leitura serve aos cartões urgentes
+ * (SESSAO-86, Lei §3). A porta lê só os da pessoa logada; o `usuarioId` é a
+ * chave do cache.
+ */
+export async function buscarAvisos(_usuarioId: string, limite = 20): Promise<Aviso[]> {
+  const { data, error } = await supabase.rpc('plt_fn_meus_avisos', { p_limite: limite })
   if (error) throw new Error(`Não deu para carregar os avisos: ${error.message}`)
   return (data ?? []) as Aviso[]
 }
@@ -101,7 +141,7 @@ export async function buscarAvisosPagina(parametros: {
   const de = (pagina - 1) * porPagina
   const { data, error, count } = await supabase
     .from('plt_notificacoes')
-    .select('id, tipo, titulo, corpo, card_id, lida_em, criada_em', { count: 'exact' })
+    .select('id, tipo, titulo, corpo, card_id, lida_em, criada_em, urgente, fechada_em', { count: 'exact' })
     .eq('destinatario_id', usuarioId)
     .order('criada_em', { ascending: false })
     .range(de, de + porPagina - 1)
@@ -129,6 +169,7 @@ export async function apagarLidas(usuarioId: string): Promise<void> {
     .from('plt_notificacoes')
     .delete()
     .eq('destinatario_id', usuarioId)
+    .eq('urgente', false) // SESSAO-86: o urgente não se apaga (o banco também trava)
     .not('lida_em', 'is', null)
   if (error) throw new Error(`Não deu para apagar os avisos lidos: ${error.message}`)
 }
@@ -138,6 +179,19 @@ export async function marcarTodosLidos(usuarioId: string): Promise<void> {
     .from('plt_notificacoes')
     .update({ lida_em: new Date().toISOString() })
     .eq('destinatario_id', usuarioId)
+    .eq('urgente', false) // SESSAO-86: o urgente só sai pelo "Li" (o banco também trava)
     .is('lida_em', null)
   if (error) throw new Error(`Não deu para marcar os avisos como lidos: ${error.message}`)
+}
+
+/** SESSAO-86: o "Li" do cartão urgente (a única porta que lê o urgente). */
+export async function lerUrgente(id: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_aviso_urgente_li', { p_id: id })
+  if (error) throw new Error(`Não deu para confirmar a leitura: ${error.message}`)
+}
+
+/** SESSAO-86: o "X" do cartão urgente — só o super admin (a porta recusa os outros). */
+export async function fecharUrgente(id: number): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_aviso_urgente_fechar', { p_id: id })
+  if (error) throw new Error(`Não deu para fechar o aviso: ${error.message}`)
 }
