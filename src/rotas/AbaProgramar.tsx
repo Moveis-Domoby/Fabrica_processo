@@ -164,7 +164,7 @@ export function AbaProgramar({
   const podeProgramar = permissao.pode('rotas.programacao.programar')
   const naReserva = useMutation({
     mutationFn: (p: PedidoProgramacao) =>
-      programarEntrega({ cardId: p.card_id, data: p.reserva!.dia, caminhaoId: p.reserva!.caminhao_id, rota: p.reserva!.rota }),
+      programarEntrega({ cardId: p.card_id, data: p.reserva!.dia, caminhaoId: p.reserva!.caminhao_id!, rota: p.reserva!.rota! }),
     onSuccess: async (_r, p) => {
       notificar({ titulo: `Pedido ${p.numero} programado na reserva`, tom: 'perfeito' })
       await Promise.all([
@@ -173,7 +173,7 @@ export function AbaProgramar({
         clienteQuery.invalidateQueries({ queryKey: ['rotas'] }),
         clienteQuery.invalidateQueries({ queryKey: ['vagas'] }),
       ])
-      aoProgramar(p.reserva!.dia, p.reserva!.caminhao_id, p.reserva!.rota)
+      aoProgramar(p.reserva!.dia, p.reserva!.caminhao_id!, p.reserva!.rota!)
     },
     onError: (excecao) =>
       notificar({
@@ -720,10 +720,13 @@ export function AbaProgramar({
                       <div className="-mt-1 flex flex-wrap items-center gap-2 rounded-b-dm-lg border border-t-0 border-borda bg-superficie-sutil px-3 py-2 text-sm">
                         <span className="inline-flex items-center gap-1 font-semibold text-texto">
                           <Bookmark className="size-4" aria-hidden />
-                          Reservado: {dataLegivel(p.reserva.dia)} · {p.reserva.caminhao_nome ?? 'caminhão'} · Saída {p.reserva.rota}
+                          Reservado: {dataLegivel(p.reserva.dia)} ·{' '}
+                          {p.reserva.caminhao_id == null
+                            ? 'o dia (caminhão a definir)'
+                            : `${p.reserva.caminhao_nome ?? 'caminhão'} · Saída ${p.reserva.rota}`}
                         </span>
                         {p.reserva.vendedor && <span className="text-texto-suave">({p.reserva.vendedor})</span>}
-                        {podeProgramar && (
+                        {podeProgramar && p.reserva.caminhao_id != null && (
                           <Botao
                             tamanho="sm"
                             variante="secundaria"

@@ -4,7 +4,7 @@ import { Ban, Bookmark, CheckCircle2, Eye, Hourglass, MapPin, Plus, Trash2, Undo
 import { Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { comUnidade, diaCurto, marcarMeuGesto, quandoCurto, ROTULO_ESTADO_VAGA } from '@/comercial/vagas/api'
+import { comUnidade, diaCurto, marcarMeuGesto, quandoCurto, ROTULO_ESTADO_VAGA, saidaOuDia } from '@/comercial/vagas/api'
 import { listarMotivos } from './api'
 import {
   aprovarPedidoDeVaga,
@@ -21,8 +21,9 @@ const MapaPino = lazy(() => import('./MapaPinoParada'))
 
 const moeda = (v: number | null | undefined) =>
   v == null ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const nomeSaida = (s: { dia: string; caminhao_nome: string | null; rota: number }) =>
-  `${diaCurto(s.dia)} · ${s.caminhao_nome ?? 'Caminhão'} · Saída ${s.rota}`
+// SESSAO-82d: o pedido só do dia aparece como "o dia (caminhão a definir)"
+const nomeSaida = (s: { dia: string; caminhao_id: number | null; caminhao_nome: string | null; rota: number | null }) =>
+  `${diaCurto(s.dia)} · ${saidaOuDia(s)}`
 const OUTRO = 'outro'
 
 const FILTROS: { valor: FiltroVagas; rotulo: string }[] = [
@@ -77,20 +78,133 @@ function useDepoisDeResponder() {
   }
 }
 
+/**
+ * SESSAO-82d · Aprovar no modo média: só o dia, ou já com caminhão e saída. A conta e a
+ * trava são do DIA (em móveis); acima da média, o banco pede a confirmação.
+ */
+function ModalAprovarDia({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar: () => void; aoResolvido: () => void }) {
+  const depois = useDepoisDeResponder()
+  const notificar = useNotificacao()
+  const [dia, setDia] = useState(d.dia)
+  const [caminhao, setCaminhao] = useState(d.caminhao_id != null ? String(d.caminhao_id) : '')
+  const [rota, setRota] = useState(d.rota != null ? String(d.rota) : '')
+  const [confirmar, setConfirmar] = useState<{ passa_em: number } | null>(null)
+  const dias = (d.dias ?? []).some((x) => x.dia === d.dia)
+    ? (d.dias ?? [])
+    : [{ dia: d.dia, limite: Number(d.limite ?? 0), livre: Math.max(Number(d.limite ?? 0) - Number(d.ocupado), 0) }, ...(d.dias ?? [])]
+  const comCaminhao = caminhao !== ''
+  const rotaOk = !comCaminhao || (Number(rota) >= 1 && Number(rota) <= 20)
+  const aprovar = useMutation({
+    mutationFn: (comConfirmacao: boolean) => {
+      marcarMeuGesto()
+      return aprovarPedidoDeVaga({
+        id: d.vaga.id,
+        dia,
+        caminhaoId: comCaminhao ? Number(caminhao) : null,
+        rota: comCaminhao ? Number(rota) : null,
+        confirmar: comConfirmacao,
+      })
+    },
+    onSuccess: (r) => {
+      if (!r.feito) {
+        setConfirmar({ passa_em: r.passa_em })
+        return
+      }
+      notificar({ tom: 'perfeito', titulo: 'Pedido de vaga aprovado', descricao: 'Virou reserva do dia. O vendedor foi avisado.' })
+      depois(d.vaga.id)
+      aoResolvido()
+    },
+  })
+  const mudou = () => setConfirmar(null)
+  return (
+    <Modal
+      aberto
+      aoFechar={(v) => !v && aoFechar()}
+      titulo="Aprovar o pedido de vaga"
+      descricao="Vira reserva do dia. Dá para aprovar só o dia ou já escolher o caminhão e a saída."
+      rodape={
+        <>
+          <Botao variante="secundaria" onClick={aoFechar}>
+            Voltar
+          </Botao>
+          <Botao icone={<CheckCircle2 />} carregando={aprovar.isPending} disabled={!rotaOk} onClick={() => aprovar.mutate(!!confirmar)}>
+            {confirmar ? 'Aprovar mesmo assim' : 'Aprovar'}
+          </Botao>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-sm">
+        <Selecao
+          rotulo="Dia"
+          opcoes={dias.map((x) => ({ valor: x.dia, rotulo: `${diaCurto(x.dia)} · ${comUnidade(x.livre, 'moveis')} livres de ${x.limite}` }))}
+          valor={dia}
+          aoMudar={(v) => {
+            setDia(v)
+            mudou()
+          }}
+        />
+        <Selecao
+          rotulo="Caminhão (opcional)"
+          opcoes={[{ valor: 'nenhum', rotulo: 'Só o dia (o caminhão fica para depois)' }, ...(d.caminhoes ?? []).map((c) => ({ valor: String(c.id), rotulo: c.nome }))]}
+          valor={caminhao || 'nenhum'}
+          aoMudar={(v) => {
+            setCaminhao(v === 'nenhum' ? '' : v)
+            if (v === 'nenhum') setRota('')
+            mudou()
+          }}
+        />
+        {comCaminhao && (
+          <div className="w-40">
+            <Campo
+              rotulo="Saída"
+              inputMode="numeric"
+              placeholder="1"
+              value={rota}
+              onChange={(e) => {
+                setRota(e.target.value.replace(/\D/g, '').slice(0, 2))
+                mudou()
+              }}
+            />
+          </div>
+        )}
+        {dia === d.dia && (d.rotas_do_dia?.length ?? 0) > 0 && (
+          <p className="text-texto-suave">
+            Já programadas neste dia: {d.rotas_do_dia!.map((r) => `${r.caminhao_nome} · Saída ${r.rota}`).join(' · ')}
+          </p>
+        )}
+        {confirmar && (
+          <p className="rounded-dm border border-atencao-forte bg-atencao-fundo p-2 font-semibold text-atencao-texto" role="alert">
+            Passa da média do dia em {comUnidade(confirmar.passa_em, 'moveis')}. Confirme para aprovar mesmo assim.
+          </p>
+        )}
+        {aprovar.isError && (
+          <p className="text-danificado-texto" role="alert">
+            {aprovar.error.message}
+          </p>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
 /** Aprovar (com troca de dia, caminhão ou saída) — a confirmação acima do limite vem do banco. */
 function ModalAprovar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar: () => void; aoResolvido: () => void }) {
   const depois = useDepoisDeResponder()
   const notificar = useNotificacao()
-  const atual = chaveDaSaida({ dia: d.dia, caminhao_id: d.caminhao_id, rota: d.rota })
+  const atual = chaveDaSaida({ dia: d.dia, caminhao_id: d.caminhao_id ?? 0, rota: d.rota ?? 0 })
   const [escolha, setEscolha] = useState(atual)
   const [confirmar, setConfirmar] = useState<{ passa_em: number } | null>(null)
   const opcoes = d.saidas.some((s) => chaveDaSaida(s) === atual)
     ? d.saidas
-    : [{ dia: d.dia, caminhao_id: d.caminhao_id, caminhao_nome: d.vaga.caminhao_nome ?? 'Caminhão', rota: d.rota, limite: d.limite ?? 0 }, ...d.saidas]
+    : d.caminhao_id != null && d.rota != null
+      ? [{ dia: d.dia, caminhao_id: d.caminhao_id, caminhao_nome: d.vaga.caminhao_nome ?? 'Caminhão', rota: d.rota, limite: d.limite ?? 0 }, ...d.saidas]
+      : d.saidas
+  const [escolhaFeita, setEscolhaFeita] = useState(false)
   const aprovar = useMutation({
     mutationFn: (comConfirmacao: boolean) => {
       marcarMeuGesto()
       const s = saidaDaChave(escolha)!
+      if (!s) throw new Error('Escolha a saída.')
       return aprovarPedidoDeVaga({ id: d.vaga.id, dia: s.dia, caminhaoId: s.caminhao_id, rota: s.rota, confirmar: comConfirmacao })
     },
     onSuccess: (r) => {
@@ -130,9 +244,11 @@ function ModalAprovar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
         <Selecao
           rotulo="Saída"
           opcoes={opcoes.map((s: SaidaAberta) => ({ valor: chaveDaSaida(s), rotulo: nomeSaida(s) }))}
-          valor={escolha}
+          valor={opcoes.some((s) => chaveDaSaida(s) === escolha) || escolhaFeita ? escolha : undefined}
+          placeholder="Escolha a saída"
           aoMudar={(v) => {
             setEscolha(v)
+            setEscolhaFeita(true)
             setConfirmar(null)
           }}
         />
@@ -159,6 +275,12 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
   const [texto, setTexto] = useState('')
   const [sugestoes, setSugestoes] = useState<string[]>([])
   const [nova, setNova] = useState('')
+  // SESSAO-82d: no modo média, a sugestão é só o dia (a chave "dia||")
+  const media = d.modo === 'media'
+  const opcoesSug = media
+    ? (d.dias ?? []).map((x) => ({ valor: `${x.dia}||`, rotulo: `${diaCurto(x.dia)} · o dia (${comUnidade(x.livre, 'moveis')} livres)` }))
+    : d.saidas.map((s) => ({ valor: chaveDaSaida(s), rotulo: nomeSaida(s) }))
+  const rotuloSug = new Map(opcoesSug.map((o) => [o.valor, o.rotulo]))
   const recusar = useMutation({
     mutationFn: () => {
       marcarMeuGesto()
@@ -166,7 +288,7 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
         id: d.vaga.id,
         motivoId: motivo === OUTRO ? null : Number(motivo),
         texto: texto.trim() || null,
-        sugestoes: sugestoes.map((c) => saidaDaChave(c)!),
+        sugestoes: sugestoes.map((c) => (media ? { dia: c.split('|')[0], caminhao_id: null, rota: null } : saidaDaChave(c)!)),
       })
     },
     onSuccess: () => {
@@ -175,13 +297,12 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
       aoResolvido()
     },
   })
-  const porChave = new Map(d.saidas.map((s) => [chaveDaSaida(s), s]))
   return (
     <Modal
       aberto
       aoFechar={(v) => !v && aoFechar()}
       titulo="Recusar o pedido de vaga"
-      descricao="Diga o motivo e, se quiser, sugira até 3 outras saídas: o vendedor aceita uma com um toque."
+      descricao={`Diga o motivo e, se quiser, sugira até 3 outros ${media ? 'dias' : 'saídas'}: o vendedor aceita um com um toque.`}
       rodape={
         <>
           <Botao variante="secundaria" onClick={aoFechar}>
@@ -196,10 +317,12 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
       <div className="flex flex-col gap-3 text-sm">
         <EscolhaDoMotivo motivo={motivo} aoMotivo={setMotivo} texto={texto} aoTexto={setTexto} />
         <div className="flex flex-col gap-2">
-          <span className="font-semibold text-texto">Sugerir outras saídas ({sugestoes.length} de 3)</span>
+          <span className="font-semibold text-texto">
+            Sugerir {media ? 'outros dias' : 'outras saídas'} ({sugestoes.length} de 3)
+          </span>
           {sugestoes.map((c) => (
             <span key={c} className="flex items-center justify-between gap-2 rounded-dm bg-superficie-sutil px-2 py-1">
-              <span className="capitalize">{porChave.get(c) ? nomeSaida(porChave.get(c)!) : c}</span>
+              <span>{rotuloSug.get(c) ?? c}</span>
               <button
                 type="button"
                 className="toque-seguro inline-flex size-11 items-center justify-center text-danificado-texto"
@@ -214,9 +337,9 @@ function ModalRecusar({ d, aoFechar, aoResolvido }: { d: DetalheDaVaga; aoFechar
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1">
                 <Selecao
-                  rotulo="Saída sugerida"
-                  placeholder="Escolha a saída"
-                  opcoes={d.saidas.filter((s) => !sugestoes.includes(chaveDaSaida(s))).map((s) => ({ valor: chaveDaSaida(s), rotulo: nomeSaida(s) }))}
+                  rotulo={media ? 'Dia sugerido' : 'Saída sugerida'}
+                  placeholder={media ? 'Escolha o dia' : 'Escolha a saída'}
+                  opcoes={opcoesSug.filter((o) => !sugestoes.includes(o.valor))}
                   valor={nova || undefined}
                   aoMudar={setNova}
                 />
@@ -327,7 +450,59 @@ function ModalDetalhe({ v, podeResponder, aoFechar }: { v: VagaDaLista; podeResp
             {q.error.message}
           </p>
         )}
-        {d && (
+        {d && d.modo === 'media' && (
+          // SESSAO-82d · o modo média: a conta é do dia, em móveis
+          <>
+            <p className="tabular-nums text-texto">
+              {d.aberta
+                ? `Hoje o dia tem ${comUnidade(d.ocupado, d.unidade)} de ${comUnidade(d.limite ?? 0, d.unidade)} (a média). Com este pedido: ${comUnidade(d.depois, d.unidade)}${d.passa_em > 0 ? ` — passa da média em ${comUnidade(d.passa_em, d.unidade)}` : ' — cabe'}.`
+                : `Este dia não tem saída para os vendedores${d.motivo ? ` (${d.motivo})` : ''}: escolha outro dia ao aprovar.`}
+            </p>
+            {d.caminhao_id == null && (
+              <p className="text-texto-suave">Pedido só do dia: ao aprovar, deixe só o dia ou já escolha o caminhão e a saída.</p>
+            )}
+            {d.caminhao_id != null && (
+              <section className="rounded-dm border border-borda p-3">
+                <h3 className="mb-1 font-semibold text-texto">
+                  {nomeSaida({ dia: d.dia, caminhao_id: d.caminhao_id, caminhao_nome: d.vaga.caminhao_nome, rota: d.rota })}
+                  {d.posicao != null ? ` — este pedido entraria na posição ${d.posicao}` : ''}
+                </h3>
+                <ol className="divide-y divide-borda">
+                  {d.paradas.map((p, i) => (
+                    <li key={i} className="flex flex-wrap items-center gap-2 py-2">
+                      <span className="w-6 text-right font-semibold tabular-nums text-texto-suave">{p.posicao}</span>
+                      <span className="flex-1 text-texto">
+                        {p.tipo === 'outra' ? 'Outra parada' : `Nº ${p.numero} · ${p.cliente || 'Cliente sem nome'}`}
+                        {p.bairro ? ` · ${[p.bairro, p.cidade].filter(Boolean).join(', ')}` : ''}
+                      </span>
+                      <span className="tabular-nums text-texto-suave">{comUnidade(p.volumes, d.unidade)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {d.reservas.length > 0 && (
+              <ul className="text-texto-suave">
+                {d.reservas.map((r) => (
+                  <li key={r.id}>
+                    Reserva do dia · {r.vendedor ?? 'vendedor'} · {comUnidade(r.volumes, d.unidade)} · {r.bairro}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <section className="flex flex-col gap-1">
+              <h3 className="flex items-center gap-1 font-semibold text-texto">
+                <MapPin className="size-4" aria-hidden /> {v.endereco} · {[v.bairro, v.cidade].filter(Boolean).join(', ')}
+              </h3>
+              <div className="h-56 overflow-hidden rounded-dm border border-borda">
+                <Suspense fallback={<p className="p-2 text-texto-suave">Abrindo o mapa…</p>}>
+                  <MapaPino latitude={v.latitude} longitude={v.longitude} aoMover={() => undefined} />
+                </Suspense>
+              </div>
+            </section>
+          </>
+        )}
+        {d && d.modo !== 'media' && (
           <>
             <p className="tabular-nums text-texto">
               Hoje a saída tem {comUnidade(d.ocupado, d.unidade)}
@@ -342,7 +517,7 @@ function ModalDetalhe({ v, podeResponder, aoFechar }: { v: VagaDaLista; podeResp
             <section className="rounded-dm border border-borda p-3">
               <h3 className="mb-1 font-semibold text-texto">A saída com o pedido encaixado (posição {d.posicao})</h3>
               <ol className="divide-y divide-borda">
-                {[...d.paradas.filter((p) => p.posicao < d.posicao), null, ...d.paradas.filter((p) => p.posicao >= d.posicao)].map((p, i) =>
+                {[...d.paradas.filter((p) => p.posicao < (d.posicao ?? 1)), null, ...d.paradas.filter((p) => p.posicao >= (d.posicao ?? 1))].map((p, i) =>
                   p === null ? (
                     <li key="novo" className="flex items-center gap-2 rounded-dm bg-info-fundo px-2 py-2 font-semibold text-info-texto">
                       <Bookmark className="size-4" aria-hidden /> Este pedido · {[v.bairro, v.cidade].filter(Boolean).join(', ')} · {comUnidade(v.carga, d.unidade)}
@@ -382,7 +557,8 @@ function ModalDetalhe({ v, podeResponder, aoFechar }: { v: VagaDaLista; podeResp
           </>
         )}
       </div>
-      {acao === 'aprovar' && d && <ModalAprovar d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
+      {acao === 'aprovar' && d && d.modo === 'media' && <ModalAprovarDia d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
+      {acao === 'aprovar' && d && d.modo !== 'media' && <ModalAprovar d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
       {acao === 'recusar' && d && <ModalRecusar d={d} aoFechar={() => setAcao(null)} aoResolvido={aoFechar} />}
     </Modal>
   )
@@ -391,22 +567,26 @@ function ModalDetalhe({ v, podeResponder, aoFechar }: { v: VagaDaLista; podeResp
 function CartaoDoPedido({
   v,
   unidade,
+  media,
   podeResponder,
   aoVer,
   aoDesfazer,
 }: {
   v: VagaDaLista
   unidade: string
+  /** SESSAO-82d: o limite e a ocupação são do dia, em móveis */
+  media: boolean
   podeResponder: boolean
   aoVer: () => void
   aoDesfazer: () => void
 }) {
-  const depois = Number(v.ocupado) + Number(v.carga)
+  const conta = media ? Number(v.moveis_n ?? v.carga) : Number(v.carga)
+  const depois = Number(v.ocupado) + conta
   const passa = v.limite != null && depois > Number(v.limite)
   return (
     <li className="flex flex-col gap-1.5 rounded-dm border border-borda bg-superficie p-3 text-sm">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold capitalize text-texto">{nomeSaida(v)}</span>
+        <span className="font-semibold text-texto">{nomeSaida(v)}</span>
         <span className={cn('inline-flex items-center gap-1 font-semibold', v.estado === 'aguardando' ? 'text-info-texto' : 'text-texto-suave')}>
           {v.estado === 'aguardando' ? <Hourglass className="size-4" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
           {ROTULO_ESTADO_VAGA[v.estado]}
@@ -420,13 +600,13 @@ function CartaoDoPedido({
       </span>
       <span className="text-texto-suave">{v.moveis.map((m) => `${m.quantidade}× ${m.nome}`).join(' · ')}</span>
       <span className="tabular-nums text-texto-suave">
-        {comUnidade(v.carga, unidade)} · {moeda(v.valor)}
+        {comUnidade(v.carga, v.unidade ?? unidade)} · {moeda(v.valor)}
         {v.km_mais != null ? ` · +${Number(v.km_mais).toLocaleString('pt-BR')} km e +${v.min_mais ?? 0} min pelas ruas` : ''}
       </span>
       {v.estado === 'aguardando' && v.limite != null && (
         <span className={cn('tabular-nums font-semibold', passa ? 'text-danificado-texto' : 'text-perfeito-texto')}>
-          A saída ficaria com {comUnidade(depois, unidade)} de {comUnidade(v.limite, unidade)}
-          {passa ? ` — passa do limite em ${comUnidade(depois - Number(v.limite), unidade)}` : ''}
+          {media ? 'O dia ficaria com' : 'A saída ficaria com'} {comUnidade(depois, unidade)} de {comUnidade(v.limite, unidade)}
+          {passa ? ` — passa ${media ? 'da média' : 'do limite'} em ${comUnidade(depois - Number(v.limite), unidade)}` : ''}
         </span>
       )}
       {v.estado === 'aprovada' && (
@@ -513,6 +693,7 @@ export function AbaPedidosDeVaga({ ativa }: { ativa: boolean }) {
             key={v.id}
             v={v}
             unidade={primeira?.unidade ?? 'volumes'}
+            media={primeira?.modo === 'media'}
             podeResponder={podeResponder}
             aoVer={() => setVendo(v)}
             aoDesfazer={() => setDesfazendo(v)}

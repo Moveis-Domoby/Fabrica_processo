@@ -171,8 +171,8 @@ tags: [regras, leitura-obrigatoria, cofre]
 ## 7. Com o dono
 
 - **Português de gente, sem código nenhum:** nada de identificador de decisão, erro, requisito ou pergunta, nem de versão, ramo, atualização do banco, função, tabela ou caminho de arquivo. Diga o que a coisa **é** e o que **faz**.
-- Vale para as perguntas e opções mostradas a ele e para **todo texto no ClickUp** (sem "sessão", códigos, arquivo, "cofre", "handoff").
-- No ClickUp: o Claude Code move a tarefa para "fazendo" e **nunca conclui** — quem conclui é o dono; não cria tarefa por conta própria.
+- Vale para as perguntas e opções mostradas a ele.
+- **O ClickUp não se usa mais** ([[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]], 17/12/2026): nenhuma sessão move, comenta ou cria tarefa; o aviso de entrega é na conversa.
 - **Produto se decide com o dono.** O que a sessão escolhe sozinha nasce como decisão **provisória**, registrada e levada a ele no handoff.
 - Antes de codar: entendimento do escopo (até 15 linhas), dúvidas de negócio, decisões técnicas — e o OK dele.
 - Ele quer rapidez quando manda subir: deixe o roteiro da subida pronto antes; **subir só com a ordem dele**.

@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 import { acharPontoDoEndereco, chaveDoGesto } from '@/rotas/api'
 import { FABRICA } from '@/rotas/rotaRuas'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, marcarMeuGesto, nomeDaSaida, pedirVaga, pinoPronto, simular } from './api'
+import { buscarMoveis, calcularAcrescimo, comUnidade, diaCurto, marcarMeuGesto, nomeDaSaida, pedirVaga, pinoPronto, saidaOuDia, simular } from './api'
 import type { Acrescimo, MovelDaVaga, MovelDoCatalogo, OpcaoSimulada } from './api'
 
 const MapaPino = lazy(() => import('@/rotas/MapaPinoParada'))
@@ -115,13 +115,17 @@ function OpcaoDaSimulacao({
   aoPedir: ((o: OpcaoSimulada, ruas: Acrescimo | null) => void) | null
 }) {
   const ruas = useMutation<Acrescimo, Error>({
-    mutationFn: () => calcularAcrescimo({ dia: o.dia, caminhaoId: o.caminhao_id, rota: o.rota, ...ponto }),
+    mutationFn: () => calcularAcrescimo({ dia: o.dia, caminhaoId: o.caminhao_id!, rota: o.rota!, ...ponto }),
   })
+  // SESSAO-82d · o modo média: a resposta é do DIA; a rota, se vier, é a melhor já programada
+  const media = o.modo === 'media'
+  const temRota = o.caminhao_id != null && o.rota != null
   return (
     <li className={cn('flex flex-col gap-1 rounded-dm border p-3', o.melhor ? 'border-acao bg-superficie-sutil' : 'border-borda')}>
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold capitalize text-texto">
-          {diaCurto(o.dia)} · {nomeDaSaida(o)}
+        <span className="font-semibold text-texto">
+          {diaCurto(o.dia)}
+          {media ? (temRota ? ` · na rota ${nomeDaSaida(o)}` : '') : ` · ${nomeDaSaida(o)}`}
         </span>
         {o.melhor && (
           <span className="inline-flex items-center gap-1 rounded-full bg-acao px-2 py-0.5 text-xs font-semibold text-acao-texto">
@@ -130,17 +134,27 @@ function OpcaoDaSimulacao({
         )}
       </span>
       <span className={cn('text-sm font-semibold', o.cabe ? 'text-perfeito-texto' : 'text-danificado-texto')}>
-        {o.cabe ? 'Cabe' : `Passa do limite em ${comUnidade(o.passa_em, unidade)}`}
+        {media
+          ? o.cabe
+            ? 'Cabe no dia'
+            : `Passa da média do dia em ${comUnidade(o.passa_em, unidade)}`
+          : o.cabe
+            ? 'Cabe'
+            : `Passa do limite em ${comUnidade(o.passa_em, unidade)}`}
         <span className="font-normal text-texto-suave tabular-nums">
           {' '}
           · ficaria com {comUnidade(o.depois, unidade)} de {comUnidade(o.limite, unidade)}
+          {media ? ' no dia' : ''}
         </span>
       </span>
-      <span className="text-sm text-texto-suave">
-        Posição {o.posicao} na rota, entre {o.entre[0]} e {o.entre[1]} · cerca de {Number(o.km_reta).toLocaleString('pt-BR')} km a mais
-        em linha reta
-      </span>
-      {ruas.data ? (
+      {temRota && o.entre && (
+        <span className="text-sm text-texto-suave">
+          Posição {o.posicao} na rota, entre {o.entre[0]} e {o.entre[1]} · cerca de {Number(o.km_reta).toLocaleString('pt-BR')} km a mais
+          em linha reta
+        </span>
+      )}
+      {media && !temRota && <span className="text-sm text-texto-suave">Ainda não há rota programada neste dia.</span>}
+      {!temRota ? null : ruas.data ? (
         <span className="text-sm tabular-nums text-texto">
           Pelas ruas: +{ruas.data.km_a_mais.toLocaleString('pt-BR')} km e +{ruas.data.min_a_mais} min (a rota vai de{' '}
           {ruas.data.km_sem.toLocaleString('pt-BR')} km para {ruas.data.km_com.toLocaleString('pt-BR')} km)
@@ -164,7 +178,7 @@ function OpcaoDaSimulacao({
       )}
       {Number(o.aguardando ?? 0) > 0 && (
         <span className="text-xs text-texto-suave">
-          {o.aguardando} {o.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística nesta saída
+          {o.aguardando} {o.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística {media ? 'neste dia' : 'nesta saída'}
         </span>
       )}
       {aoPedir && (
@@ -184,7 +198,16 @@ function OpcaoDaSimulacao({
  * (aguardando: não segura vaga). "Simular" só libera depois que o endereço foi
  * achado ou o pino foi mexido (o pino parado na fábrica dá "0 km a mais").
  */
-export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inicial?: SimulacaoInicial }) {
+export function ModalSimular({
+  aoFechar,
+  inicial,
+  modoMedia = false,
+}: {
+  aoFechar: () => void
+  inicial?: SimulacaoInicial
+  /** SESSAO-82d: o limite é do dia, em MÓVEIS (a carga mandada é a soma das quantidades) */
+  modoMedia?: boolean
+}) {
   const { pode, podeAlguma } = usePermissao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
@@ -219,7 +242,11 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
   const [dia, setDia] = useState('')
   const [erro, setErro] = useState('')
 
-  const carga = useMemo(() => itens.reduce((s, i) => s + i.carga * i.quantidade, 0), [itens])
+  // SESSAO-82d: no modo média conta-se o MÓVEL (a quantidade), não o volume
+  const carga = useMemo(
+    () => itens.reduce((s, i) => s + (modoMedia ? i.quantidade : i.carga * i.quantidade), 0),
+    [itens, modoMedia],
+  )
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' })
 
   const achar = useMutation({
@@ -255,8 +282,9 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
       return pedirVaga({
         chave: p.chave,
         dia: p.o.dia,
-        caminhaoId: p.o.caminhao_id,
-        rota: p.o.rota,
+        // SESSAO-82d: no modo média o pedido é só do dia (a logística escolhe o caminhão e a saída)
+        caminhaoId: p.o.modo === 'media' ? null : p.o.caminhao_id,
+        rota: p.o.modo === 'media' ? null : p.o.rota,
         latitude: ponto!.latitude,
         longitude: ponto!.longitude,
         endereco: endereco.trim(),
@@ -309,7 +337,7 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
       return [...l, { chave: `c${m.tiny_id}`, nome: m.nome, carga: Number(m.carga), quantidade: 1, tinyId: m.tiny_id }]
     })
 
-  const unidade = simulacao.data?.unidade ?? 'volumes'
+  const unidade = simulacao.data?.unidade ?? (modoMedia ? 'moveis' : 'volumes')
 
   return (
     <Modal
@@ -405,7 +433,7 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
               {itens.map((i) => (
                 <li key={i.chave} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1 text-texto">{i.nome}</span>
-                  <span className="tabular-nums text-texto-suave">{comUnidade(i.carga * i.quantidade, unidade)}</span>
+                  <span className="tabular-nums text-texto-suave">{comUnidade(modoMedia ? i.quantidade : i.carga * i.quantidade, unidade)}</span>
                   <span className="inline-flex items-center gap-1">
                     <button
                       type="button"
@@ -497,8 +525,12 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
             {simulacao.data.opcoes.length === 0 ? (
               <p className="text-sm text-texto-suave">
                 {quando === 'dia'
-                  ? 'Não há saída aberta aos vendedores neste dia.'
-                  : 'Nenhuma saída com vaga para esse pedido nas próximas semanas.'}
+                  ? modoMedia
+                    ? 'Este dia não tem saída para os vendedores (domingo ou dia fechado).'
+                    : 'Não há saída aberta aos vendedores neste dia.'
+                  : modoMedia
+                    ? 'Nenhum dia com folga para esse pedido nas próximas semanas.'
+                    : 'Nenhuma saída com vaga para esse pedido nas próximas semanas.'}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -515,7 +547,7 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
             )}
             <p className="text-xs text-texto-fraco">
               {podePedir
-                ? 'Gostou de uma saída? Toque em "Pedir esta vaga": a logística avalia e responde no sino. Até a resposta, a vaga não fica guardada.'
+                ? `Gostou ${modoMedia ? 'de um dia' : 'de uma saída'}? Toque em "Pedir esta vaga": a logística avalia e responde no sino. Até a resposta, a vaga não fica guardada.`
                 : 'Para reservar a vaga, fale com a logística.'}
             </p>
           </section>
@@ -539,8 +571,10 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
           }
         >
           <div className="flex flex-col gap-2 text-sm">
-            <p className="font-semibold capitalize text-texto">
-              {diaCurto(pedindo.o.dia)} · {nomeDaSaida(pedindo.o)} · posição {pedindo.o.posicao}
+            <p className="font-semibold text-texto">
+              {pedindo.o.modo === 'media'
+                ? `${diaCurto(pedindo.o.dia)} · ${saidaOuDia({ caminhao_id: null, caminhao_nome: null, rota: null })}`
+                : `${diaCurto(pedindo.o.dia)} · ${nomeDaSaida(pedindo.o)} · posição ${pedindo.o.posicao}`}
             </p>
             <p className="text-texto-suave">
               {[endereco.trim(), [bairro.trim(), cidade.trim()].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
@@ -557,7 +591,8 @@ export function ModalSimular({ aoFechar, inicial }: { aoFechar: () => void; inic
             )}
             {!pedindo.o.cabe && (
               <p className="rounded-dm border border-atencao-forte bg-atencao-fundo p-2 font-semibold text-atencao-texto" role="alert">
-                Esta saída passa do limite em {comUnidade(pedindo.o.passa_em, unidade)}. Você pode pedir mesmo assim: a logística decide.
+                {pedindo.o.modo === 'media' ? 'Este dia passa da média em' : 'Esta saída passa do limite em'} {comUnidade(pedindo.o.passa_em, unidade)}.
+                Você pode pedir mesmo assim: a logística decide.
               </p>
             )}
             {pedido.isError && (

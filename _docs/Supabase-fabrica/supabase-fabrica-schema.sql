@@ -1354,3 +1354,11 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 55. 20261217100000_plt_84_aviso_domingo.sql  (fn_avisos_catalogo + 'mensagem_domingo' (43 avisos); índices únicos
 --       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
 --       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)
+--
+-- SESSAO-82d (17/12/2026 — o modo média do Painel do vendedor; ✅ LIGADA no banco real pela fila em 18/12/2026, 03:4x):
+-- 56. 20261217200000_plt_82d_limite_pela_media.sql  (só estrutura e funções: plt_vagas.caminhao_id e .rota aceitam nulo
+--       — o pedido só do dia — com plt_vagas_saida_ou_dia_ck (os dois ou nenhum, validado); as regras privadas
+--       fn_vagas_modo_media, fn_vagas_media (segunda a sexta e sábado, 60 dias, todos os caminhões), fn_vagas_dias_media
+--       e o dia inteiro fechado (fechamento sem caminhão em plt_saidas_fechadas); as portas do painel, do dia, da
+--       simulação, do pedido de vaga, da aprovação (trava pelo dia), do recusar e da abertura da capacidade recriadas
+--       com o ramo do modo média; nenhum dado mudou)

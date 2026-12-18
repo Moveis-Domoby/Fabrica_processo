@@ -42,25 +42,25 @@ Meta: **≤ 150 KB lidos antes de codar** (`node scripts/cofre/verificar.mjs --l
 11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada; tela/botão/porta nascem no catálogo e filtram o espião.
 12. **Termos do galpão sem tradução:** SECC, FITAMENTO, FURAÇÃO, PCP, "rota". Interface em português.
 12b. **Código interno nunca aparece na tela** ("D-09", "RF-80"): na interface, língua de gente; o código fica em comentário.
-12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**. Vale para perguntas, opções e ClickUp.
+12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**. Vale para perguntas e opções.
 13. **Commits pequenos e descritivos; uma branch por demanda.**
 14. **Verificar cada critério de aceite** e reportar no handoff; tela nova acompanha print.
 15. **Mobile-first para o chão de fábrica:** tablet com botão grande e celular.
 16. **Layout pai→filho:** pai nunca é rota; tudo é `/pai/filho`; nada solto na raiz; menu lateral recolhível, botão de voltar e sino em toda tela; **toda atividade de usuário gera registro no banco**.
 17. **Cada tela pede só o que mostra:** lista pagina no servidor; "Ver mais" busca só a próxima página; baixar tudo para filtrar no cliente é proibido.
 18. **Lei de desempenho e escala (vale como CRÍTICA):** sempre a solução que escala, a do padrão de mercado — "é mais difícil" não é motivo; atalho só com o OK do dono, registrado como decisão. 1 requisição na abertura e 1 por tela; dado escondido só no clique; tempo real por websocket (**relógio buscando dado e `postgres_changes` são proibidos**); sessão por token verificado localmente; paginação por cursor; banco com índice, RLS com `(select …)` e ensaio ×100; código dividido por tela. Os orçamentos e o checklist estão nas Regras de Ouro; toda tela tocada sai dentro da lei ou vira dívida registrada.
-19. **ClickUp:** o que o dono mapeia vira **tarefa** (nunca subtarefa) na lista PRODUÇÃO do DPTO TI, no padrão "Área - Item". O Claude Code move para **FAZENDO** ao começar e **nunca para CONCLUÍDO** — quem conclui é o dono; ao terminar, avisa na conversa e deixa um comentário curto. Não cria tarefa por conta própria. **Texto humanizado:** sem "sessão", códigos, arquivo, "cofre" ou "handoff".
+19. **ClickUp: não se usa mais** (o dono, 17/12/2026: "para de usar isso ai"). Nenhuma sessão move, comenta ou cria tarefa; o aviso de entrega é na conversa e no handoff.
 20. **Nenhum `cd` no shell** (cinco reincidências): sempre caminho absoluto, `git -C`, `npm --prefix`, desde o primeiro comando.
 
 ## O ciclo de toda sessão
 
 ```
 camada 1 (este arquivo + Regras de Ouro) → demanda 2x + "Leitura da sessão" → dúvidas → OK do dono
-→ task list → branch → tarefas do ClickUp em FAZENDO
+→ task list → branch
 → codar, com o diário em Execucao/SESSAO-NN.md (lição na nota do tema; decisão em nota nova)
 → conferir a task list contra a demanda + checklist de desempenho
 → verificar.mjs --gerar e verificar.mjs (zero erro) → handoff → revisão do dono → merge
-→ avisar o dono de cada tarefa entregue (ele conclui no ClickUp)
+→ avisar o dono, na conversa, do que foi entregue
 ```
 
 ## Onde vive a verdade
