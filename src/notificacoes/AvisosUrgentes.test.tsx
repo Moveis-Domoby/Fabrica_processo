@@ -7,8 +7,8 @@ import { AvisosUrgentes } from './AvisosUrgentes'
 import { destinoDoAviso, pedidoDoAviso, urgenteAberto } from './api'
 import type { Aviso } from './api'
 
-const lerUrgente = vi.fn(async () => undefined)
-const fecharUrgente = vi.fn(async () => undefined)
+const lerUrgente = vi.fn<(id: number) => Promise<void>>(async () => undefined)
+const fecharUrgente = vi.fn<(id: number) => Promise<void>>(async () => undefined)
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),

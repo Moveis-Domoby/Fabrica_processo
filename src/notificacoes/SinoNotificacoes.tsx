@@ -13,9 +13,9 @@ import {
   marcarAvisoLido,
   marcarTodosLidos,
   urgenteAberto,
+  ID_AVISOS_URGENTES,
 } from './api'
 import type { Aviso, ExtraDoUrgente } from './api'
-import { ID_AVISOS_URGENTES } from './AvisosUrgentes'
 
 /** O sino guarda os 20 mais recentes (a página de Avisos tem o resto). */
 const NO_SINO = 20

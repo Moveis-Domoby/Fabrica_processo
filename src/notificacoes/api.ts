@@ -37,6 +37,9 @@ export interface ExtraDoUrgente {
   pode_fechar?: boolean
 }
 
+/** SESSAO-86: o foco do toque no aviso urgente do sino vai para a pilha de cartões. */
+export const ID_AVISOS_URGENTES = 'avisos-urgentes'
+
 /** SESSAO-86: o urgente ainda em aberto (sem "Li" e sem o "X") — o que vira cartão. */
 export const urgenteAberto = (a: Pick<Aviso, 'urgente' | 'lida_em' | 'fechada_em'>) =>
   a.urgente === true && a.lida_em === null && !a.fechada_em

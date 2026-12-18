@@ -4,11 +4,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CalendarClock, Check, ChevronUp, X } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
 import { LinkConversa } from '@/rotas/avisoEntrega/AvisosDaRota'
-import { buscarAvisos, destinoRemarcar, fecharUrgente, lerUrgente, pedidoDoAviso, urgenteAberto } from './api'
+import {
+  ID_AVISOS_URGENTES,
+  buscarAvisos,
+  destinoRemarcar,
+  fecharUrgente,
+  lerUrgente,
+  pedidoDoAviso,
+  urgenteAberto,
+} from './api'
 import type { Aviso } from './api'
 
-/** O foco do toque no aviso urgente do sino vem para cá. */
-export const ID_AVISOS_URGENTES = 'avisos-urgentes'
 /** A partir de 4, aparecem os 3 mais novos e "mais N" (provisória do dono, 17/12). */
 const VISIVEIS = 3
 
