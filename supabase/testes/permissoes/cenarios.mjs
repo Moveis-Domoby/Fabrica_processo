@@ -294,6 +294,8 @@ export function CENARIOS(C) {
     'avisos.pcp': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('pcp', 'EU') as v`, papel: '' },
     // SESSAO-81: a peça pronta na Expedição tem público próprio
     'avisos.peca_pronta': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('peca_pronta', 'EU') as v`, papel: '' },
+    // SESSAO-86: quem remarca a entrega recebe o aviso urgente (a porta de programar só aceita o pedido do cliente: bloco 86)
+    'rotas.programacao.remarcar': { porta: 'fn_aviso_publico_de', sql: `select plt_privado.fn_aviso_publico_de('remarcar_entrega', 'EU') as v`, papel: '' },
     'super.cargos_admin': { porta: 'plt_fn_cargo_salvar', sql: `select public.plt_fn_cargo_salvar(null, 'Admin da prova', 'admin', 'loja', array['chat.conversar']) is not null as v` },
   }
 }

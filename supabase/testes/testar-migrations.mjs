@@ -29202,6 +29202,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-82d · o modo média (o limite do dia pela média de móveis, sem caminhão liberado; o caso do dono, a trava do dia, o anonimato)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-86 · o aviso urgente para quem remarca a entrega (os três casos, a trava do "lido", o "Li" e o "X", remarcar só o pedido do cliente, o espião, o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-86-aviso-urgente.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
