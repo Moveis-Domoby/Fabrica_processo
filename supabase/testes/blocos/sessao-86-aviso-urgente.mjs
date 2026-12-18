@@ -133,7 +133,7 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
     await bd.exec(`
       update public.plt_setores set qualidade_envio_tipos = '{}', qualidade_recebimento_tipos = '{}' where codigo in ('aguardo', 'rotas', 'devolucao', 'pcp');
       insert into public.produtos (tiny_id, codigo, descricao, classe, situacao, unidade)
-        values (9986001, 'SX86A', 'Mesa Teste 86', 'F', 'A', 'un') on conflict (tiny_id) do nothing;
+        values (9986601, 'SX86A', 'Mesa Teste 86', 'F', 'A', 'un') on conflict (tiny_id) do nothing;
       insert into public.plt_caminhoes (nome, placa) values ('Baú 86', 'TST8686');`)
     const id = async (sql) => Number((await um(sql)).id)
     const AGU = await id(`select id from public.plt_setores where codigo = 'aguardo'`)
@@ -143,7 +143,7 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
     const DEPOIS = (await um(`select ('${HOJE}'::date + 3)::text as d`)).d
     const brasil = (iso) => iso.split('-').reverse().join('/')
     const pedido = (numero, nome) => ({
-      id: String(8686000 + (numero % 1000)), numero: String(numero), data_pedido: brasil(HOJE), data_prevista: brasil(AMANHA),
+      id: String(8686600 + (numero % 100)), numero: String(numero), data_pedido: brasil(HOJE), data_prevista: brasil(AMANHA),
       situacao: 'Preparando envio', total_produtos: '500.00', total_pedido: '500.00', valor_frete: '0.00',
       forma_pagamento: 'pix', meio_pagamento: '', forma_envio: 'X', parcelas: [], marcadores: [],
       obs: '', obs_interna: '', nome_vendedor: 'Vendedora 86', codigo_rastreamento: '', url_rastreamento: '',
@@ -155,7 +155,7 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
     })
     const novo = async (numero, nome) => {
       const pid = Number((await um(`select public.fn_upsert_pedido(p => ${j(pedido(numero, nome))}, p_tipo => 'inclusao_pedido',
-                                     p_tiny_id => ${8686000 + (numero % 1000)}, p_origem => 'webhook')::int as id`)).id)
+                                     p_tiny_id => ${8686600 + (numero % 100)}, p_origem => 'webhook')::int as id`)).id)
       await bd.exec('set constraints plt_pedidos_zz_itens immediate; set constraints plt_pedidos_zz_itens deferred')
       const card = await id(`select id from public.plt_cards where pedido_id = ${pid} and tipo = 'pedido'`)
       await bd.exec(`
@@ -166,10 +166,10 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
       return { pid, card, numero }
     }
     const programar = (auth, p, d) => logado(auth, `select public.plt_fn_programar_entrega(${p.card}, '${d}', ${CAM}, 1, null) as r`)
-    const P1 = await novo(986001, 'ANA TESTE86')
-    const P2 = await novo(986002, 'BRUNO TESTE86')
-    const P3 = await novo(986003, 'CARLA TESTE86')
-    const P4 = await novo(986004, 'DAVI TESTE86')
+    const P1 = await novo(986601, 'ANA TESTE86')
+    const P2 = await novo(986602, 'BRUNO TESTE86')
+    const P3 = await novo(986603, 'CARLA TESTE86')
+    const P4 = await novo(986604, 'DAVI TESTE86')
     for (const p of [P1, P2, P3, P4]) await programar(A.log, p, AMANHA)
     const aviso = async (p, conversa) => Number((await um(`
       insert into public.plt_avisos_entrega (dia_entrega, caminhao_id, rota, card_ids, pedido_ids, numeros, telefone_chave, cliente_nome,
@@ -195,14 +195,14 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
     await bd.exec(`update public.plt_usuarios set avisos = '{"cliente_aviso_entrega": false}' where id = '${ID.joao}'`)
     const sinaisAntes = Number((await um(`select count(*)::int as n from realtime.messages`)).n)
     let r = (await responder(AV1, 'nao_confirma', 86001)).r
-    conferir(JSON.stringify(r.removidos) === '[986001]', '"Preciso remarcar": o pedido sai da rota', JSON.stringify(r))
+    conferir(JSON.stringify(r.removidos) === '[986601]', '"Preciso remarcar": o pedido sai da rota', JSON.stringify(r))
     conferir(JSON.stringify(await destinos(P1.card)) === '["dono","gui","joao"]',
              '"Preciso remarcar": urgente para João, Guilherme e o super admin — o Admin comum e a logística de sempre não recebem',
              JSON.stringify(await destinos(P1.card)))
     const sinal = await um(`select payload from realtime.messages where event = 'aviso' and topic = 'plt-chat-u:${ID.joao}'
                               and (payload ->> 'tipo') = 'cliente_aviso_entrega' order by inserted_at desc limit 1`)
     const ex = sinal?.payload?.extra
-    conferir(sinal?.payload?.urgente === true && ex?.remarcar === true && ex?.fora_da_rota === true && ex?.pedido === 986001
+    conferir(sinal?.payload?.urgente === true && ex?.remarcar === true && ex?.fora_da_rota === true && ex?.pedido === 986601
              && ex?.conversa_id === 8601 && ex?.pode_fechar === false,
              'o aviso chega ao vivo já urgente, com o pedido, a conversa e o "Remarcar"', JSON.stringify(sinal?.payload))
     const sinalDono = await um(`select payload from realtime.messages where event = 'aviso' and topic = 'plt-chat-u:${ID.dono}'
