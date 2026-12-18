@@ -189,7 +189,7 @@ function renderizar() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/super-admin/auditoria']}>
+      <MemoryRouter initialEntries={['/configuracoes/auditoria']}>
         <ProvedorNotificacao>
           <Auditoria />
         </ProvedorNotificacao>
@@ -315,7 +315,7 @@ describe('Painel admin → Auditoria', () => {
     expect(screen.getByText('o Tiny não respondeu')).toBeInTheDocument()
     expect(screen.getByText(/NF 123/)).toBeInTheDocument()
     // a API nova: a da fábrica ainda desligada, com o caminho para ligar
-    expect(screen.getByText(/desligada — ligue em Configurações/)).toBeInTheDocument()
+    expect(screen.getByText(/desligada — autorize em Configurações › Integrações/)).toBeInTheDocument()
     // pausada → só "Retomar" (o "Pausar" volta quando ela andar de novo)
     expect(screen.getByRole('button', { name: 'Retomar' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
@@ -333,7 +333,9 @@ describe('Painel admin → Auditoria', () => {
     // depois do gesto, uma leitura nova do painel (sem relógio na tela)
     await waitFor(() => expect(buscarCargaTiny).toHaveBeenCalledTimes(2))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ligar a consulta de hora em hora' }))
-    await waitFor(() => expect(ligarMudancasTiny).toHaveBeenCalledWith(true))
+    // SESSAO-87: a consulta de hora em hora liga e desliga em Integrações — aqui, o estado e o link
+    expect(screen.queryByRole('button', { name: /consulta de hora em hora/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mudar em Integrações' })).toHaveAttribute('href', '/configuracoes/integracoes?aba=tiny')
+    expect(ligarMudancasTiny).not.toHaveBeenCalled()
   })
 })

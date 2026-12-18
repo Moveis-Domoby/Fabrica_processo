@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Copy,
-  Factory,
   KeyRound,
   Plus,
   RefreshCw,
@@ -11,10 +9,11 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Botao, Campo, Selecao, Tabela, useNotificacao } from '@/componentes/ui'
-import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
+import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
+import { CHAVE_INTEGRACOES } from './api'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { pode } from '@/permissoes/motor'
+import { usePermissao } from '@/permissoes/usePermissao'
 import {
   CHAVE_API_INTEGRACOES,
   EVENTOS_WEBHOOK,
@@ -22,7 +21,6 @@ import {
   alternarWebhook,
   criarChaveApi,
   criarWebhook,
-  iniciarApiNovaFabrica,
   revogarChaveApi,
 } from '@/admin/api'
 import type { ChaveApi, EntregaWebhook, Webhook } from '@/admin/api'
@@ -42,73 +40,28 @@ function quando(iso: string | null): string {
     : '—'
 }
 
-/** Por que a ligação da API nova da fábrica não deu certo, em língua de gente. */
-const MOTIVO_API_NOVA: Record<string, string> = {
-  autorizacao_vencida: 'A autorização demorou mais de 15 minutos. Toque no botão de novo.',
-  recusada_no_tiny: 'O acesso não foi permitido na tela do Tiny.',
-  sem_codigo: 'O Tiny não devolveu a autorização. Toque no botão de novo.',
-  tiny_recusou: 'O Tiny não aceitou a autorização. Confira o aplicativo da fábrica no Tiny.',
-  tiny_nao_respondeu: 'O Tiny não respondeu a tempo. Toque no botão de novo.',
-  nao_gravou: 'O Tiny autorizou, mas o banco não guardou o acesso. Toque no botão de novo.',
-}
-
 /**
  * Gestão da API aberta (SESSAO-11 / Q-50 / RF-52 — só admin):
  * chaves (o valor aparece UMA vez; revogar corta na hora) e webhooks de
  * saída (URL + eventos assinados + últimas entregas da fila).
+ * ↪️ SESSAO-87: era a tela "API e integrações"; mora em Integrações › Outros
+ * programas e só lê no clique (a contagem vem na leitura da tela). Desligar,
+ * ligar e revogar perguntam antes (com tudo junto, um toque errado é mais fácil).
  */
-export function AdminApi() {
+export function PainelOutrosProgramas() {
   const { perfil } = useSessao()
+  // a mesma permissão das portas (só quem cuida da API vê e mexe)
+  const { pode } = usePermissao()
+  const podeApi = pode('configuracoes.api.gerir')
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
-  const [parametros, setParametros] = useSearchParams()
-
-  // SESSAO-33 (D-142): a volta da autorização do Tiny da fábrica
-  const voltaTiny = parametros.get('tiny_fabrica')
-  const motivoTiny = parametros.get('motivo') ?? ''
-  useEffect(() => {
-    if (!voltaTiny) return
-    notificar(
-      voltaTiny === 'ligada'
-        ? {
-            titulo: 'API nova da fábrica ligada',
-            descricao: 'O acesso se renova sozinho. A carga do Tiny já pode usar a API nova.',
-            tom: 'perfeito',
-          }
-        : {
-            titulo: 'A API nova da fábrica não foi ligada',
-            descricao: MOTIVO_API_NOVA[motivoTiny] ?? 'Toque no botão de novo.',
-            tom: 'danificado',
-          },
-    )
-    setParametros(
-      (atuais) => {
-        const novos = new URLSearchParams(atuais)
-        novos.delete('tiny_fabrica')
-        novos.delete('motivo')
-        return novos
-      },
-      { replace: true },
-    )
-  }, [voltaTiny, motivoTiny, notificar, setParametros])
-
-  const ligarApiNova = useMutation({
-    mutationFn: () => iniciarApiNovaFabrica(`${window.location.origin}${window.location.pathname}`),
-    onSuccess: (url) => window.location.assign(url),
-    onError: (excecao) =>
-      notificar({
-        titulo: 'Não deu para ligar a API nova da fábrica',
-        descricao: excecao instanceof Error ? excecao.message : undefined,
-        tom: 'danificado',
-      }),
-  })
-
   // SESSAO-55 (Lei §2): a tela numa requisição — as chaves, os webhooks e as
   // últimas entregas vêm juntos (antes eram 3 leituras). SESSAO-32 (Lei §4): sem
   // relógio — lê ao abrir, depois de um gesto e no "Atualizar".
   const { data: integracoes } = useQuery({
     queryKey: CHAVE_API_INTEGRACOES,
     queryFn: abrirApiIntegracoes,
+    enabled: podeApi,
   })
   const chaves = integracoes?.chaves ?? NENHUMA_CHAVE
   const webhooks = integracoes?.webhooks ?? NENHUM_WEBHOOK
@@ -122,6 +75,11 @@ export function AdminApi() {
         tom: 'danificado',
       })
   }
+
+  // SESSAO-87: o gesto que liga, desliga ou revoga pergunta antes
+  const [confirmar, setConfirmar] = useState<
+    { tipo: 'revogar'; chave: ChaveApi } | { tipo: 'webhook'; webhook: Webhook } | null
+  >(null)
 
   // ----- chaves -----
   const [nomeChave, setNomeChave] = useState('')
@@ -141,8 +99,10 @@ export function AdminApi() {
   const revogarMutacao = useMutation({
     mutationFn: revogarChaveApi,
     onSuccess: async () => {
+      setConfirmar(null)
       notificar({ titulo: 'Chave revogada — parou de funcionar agora', tom: 'atencao' })
       await clienteQuery.invalidateQueries({ queryKey: CHAVE_API_INTEGRACOES })
+      await clienteQuery.invalidateQueries({ queryKey: CHAVE_INTEGRACOES })
     },
     onError: aoErro('Não deu para revogar'),
   })
@@ -177,52 +137,16 @@ export function AdminApi() {
   const alternarMutacao = useMutation({
     mutationFn: (parametros: { id: number; ativo: boolean }) =>
       alternarWebhook(parametros.id, parametros.ativo),
-    onSuccess: () => clienteQuery.invalidateQueries({ queryKey: CHAVE_API_INTEGRACOES }),
+    onSuccess: async () => {
+      setConfirmar(null)
+      await clienteQuery.invalidateQueries({ queryKey: CHAVE_API_INTEGRACOES })
+      await clienteQuery.invalidateQueries({ queryKey: CHAVE_INTEGRACOES })
+    },
     onError: aoErro('Não deu para atualizar'),
   })
 
   return (
     <div className="flex flex-col gap-6">
-      <CabecalhoDaTela
-        titulo="API e integrações"
-        rotuloAjuda="Sobre a API e as integrações"
-        ajuda={
-          <>
-            A porta de integrações da plataforma: chaves de acesso e webhooks de saída. O guia com
-            exemplos está em <code className="text-texto">docs/api.md</code> no repositório.
-          </>
-        }
-      />
-
-      {/* ---------------- API nova do Tiny da fábrica (SESSAO-33 · D-142) ---------------- */}
-      {pode(perfil, 'super.tiny') && (
-        <section className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-2 text-base">
-            <Factory aria-hidden className="size-5 text-texto-suave" />
-            API nova do Tiny da fábrica
-          </h2>
-          <div className="flex flex-col gap-3 rounded-dm-lg border border-borda bg-superficie p-4">
-            <p className="max-w-2xl text-sm text-texto-suave">
-              A API nova do Tiny traz o que a antiga não dá: depósitos, pedidos de compra, marcas,
-              categorias financeiras e a produção de cada fabricado. Toque no botão, entre no Tiny
-              com o usuário da fábrica e permita o acesso — você volta para cá. Depois disso o
-              acesso se renova sozinho; se algum dia ele cair, chega um aviso no sino. Se o Tiny
-              pedir, o aplicativo da fábrica precisa estar criado lá antes.
-            </p>
-            <div>
-              <Botao
-                variante="primaria"
-                icone={<Factory aria-hidden />}
-                carregando={ligarApiNova.isPending}
-                onClick={() => ligarApiNova.mutate()}
-              >
-                Ligar a API nova da fábrica
-              </Botao>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* ---------------- Chaves ---------------- */}
       <section className="flex flex-col gap-4">
         <h2 className="flex items-center gap-2 text-base">
@@ -327,8 +251,7 @@ export function AdminApi() {
                     variante="fantasma"
                     tamanho="sm"
                     icone={<XCircle />}
-                    carregando={revogarMutacao.isPending}
-                    onClick={() => revogarMutacao.mutate(c.id)}
+                    onClick={() => setConfirmar({ tipo: 'revogar', chave: c })}
                   >
                     Revogar
                   </Botao>
@@ -438,7 +361,7 @@ export function AdminApi() {
                 <Botao
                   variante={w.ativo ? 'secundaria' : 'fantasma'}
                   tamanho="sm"
-                  onClick={() => alternarMutacao.mutate({ id: w.id, ativo: !w.ativo })}
+                  onClick={() => setConfirmar({ tipo: 'webhook', webhook: w })}
                 >
                   {w.ativo ? 'ativo — desativar' : 'inativo — ativar'}
                 </Botao>
@@ -495,6 +418,31 @@ export function AdminApi() {
           </div>
         )}
       </section>
+      <ModalConfirmacao
+        aberto={confirmar !== null}
+        titulo={
+          confirmar?.tipo === 'revogar'
+            ? `Revogar a chave "${confirmar.chave.nome}"?`
+            : confirmar?.webhook.ativo
+              ? `Desligar o aviso "${confirmar.webhook.nome}"?`
+              : `Ligar o aviso "${confirmar?.webhook.nome ?? ''}"?`
+        }
+        descricao={
+          confirmar?.tipo === 'revogar'
+            ? 'O programa que usa esta chave para de entrar na hora, e ela não volta a funcionar.'
+            : confirmar?.webhook.ativo
+              ? 'O programa deixa de receber estes avisos: o que acontecer aqui não chega mais até ele.'
+              : 'O programa volta a receber os avisos dos eventos assinados.'
+        }
+        rotuloConfirmar={confirmar?.tipo === 'revogar' ? 'Revogar' : confirmar?.webhook.ativo ? 'Desligar' : 'Ligar'}
+        perigo={confirmar?.tipo === 'revogar' || Boolean(confirmar?.tipo === 'webhook' && confirmar.webhook.ativo)}
+        carregando={revogarMutacao.isPending || alternarMutacao.isPending}
+        aoConfirmar={() => {
+          if (confirmar?.tipo === 'revogar') revogarMutacao.mutate(confirmar.chave.id)
+          else if (confirmar?.tipo === 'webhook') alternarMutacao.mutate({ id: confirmar.webhook.id, ativo: !confirmar.webhook.ativo })
+        }}
+        aoCancelar={() => setConfirmar(null)}
+      />
     </div>
   )
 }

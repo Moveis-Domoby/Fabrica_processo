@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, HardDrive, RotateCw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, RotateCw } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
-import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { buscarEspaco } from '@/chat/midia/api'
 import { tamanhoLegivel } from '@/chat/midia/limites'
 
 /**
- * Configurações → Espaço dos arquivos (SESSAO-61 · P19, só admin): quanto
+ * O espaço dos arquivos (SESSAO-61 · P19, só admin; ↪️ SESSAO-87: era uma tela, mora em
+ * Integrações › Espaço usado e só mede no clique): quanto
  * cada armário de arquivos usa (o chat, os anexos dos cards, as fotos…), o
  * total contra o 1 GB do plano gratuito — com alerta a partir de 80% — e o
  * banco contra os 500 MB. Uma leitura ao abrir; "Atualizar" lê de novo.
@@ -53,26 +53,19 @@ function Barra({ usado, limite, rotulo }: { usado: number; limite: number; rotul
   )
 }
 
-export function EspacoArquivos() {
+export function PainelEspaco() {
   const espaco = useQuery({ queryKey: ['espaco-arquivos'], queryFn: buscarEspaco, staleTime: 60_000 })
   const e = espaco.data
   return (
     <div className="flex flex-col gap-4">
-      <CabecalhoDaTela
-        titulo="Espaço dos arquivos"
-        icone={<HardDrive />}
-        rotuloAjuda="Sobre o espaço dos arquivos"
-        ajuda={
-          <>
-            Quanto os arquivos guardados na plataforma ocupam do plano gratuito (1 GB para arquivos e 500 MB para os dados).
-            Acima de 80% aparece o alerta.
-          </>
-        }
-      >
-        <Botao variante="secundaria" icone={<RotateCw />} carregando={espaco.isFetching} onClick={() => void espaco.refetch()}>
-          Atualizar
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-texto-suave">
+          Quanto os arquivos guardados ocupam do plano gratuito (1 GB para arquivos e 500 MB para os dados). Acima de 80% aparece o alerta.
+        </p>
+        <Botao variante="secundaria" tamanho="sm" icone={<RotateCw />} carregando={espaco.isFetching} onClick={() => void espaco.refetch()}>
+          Medir de novo
         </Botao>
-      </CabecalhoDaTela>
+      </div>
 
       {espaco.isPending && <p className="text-sm text-texto-fraco">Medindo…</p>}
       {espaco.isError && (
@@ -112,4 +105,3 @@ export function EspacoArquivos() {
   )
 }
 
-export default EspacoArquivos

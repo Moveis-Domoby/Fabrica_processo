@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { Link } from 'react-router'
+import { ROTA_INTEGRACOES } from '@/permissoes/telas'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CircleCheck,
@@ -14,7 +16,6 @@ import { Botao, useNotificacao } from '@/componentes/ui'
 import {
   buscarCargaTiny,
   fazerCargaTiny,
-  ligarMudancasTiny,
   type AcaoCargaTiny,
   type ContaTiny,
   type LinhaCensoTiny,
@@ -144,8 +145,8 @@ function Situacao({
  * Auditoria → Carga do Tiny (SESSAO-33 · D-142/D-143): o dono conta no Tiny,
  * começa, pausa e retoma a carga completa, vê se bateu (quantos no Tiny ×
  * quantos aqui, mês a mês nos pedidos, notas e contas a receber da loja), as
- * somas das contas a pagar, o andamento por tipo de dado e os erros — e liga a
- * consulta de hora em hora (8h às 20h). A aba inteira numa requisição; sem
+ * somas das contas a pagar, o andamento por tipo de dado e os erros — e vê a
+ * consulta de hora em hora (8h às 20h), que liga em Integrações (SESSAO-87). A aba inteira numa requisição; sem
  * relógio na tela: "Atualizar" faz uma leitura (Lei §4).
  */
 export function PainelCargaTiny() {
@@ -170,24 +171,6 @@ export function PainelCargaTiny() {
         tom: 'danificado',
       }),
   })
-  const mudancas = useMutation({
-    mutationFn: (ligar: boolean) => ligarMudancasTiny(ligar),
-    onSuccess: async (_r, ligar) => {
-      notificar({
-        titulo: ligar ? 'Consulta de hora em hora ligada' : 'Consulta de hora em hora desligada',
-        descricao: ligar ? 'Das 8h às 20h, o que mudar no Tiny chega em até 1 hora.' : undefined,
-        tom: 'perfeito',
-      })
-      await cliente.invalidateQueries({ queryKey: ['auditoria', 'carga-tiny'] })
-    },
-    onError: (e) =>
-      notificar({
-        titulo: 'Não deu para mudar a consulta',
-        descricao: e instanceof Error ? e.message : undefined,
-        tom: 'danificado',
-      }),
-  })
-
   const painel = consulta.data
   const grupos = useMemo(() => agrupar(painel?.censo.linhas ?? []), [painel])
 
@@ -455,17 +438,13 @@ export function PainelCargaTiny() {
               ? `Ligada${painel.mudancas.ultima ? ` · última em ${quando(painel.mudancas.ultima)}` : ''}.`
               : 'Desligada.'}
         </p>
-        <div>
-          <Botao
-            variante={painel.mudancas.ligada ? 'secundaria' : 'primaria'}
-            carregando={mudancas.isPending}
-            onClick={() => mudancas.mutate(!painel.mudancas.ligada)}
-          >
-            {painel.mudancas.ligada
-              ? 'Desligar a consulta de hora em hora'
-              : 'Ligar a consulta de hora em hora'}
-          </Botao>
-        </div>
+        {/* SESSAO-87 (o dono, 17/12 17:39): a chave mora em Integrações — aqui, o estado e o link */}
+        <Link
+          to={`${ROTA_INTEGRACOES}?aba=tiny`}
+          className="inline-flex min-h-toque-md items-center self-start font-medium text-texto underline underline-offset-4"
+        >
+          Mudar em Integrações
+        </Link>
         <p className="text-texto-suave">
           <strong className="text-texto">API nova do Tiny:</strong> loja{' '}
           {painel.api_nova.loja.ligada
@@ -474,7 +453,7 @@ export function PainelCargaTiny() {
           {' · '}fábrica{' '}
           {painel.api_nova.fabrica.ligada
             ? `ligada (renovada ${quando(painel.api_nova.fabrica.renovada_em)})`
-            : 'desligada — ligue em Configurações → API e integrações'}
+            : 'desligada — autorize em Configurações › Integrações'}
           .
         </p>
       </section>

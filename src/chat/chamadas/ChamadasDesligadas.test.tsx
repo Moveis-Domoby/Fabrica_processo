@@ -10,16 +10,16 @@ import { ChamadasDesligadasAdmin } from './ChamadasDesligadas'
  * chave; os outros não veem nada; e isso não puxa o pedaço das chamadas.
  */
 describe('o telefone apagado do administrador (SESSAO-69)', () => {
-  it('o rótulo diz o que falta; o toque explica e leva a Configurações → Chat; Esc fecha', () => {
+  it('o rótulo diz o que falta; o toque explica e leva a Configurações › Integrações (bloco do chat); Esc fecha', () => {
     render(
       <MemoryRouter>
         <ChamadasDesligadasAdmin />
       </MemoryRouter>,
     )
-    const botao = screen.getByRole('button', { name: 'Chamadas desligadas. Um administrador liga em Configurações → Chat.' })
+    const botao = screen.getByRole('button', { name: 'Chamadas desligadas. Um administrador liga em Configurações › Integrações.' })
     fireEvent.click(botao)
     const painel = screen.getByRole('dialog', { name: 'Chamadas desligadas' })
-    expect(screen.getByRole('link', { name: /Abrir Configurações → Chat/ })).toHaveAttribute('href', '/configuracoes/chat')
+    expect(screen.getByRole('link', { name: /Abrir Configurações › Integrações/ })).toHaveAttribute('href', '/configuracoes/integracoes?aba=chat')
     fireEvent.keyDown(painel, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(botao).toHaveFocus()
