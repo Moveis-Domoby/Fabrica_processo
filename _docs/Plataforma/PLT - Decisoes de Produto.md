@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**592 decisões** · 209 vigentes · 323 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-645.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**606 decisões** · 215 vigentes · 331 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-674.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -99,7 +99,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-407 - Duas pecas prontas nao trocam entre si|D-407]] · Duas peças prontas não trocam entre si ⏳
 - [[D-408 - Pedido programado nao fica com a peca menos adiantada|D-408]] · Pedido programado para a entrega não fica com a peça menos adiantada ⏳
 
-### Estoque (19) — [[MOC - Estoque]]
+### Estoque (21) — [[MOC - Estoque]]
 
 - [[D-007 - Estoque modulo da mesma plataforma fase 2|D-7]] · Estoque: módulo da mesma plataforma, fase 2
 - [[D-053 - Estoque na frente a 25 troca de ordem com a 24 e absorve|D-53]] · Estoque na frente: a 25 troca de ordem com a 24 e absorve o estoque-base
@@ -120,6 +120,8 @@ tags: [plataforma, decisoes, produto]
 - [[D-138 - SESSAO-32 o OK dos indices e os insumos separados dos moveis|D-138]] · SESSAO-32: o OK dos índices e os insumos separados dos móveis no estoque
 - [[D-186 - Lancar qualquer movel para producao a qualquer momento|D-186]] · LANÇAR QUALQUER MÓVEL PARA PRODUÇÃO, A QUALQUER MOMENTO — o mesmo ícone da fábrica em todo…
 - [[D-220 - O PCP e o Estoque falam das mesmas pecas com as mesmas|D-220]] · O PCP e o Estoque falam das mesmas peças com as mesmas palavras ⏳
+- [[D-669 - O Top X e o pedido fora do comum vao para a aba Minimos e reposicao do Estoque|D-669]] · O Top X e o pedido fora do comum vão para a aba do Estoque, renomeada "Mínimos e reposição" ⏳
+- [[D-672 - Quem so configura o estoque alcanca o Top X pela aba do Estoque|D-672]] · Quem só configura o estoque alcança o Top X pela aba do Estoque ⏳
 
 ### Expedição (9) — [[MOC - Expedicao]]
 
@@ -133,7 +135,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (104) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (105) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -239,6 +241,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido ⏳
 - [[D-630 - A logistica responde o pedido de vaga aprovar recusar desfazer e aceitar a data sugerida|D-630]] · A logística responde o pedido de vaga: aprovar, recusar, desfazer — e o vendedor aceita a data… ⏳
 - [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo ⏳
+- [[D-668 - A situacao da mensagem da vespera mora em Integracoes|D-668]] · A situação da mensagem da véspera mora em Integrações; a configuração dela continua em Mensagens… ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -351,7 +354,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem ⏳
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
 
-### Acesso e Usuários (64) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (65) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -417,6 +420,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-622 - O vendedor fica so com o Painel do vendedor o chat e o que e pessoal|D-622]] · O vendedor fica só com o Painel do vendedor, o chat e o que é pessoal
 - [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código ⏳
 - [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade ⏳
+- [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]] · Em Integrações, cada linha segue a permissão de ver e de mudar de hoje ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -570,7 +574,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-643 - Ligacao perdida com a internet fora nao gera aviso de canto|D-643]] · Ligação perdida enquanto a internet estava fora não gera aviso de canto ⏳
 - [[D-644 - O motivo da camera e do microfone vai para o registro de atividade|D-644]] · O motivo da câmera e do microfone vai para o registro de atividade ⏳
 
-### Interface e Navegação (6) — [[MOC - Interface e Navegacao]]
+### Interface e Navegação (16) — [[MOC - Interface e Navegacao]]
 
 - [[D-027 - Padroes de interface menu lateral modelo de sistema no cofre|D-27]] · Padrões de interface: menu lateral, modelo de sistema no cofre, microinterações, sem códigos…
 - [[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]] · Lei de navegação: hierarquia pai→filho, pai nunca navega, rota sempre /pai/filho
@@ -578,6 +582,16 @@ tags: [plataforma, decisoes, produto]
 - [[D-161 - O grupo Pedidos do menu mora logo abaixo de Rotas|D-161]] · O grupo "Pedidos" do menu mora logo abaixo de "Rotas"
 - [[D-188 - A BUSCA GERAL a lupa ao lado do sino acha os cards de TODOS|D-188]] · A BUSCA GERAL: a lupa ao lado do sino acha os cards de TODOS os setores e diz onde cada um está
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega ⏳
+- [[D-660 - Configuracoes tem pagina principal por area e o menu segue as areas|D-660]] · Configurações tem uma página principal que mostra todas as telas, por área, e o menu segue as…
+- [[D-661 - Os cartoes de Configuracoes nao tem espaco em branco|D-661]] · Os cartões de Configurações não têm espaço em branco por dentro
+- [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · Tudo o que só liga e desliga vai para um lugar só: Configurações › Sistema › Integrações
+- [[D-663 - O Tech continua no menu com a Sugestao de melhoria dentro|D-663]] · O Tech continua no menu, com a Sugestão de melhoria dentro
+- [[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]] · O Super admin deixa de ser grupo do menu e vira uma área de Configurações, só para o dono
+- [[D-665 - Configuracoes primeiro os Dashboards depois|D-665]] · Configurações primeiro; os Dashboards depois
+- [[D-666 - Os nomes e a ordem das areas de Configuracoes|D-666]] · Os nomes e a ordem das áreas de Configurações, e a tela de cada área ⏳
+- [[D-667 - Gestao da equipe vira Equipe e Utilitarios vira Motivos e Etiquetas e campos|D-667]] · "Gestão da equipe" vira "Equipe"; "Utilitários" vira Motivos e Etiquetas e campos ⏳
+- [[D-670 - Os enderecos de Configuracoes continuam de dois niveis|D-670]] · Os endereços de Configurações continuam de dois níveis; a área não entra no endereço ⏳
+- [[D-671 - As areas que abrem e fecham valem so para Configuracoes|D-671]] · As áreas que abrem e fecham no menu valem só para Configurações ⏳
 
 ### Processo de Trabalho (14) — [[MOC - Processo de Trabalho]]
 
@@ -661,7 +675,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-522…D-527 · D-537…D-539 · D-645…D-659 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

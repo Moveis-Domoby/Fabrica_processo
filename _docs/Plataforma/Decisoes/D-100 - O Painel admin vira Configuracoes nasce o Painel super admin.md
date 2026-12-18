@@ -6,7 +6,7 @@ tipo: decisao
 data: 2026-10-01
 status: vigente
 revisa: []
-revisada_por: ["[[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]]"]
+revisada_por: ["[[D-541 - Quem mexe em permissoes a hierarquia e o super admin invisivel|D-541]]", "[[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]]"]
 complementa: ["[[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]]", "[[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]]", "[[D-095 - Auditoria no Painel admin o rastro de tudo quem quando onde|D-95]]"]
 area: [interface, acesso-usuarios]
 tags: [decisao, area/interface, area/acesso-usuarios]

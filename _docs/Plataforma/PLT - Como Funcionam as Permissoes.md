@@ -51,6 +51,17 @@ Em política: sempre `(select plt_privado.fn_pode('…'))`. Sem pessoa logada e 
 - Na tela, perguntar pelo nível (`perfil.nivel === 'admin'`) para liberar algo.
 - Mostrar a palavra "super" para quem está abaixo.
 
+## Tela que junta permissões de donos diferentes: Integrações (SESSAO-87)
+
+Configurações › Integrações reúne chaves que vinham de seis telas ([[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]]):
+
+- **Cada linha segue a permissão de hoje.** Ver = a permissão da tela de onde a chave saiu; mudar = a da porta de gravar de hoje. Quem só pode ver vê o estado, sem o botão.
+- **A porta de abertura** (`plt_fn_integracoes_abrir`) devolve `null` em toda linha que a pessoa não vê; a tela esconde o bloco sem linha.
+- **A rota** (`telas.ts`) pede qualquer uma das permissões de ver: a tela aparece para quem vê pelo menos uma linha.
+- **As permissões de ver:** o saldo do Tiny e a reposição, `configuracoes.estoque.gerir` · entregue vai ao Tiny, `configuracoes.caminhoes.gerir` ou `super.tiny` (mudar: só `super.tiny`) · consulta de hora em hora e acesso da fábrica, `super.tiny` · Interleads, `configuracoes.interleads.ver`/`.ligar` (mudar: `.ligar`) · mensagem da véspera, `configuracoes.mensagens_entrega.gerir` · chat e chamadas, `configuracoes.chat.gerir` · outros programas, `configuracoes.api.gerir` · espaço, `configuracoes.espaco.ver`.
+- **Nas telas de onde a chave saiu** fica o estado e o link "Mudar em Integrações" — o link só aparece para quem abre Integrações.
+- **Item de menu que abre para mais gente do que deve aparecer no menu:** o campo `menuPede` do catálogo (o Estoque abre também para quem só configura o estoque, mas o item da Fábrica segue só para quem vê o estoque).
+
 ## Onde está a prova
 
 `npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.

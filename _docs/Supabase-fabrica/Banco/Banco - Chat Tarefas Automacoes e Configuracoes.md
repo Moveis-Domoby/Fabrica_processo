@@ -60,3 +60,22 @@ tags: [supabase, banco-de-dados, esquema, dominio/config]
 ## ↪️ 01/12/2026 · Chat 2.0 (SESSAO-60…66) — continua em [[Banco - Chat 2.0]]
 
 As colunas novas das mensagens e das participações, as tabelas novas (reações, favoritas, fixadas, arquivos, ouvidos, figurinhas, votos, ciências, chamadas, gravações, avisos do sistema fechado) e as portas novas estão lá — ⏳ nada no ar ainda.
+
+---
+
+## ↪️ 18/12/2026 · SESSAO-87 — Configurações › Integrações numa leitura
+
+⏳ Só no ramo (espera o publicador). [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]].
+
+- **`20261218100000_plt_87_integracoes_abrir.sql`** — UMA função nova, **`public.plt_fn_integracoes_abrir()`** → `jsonb` (`stable`, `security definer`, `search_path public, pg_temp`; execute só `authenticated`, revogada de `public`/`anon`). Sem login: erro "Entre de novo na plataforma". **Nenhuma tabela, coluna, índice, política, gatilho ou dado; nenhuma função viva recriada; nenhuma tabela do modo espião lida.**
+- Devolve o estado de cada linha que a pessoa pode VER (a permissão da tela de onde a chave saiu) e `null` nas outras:
+  - `tiny_estoque` {ligado_desde, na_fila, parados (contagem), ultima_leitura_em} e `reposicao` {ligada} — `configuracoes.estoque.gerir`;
+  - `tiny_entrega` {ligado_desde, ultimo_ok_em, pausado, esperando, parados (contagem)} — `configuracoes.caminhoes.gerir` ou `super.tiny`;
+  - `tiny_consulta` {ligada, ultima} e `tiny_acesso` {ligado, renovado_em} (a linha 2 de `tiny_auth`, só lida) — `super.tiny`;
+  - `interleads` {respostas_ligadas, ligado_em} (de `plt_interleads_config`; o segredo nunca sai) — `configuracoes.interleads.ver` ou `.ligar`;
+  - `vespera` {situacao, respostas_ligadas} (de `plt_avisos_entrega_config`) — `configuracoes.mensagens_entrega.gerir`;
+  - `chat` {criar_grupos, recursos} e `gravacao` {email_padrao, dominio_empresa, permitir_externo, atualizado_em} — `configuracoes.chat.gerir`;
+  - `outros` {avisos, avisos_ligados, chaves_ativas} (contagens de `plt_webhooks` e `plt_chaves_api`) — `configuracoes.api.gerir`;
+  - `espaco` {} (só a marca: a medida é a porta de hoje, no clique) — `configuracoes.espaco.ver`.
+- As portas de gravar não mudaram (cada chave chama a mesma de hoje).
+- Bateria: bloco "SESSAO-87" (`supabase/testes/blocos/sessao-87-integracoes.mjs`): roda 2×, só quem está logado executa, é estável (só lê), Admin × Administrativo de PCP e Logística × operador × dono, o estado bate com as portas de hoje, abrir não muda nada, ensaio ×100 (5 mil avisos + 5 mil chaves): **mediana 8 ms, p95 10 ms**.

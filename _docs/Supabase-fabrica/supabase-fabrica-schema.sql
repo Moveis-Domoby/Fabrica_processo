@@ -1354,3 +1354,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 55. 20261217100000_plt_84_aviso_domingo.sql  (fn_avisos_catalogo + 'mensagem_domingo' (43 avisos); índices únicos
 --       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
 --       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)
+--
+-- SESSAO-87 (18/12/2026 — Configurações por área e Integrações; ⏳ só no ramo, espera o publicador):
+-- 56. 20261218100000_plt_87_integracoes_abrir.sql  (a porta só de leitura plt_fn_integracoes_abrir(): o estado de cada
+--       linha de Integrações que a pessoa pode ver, null nas outras — só estrutura, nenhum dado)
