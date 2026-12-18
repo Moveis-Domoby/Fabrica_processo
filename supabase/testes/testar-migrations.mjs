@@ -29201,6 +29201,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-84 · a mensagem com a data de domingo avisa a logística (uma vez por lista e por domingo; a véspera, por dia de envio)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-87 · Configurações › Integrações numa leitura (cada linha com a permissão de ver de hoje; só lê)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(
