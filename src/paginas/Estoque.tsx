@@ -8,6 +8,9 @@ import type { Aba } from '@/componentes/ui'
 import { useAcesso } from '@/logistica/acesso'
 import { configEstoque } from '@/logistica/api'
 import { PainelConfiguracoes } from '@/logistica/componentes/PainelConfiguracoes'
+import { CartaoTopXCorte } from '@/logistica/componentes/EstoqueAdmin'
+import { EstadoDasChavesDoEstoque } from '@/integracoes/EstadoDasChavesDoEstoque'
+import { pode } from '@/permissoes/motor'
 import { PainelInsumos } from '@/logistica/componentes/PainelInsumos'
 import { PainelTop20 } from '@/logistica/componentes/PainelTop20'
 import { Pode } from '@/permissoes/Pode'
@@ -20,12 +23,13 @@ const ModalDestinoPedidoCancelado = lazy(() =>
   })),
 )
 
-type AbaEstoque = 'top20' | 'insumos' | 'configuracoes'
+// SESSAO-87 (Frente 4): a aba "Configurações" virou "Mínimos e reposição" (e recebeu o Top X e o corte)
+type AbaEstoque = 'top20' | 'insumos' | 'minimos'
 
-/** Aba na URL (?aba=) — o Voltar e o link funcionam. "sugestao" é o nome antigo. */
+/** Aba na URL (?aba=) — o Voltar e o link funcionam. "configuracoes" e "sugestao" são nomes antigos. */
 function abaDaUrl(valor: string | null): AbaEstoque {
   if (valor === 'insumos') return 'insumos'
-  if (valor === 'configuracoes' || valor === 'sugestao') return 'configuracoes'
+  if (valor === 'minimos' || valor === 'configuracoes' || valor === 'sugestao') return 'minimos'
   return 'top20'
 }
 
@@ -37,14 +41,18 @@ function abaDaUrl(valor: string | null): AbaEstoque {
  *   · Com estoque;
  * - o mínimo é automático por dias úteis de venda (editar trava); a capacidade
  *   do galpão saiu de uso;
- * - a reposição automática liga/desliga no Painel admin; desligada, a
- *   logística lança à mão.
+ * - a reposição automática liga/desliga em Configurações › Integrações
+ *   (SESSAO-87); desligada, a logística lança à mão.
  * Tudo paginado no servidor — a tela só requisita o que mostra (regra 17).
  */
 export function Estoque() {
-  const { perfil, semAcesso, tenhoAcesso } = useAcesso('logistica.estoque.ver')
+  const { perfil, tenhoAcesso } = useAcesso('logistica.estoque.ver')
+  // SESSAO-87 (Frente 4): quem só configura o estoque (sem ver o estoque) continua
+  // alcançando o Top X e o corte — só a aba "Mínimos e reposição", sem as listas.
+  const { tenhoAcesso: configuraEstoque, semAcesso } = useAcesso('logistica.estoque.ver', 'configuracoes.estoque.gerir')
+  const soConfigura = !tenhoAcesso && configuraEstoque
   const [parametros, setParametros] = useSearchParams()
-  const aba = abaDaUrl(parametros.get('aba'))
+  const aba = soConfigura ? 'minimos' : abaDaUrl(parametros.get('aba'))
   // SESSAO-48 (frente 3): o pedido cancelado no Tiny com móveis em produção — a
   // janela vive no endereço (?destino=<card do pedido>), como a "Decidir situação"
   // da devolução: o aviso do sino e o link abrem direto, em qualquer aba.
@@ -71,16 +79,20 @@ export function Estoque() {
   const rotuloTop = `Top ${topX}`
 
   const abas: Aba<AbaEstoque>[] = [
-    { valor: 'top20', rotulo: rotuloTop, icone: <Trophy aria-hidden /> },
-    { valor: 'insumos', rotulo: 'Matéria-prima e insumos', icone: <Layers aria-hidden /> },
-    { valor: 'configuracoes', rotulo: 'Configurações', icone: <Settings2 aria-hidden /> },
+    ...(soConfigura
+      ? []
+      : [
+          { valor: 'top20' as const, rotulo: rotuloTop, icone: <Trophy aria-hidden /> },
+          { valor: 'insumos' as const, rotulo: 'Matéria-prima e insumos', icone: <Layers aria-hidden /> },
+        ]),
+    { valor: 'minimos', rotulo: 'Mínimos e reposição', icone: <Settings2 aria-hidden /> },
   ]
 
   /** Onde a pessoa está, em poucas palavras — ↩️ 06/11: abre no "?" do título. */
   const subtitulo: Record<AbaEstoque, string> = {
     top20: `${rotuloTop} · os mais vendidos primeiro`,
     insumos: 'Matéria-prima e insumos · número do Tiny',
-    configuracoes: 'Configurações · mínimo automático e cobertura',
+    minimos: 'Mínimos e reposição · o Top X, o corte, o mínimo automático e a cobertura',
   }
 
   if (semAcesso) return <Navigate to="/" replace />
@@ -180,8 +192,13 @@ export function Estoque() {
           />
         )}
         {aba === 'insumos' && <PainelInsumos ativo={tenhoAcesso} busca={buscaInsumos} />}
-        {aba === 'configuracoes' && (
-          <PainelConfiguracoes ativo={tenhoAcesso} podeMexer={tenhoAcesso} />
+        {aba === 'minimos' && (
+          <div className="flex flex-col gap-4">
+            {/* SESSAO-87: as duas chaves moram em Integrações — aqui, o estado e o link */}
+            {configuraEstoque && pode(perfil, 'configuracoes.estoque.gerir') && <EstadoDasChavesDoEstoque />}
+            <CartaoTopXCorte ativo={configuraEstoque} />
+            {tenhoAcesso && <PainelConfiguracoes ativo={tenhoAcesso} podeMexer={tenhoAcesso} />}
+          </div>
         )}
       </div>
 
