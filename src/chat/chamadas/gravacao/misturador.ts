@@ -20,6 +20,11 @@ export function criarMisturador(sala: Room): Misturador {
     (window as unknown as { webkitAudioContext: CtxAudio }).webkitAudioContext
   const ctx = new Ctx()
   const destino = ctx.createMediaStreamDestination()
+  // SESSAO-72: UM canal (voz). O padrão do navegador são 2 canais iguais — o
+  // arquivo do teste do dono pesava o dobro sem ganho nenhum.
+  destino.channelCount = 1
+  destino.channelCountMode = 'explicit'
+  destino.channelInterpretation = 'speakers'
   const fontes = new Map<string, MediaStreamAudioSourceNode>()
   // um SILÊNCIO VIVO: sem nenhuma fonte, a faixa misturada não gera dado e o
   // gravador fica parado (ex.: todos com o microfone bloqueado). Volume zero.

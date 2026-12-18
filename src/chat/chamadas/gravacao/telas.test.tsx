@@ -24,6 +24,7 @@ const comecar = vi.fn()
 vi.mock('./gravador', () => ({
   comecarGravacao: (...a: unknown[]) => comecar(...a),
   pararGravacao: vi.fn(),
+  prepararFormato: vi.fn(),
 }))
 
 const EU = '00000000-0000-4000-8000-0000000000a1'
@@ -32,7 +33,12 @@ const salaFalsa = () =>
     on: vi.fn(),
     off: vi.fn(),
     state: 'connected',
-    localParticipant: { publishData: vi.fn(async () => undefined) },
+    // SESSAO-72: "Gravar" grava vídeo se alguma câmera estiver ligada — aqui, a minha
+    localParticipant: {
+      publishData: vi.fn(async () => undefined),
+      getTrackPublication: () => ({ isMuted: false, track: {} }),
+    },
+    remoteParticipants: new Map(),
   }) as unknown as Room
 
 function servico(cfg: Partial<ConfigGravacao> = {}) {

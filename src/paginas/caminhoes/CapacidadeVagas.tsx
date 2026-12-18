@@ -1,13 +1,57 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarX2, Check, RotateCcw } from 'lucide-react'
+import { CalendarX2, Check, Gauge, RotateCcw } from 'lucide-react'
 import { Botao, Campo, Interruptor, Selecao, useNotificacao } from '@/componentes/ui'
 import { abrirCapacidade, fecharSaida, oQueFechou, reabrirSaida, salvarCapacidade, salvarValidadeDaReserva } from '@/admin/capacidade'
-import type { CaminhaoCapacidade } from '@/admin/capacidade'
+import type { CaminhaoCapacidade, TelaCapacidade } from '@/admin/capacidade'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { diaCurto } from '@/comercial/vagas/api'
 
 const CHAVE = ['caminhoes', 'capacidade'] as const
+
+/**
+ * SESSAO-82d · O quadro "Modo média ativo": enquanto nenhum caminhão está liberado para
+ * os vendedores, o limite do dia no Painel do vendedor é a média de móveis que saiu por
+ * dia nos últimos 60 dias (segunda a sexta e sábado à parte). Liberar um caminhão aqui
+ * embaixo volta ao modo por caminhão.
+ */
+function QuadroModoMedia({ m }: { m: NonNullable<TelaCapacidade['media']> }) {
+  const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
+  if (!m.ativo) {
+    return (
+      <p className="flex items-start gap-2 rounded-dm border border-borda bg-superficie p-3 text-sm text-texto-suave">
+        <Gauge className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Modo por caminhão: o Painel do vendedor usa o limite e as saídas dos caminhões liberados. Desligando todos, volta o limite pela média de
+        móveis (hoje: {m.semana} de segunda a sexta, {m.sabado} no sábado).
+      </p>
+    )
+  }
+  return (
+    <section className="flex flex-col gap-2 rounded-dm border border-info-forte bg-info-fundo p-3 text-sm text-info-texto" aria-label="Modo média ativo">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <Gauge className="size-4" aria-hidden />
+        Modo média ativo
+      </h2>
+      <p>
+        Nenhum caminhão está liberado para os vendedores. O limite do dia é a média de móveis que saíram por dia nos últimos 60 dias, de
+        todos os caminhões:
+      </p>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <li className="rounded-dm bg-superficie p-2 text-texto">
+          <span className="block text-xs text-texto-suave">Segunda a sexta</span>
+          <span className="text-lg font-semibold tabular-nums">{m.semana} móveis por dia</span>
+          <span className="block text-xs text-texto-suave">média de {dias(m.dias_semana)} com entrega</span>
+        </li>
+        <li className="rounded-dm bg-superficie p-2 text-texto">
+          <span className="block text-xs text-texto-suave">Sábado</span>
+          <span className="text-lg font-semibold tabular-nums">{m.sabado} móveis por dia</span>
+          <span className="block text-xs text-texto-suave">média de {dias(m.dias_sabado)} com entrega</span>
+        </li>
+      </ul>
+      <p className="text-xs">Domingo não tem saída. Para tirar um dia inteiro (feriado), use "Fechar o dia inteiro" abaixo.</p>
+    </section>
+  )
+}
 
 /** SESSAO-82b: por quantas horas a reserva aprovada vale sem pedido ligado (ajuste geral). */
 function ValidadeDaReserva({ horas }: { horas: number }) {
@@ -114,6 +158,7 @@ export function CapacidadeVagas() {
   const notificar = useNotificacao()
   const cliente = useQueryClient()
   const tela = useQuery({ queryKey: CHAVE, queryFn: abrirCapacidade })
+  const emMedia = tela.data?.media?.ativo ?? false
   const [dia, setDia] = useState('')
   const [caminhao, setCaminhao] = useState('')
   const [rota, setRota] = useState('')
@@ -121,8 +166,14 @@ export function CapacidadeVagas() {
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' })
 
   const fechar = useMutation({
+    // SESSAO-82d: no modo média, sempre o dia inteiro (sem caminhão)
     mutationFn: () =>
-      fecharSaida({ dia, caminhaoId: caminhao ? Number(caminhao) : null, rota: caminhao && rota ? Number(rota) : null, motivo }),
+      fecharSaida({
+        dia,
+        caminhaoId: !emMedia && caminhao ? Number(caminhao) : null,
+        rota: !emMedia && caminhao && rota ? Number(rota) : null,
+        motivo,
+      }),
     onSuccess: async () => {
       notificar({ titulo: 'Fechado para os vendedores', tom: 'perfeito' })
       setMotivo('')
@@ -151,8 +202,11 @@ export function CapacidadeVagas() {
   const escolhido = t.caminhoes.find((c) => String(c.id) === caminhao)
   const saidas = Math.max(escolhido?.saidas_semana ?? 0, escolhido?.saidas_sabado ?? 0, 1)
 
+  const modoMedia = t.media?.ativo ?? false
+
   return (
     <div className="flex flex-col gap-6">
+      {t.media && <QuadroModoMedia m={t.media} />}
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold text-texto">Os caminhões para os vendedores</h2>
         <p className="text-sm text-texto-suave">
@@ -169,25 +223,35 @@ export function CapacidadeVagas() {
       <ValidadeDaReserva key={t.validade_horas ?? 48} horas={t.validade_horas ?? 48} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold text-texto">Fechar um dia ou uma saída</h2>
+        <h2 className="font-semibold text-texto">{modoMedia ? 'Fechar o dia inteiro' : 'Fechar um dia ou uma saída'}</h2>
+        {modoMedia && (
+          <p className="text-sm text-texto-suave">
+            No modo média vale o dia inteiro (todos os caminhões): o dia aparece "Sem saída" para os vendedores, com o motivo. Pense em
+            25/12 e 01/01.
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Campo rotulo="Dia" type="date" min={hoje} value={dia} onChange={(e) => setDia(e.target.value)} />
-          <Selecao
-            rotulo="Caminhão"
-            opcoes={[{ valor: 'todos', rotulo: 'Todos os caminhões' }, ...t.caminhoes.map((c) => ({ valor: String(c.id), rotulo: c.nome }))]}
-            valor={caminhao || 'todos'}
-            aoMudar={(v) => {
-              setCaminhao(v === 'todos' ? '' : v)
-              setRota('')
-            }}
-          />
-          <Selecao
-            rotulo="Saída"
-            desabilitado={!caminhao}
-            opcoes={[{ valor: 'dia', rotulo: 'O dia inteiro' }, ...Array.from({ length: saidas }, (_, i) => ({ valor: String(i + 1), rotulo: `Saída ${i + 1}` }))]}
-            valor={rota || 'dia'}
-            aoMudar={(v) => setRota(v === 'dia' ? '' : v)}
-          />
+          {!modoMedia && (
+            <>
+              <Selecao
+                rotulo="Caminhão"
+                opcoes={[{ valor: 'todos', rotulo: 'Todos os caminhões' }, ...t.caminhoes.map((c) => ({ valor: String(c.id), rotulo: c.nome }))]}
+                valor={caminhao || 'todos'}
+                aoMudar={(v) => {
+                  setCaminhao(v === 'todos' ? '' : v)
+                  setRota('')
+                }}
+              />
+              <Selecao
+                rotulo="Saída"
+                desabilitado={!caminhao}
+                opcoes={[{ valor: 'dia', rotulo: 'O dia inteiro' }, ...Array.from({ length: saidas }, (_, i) => ({ valor: String(i + 1), rotulo: `Saída ${i + 1}` }))]}
+                valor={rota || 'dia'}
+                aoMudar={(v) => setRota(v === 'dia' ? '' : v)}
+              />
+            </>
+          )}
           <Campo rotulo="Motivo" placeholder="Feriado, caminhão na oficina…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </div>
         <Botao
@@ -198,7 +262,7 @@ export function CapacidadeVagas() {
           disabled={!dia || motivo.trim().length < 2}
           onClick={() => fechar.mutate()}
         >
-          Fechar para os vendedores
+          {modoMedia ? 'Fechar o dia inteiro' : 'Fechar para os vendedores'}
         </Botao>
         {t.fechadas.length > 0 && (
           <ul className="flex flex-col divide-y divide-borda rounded-dm border border-borda">

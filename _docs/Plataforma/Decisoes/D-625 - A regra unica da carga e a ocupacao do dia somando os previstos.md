@@ -4,14 +4,16 @@ aliases: [D-625]
 titulo: "A regra única da carga e a ocupação do dia somando os previstos"
 tipo: decisao
 data: 2026-12-14
-status: provisoria
+status: vigente
 revisa: []
 revisada_por: []
 complementa: []
 area: [logistica-rotas]
-tags: [decisao, area/logistica-rotas, provisoria]
+tags: [decisao, area/logistica-rotas]
 ---
-# D-625 · ⏳ PROVISÓRIA — A regra única da carga e a ocupação do dia somando os previstos (14/12/2026, SESSAO-82)
+# D-625 · ✅ A regra única da carga e a ocupação do dia somando os previstos (14/12/2026, SESSAO-82)
+
+**✅ Confirmada pelo dono em 17/12/2026, 01:16** (chat do Cowork, sobre as decisões provisórias do plano do Painel do vendedor): *"J revisei e estou de acordo"*. Registrado na [[SESSAO-82d - Painel do Vendedor - Limite pela Media]]. O "⏳" do texto abaixo é a história da escolha; ela vale como está. O modo média (a [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]]) vale por cima dela enquanto nenhum caminhão estiver liberado.
 
 ⏳ Escolhas da [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]].
 

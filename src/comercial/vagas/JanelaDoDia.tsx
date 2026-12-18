@@ -107,7 +107,11 @@ function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
               <Clock className="size-3.5" aria-hidden /> Sai às {s.sai_as} ·
             </>
           )}
-          {s.fechada ? (s.motivo ?? 'Saída fechada') : `${comUnidade(s.ocupado, unidade)} de ${comUnidade(s.limite, unidade)}`}
+          {s.fechada
+            ? (s.motivo ?? 'Saída fechada')
+            : s.limite == null
+              ? comUnidade(s.ocupado, unidade) // SESSAO-82d: no modo média o limite é do dia, não da rota
+              : `${comUnidade(s.ocupado, unidade)} de ${comUnidade(s.limite, unidade)}`}
         </span>
       </header>
       {!s.fechada && Number(s.aguardando ?? 0) > 0 && (
@@ -141,12 +145,13 @@ function Saida({ s, unidade }: { s: SaidaDoDia; unidade: string }) {
 export function JanelaDoDia({ dia, vendedor, aoFechar }: { dia: string; vendedor: string | null; aoFechar: () => void }) {
   const q = useQuery({ queryKey: ['vagas', 'dia', dia, vendedor], queryFn: () => lerDia(dia, vendedor) })
   const d = q.data
+  const modoMedia = d?.modo === 'media'
   return (
     <Modal
       aberto
       aoFechar={(v) => !v && aoFechar()}
       titulo={`A rota de ${diaCurto(dia)}`}
-      descricao="Dos outros vendedores, só o bairro, a cidade e os volumes. Os seus clientes aparecem completos."
+      descricao={`Dos outros vendedores, só o bairro, a cidade e os ${modoMedia ? 'móveis' : 'volumes'}. Os seus clientes aparecem completos.`}
       tamanho="tela"
       rodape={
         <Botao variante="secundaria" onClick={aoFechar}>
@@ -161,8 +166,39 @@ export function JanelaDoDia({ dia, vendedor, aoFechar }: { dia: string; vendedor
             {q.error instanceof Error ? q.error.message : 'Não deu para abrir o dia.'}
           </p>
         )}
+        {d && modoMedia && (
+          // SESSAO-82d · o modo média: o dia inteiro, "X de Y móveis no dia"
+          <section className="rounded-dm border border-borda bg-superficie-sutil p-3">
+            <p className="font-semibold tabular-nums text-texto">
+              {d.fechado ? (d.motivo ?? 'Sem saída neste dia') : `${Number(d.ocupado ?? 0)} de ${comUnidade(d.limite ?? 0, d.unidade)} no dia`}
+            </p>
+            {!d.fechado && (
+              <p className="text-sm tabular-nums text-texto-suave">
+                {comUnidade(d.na_rota ?? 0, d.unidade)} na rota · {comUnidade(d.reservado ?? 0, d.unidade)} reservados ·{' '}
+                {comUnidade(d.previsto ?? 0, d.unidade)} previstos
+              </p>
+            )}
+            <p className="mt-1 text-xs text-texto-fraco">Limite pela média de móveis que saíram por dia nos últimos 60 dias.</p>
+            {Number(d.aguardando ?? 0) > 0 && (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-texto-suave">
+                <Hourglass className="size-3.5" aria-hidden />
+                {d.aguardando} {d.aguardando === 1 ? 'pedido de vaga aguardando' : 'pedidos de vaga aguardando'} a logística (ainda não{' '}
+                {d.aguardando === 1 ? 'ocupa' : 'ocupam'} vaga)
+              </p>
+            )}
+            {(d.reservas?.length ?? 0) > 0 && (
+              <ul className="mt-1 divide-y divide-borda border-t border-dashed border-borda" aria-label="Reservas deste dia">
+                {d.reservas!.map((r, i) => (
+                  <Reserva key={r.id ?? `r${i}`} r={r} unidade={d.unidade} />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         {d?.saidas.map((s) => <Saida key={`${s.caminhao_id}-${s.rota}`} s={s} unidade={d.unidade} />)}
-        {d && d.saidas.length === 0 && <p className="text-sm text-texto-suave">Nenhuma saída neste dia.</p>}
+        {d && d.saidas.length === 0 && (
+          <p className="text-sm text-texto-suave">{modoMedia ? 'Nenhuma rota programada ainda neste dia.' : 'Nenhuma saída neste dia.'}</p>
+        )}
         {d && (
           <section className="rounded-dm border border-dashed border-borda p-3">
             <h3 className="font-semibold text-texto">Previstos para este dia, ainda sem caminhão</h3>

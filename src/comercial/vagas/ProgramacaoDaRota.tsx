@@ -6,7 +6,7 @@ import { Botao, Selecao } from '@/componentes/ui'
 import { ouvirCanal } from '@/chat/canais'
 import { cn } from '@/lib/cn'
 import { usePermissao } from '@/permissoes/usePermissao'
-import { abrirPainel, comUnidade, diaCurto, ehEcoDoMeuGesto, partesDaBarra, ROTULO_DIA } from './api'
+import { abrirPainel, comUnidade, diaCurto, ehEcoDoMeuGesto, partesDaBarra, ROTULO_DIA, temVagas, textoDoDiaMedia } from './api'
 import type { DiaDeVagas, RotuloDia } from './api'
 import { JanelaDoDia } from './JanelaDoDia'
 import { ModalSimular } from './ModalSimular'
@@ -118,6 +118,9 @@ export function ProgramacaoDaRota() {
 
   const p = painel.data
   const podeEscolher = pode('comercial.painel_vendedor.ver_todos') && (p?.ver_todos ?? false)
+  // SESSAO-82d: no modo média sempre há dias (o limite é a média de móveis); no configurado, só com caminhão liberado
+  const comVagas = p ? temVagas(p) : false
+  const modoMedia = p?.modo === 'media'
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,7 +136,7 @@ export function ProgramacaoDaRota() {
             />
           </div>
         )}
-        <Botao className="min-h-11" icone={<Truck />} onClick={() => setSimulando({})} disabled={!p?.algum_caminhao}>
+        <Botao className="min-h-11" icone={<Truck />} onClick={() => setSimulando({})} disabled={!comVagas}>
           Simular um pedido
         </Botao>
         <Botao variante="secundaria" className="min-h-11" icone={<ListChecks />} onClick={() => setVendoMeus(true)}>
@@ -156,15 +159,18 @@ export function ProgramacaoDaRota() {
         </p>
       )}
 
-      {p && !p.algum_caminhao && (
+      {p && !comVagas && (
         <p className="rounded-dm border border-borda bg-superficie p-4 text-sm text-texto-suave">
           A logística ainda não abriu vagas para os vendedores.
         </p>
       )}
 
-      {p && p.algum_caminhao && (
+      {p && comVagas && (
         <>
           <Legenda />
+          {modoMedia && (
+            <p className="text-xs text-texto-suave">Limite pela média de móveis que saíram por dia nos últimos 60 dias.</p>
+          )}
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {p.dias.map((d) => (
               <li key={d.dia}>
@@ -172,7 +178,7 @@ export function ProgramacaoDaRota() {
                   type="button"
                   onClick={() => setDiaAberto(d.dia)}
                   className="flex min-h-11 w-full flex-col gap-2 rounded-dm border border-borda bg-superficie p-3 text-left hover:border-borda-forte focus-visible:outline focus-visible:outline-2"
-                  aria-label={`${diaCurto(d.dia)}: ${ROTULO_DIA[d.rotulo]}${d.fechado ? '' : `, ${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)}`}`}
+                  aria-label={`${diaCurto(d.dia)}: ${ROTULO_DIA[d.rotulo]}${d.fechado ? '' : modoMedia ? `, ${Number(d.ocupado ?? 0)} de ${comUnidade(d.capacidade, p.unidade)}` : `, ${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)}`}`}
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold capitalize text-texto">
@@ -185,7 +191,9 @@ export function ProgramacaoDaRota() {
                   <span className="text-xs text-texto-suave tabular-nums">
                     {d.fechado
                       ? d.motivo ?? 'Sem saída neste dia'
-                      : `${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)} · ${comUnidade(d.na_rota, p.unidade)} na rota${Number(d.reservado) > 0 ? ` · ${comUnidade(d.reservado, p.unidade)} reservados` : ''}${Number(d.previsto) > 0 ? ` · ${comUnidade(d.previsto, p.unidade)} previstos` : ''}`}
+                      : modoMedia
+                        ? textoDoDiaMedia(d, p.unidade)
+                        : `${comUnidade(d.livre, p.unidade)} livres de ${comUnidade(d.capacidade, p.unidade)} · ${comUnidade(d.na_rota, p.unidade)} na rota${Number(d.reservado) > 0 ? ` · ${comUnidade(d.reservado, p.unidade)} reservados` : ''}${Number(d.previsto) > 0 ? ` · ${comUnidade(d.previsto, p.unidade)} previstos` : ''}`}
                   </span>
                 </button>
               </li>
@@ -196,7 +204,7 @@ export function ProgramacaoDaRota() {
       )}
 
       {diaAberto && <JanelaDoDia dia={diaAberto} vendedor={vendedor} aoFechar={() => setDiaAberto(null)} />}
-      {simulando && <ModalSimular inicial={simulando.inicial} aoFechar={() => setSimulando(null)} />}
+      {simulando && <ModalSimular inicial={simulando.inicial} modoMedia={modoMedia} aoFechar={() => setSimulando(null)} />}
       {vendoMeus && (
         <MeusPedidosDeVaga
           vendedor={vendedor}

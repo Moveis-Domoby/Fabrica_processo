@@ -80,8 +80,10 @@ const lk = vi.hoisted(() => {
       if (falhas.conectar) throw falhas.conectar
     })
     disconnect = vi.fn(async () => undefined)
-    constructor() {
+    opcoes: unknown
+    constructor(opcoes?: unknown) {
       super()
+      this.opcoes = opcoes
       salas.push(this)
     }
     static getLocalDevices = vi.fn(async () => [])
@@ -92,6 +94,7 @@ const lk = vi.hoisted(() => {
 vi.mock('livekit-client', () => ({
   AudioPresets: { speech: { maxBitrate: 24_000 } },
   ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost', Unknown: 'unknown' },
+  ConnectionState: { Disconnected: 'disconnected' },
   DisconnectReason: { CLIENT_INITIATED: 1, DUPLICATE_IDENTITY: 2, ROOM_DELETED: 5, PARTICIPANT_REMOVED: 4 },
   LocalAudioTrack: lk.FaixaLocal,
   LocalVideoTrack: lk.FaixaLocal,
@@ -450,5 +453,92 @@ describe('a sala da chamada (LiveKit simulado)', () => {
     enviar({ tipo: 'espera', ligado: true })
     act(() => sala.emit('ParticipantDisconnected', { identity: 'bia' }))
     expect(r.result.current.esperandoPor.size).toBe(0)
+  })
+})
+
+describe('SESSAO-72 · o retorno da voz e o compartilhar tela', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    lk.salas.length = 0
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('o microfone é pedido com cancelamento de eco, supressão de ruído e ganho automático', async () => {
+    const { sala } = await montar(false)
+    expect((sala.opcoes as { audioCaptureDefaults: unknown }).audioCaptureDefaults).toEqual({
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    })
+  })
+
+  it('compartilhar: pede ao navegador para FICAR na chamada (não pular para a tela) e tira a própria aba da lista', async () => {
+    const pedidos: string[] = []
+    vi.stubGlobal(
+      'CaptureController',
+      class {
+        setFocusBehavior(c: string) {
+          pedidos.push(c)
+        }
+      },
+    )
+    const { r, sala } = await montar(false)
+    await act(async () => {
+      await r.result.current.alternarTela()
+    })
+    const [ligar, opcoes] = sala.localParticipant.setScreenShareEnabled.mock.calls[0] as unknown as [boolean, Record<string, unknown>]
+    expect(ligar).toBe(true)
+    expect(opcoes).toMatchObject({ audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', contentHint: 'detail' })
+    expect(opcoes.controller).toBeDefined()
+    expect(pedidos).toEqual(['no-focus-change'])
+  })
+
+  it('navegador sem o controle da captura: compartilha do mesmo jeito (sem o pedido)', async () => {
+    vi.stubGlobal('CaptureController', undefined)
+    const { r, sala } = await montar(false)
+    await act(async () => {
+      await r.result.current.alternarTela()
+    })
+    const [, opcoes] = sala.localParticipant.setScreenShareEnabled.mock.calls[0] as unknown as [boolean, Record<string, unknown>]
+    expect(opcoes.controller).toBeUndefined()
+  })
+
+  it('tirado da chamada por quem administra: a mensagem diz isso (e que continua na conversa)', async () => {
+    const { sala, aoFalhar } = await montar(false)
+    act(() => sala.emit('Disconnected', 4))
+    expect(aoFalhar).toHaveBeenCalledWith('Um administrador do grupo tirou você da chamada. Você continua na conversa.')
+  })
+})
+
+describe('SESSAO-72 (revisão r1) · a fila do microfone', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    lk.salas.length = 0
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('segurava o Espaço quando a chamada foi para a espera: ao voltar, continua no mudo', async () => {
+    const { r, sala } = await montar(false)
+    await act(() => r.result.current.definirMicrofone(false))
+    await act(() => r.result.current.definirMicrofone(true)) // segurou
+    act(() => {
+      void r.result.current.definirMicrofone(false) // a tela saiu: solta (ainda na fila)
+      r.rerender({ emEspera: true })
+    })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    r.rerender({ emEspera: false })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
+  })
+
+  it('um "ligar" que estava na fila não religa o microfone numa chamada que já acabou', async () => {
+    const { r, sala } = await montar(false)
+    await act(() => r.result.current.definirMicrofone(false))
+    ;(sala as unknown as { state: string }).state = 'disconnected'
+    await act(() => r.result.current.definirMicrofone(true))
+    expect(sala.localParticipant.isMicrophoneEnabled).toBe(false)
   })
 })

@@ -74,6 +74,10 @@ tags: [memoria, aprendizado, tema/desempenho]
 
 - [2026-11-18] **A-250** (Claude Code, SESSAO-53) · **Regra por linha em porta de lista = visão embutida, não função SQL com `from`** (a função replaneja a cada chamada). Medir em escala 1 antes do ×100 — o plano já mostra.
 
+### A-302
+
+- [2026-12-04] **A-302** (Claude Code, SESSAO-72) · **O pacote inicial cresce sem mudar uma linha dele — pelos NOMES de pedaços novos na lista de pré-carga:** a tela da chamada (preguiçosa) passou a importar direto o painel da conversa e o painel de emojis, que já moravam no pedaço do balão; o empacotador rachou o que eles dividiam (a lista de conversas, as preferências de emoji, as bandeiras, ícones) em pedaços novos, e cada nome entrou na lista de pré-carga do arquivo de entrada: +321 bytes comprimidos sem nenhum código novo no início. *Correção:* importar pela MESMA porta que já existia (o `ConteudoDoBalao`, que ganhou a exportação preguiçosa do painel de emojis), ícone exclusivo no lugar de um que outro pedaço usa, e medir pela soma exata dos arquivos iniciais (não só o número com uma casa): ficou em +15 bytes. Modelo: ao importar de uma tela preguiçosa um módulo de OUTRA tela preguiçosa, importe o mesmo módulo de entrada que ela usa.
+
 ### A-350
 
 - [2026-12-18] **A-350** (Claude Code, SESSAO-87, fila — tema: Desempenho e tempo real) · **Texto que só uma tela usa não mora no arquivo que a casca importa.** As palavras da busca de Configurações (a linha e as palavras de cada tela, ~5 KB) entraram no catálogo de telas — que o menu e o guarda de rota trazem na abertura — e o pacote inicial passou de 248,2 para 250,3 KB (teto 250). Mudando os textos para um arquivo ao lado (`telasPalavras.ts`, uma entrada por tela pela rota, com um teste que reprova tela sem entrada e entrada sem tela), só a página de Configurações os baixa: 248,9 KB. **Padrão:** medir o pacote inicial contra a main no mesmo dia (uma cópia da main com a mesma `node_modules` e o `.env.local`, [[Memoria - Acesso Seguranca e Credenciais#E-243|E-243]]) sempre que mexer no catálogo, no menu ou no `App.tsx`.

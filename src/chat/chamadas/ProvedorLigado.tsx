@@ -556,11 +556,27 @@ export default function ProvedorLigado({
 
   const falhou = useCallback(
     (mensagem: string) => {
+      // SESSAO-72b: caiu, ou quem administra o grupo tirou a pessoa da chamada —
+      // esta ligação não toca mais nesta aba (nem pela reprise do canal); a
+      // câmera e o microfone apagam na hora (a captura sai junto com a chamada)
+      const id = chamadaRef.current?.chamadaId
+      if (id != null) terminadas.current.add(id)
       sairDaAtual()
       setChamada(null)
       aviso(mensagem, 'danificado')
     },
     [sairDaAtual, aviso, setChamada],
+  )
+
+  // SESSAO-72: moderar a chamada ativa (o banco confere quem administra)
+  const moderar = useCallback(
+    async (acao: 'silenciar' | 'remover' | 'silenciar_todos', alvo?: string) => {
+      const id = chamadaRef.current?.chamadaId
+      if (!id) return
+      if (acao === 'silenciar_todos') await servico.pedir({ acao, chamada_id: id })
+      else if (alvo) await servico.pedir({ acao, chamada_id: id, alvo })
+    },
+    [servico],
   )
 
   const valor = useMemo<EstadoChamadas>(
@@ -583,8 +599,9 @@ export default function ProvedorLigado({
       alternar,
       encerrarEspera,
       falhouEspera,
+      moderar,
     }),
-    [eu, chamada, espera, souTablet, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou, alternar, encerrarEspera, falhouEspera],
+    [eu, chamada, espera, souTablet, recebendo, vivas, ligar, atender, recusar, encerrar, entrarNaViva, entrarPorId, recusarPorId, minimizar, falhou, alternar, encerrarEspera, falhouEspera, moderar],
   )
 
   // o provedor de fora mostra o mesmo estado às telas do app (um quadro depois)

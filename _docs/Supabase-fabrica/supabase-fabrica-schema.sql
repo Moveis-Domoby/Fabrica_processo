@@ -1355,6 +1355,19 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
 --       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)
 --
+-- SESSAO-82d (17/12/2026 — o modo média do Painel do vendedor; ✅ LIGADA no banco real pela fila em 18/12/2026, 03:4x):
+-- 56. 20261217200000_plt_82d_limite_pela_media.sql  (só estrutura e funções: plt_vagas.caminhao_id e .rota aceitam nulo
+--       — o pedido só do dia — com plt_vagas_saida_ou_dia_ck (os dois ou nenhum, validado); as regras privadas
+--       fn_vagas_modo_media, fn_vagas_media (segunda a sexta e sábado, 60 dias, todos os caminhões), fn_vagas_dias_media
+--       e o dia inteiro fechado (fechamento sem caminhão em plt_saidas_fechadas); as portas do painel, do dia, da
+--       simulação, do pedido de vaga, da aprovação (trava pelo dia), do recusar e da abertura da capacidade recriadas
+--       com o ramo do modo média; nenhum dado mudou)
+--
+-- SESSAO-72 / 72b (17/12/2026 — moderar a chamada e gravar o tipo certo; ✅ LIGADA no banco real pela fila em 18/12/2026, 04:1x):
+-- 57. 20261217210000_plt_chat_chamada_recursos.sql  (só funções: plt_fn_chat_chamada_moderar (silenciar, silenciar todos,
+--       tirar — só quem administra o grupo, recusa do modo espião) e plt_fn_chat_gravacao_iniciar_v2 (pede chat.gravar);
+--       as duas só da chave de serviço; nenhum dado mudou)
+--
 -- SESSAO-87 (18/12/2026 — Configurações por área e Integrações; ⏳ só no ramo, espera o publicador):
--- 56. 20261218100000_plt_87_integracoes_abrir.sql  (a porta só de leitura plt_fn_integracoes_abrir(): o estado de cada
+-- 58. 20261218100000_plt_87_integracoes_abrir.sql  (a porta só de leitura plt_fn_integracoes_abrir(): o estado de cada
 --       linha de Integrações que a pessoa pode ver, null nas outras — só estrutura, nenhum dado)

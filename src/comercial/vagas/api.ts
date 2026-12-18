@@ -7,7 +7,23 @@ import { supabase } from '@/lib/supabase'
  * fábrica) chega só com posição, bairro, cidade, volumes e estado — a tela não
  * esconde nada, ela só mostra o que recebeu. A unidade da carga ("volumes") vem do
  * banco: quando a cubagem vier, muda a regra, não esta tela.
+ *
+ * SESSAO-82d · O "modo média" (provisório, ordem do dono): enquanto nenhum caminhão
+ * está liberado para os vendedores, o limite do dia é a média de MÓVEIS que saiu
+ * por dia nos últimos 60 dias (segunda a sexta e sábado à parte). O banco diz o
+ * modo ("media" | "configurado") e a unidade ("moveis"); nada é calculado aqui.
  */
+export type ModoVagas = 'media' | 'configurado'
+
+/** As duas médias da hora (o limite do dia no modo média). */
+export interface MediaDasVagas {
+  semana: number
+  sabado: number
+  dias_semana: number
+  dias_sabado: number
+  de?: string
+  ate?: string
+}
 
 export type RotuloDia = 'folgado' | 'apertado' | 'lotado' | 'sem_saida'
 
@@ -24,6 +40,8 @@ export interface DiaDeVagas {
   previstos: number
   livre: number
   rotulo: RotuloDia
+  /** SESSAO-82d (modo média): o ocupado do dia (na rota + reservado + previsto) */
+  ocupado?: number
 }
 
 export interface PainelDeVagas {
@@ -37,6 +55,14 @@ export interface PainelDeVagas {
   vendedores: { id: string; nome: string }[]
   algum_caminhao: boolean
   dias: DiaDeVagas[]
+  /** SESSAO-82d: ausente = o banco de antes (configurado) */
+  modo?: ModoVagas
+  media?: MediaDasVagas
+}
+
+/** SESSAO-82d: a tela tem dias para mostrar (o modo média sempre tem; o configurado, só com caminhão liberado). */
+export function temVagas(p: Pick<PainelDeVagas, 'algum_caminhao' | 'modo'>): boolean {
+  return p.modo === 'media' || p.algum_caminhao
 }
 
 export type EstadoPedido = 'pronto' | 'em_producao' | 'no_pcp' | null
@@ -68,7 +94,8 @@ export interface SaidaDoDia {
   sai_as: string | null
   fechada: boolean
   motivo: string | null
-  limite: number
+  /** SESSAO-82d: nulo no modo média (a rota já programada não tem limite: o limite é do dia) */
+  limite: number | null
   /** SESSAO-82b: o programado + as reservas que valem */
   ocupado: number
   na_rota?: number
@@ -85,6 +112,18 @@ export interface DiaDaRota {
   vendedor_ligado: boolean
   aberto: boolean
   saidas: SaidaDoDia[]
+  // SESSAO-82d · o modo média: o dia inteiro, em móveis
+  modo?: ModoVagas
+  limite?: number
+  ocupado?: number
+  na_rota?: number
+  reservado?: number
+  previsto?: number
+  fechado?: boolean
+  motivo?: string | null
+  /** as reservas do dia (com ou sem caminhão); de outro vendedor, só bairro, cidade e móveis */
+  reservas?: ReservaDaSaida[]
+  aguardando?: number
   previstos: {
     quantidade: number
     volumes: number
@@ -94,24 +133,27 @@ export interface DiaDaRota {
 }
 
 export interface OpcaoSimulada {
+  /** SESSAO-82d: "media" = a resposta é do DIA (o caminhão, se vier, é a melhor rota já programada) */
+  modo?: ModoVagas
   dia: string
-  caminhao_id: number
-  caminhao_nome: string
-  rota: number
+  caminhao_id: number | null
+  caminhao_nome: string | null
+  rota: number | null
   limite: number
   ocupado: number
   depois: number
   cabe: boolean
   passa_em: number
-  posicao: number
-  entre: [string, string]
-  km_reta: number
+  posicao: number | null
+  entre: [string, string] | null
+  km_reta: number | null
   melhor?: boolean
   /** SESSAO-82b: os pedidos de vaga aguardando nesta saída */
   aguardando?: number
 }
 
 export interface Simulacao {
+  modo?: ModoVagas
   unidade: string
   dia: string | null
   carga: number
@@ -238,19 +280,35 @@ export function comUnidade(n: number, unidade: string): string {
   const texto = Number.isInteger(v) ? String(v) : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   if (unidade === 'volumes') return `${texto} ${v === 1 ? 'volume' : 'volumes'}`
   if (unidade === 'm3') return `${texto} m³`
+  if (unidade === 'moveis') return `${texto} ${v === 1 ? 'móvel' : 'móveis'}`
   return `${texto} ${unidade}`
+}
+
+/** SESSAO-82d: "X de Y móveis · N na rota · N reservados · N previstos" (o dia no modo média). */
+export function textoDoDiaMedia(d: Pick<DiaDeVagas, 'ocupado' | 'capacidade' | 'na_rota' | 'reservado' | 'previsto'>, unidade: string): string {
+  const partes = [`${Number(d.ocupado ?? 0)} de ${comUnidade(d.capacidade, unidade)}`]
+  if (Number(d.na_rota) > 0) partes.push(`${Number(d.na_rota)} na rota`)
+  if (Number(d.reservado) > 0) partes.push(`${Number(d.reservado)} reservados`)
+  if (Number(d.previsto) > 0) partes.push(`${Number(d.previsto)} previstos`)
+  return partes.join(' · ')
 }
 
 /** "ter., 15/12" */
 export function diaCurto(iso: string): string {
   const [a, m, d] = iso.split('-').map(Number)
   const data = new Date(a, m - 1, d)
-  const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' })
+  // SESSAO-82d: a maiúscula só no dia da semana (o "capitalize" da tela punha maiúscula em tudo o que vem depois)
+  const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace(/^./, (c) => c.toUpperCase())
   return `${semana} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
 }
 
-export function nomeDaSaida(s: { caminhao_nome: string; rota: number }): string {
-  return `${s.caminhao_nome} · Saída ${s.rota}`
+export function nomeDaSaida(s: { caminhao_nome: string | null; rota: number | null }): string {
+  return `${s.caminhao_nome ?? 'Caminhão'} · Saída ${s.rota ?? '?'}`
+}
+
+/** SESSAO-82d: a saída, ou "o dia (caminhão a definir)" no pedido só do dia. */
+export function saidaOuDia(s: { caminhao_id: number | null; caminhao_nome: string | null; rota: number | null }): string {
+  return s.caminhao_id == null ? 'o dia (caminhão a definir)' : nomeDaSaida(s)
 }
 
 // ---------------------------------------------------------------------------
@@ -277,20 +335,24 @@ export interface MovelDaVaga {
 
 export interface SugestaoDeVaga {
   dia: string
-  caminhao_id: number
+  /** SESSAO-82d: nulo = a sugestão só do dia (modo média) */
+  caminhao_id: number | null
   caminhao_nome: string | null
-  rota: number
+  rota: number | null
 }
 
 export interface PedidoDeVaga {
   id: number
   estado: EstadoVaga
   dia: string
-  caminhao_id: number
+  /** SESSAO-82d: nulo = o pedido só do dia (modo média) */
+  caminhao_id: number | null
   caminhao_nome: string | null
-  rota: number
+  rota: number | null
   posicao: number | null
   moveis: MovelDaVaga[]
+  /** SESSAO-82d: a soma das quantidades (os móveis) */
+  moveis_n?: number
   carga: number
   unidade: string
   valor: number
@@ -336,8 +398,9 @@ export interface ReservaDaSaida {
 export async function pedirVaga(p: {
   chave: string
   dia: string
-  caminhaoId: number
-  rota: number
+  /** SESSAO-82d: nulos no modo média (o pedido é só do dia) */
+  caminhaoId: number | null
+  rota: number | null
   latitude: number
   longitude: number
   endereco: string

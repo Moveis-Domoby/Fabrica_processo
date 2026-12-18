@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalSt
 import {
   AudioPresets,
   ConnectionQuality,
+  ConnectionState,
   DisconnectReason,
   LocalAudioTrack,
   LocalVideoTrack,
@@ -16,6 +17,8 @@ import type { RemoteTrackPublication } from 'livekit-client'
 import { RESTRICOES_AUDIO, restricoesVideo } from './captura'
 import type { Aparelho, Captura, Motivo } from './captura'
 import { MSG_LIMITE } from './regras'
+import { motivoDaFalhaDaTela } from './recursos/falhaDaTela'
+import type { FalhaDaTela } from './recursos/falhaDaTela'
 import { ehAparelhoDeToque } from './toque'
 import type { ConexaoSala } from './tipos'
 
@@ -37,8 +40,9 @@ export { ehAparelhoDeToque }
  *  · "Economia de dados": só áudio (a própria câmera desliga e o vídeo dos
  *    outros deixa de vir); liga sozinho quando a rede fica fraca por 6 s.
  */
-// a biblioteca escreve muito no console por padrão: só avisos e erros
-setLogLevel('warn')
+// a biblioteca escreve muito no console por padrão: só erros (↩️ SESSAO-72: os avisos
+// internos dela — ex.: a quem foi tirado da chamada — não dizem nada a ninguém)
+setLogLevel('error')
 
 export function criarSala(): Room {
   const toque = ehAparelhoDeToque()
@@ -104,6 +108,28 @@ export function lerRecadoEspera(payload: Uint8Array): RecadoEspera | null {
 }
 
 const TEMPO_REDE_FRACA_MS = 6000
+
+/** SESSAO-72: o "controle da captura" (Chrome/Edge 109+); sem ele, null. */
+interface ControleDaCaptura {
+  setFocusBehavior?: (comportamento: 'focus-captured-surface' | 'no-focus-change') => void
+}
+export function novoControleDaCaptura(): ControleDaCaptura | null {
+  const Construtor = (globalThis as { CaptureController?: new () => ControleDaCaptura }).CaptureController
+  try {
+    return Construtor ? new Construtor() : null
+  } catch {
+    return null
+  }
+}
+/** Pede ao navegador para NÃO pular para a tela escolhida. Devolve se aceitou. */
+export function pedirParaFicar(c: ControleDaCaptura): boolean {
+  try {
+    c.setFocusBehavior?.('no-focus-change')
+    return typeof c.setFocusBehavior === 'function'
+  } catch {
+    return false
+  }
+}
 
 function mensagemDaFalha(e: unknown): string {
   const texto = e instanceof Error ? `${e.name} ${e.message}` : String(e)
@@ -215,9 +241,12 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       aoFalhar.current(
         motivo === DisconnectReason.DUPLICATE_IDENTITY
           ? 'A chamada continuou em outro aparelho.'
-          : motivo === DisconnectReason.ROOM_DELETED || motivo === DisconnectReason.PARTICIPANT_REMOVED
-            ? 'A chamada terminou.'
-            : 'A conexão da chamada caiu. Ligue de novo.',
+          : motivo === DisconnectReason.PARTICIPANT_REMOVED
+            ? // SESSAO-72: quem administra o grupo tirou a pessoa da chamada (não da conversa)
+              'Um administrador do grupo tirou você da chamada. Você continua na conversa.'
+            : motivo === DisconnectReason.ROOM_DELETED
+              ? 'A chamada terminou.'
+              : 'A conexão da chamada caiu. Ligue de novo.',
       )
     }) as never)
     // rede fraca por 6 s → só áudio, com aviso (volta pelo botão)
@@ -341,7 +370,93 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     [sala, captura],
   )
 
-  const alternarMicrofone = useCallback(() => alternar('microfone'), [alternar])
+
+  // SESSAO-72 (revisão r1): os pedidos do microfone andam em FILA, um por vez,
+  // com o valor explícito — num toque rápido do Espaço (liga e desliga antes de o
+  // aparelho responder) o último pedido sempre vence, e o último é "desligar".
+  // SESSAO-72b (a junção com a 85): o microfone que ainda NÃO subiu para a sala
+  // (a pergunta do navegador aberta, bloqueado, sem aparelho) vai pela captura —
+  // ligar = "quero" (sobe sozinho quando o navegador entregar: "liberou,
+  // ligou"); desligar = "não quero" (o que o navegador entregar depois é
+  // desligado ao chegar). Nunca religa quem saiu, está em espera ou foi
+  // silenciado depois do pedido.
+  const filaMicrofone = useRef<Promise<void>>(Promise.resolve())
+  const microfonePedido = useRef<boolean | null>(null)
+  /** Como o microfone vai ficar quando a fila acabar (no ar — não o "quero" da captura). */
+  const microfoneVaiFicar = useCallback(
+    () => microfonePedido.current ?? sala.localParticipant.isMicrophoneEnabled,
+    [sala],
+  )
+  const definirMicrofone = useCallback(
+    (ligar: boolean) => {
+      microfonePedido.current = ligar
+      const vez = filaMicrofone.current.then(async () => {
+        const eu = sala.localParticipant
+        // saiu da chamada, ela foi para a espera ou a captura acabou: nunca religa
+        const naoReliga = ligar && (esperaRef.current || sala.state === ConnectionState.Disconnected || captura.acabou)
+        if (naoReliga) {
+          // nada
+        } else if (!eu.getTrackPublication(FONTE.microfone)?.track) {
+          // SESSAO-85: nunca publicado → pela captura (o botão diz "Esperando você permitir")
+          captura.desejar('microfone', ligar)
+          if (ligar) captura.pedir(['microfone'])
+        } else {
+          captura.desejar('microfone', ligar)
+          try {
+            await eu.setMicrophoneEnabled(ligar)
+            setMicrofone(ligar ? 'ok' : 'desligado')
+            if (ligar) captura.ligou('microfone')
+          } catch (e) {
+            setMicrofone('desligado')
+            captura.falhou('microfone', e)
+          }
+        }
+        if (filaMicrofone.current === vez) microfonePedido.current = null
+        atualizar()
+      })
+      filaMicrofone.current = vez
+      return vez
+    },
+    [sala, captura],
+  )
+  const alternarMicrofone = useCallback(() => definirMicrofone(!microfoneVaiFicar()), [definirMicrofone, microfoneVaiFicar])
+
+  /**
+   * SESSAO-72b · silenciado pelo administrador (ou por si mesmo): continua no
+   * mudo. O "liberou, ligou" da 85 (a permissão chegou, um aparelho foi
+   * conectado, a pessoa voltou para a janela) só liga o que a pessoa QUER — e
+   * quem foi silenciado deixa de querer, mesmo que o microfone ainda nem tenha
+   * subido (a pergunta do navegador ainda aberta).
+   */
+  // quando o SERVIDOR pôs o meu microfone no mudo (o recado de quem silenciou chega depois)
+  const mudoPeloServidorEm = useRef(0)
+  const silenciadoPorAdministrador = useCallback((): boolean => {
+    const ia =
+      microfoneVaiFicar() ||
+      Date.now() - mudoPeloServidorEm.current < 10_000 ||
+      (captura.quer('microfone') && captura.foto().pedindo.has('microfone'))
+    mudoPeloServidorEm.current = 0
+    captura.desejar('microfone', false)
+    void definirMicrofone(false)
+    return ia
+  }, [captura, definirMicrofone, microfoneVaiFicar])
+
+  // SESSAO-72b: o microfone que já está na sala foi para o mudo — pelo botão, pelo
+  // Espaço solto ou pelo servidor (quem administra silenciou): deixa de ser "quero".
+  // O "liberou, ligou" (85) nunca religa quem está no mudo.
+  useEffect(() => {
+    const aoMudo = (pub: { source?: Track.Source }, p: unknown) => {
+      if (p === sala.localParticipant && pub.source === Track.Source.Microphone && !esperaRef.current) {
+        // não foi a própria pessoa (o botão, o Espaço): foi o servidor
+        if (microfonePedido.current === null) mudoPeloServidorEm.current = Date.now()
+        captura.desejar('microfone', false)
+      }
+    }
+    sala.on(RoomEvent.TrackMuted, aoMudo as never)
+    return () => {
+      sala.off(RoomEvent.TrackMuted, aoMudo as never)
+    }
+  }, [sala, captura])
 
   const alternarCamera = useCallback(async () => {
     if (!sala.localParticipant.isCameraEnabled && economiaRef.current) {
@@ -375,7 +490,7 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     }
     if (emEspera) {
       if (antesDaEspera.current) return
-      antesDaEspera.current = { microfone: eu.isMicrophoneEnabled, camera: eu.isCameraEnabled }
+      antesDaEspera.current = { microfone: microfoneVaiFicar(), camera: eu.isCameraEnabled }
       void eu.setMicrophoneEnabled(false).catch(() => undefined)
       void eu.setCameraEnabled(false).catch(() => undefined)
       void eu.setScreenShareEnabled(false).catch(() => undefined)
@@ -385,7 +500,10 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       const antes = antesDaEspera.current
       antesDaEspera.current = null
       assinar(true)
-      if (antes.microfone) void eu.setMicrophoneEnabled(true).catch((e) => captura.falhou('microfone', e))
+      if (antes.microfone) {
+        captura.desejar('microfone', true)
+        void eu.setMicrophoneEnabled(true).catch((e) => captura.falhou('microfone', e))
+      }
       if (antes.camera) void eu.setCameraEnabled(true).catch((e) => captura.falhou('camera', e))
       // SESSAO-85: o que foi descartado durante a espera (nunca chegou a subir) é pedido de novo
       const faltam = (['microfone', 'camera'] as const).filter((a) => captura.quer(a) && !eu.getTrackPublication(FONTE[a])?.track)
@@ -393,7 +511,7 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
       avisar(false)
     }
     atualizar()
-  }, [emEspera, estado, sala, captura])
+  }, [emEspera, estado, sala, captura, microfoneVaiFicar])
 
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
   const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([])
@@ -420,12 +538,36 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     [sala],
   )
 
+  const [falhaTela, setFalhaTela] = useState<FalhaDaTela | null>(null)
+  const fecharFalhaTela = useCallback(() => setFalhaTela(null), [])
   const alternarTela = useCallback(async () => {
     const ligar = !sala.localParticipant.isScreenShareEnabled
+    // SESSAO-72 (o dono, 04/12: "quando compartilho uma tela, ele me redireciona
+    // para a tela que estou compartilhando"): o Chrome, por padrão, PULA para a
+    // aba/janela escolhida. O "controle da captura" pede para ficar na chamada.
+    // E a própria aba da chamada não aparece na lista (nada de espelho infinito).
+    const controle = ligar ? novoControleDaCaptura() : null
+    let focoPedido = controle ? pedirParaFicar(controle) : false
     try {
-      await sala.localParticipant.setScreenShareEnabled(ligar, { audio: true })
-    } catch {
-      /* a pessoa desistiu na janela do navegador: nada a fazer */
+      await sala.localParticipant.setScreenShareEnabled(
+        ligar,
+        ligar
+          ? {
+              audio: true,
+              selfBrowserSurface: 'exclude',
+              surfaceSwitching: 'include',
+              contentHint: 'detail',
+              ...(controle ? { controller: controle } : {}),
+            }
+          : undefined,
+      )
+      // navegador que só aceita o pedido DEPOIS de escolher (até 1 s depois)
+      if (controle && !focoPedido) focoPedido = pedirParaFicar(controle)
+      setFalhaTela(null)
+    } catch (e) {
+      // SESSAO-72b (Frente 4): desistir na janela do navegador não diz nada; o
+      // sistema bloqueando (o Mac sem "Gravação de Tela") ou outra falha, diz
+      setFalhaTela(ligar ? motivoDaFalhaDaTela(e) : null)
     }
     atualizar()
   }, [sala])
@@ -469,6 +611,12 @@ export function useSala(conexao: ConexaoSala, opcoes: OpcoesSala) {
     cameras,
     saidas,
     alternarMicrofone,
+    definirMicrofone,
+    microfoneVaiFicar,
+    silenciadoPorAdministrador,
+    /** SESSAO-72b: por que a tela não foi compartilhada (null = deu certo ou a pessoa desistiu). */
+    falhaTela,
+    fecharFalhaTela,
     alternarCamera,
     trocarCamera,
     escolherSaida,

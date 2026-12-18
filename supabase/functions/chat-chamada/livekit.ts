@@ -193,6 +193,24 @@ export async function assinarTokenConferir(chave: string, segredo: string, agora
   return `${conteudo}.${base64url(new Uint8Array(assinatura))}`
 }
 
+/**
+ * SESSAO-72: o token de ADMINISTRAÇÃO mínimo para MODERAR (silenciar, tirar da
+ * chamada): só a sala daquela chamada, válido por 60 s. Não cria, não lista
+ * outras salas, não grava. Quem pode pedir isso já foi conferido no banco
+ * (plt_fn_chat_chamada_moderar: quem administra o grupo).
+ */
+export async function assinarTokenModerar(chave: string, segredo: string, sala: string, agoraMs = Date.now()): Promise<string> {
+  const agora = Math.floor(agoraMs / 1000)
+  const conteudo = `${jsonBase64url({ alg: 'HS256', typ: 'JWT' })}.${jsonBase64url({
+    iss: chave,
+    nbf: agora - 5,
+    exp: agora + 60,
+    video: { room: sala, roomAdmin: true },
+  })}`
+  const assinatura = await crypto.subtle.sign('HMAC', await chaveHmac(segredo), codificador.encode(conteudo))
+  return `${conteudo}.${base64url(new Uint8Array(assinatura))}`
+}
+
 /** O endereço HTTP da API do servidor (o do navegador é ws:// ou wss://). */
 export function enderecoDaApi(url: string): string {
   return url.replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/+$/, '')

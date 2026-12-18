@@ -177,6 +177,21 @@ export async function semear(bd) {
     await bd.exec(`insert into public.plt_programacao_equipes (data_entrega, caminhao_id, rota, usuario_id) values (${hoje} + ${d}, ${caminhoes[0]}, 1, '${ids[quem]}') on conflict do nothing`)
   dados.rotas = { caminhoes, hoje: dados.aguardo.slice(0, 2).map((p) => p.numero), amanha: [dados.aguardo[2].numero] }
 
+  // SESSAO-82d · o modo média (o Painel do vendedor sem caminhão liberado): as entregas que
+  // SAÍRAM nas últimas semanas (a média de móveis por dia — segunda a sexta e sábado à parte)
+  // e um pedido vivo, sem programação, com entrega na próxima sexta (ocupa a sexta)
+  const passados = await linhas(`select d::date::text as d, extract(isodow from d)::int as dow
+    from generate_series(${hoje} - 28, ${hoje} - 1, interval '1 day') d where extract(isodow from d) <> 7 order by d`)
+  for (const [k, x] of passados.entries()) {
+    const p = await pedido(x.dow === 6 ? 3 + (k % 3) : 12 + (k % 7))
+    await bd.exec(`insert into public.plt_programacoes (card_id, data_entrega, caminhao_id, rota) values (${p.card}, '${x.d}', ${caminhoes[k % 2]}, 1)`)
+  }
+  const sexta = (await um(`select (${hoje} + ((5 - extract(isodow from ${hoje})::int + 7) % 7 + 7))::text as d`)).d
+  const naSexta = await pedido(3)
+  await bd.exec(`update public.pedidos set data_prevista = '${sexta}' where id = ${naSexta.pedido}`)
+  await unidade(naSexta, 'aguardo')
+  dados.sexta = { dia: sexta, numero: naSexta.numero }
+
   // ---------------------------------------------------------------- motivos, card avulso, lote
   for (const tipo of ['nao_entregue', 'desfazer_entrega', 'mover', 'standby', 'pausa', 'devolucao', 'entrega_parcial', 'volta_pcp']) {
     await bd.exec(`insert into public.plt_motivos (tipo, texto, ordem) select '${tipo}', 'TESTE Motivo', 99 where not exists (select 1 from public.plt_motivos where tipo = '${tipo}')`).catch(() => null)

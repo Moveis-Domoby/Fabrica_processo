@@ -44,8 +44,14 @@ export interface Transporte {
 }
 
 export interface OpcoesEnvio {
-  /** Tamanho da parte (múltiplo de 256 kB). */
+  /** Tamanho MÁXIMO da parte (múltiplo de 256 kB). */
   parte: number
+  /**
+   * SESSAO-72: o mínimo para mandar uma parte (múltiplo de 256 kB; padrão = a
+   * parte). Com o mínimo menor, cada envio leva tudo o que já dá (em múltiplos
+   * de 256 kB, até a parte máxima) — o "enviado" anda durante a gravação.
+   */
+  parteMinima?: number
   esperar?: (ms: number) => Promise<void>
   aoProgresso?: (confirmado: number, recebido: number) => void
   /** Quantas vezes seguidas tenta depois de uma queda antes de desistir (≈ 5 min). */
@@ -69,6 +75,7 @@ export class EnvioRetomavel {
   private rodando: Promise<void> | null = null
   private cancelado = false
   private readonly parte: number
+  private readonly parteMinima: number
   private readonly esperar: (ms: number) => Promise<void>
   private readonly tentativas: number
   private readonly memoriaMaxima: number
@@ -81,6 +88,9 @@ export class EnvioRetomavel {
     if (opcoes.parte <= 0 || opcoes.parte % PARTE_MINIMA !== 0)
       throw new Error('A parte tem de ser múltipla de 256 kB.')
     this.parte = opcoes.parte
+    this.parteMinima = opcoes.parteMinima ?? opcoes.parte
+    if (this.parteMinima <= 0 || this.parteMinima % PARTE_MINIMA !== 0 || this.parteMinima > this.parte)
+      throw new Error('A parte mínima tem de ser múltipla de 256 kB e caber na parte.')
     this.esperar = opcoes.esperar ?? esperarDeVerdade
     this.tentativas = opcoes.tentativas ?? 12
     this.memoriaMaxima = opcoes.memoriaMaxima ?? MEMORIA_MAXIMA
@@ -134,7 +144,7 @@ export class EnvioRetomavel {
 
   private temTrabalho() {
     const pendente = this.recebido - this.confirmadoAte
-    return this.terminando ? !this.terminou : pendente >= this.parte
+    return this.terminando ? !this.terminou : pendente >= this.parteMinima
   }
 
   private fatia(de: number, ate: number): Blob {
@@ -157,7 +167,8 @@ export class EnvioRetomavel {
       const inicio = this.confirmadoAte
       const pendente = this.recebido - inicio
       const ultima = this.terminando && pendente <= this.parte
-      const tamanho = ultima ? pendente : this.parte
+      // tudo o que já dá, em múltiplos de 256 kB (o Google só aceita assim no meio)
+      const tamanho = ultima ? pendente : Math.min(this.parte, Math.floor(pendente / PARTE_MINIMA) * PARTE_MINIMA)
       try {
         const r = await this.transporte.enviar(
           inicio,

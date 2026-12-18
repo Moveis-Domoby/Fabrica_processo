@@ -38,12 +38,21 @@ export const CANDIDATOS_VIDEO = [
   'video/webm;codecs=vp9,opus',
   'video/webm',
 ] as const
+/**
+ * ↩️ SESSAO-72 (o dono, 04/12: "coloca para baixar em webm e converte para MP4
+ * quando subir para o Drive"): na VOZ, WebM primeiro. O Chrome, no MP4, ignora
+ * o pedido de qualidade e grava o áudio a 96 kbit/s (medido: 43 MB por hora);
+ * no WebM ele respeita os 48 kbit/s mono (~22 MB por hora). O WebM do navegador
+ * sai sem a duração no cabeçalho — a troca para MP4 (sem recomprimir, mesmo
+ * tamanho, com a duração) é um passo do n8n, preparado e desligado até o
+ * servidor ter o programa de conversão (ver o handoff da SESSAO-72).
+ */
 export const CANDIDATOS_AUDIO = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
   'audio/mp4;codecs=mp4a.40.2',
   'audio/mp4;codecs=opus',
   'audio/mp4',
-  'audio/webm;codecs=opus',
-  'audio/webm',
 ] as const
 
 /** Só para a vitrine e os testes: obriga o caminho do WebM. */
@@ -114,12 +123,21 @@ export const PARTE_MINIMA = 256 * 1024
 export const PARTE_DIRETO = 32 * PARTE_MINIMA
 /** Parte do plano B (passa pela função do servidor): 4 MB. */
 export const PARTE_PELO_SERVIDOR = 16 * PARTE_MINIMA
-/** Vídeo: 1280×720 a no máximo 24 quadros, ~1,2 Mbit/s (≈ 270 MB por 30 min). */
+/**
+ * Vídeo: 1280×720 a no máximo 24 quadros. ↩️ SESSAO-72: ~700 kbit/s (era 1,2
+ * Mbit/s — 4,5 MB por 35 s no teste do dono): a grade da chamada mexe pouco;
+ * ≈ 340 MB por hora com o som.
+ */
 export const VIDEO_LARGURA = 1280
 export const VIDEO_ALTURA = 720
 export const VIDEO_QUADROS = 24
-export const VIDEO_BITS = 1_200_000
-/** Áudio: ~48 kbit/s (voz). */
+export const VIDEO_BITS = 700_000
+/**
+ * Áudio: ~48 kbit/s, MONO (↩️ SESSAO-72: o arquivo do teste do dono saiu com 2
+ * canais iguais a 96 kbit/s — o misturador agora entrega um canal só; a voz
+ * vai em WebM, que respeita os 48 kbit/s: ≈ 22 MB por hora). No vídeo (MP4) o
+ * Chrome fixa o som em 96 kbit/s, mono.
+ */
 export const AUDIO_BITS = 48_000
 /** Se a rede some de vez, a memória segura até ~350 MB do que não subiu (≈ 40 min de vídeo). */
 export const MEMORIA_MAXIMA = 350 * 1024 * 1024

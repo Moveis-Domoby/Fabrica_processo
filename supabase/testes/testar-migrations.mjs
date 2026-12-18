@@ -29200,6 +29200,12 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 
 // SESSAO-84 · a mensagem com a data de domingo avisa a logística (uma vez por lista e por domingo; a véspera, por dia de envio)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-82d · o modo média (o limite do dia pela média de móveis, sem caminhão liberado; o caso do dono, a trava do dia, o anonimato)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
+// SESSAO-72 · chamadas: moderar (silenciar, tirar) e gravar vídeo quando há câmera — as
+// duas portas novas da chave de serviço
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 // SESSAO-87 · Configurações › Integrações numa leitura (cada linha com a permissão de ver de hoje; só lê)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })

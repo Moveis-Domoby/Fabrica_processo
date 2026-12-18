@@ -33,6 +33,8 @@ export interface TelaCapacidade {
   unidade: string
   /** SESSAO-82b: por quantas horas a reserva aprovada vale sem pedido ligado (padrão 48) */
   validade_horas?: number
+  /** SESSAO-82d: o modo média (ativo enquanto nenhum caminhão está liberado) e as duas médias da hora */
+  media?: { ativo: boolean; semana: number; sabado: number; dias_semana: number; dias_sabado: number; de: string; ate: string }
   caminhoes: CaminhaoCapacidade[]
   fechadas: Fechamento[]
 }

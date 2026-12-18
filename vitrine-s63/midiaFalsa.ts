@@ -44,7 +44,8 @@ function tom(freq: number): MediaStreamTrack {
   const osc = ctx.createOscillator()
   const ganho = ctx.createGain()
   osc.frequency.value = freq
-  ganho.gain.value = 0.03
+  // SESSAO-72: ?volume=alto = alguém falando de verdade (prova o aviso "Você está no mudo")
+  ganho.gain.value = params.get('volume') === 'alto' ? 0.3 : 0.03
   const destino = ctx.createMediaStreamDestination()
   osc.connect(ganho).connect(destino)
   osc.start()
@@ -142,6 +143,8 @@ if (md) {
     return s
   }
   md.getDisplayMedia = async () => {
+    // SESSAO-72b: ?tela=sistema → o Mac sem "Gravação de Tela" (o Chrome recusa assim)
+    if (params.get('tela') === 'sistema') throw erroDe('NotAllowedError', 'Permission denied by system')
     const s = new MediaStream()
     s.addTrack(quadro(1280, 720, `Tela compartilhada · ${quem}`, '#334155'))
     return s

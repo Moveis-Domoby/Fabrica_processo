@@ -1266,9 +1266,10 @@ export interface CalendarioRotas {
 export interface ReservaNoCalendario {
   id: number
   dia: string
-  caminhao_id: number
+  /** SESSAO-82d: nulos na reserva só do dia (modo média) */
+  caminhao_id: number | null
   caminhao_nome: string | null
-  rota: number
+  rota: number | null
   vendedor: string | null
   bairro: string | null
   cidade: string | null
@@ -1605,5 +1606,6 @@ export interface PedidoProgramacao {
   /** O endereço foi mudado na plataforma: o original do Tiny, para o selo do cartão. */
   endereco_plataforma?: import('./enderecoDoPedido').SeloEndereco | null
   /** SESSAO-82b: o pedido ligado a uma reserva de vendedor que vale — o selo e o "Programar na reserva". */
-  reserva?: { id: number; dia: string; caminhao_id: number; caminhao_nome: string | null; rota: number; vendedor: string | null } | null
+  /** SESSAO-82d: caminhão e saída nulos = a reserva só do dia (sem "Programar na reserva") */
+  reserva?: { id: number; dia: string; caminhao_id: number | null; caminhao_nome: string | null; rota: number | null; vendedor: string | null } | null
 }

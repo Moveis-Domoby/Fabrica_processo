@@ -53,10 +53,6 @@ tags: [plataforma, demanda]
 
 *Restrições técnicas e armadilhas conhecidas. Toda citação de decisão ou lição é ligação (o verificador escreve: `--ligar`).*
 
-## Tarefas no ClickUp (lista PRODUÇÃO do DPTO TI)
-
-*Os links das tarefas desta demanda — texto humanizado, tudo como tarefa. O Claude Code move para "fazendo" e nunca conclui.*
-
 ## Resultado (preencher ao entregar)
 
 *O que foi feito, o que mudou de rota, a ligação do handoff da sessão.*

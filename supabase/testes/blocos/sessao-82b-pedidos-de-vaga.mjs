@@ -42,6 +42,8 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
     await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
   }
   conferir(true, 'as quatro rodam duas vezes seguidas sem erro')
+  // E-81: a ordem de produção — a 82d recria as portas do painel e dos pedidos de vaga depois desta
+  await bd.exec(await readFile(path.join(MIGRATIONS, '20261217200000_plt_82d_limite_pela_media.sql'), 'utf8'))
 
   const um = async (sql) => (await bd.query(sql)).rows[0]
   const linhas = async (sql) => (await bd.query(sql)).rows
