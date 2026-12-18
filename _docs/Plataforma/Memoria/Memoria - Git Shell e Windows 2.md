@@ -119,3 +119,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-436
 
 - [2026-12-17] **E-436** (Claude Code, SESSAO-84, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` antes de rodar um teste** (o shell voltou sozinho para a mesa; sem estrago). E um roteiro de troca com `\d` e crases num texto de JavaScript dentro de um heredoc não achou o trecho (o arquivo não foi gravado: a troca falhou antes). **Correção:** `npx --prefix <mesa> vitest run --root <mesa> …` em vez de `cd`; para trocar trecho com barra invertida ou crase, a ferramenta de edição de arquivo — e o roteiro sempre lança erro quando não acha (assim nada sai pela metade).
+
+### E-460
+
+- [2026-12-18] **E-460** (Claude Code, SESSAO-86, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — três `cd` numa sessão só:** um `cd .../supabase/migrations` para encurtar um `grep` (o app adotou a pasta de migrations como pasta de trabalho), um `cd` de volta para a mesa "para consertar" e um `cd "$R"` antes do `tsc`. → **Correção:** caminho absoluto numa variável (`M=/c/.../supabase/migrations; grep … $M/*.sql`) e `--prefix`/`git -C` sempre; para encurtar a saída, `sed "s#$M/##"` em vez de entrar na pasta.

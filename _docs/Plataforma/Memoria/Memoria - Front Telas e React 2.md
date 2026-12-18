@@ -128,3 +128,11 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-440
 
 - [2026-12-17] **E-440** (Claude Code, SESSAO-82d, fila) · **O `capitalize` da tela pôs maiúscula em tudo o que veio depois do dia da semana:** "Sex. 18/12 · O Dia (Caminhão A Definir)", "Na Rota TESTE…". A classe valia para a linha inteira, pensada só para "qui., 17/12". Só apareceu com o texto novo na mesma linha (o print pegou). **Correção:** a maiúscula mora na função do dia curto (só a primeira letra) e a classe sai dessas linhas. Texto livre nunca vai dentro de `capitalize`.
+
+### E-462
+
+- [2026-12-18] **E-462** (Claude Code, SESSAO-86, fila) · **O cartão fixo no canto cobriu o botão da tela para onde ele mesmo leva:** a pilha de avisos urgentes (fixa, à direita, até o "Li") ficava em cima do "Programar" da Programação — e o "Remarcar" do cartão leva exatamente para lá. O teste com o mouse de verdade pegou ("outro elemento intercepta o clique"); o teste de componente, não. → **Correção:** o vão da pilha não segura o toque (`pointer-events-none` no contêiner, `auto` nos filhos), "Recolher" vira uma pílula que continua no canto, e o "Remarcar" recolhe sozinho ([[D-693 - Recolher a pilha de avisos urgentes numa pilula que continua no canto|D-693]]). Elemento fixo novo: abrir a tela de destino e clicar no que está embaixo dele.
+
+### A-361
+
+- [2026-12-18] **A-361** (Claude Code, SESSAO-86, fila) · **Tela que depende de atualização do banco ainda não ligada se valida na vitrine com o banco local**, não no site contra a produção (lá a porta nova não existe e o sino quebraria). A da 80 (`vitrine-s80/bancoLocal.mjs`: PGlite com TODAS as migrations, cada chamada como a pessoa da aba, os sinais ao vivo por SSE) serviu quase sem mudança: a semente cria as pessoas pelo cargo e chama as portas de verdade (até a da máquina), e `?eu=` troca quem está logado.

@@ -31,7 +31,7 @@ tags: [mapa, moc, area/acesso-usuarios]
 - **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (41)
+## Decisões vigentes (44)
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -74,8 +74,11 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código
 - [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a…
 - [[D-628 - O mapa e os caminhoes so para quem tem Rotas entregas ou o endereco do pedido|D-628]] · O mapa e os caminhões só para quem tem Rotas, entregas ou o endereço do pedido
+- [[D-680 - A permissao nova Recebe e pode remarcar rota de um pedido com|D-680]] · A permissão nova "Recebe e pode remarcar rota de um pedido com entrega reagendada"
+- [[D-681 - So Joao Lucas e Guilherme tem a permissao de remarcar o super|D-681]] · Só João Lucas e Guilherme têm a permissão de remarcar; o super admin, sempre
+- [[D-684 - So o super admin tem o X que fecha o aviso urgente|D-684]] · Só o super admin tem o "X" que fecha o aviso urgente
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (27)
+## Provisórias ⏳ — valem até o dono dizer o contrário (29)
 
 - [[D-404 - O login honesto queda do servidor e aviso de instabilidade nunca senha incorreta|D-404]] · O login honesto: queda do servidor é aviso de instabilidade, nunca senha incorreta
 - [[D-546 - A area do admin e rotulo e filtro nao corta permissao|D-546]] · A área do admin é rótulo e filtro, não corta permissão
@@ -104,6 +107,8 @@ tags: [mapa, moc, area/acesso-usuarios]
 - [[D-614 - A recusa sem permissao sempre fala em portugues|D-614]] · A recusa sem permissão sempre fala, em português
 - [[D-616 - O Gestor cadastra no time com a area do cargo|D-616]] · O Gestor cadastra no time com a área do cargo
 - [[D-620 - Quem nasce sem cargo so a conta de aparelho o resto e recusado|D-620]] · Quem nasce sem cargo: só a conta de aparelho; o resto é recusado
+- [[D-690 - O X do super admin fecha so para ele e nao conta|D-690]] · O "X" do super admin fecha só para ele e não conta como "Li"
+- [[D-691 - O nivel minimo da permissao de remarcar e Operador|D-691]] · O nível mínimo da permissão de remarcar é Operador
 
 ## Revisadas por outra (3) — só para a história
 

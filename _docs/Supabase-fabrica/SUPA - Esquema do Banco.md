@@ -22,7 +22,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
 - [[Banco - Chat 2.0]] (30.3 KB)
-- [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
+- [[Banco - Chat Tarefas Automacoes e Configuracoes]] (27.4 KB)
 - [[Banco - Comercial]] (19.6 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
@@ -105,12 +105,12 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_horarios_funcionamento` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Tempos e Paineis]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_interleads_config` → [[Banco - Comercial]]
 - `plt_itens_observacao` → [[Banco - PCP e Liberacao 2]]
-- `plt_logs_atividade` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Estoque e Reposicao]], [[Banco - Expedicao Devolucao e Cancelamento]] e mais 4
+- `plt_logs_atividade` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Expedicao Devolucao e Cancelamento]] e mais 4
 - `plt_medicoes_web` → [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas_eventos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
 - `plt_motivos` → [[Banco - Tempos e Paineis]] · também em [[Banco - Expedicao Devolucao e Cancelamento]], [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Logistica ROTAS e Entregas 2]] e mais 3
-- `plt_notificacoes` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
+- `plt_notificacoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 2]], [[Banco - Usuarios Acesso e Logs]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_paradas_avulsas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_pausas_tempo` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_pedido_datas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Logistica ROTAS e Entregas 3]]

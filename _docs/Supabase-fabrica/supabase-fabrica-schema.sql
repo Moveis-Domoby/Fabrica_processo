@@ -1354,3 +1354,12 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 55. 20261217100000_plt_84_aviso_domingo.sql  (fn_avisos_catalogo + 'mensagem_domingo' (43 avisos); índices únicos
 --       parciais listas_disparo_eventos_domingo_uq e plt_avisos_entrega_eventos_domingo_uq; as portas só do servidor
 --       plt_fn_disparo_domingo_avisar e plt_fn_aviso_entrega_domingo_avisar — só estrutura)
+
+-- SESSAO-86 (18/12/2026 — o aviso urgente de quem remarca a entrega; ⏳ só no ramo, espera o publicador; nasceu da 82d):
+-- 56. 20261218110000_plt_86_catalogo.sql  (fn_catalogo + rotas.programacao.remarcar, operador, explícita; recalcula a conta pronta)
+-- 57. 20261218120000_plt_86_aviso_urgente.sql  (plt_notificacoes + urgente boolean default false, fechada_em; índice
+--       plt_notificacoes_urgentes_idx; fn_aviso_urgente(tipo); fn_avisos_catalogo (cliente_aviso_entrega → público
+--       remarcar_entrega, obrigatório); fn_aviso_publico_de + remarcar_entrega; gatilhos plt_notificacoes_urgente_marca e
+--       plt_notificacoes_urgente_trava; fn_aviso_urgente_extra; fn_aviso_transmitir; fn_aviso_entrega_reprogramado; portas
+--       plt_fn_meus_avisos, plt_fn_aviso_urgente_li, plt_fn_aviso_urgente_fechar; fn_pedido_saiu_pelo_cliente;
+--       plt_fn_programar_entrega; plt_fn_aviso_entrega_responder; DADO: a permissão para João Lucas e Guilherme)
