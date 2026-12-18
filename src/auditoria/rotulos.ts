@@ -523,7 +523,17 @@ const TELAS: Record<string, string> = {
   // SESSAO-27 (D-100): o "Painel admin" virou Configurações; Auditoria e
   // Automações moram no Super admin. Os endereços antigos (que estão na
   // trilha de antes) ganham o nome de hoje.
-  '/configuracoes/equipe': 'Configurações · Gestão da equipe',
+  // ↪️ SESSAO-87: as telas novas (Configurações por área); as antigas abaixo seguem com o nome delas
+  '/configuracoes/equipe': 'Configurações · Equipe',
+  '/configuracoes/cargos': 'Configurações · Cargos e permissões',
+  '/configuracoes/integracoes': 'Configurações · Integrações',
+  '/configuracoes/motivos': 'Configurações · Motivos',
+  '/configuracoes/etiquetas-e-campos': 'Configurações · Etiquetas e campos',
+  '/configuracoes/minimos-e-reposicao': 'Configurações · Mínimos e reposição',
+  '/configuracoes/automacoes': 'Configurações · Automações',
+  '/configuracoes/auditoria': 'Configurações · Auditoria',
+  '/configuracoes/modo-espiao': 'Configurações · Modo espião',
+  '/super-admin/modo-espiao': 'Super admin · Modo espião',
   '/configuracoes/setores-e-etapas': 'Configurações · Setores e etapas',
   '/configuracoes/tempo': 'Configurações · Controle de tempo',
   '/configuracoes/estoque': 'Configurações · Estoque',
@@ -567,7 +577,8 @@ const TELAS: Record<string, string> = {
   '/comercial': 'Comercial · Painel de Recompra',
   '/dashboards': 'Dashboards · Meu desempenho',
   '/dashboards/geral': 'Dashboards · Visão do dia',
-  '/configuracoes': 'Configurações · Gestão da equipe',
+  // SESSAO-87: o pai virou a página principal (antes, levava à Equipe)
+  '/configuracoes': 'Configurações',
   '/equipe': 'Configurações · Gestão da equipe',
   '/admin': 'Configurações · Gestão da equipe',
   '/estrutura': 'Configurações · Setores e etapas',

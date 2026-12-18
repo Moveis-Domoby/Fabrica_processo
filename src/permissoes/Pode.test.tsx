@@ -52,12 +52,12 @@ describe('o menu sai das permissões', () => {
     const r = rotulos(perfilDeTeste({ permissoes: ['chat.conversar', 'dashboards.meu_desempenho.ver', 'inicio.sugestoes.enviar'] }))
     expect(r).toContain('Meu desempenho')
     expect(r).not.toContain('Expedição')
-    expect(r).not.toContain('Gestão da equipe')
+    expect(r).not.toContain('Equipe')
     expect(telasDoMenu(perfilDeTeste()).some((t) => t.menu?.grupo === 'configuracoes')).toBe(false)
   })
   it('o gestor vê a Equipe e não vê Cargos e permissões', () => {
     const r = rotulos(perfilDeTeste({ nivel: 'gestor', permissoes: ['configuracoes.equipe.ver', 'configuracoes.permissoes.ajustar'] }))
-    expect(r).toContain('Gestão da equipe')
+    expect(r).toContain('Equipe')
     expect(r).not.toContain('Cargos e permissões')
   })
   it('o admin não vê o menu do dono; o dono vê', () => {

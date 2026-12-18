@@ -57,8 +57,8 @@ describe('o guarda de cada tela', () => {
   })
 
   it('o dono abre tudo, inclusive o que ainda não está em cargo nenhum', () => {
-    abrir('/super-admin/auditoria', perfilDeTeste({ nivel: 'super_admin' }))
-    expect(screen.getByText('tela /super-admin/auditoria')).toBeInTheDocument()
+    abrir('/configuracoes/auditoria', perfilDeTeste({ nivel: 'super_admin' }))
+    expect(screen.getByText('tela /configuracoes/auditoria')).toBeInTheDocument()
   })
 
   it('endereço que não está na lista não abre para ninguém', () => {

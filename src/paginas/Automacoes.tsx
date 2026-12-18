@@ -280,7 +280,7 @@ function LinhaAutomacao({ automacao: a, nomes }: { automacao: AutomacaoResumo; n
     <li className="flex flex-col gap-2 rounded-dm-lg border border-borda bg-superficie p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Link
-          to={`/super-admin/automacoes?a=${a.id}`}
+          to={`/configuracoes/automacoes?a=${a.id}`}
           className="inline-flex min-h-toque-md items-center text-base font-semibold text-texto underline-offset-4 hover:underline"
         >
           {a.nome}
@@ -307,7 +307,7 @@ function LinhaAutomacao({ automacao: a, nomes }: { automacao: AutomacaoResumo; n
             <BotaoLigar id={a.id} ligada={a.ligada} desabilitado={a.passos_total === 0 ? 'Monte pelo menos um passo antes de ligar' : undefined} />
           )}
           <Link
-            to={`/super-admin/automacoes?a=${a.id}`}
+            to={`/configuracoes/automacoes?a=${a.id}`}
             className="inline-flex min-h-toque-md items-center rounded-dm border border-borda-forte px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
           >
             Abrir
@@ -347,7 +347,7 @@ function EditorCarregado({ chave }: { chave: string }) {
   if (consulta.isError)
     return (
       <div className="flex flex-col gap-3 p-4">
-        <Link to="/super-admin/automacoes" className="inline-flex min-h-toque-md items-center gap-2 text-sm text-texto-suave">
+        <Link to="/configuracoes/automacoes" className="inline-flex min-h-toque-md items-center gap-2 text-sm text-texto-suave">
           <ArrowLeft aria-hidden className="size-4" /> Voltar às automações
         </Link>
         <p className="rounded-dm border border-danificado-forte bg-danificado-fundo p-3 text-sm text-danificado-texto">
@@ -489,7 +489,7 @@ function Editor({ automacao, cadastrosProntos = true }: { automacao: Automacao |
       {/* A barra do topo: o único "menu" da área de trabalho */}
       <header className="flex flex-wrap items-center gap-2 border-b border-borda bg-superficie px-2 py-2 sm:px-3">
         <Link
-          to="/super-admin/automacoes"
+          to="/configuracoes/automacoes"
           aria-label="Sair do editor e voltar às automações"
           title="Voltar às automações"
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-dm text-texto hover:bg-superficie-sutil"

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,12 +16,13 @@ import {
   Plus,
   Tag,
   Trash2,
-  Wrench,
+  ListChecks,
   X,
 } from 'lucide-react'
 import { Abas, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
+import { usePermissao } from '@/permissoes/usePermissao'
 import { FiltroPill } from '@/dashboards/componentes/Filtros'
 import {
   arquivarCampo,
@@ -40,55 +41,42 @@ import { PilulaEtiqueta } from '@/utilitarios/PilulaEtiqueta'
 import { CORES_ETIQUETA, ROTULO_COR, ROTULO_TIPO_CAMPO, TIPOS_CAMPO } from '@/utilitarios/tipos'
 import type { CampoCustomizado, CorEtiqueta, Etiqueta, TipoCampo } from '@/utilitarios/tipos'
 
-// ↩️ Ajuste do dono (14/10 noite): os motivos de pausa ganharam aba própria —
-// "estão dentro de motivos de entrega, o que não faz sentido".
-// SESSAO-36 (D-146 resposta 6): + os motivos de SAÍDA do setor (lista própria).
-// SESSAO-38 (D-169): + os motivos de STAND-BY do PCP.
-// SESSAO-39 (D-173): + os motivos do botão MOVER.
-// SESSAO-43 (F2): + os motivos de CONFERÊNCIA (Considerar / Descartar um tempo).
-type AbaUtilitarios =
-  'etiquetas' | 'campos' | 'motivos' | 'pausa' | 'saida' | 'standby' | 'mover' | 'conferencia'
+// ↪️ SESSAO-87 (o dono, 17/12): "Utilitários" deixou de existir — os motivos viraram a
+// tela Motivos (as seis listas como abas) e as etiquetas e os campos, a tela
+// Etiquetas e campos. Cada aba continua com a permissão de hoje (as portas conferem).
+type AbaMotivos = 'entrega' | 'pausa' | 'saida' | 'standby' | 'mover' | 'conferencia'
+type AbaEtiquetasCampos = 'etiquetas' | 'campos'
+
+const ABAS_MOTIVOS: { valor: AbaMotivos; rotulo: string; icone: ReactNode }[] = [
+  { valor: 'entrega', rotulo: 'Da entrega', icone: <MessageSquareText aria-hidden className="size-4" /> },
+  { valor: 'pausa', rotulo: 'De pausa', icone: <Pause aria-hidden className="size-4" /> },
+  { valor: 'saida', rotulo: 'De saída', icone: <DoorOpen aria-hidden className="size-4" /> },
+  { valor: 'standby', rotulo: 'De stand-by', icone: <CirclePause aria-hidden className="size-4" /> },
+  { valor: 'mover', rotulo: 'Do Mover', icone: <ArrowRightLeft aria-hidden className="size-4" /> },
+  { valor: 'conferencia', rotulo: 'De conferência', icone: <ClipboardCheck aria-hidden className="size-4" /> },
+]
 
 /**
- * Configurações → Utilitários (SESSAO-27 · D-101 — pedido do dono: "crie uma
- * aba na página de admin chamada Utilitários, lá dentro coloque para cadastrar
- * etiquetas e campos customizados"). Só admin (a rota e as portas do banco).
- * As etiquetas e os campos são usados pelas automações do Painel super admin.
+ * Configurações › Produção › Motivos (SESSAO-87 — antes, as seis abas de motivos de
+ * Utilitários, SESSAO-27 · D-101): as listas de motivos que as telas pedem.
  */
-export function Utilitarios() {
+export function ConfigMotivos() {
   const [parametros, setParametros] = useSearchParams()
   const pedida = parametros.get('aba')
-  const aba: AbaUtilitarios =
-    pedida === 'campos' ||
-    pedida === 'motivos' ||
-    pedida === 'pausa' ||
-    pedida === 'saida' ||
-    pedida === 'standby' ||
-    pedida === 'mover' ||
-    pedida === 'conferencia'
-      ? pedida
-      : 'etiquetas'
+  const aba: AbaMotivos = ABAS_MOTIVOS.some((a) => a.valor === pedida) ? (pedida as AbaMotivos) : 'entrega'
 
   return (
     <div className="flex flex-col gap-4">
       <CabecalhoDaTela
-        titulo="Utilitários"
-        icone={<Wrench />}
-        rotuloAjuda="Para que servem os utilitários"
+        titulo="Motivos"
+        icone={<ListChecks />}
+        rotuloAjuda="Para que servem os motivos"
         ajuda={
           <span className="flex flex-col gap-2">
             <span>
-              Etiquetas são marcas coloridas que as automações põem e tiram dos cards — um card pode
-              ter várias, e elas aparecem no quadro e no tablet.
-            </span>
-            <span>
-              Campos customizados são informações a mais que você define: valem nas peças, nos
-              pedidos ou nos dois. A automação preenche, e o admin também pode preencher à mão no
-              card.
-            </span>
-            <span>
               Motivos da entrega são as frases curtas escolhidas ao marcar "não entregue", ao
-              desfazer uma entrega ou ao marcar o pedido como devolvido.
+              desfazer uma entrega, ao marcar o pedido como devolvido, na entrega parcial e ao recusar
+              um pedido de vaga.
             </span>
             <span>
               Motivos de pausa são escolhidos ao pausar um card em execução ou ao soltá-lo numa
@@ -111,66 +99,18 @@ export function Utilitarios() {
           </span>
         }
       >
-        {/* ↩️ 06/11 (varredura): as abas na linha presa do topo. */}
         <Abas
-          rotulo="O que cadastrar"
-          idBase="utilitarios"
+          rotulo="Que lista de motivos"
+          idBase="motivos"
           className="mr-auto"
           valor={aba}
-          aoMudar={(valor) =>
-            setParametros(valor === 'etiquetas' ? {} : { aba: valor }, { replace: true })
-          }
-          abas={[
-            {
-              valor: 'etiquetas',
-              rotulo: 'Etiquetas',
-              icone: <Tag aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'campos',
-              rotulo: 'Campos customizados',
-              icone: <ListPlus aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'motivos',
-              rotulo: 'Motivos da entrega',
-              icone: <MessageSquareText aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'pausa',
-              rotulo: 'Motivos de pausa',
-              icone: <Pause aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'saida',
-              rotulo: 'Motivos de saída',
-              icone: <DoorOpen aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'standby',
-              rotulo: 'Motivos de stand-by',
-              icone: <CirclePause aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'mover',
-              rotulo: 'Motivos do Mover',
-              icone: <ArrowRightLeft aria-hidden className="size-4" />,
-            },
-            {
-              valor: 'conferencia',
-              rotulo: 'Motivos de conferência',
-              icone: <ClipboardCheck aria-hidden className="size-4" />,
-            },
-          ]}
+          aoMudar={(valor) => setParametros(valor === 'entrega' ? {} : { aba: valor }, { replace: true })}
+          abas={ABAS_MOTIVOS}
         />
       </CabecalhoDaTela>
 
-      <div role="tabpanel" id="utilitarios-painel" aria-labelledby={`utilitarios-aba-${aba}`}>
-        {aba === 'etiquetas' ? (
-          <PainelEtiquetas />
-        ) : aba === 'campos' ? (
-          <PainelCampos />
-        ) : aba === 'pausa' ? (
+      <div role="tabpanel" id="motivos-painel" aria-labelledby={`motivos-aba-${aba}`}>
+        {aba === 'pausa' ? (
           <PainelMotivos listas={MOTIVOS_PAUSA} />
         ) : aba === 'saida' ? (
           <PainelMotivos listas={MOTIVOS_SAIDA} />
@@ -183,6 +123,64 @@ export function Utilitarios() {
         ) : (
           <PainelMotivos listas={MOTIVOS_ENTREGA} />
         )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Configurações › Produção › Etiquetas e campos (SESSAO-87 — antes, as duas
+ * primeiras abas de Utilitários, SESSAO-27 · D-101). Cada aba aparece para quem
+ * tem a permissão dela (as portas conferem de novo).
+ */
+export function ConfigEtiquetasCampos() {
+  const [parametros, setParametros] = useSearchParams()
+  const { pode } = usePermissao()
+  const veEtiquetas = pode('configuracoes.etiquetas.gerir')
+  const veCampos = pode('configuracoes.campos.gerir')
+  const pedida = parametros.get('aba')
+  const aba: AbaEtiquetasCampos =
+    (pedida === 'campos' && veCampos) || !veEtiquetas ? 'campos' : 'etiquetas'
+  const abas: { valor: AbaEtiquetasCampos; rotulo: string; icone: ReactNode }[] = [
+    ...(veEtiquetas ? [{ valor: 'etiquetas' as const, rotulo: 'Etiquetas', icone: <Tag aria-hidden className="size-4" /> }] : []),
+    ...(veCampos ? [{ valor: 'campos' as const, rotulo: 'Campos customizados', icone: <ListPlus aria-hidden className="size-4" /> }] : []),
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <CabecalhoDaTela
+        titulo="Etiquetas e campos"
+        icone={<Tag />}
+        rotuloAjuda="Para que servem as etiquetas e os campos"
+        ajuda={
+          <span className="flex flex-col gap-2">
+            <span>
+              Etiquetas são marcas coloridas que as automações põem e tiram dos cards — um card pode
+              ter várias, e elas aparecem no quadro e no tablet.
+            </span>
+            <span>
+              Campos customizados são informações a mais que você define: valem nas peças, nos
+              pedidos ou nos dois. A automação preenche, e o admin também pode preencher à mão no
+              card.
+            </span>
+            <span>Usado não se exclui: arquiva, e a história fica.</span>
+          </span>
+        }
+      >
+        {abas.length > 1 && (
+          <Abas
+            rotulo="O que cadastrar"
+            idBase="etiquetas-campos"
+            className="mr-auto"
+            valor={aba}
+            aoMudar={(valor) => setParametros(valor === 'etiquetas' ? {} : { aba: valor }, { replace: true })}
+            abas={abas}
+          />
+        )}
+      </CabecalhoDaTela>
+
+      <div role="tabpanel" id="etiquetas-campos-painel" aria-labelledby={`etiquetas-campos-aba-${aba}`}>
+        {aba === 'campos' ? <PainelCampos /> : <PainelEtiquetas />}
       </div>
     </div>
   )
