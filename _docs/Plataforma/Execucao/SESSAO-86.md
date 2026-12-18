@@ -42,9 +42,13 @@ Demanda: [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · handoff: [
 - **O "X" fora do canto:** `toque-seguro` põe `position: relative` e anulou o `absolute` → o botão foi para a linha do cabeçalho do cartão.
 - **No celular a pilha cobria o sino** → começa logo abaixo da barra de cima (`top-12`).
 
-## Comandos
+- **Os números do bloco colidiam** com outro bloco da bateria (pedidos 986001…986020 já usados): na bateria inteira o pedido não ganhou cartão → os do bloco viraram 986601…986604.
+- **A prova do espião** roda todas as atualizações duas vezes: na segunda, o catálogo da 82b (sem o código novo) rodou depois do ajuste do João e do Guilherme e recusou o código ("não existe no catálogo"). Em produção nenhum catálogo antigo roda de novo → a prova passou a rodar, na segunda passada, só o catálogo mais novo.
+- **O pacote inicial passou do teto** (251,9 KB > 250): o cartão importava o link da conversa e puxava a tela da rota para a abertura → o cartão virou pedaço próprio (`AvisosUrgentesNaCasca` lê o cache do sino e só carrega o cartão quando há urgente) → 241,3 KB.
+
+## Comandos e resultados
 
 - `node supabase/testes/so-bloco.mjs sessao-86-aviso-urgente.mjs` → 54 ✔.
-- `npm run test:banco` (bateria inteira, permissões, espião, varredura) — resultado no handoff.
-- `npm run lint`, `npm run build`, `npm test`.
+- `npm run test:banco` (máquina livre): a bateria principal deu **3497 ✔ e 1 ✘** — o ✘ é a medida antiga "a lista responde dentro do teto" da sessão 79 (358,8 ms, teto 300), a mesma que a 82d registrou também na main pura (392 ms); nada desta sessão toca essa lista. O bloco desta sessão todo verde na bateria (o sino com 20 mil avisos: p95 33,4 ms, teto 50). Como o `&&` para no primeiro ✘, as outras três rodaram à parte: **PERMISSÕES VERDES** (207 conferências, 6520 chamadas da matriz), **ESPIÃO VERDE** (109), **VARREDURA DE ESCRITA VERDE** (38).
+- `npm run lint` verde · `npm run build` verde (JS inicial 241,3 KB) · `npm test` 202 arquivos / 1721 testes verdes (+2 do cartão na casca depois).
 - Vitrine: `npx vite --config vite.vitrine86.config.ts --port 5186` → prints em `Handoffs/imagens/sessao86-*.png`.

@@ -59,7 +59,7 @@ Os prints são da **vitrine com o banco local** (`npx vite --config vite.vitrine
 - ✅ O catálogo de avisos tem os 43 de antes — bloco.
 - ✅ Modo espião: nada sai, o urgente do teste some com o teste — bloco.
 - ✅ Interleads falsa; nenhum WhatsApp (só o banco local e o banco de teste).
-- ✅/⚠️ tsc, lint, testes, build e a bateria — ver o reporte da fila e a seção 7.
+- ✅ tsc, lint, testes (1721 + 2), build; permissões, espião e varredura verdes; o bloco desta sessão verde na bateria. ⚠️ A bateria principal tem 1 ✘ antigo: o tempo da lista da sessão 79 (358 ms × teto 300), o mesmo que a 82d mediu na main pura — nada daqui toca essa lista.
 
 ## 5. Decisões
 
@@ -98,9 +98,9 @@ Os prints são da **vitrine com o banco local** (`npx vite --config vite.vitrine
 ## 7. Desempenho
 
 - **Abertura e sino:** nenhuma requisição a mais — a leitura direta do sino virou uma porta (a mesma única requisição), que traz junto os urgentes; o cartão lê o mesmo cache. O "Li", o "X" e a remarcação chegam pelo canal da pessoa (websocket), sem relógio.
-- **Ensaio ×100:** a porta do sino com 20 mil avisos da pessoa: **p95 8,8 ms** (teto 50); os urgentes em aberto pelo índice novo, sem varrer a tabela. A primeira versão (um CTE lido duas vezes) dava 76 ms — reescrita.
+- **Ensaio ×100:** a porta do sino com 20 mil avisos da pessoa: **p95 8,8 ms** no bloco sozinho e **33,4 ms** na bateria inteira (teto 50); os urgentes em aberto pelo índice novo, sem varrer a tabela. A primeira versão (um CTE lido duas vezes) dava 76 ms — reescrita.
 - **Escrita:** "Li"/"X" = um update por chave primária + um registro; a trava é um gatilho de uma linha.
-- **Pacote:** o cartão é pequeno e vive na casca (sem pedaço novo).
+- **Pacote:** o cartão é pedaço próprio, carregado só quando há urgente em aberto — JS inicial **241,3 KB** (teto 250; com o cartão na abertura dava 251,9).
 - Nenhuma dívida nova.
 
 ## 8. O cofre
