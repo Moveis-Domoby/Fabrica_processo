@@ -242,6 +242,9 @@ export const CATALOGO: readonly Permissao[] = [
     ['rotas.programacao.ver', 'Pode ver a programação', 'O calendário, o mapa e as rotas.', 'D', 'admin logistica'],
     ['rotas.programacao.programar', 'Pode programar um pedido', 'Escolhe o dia, o caminhão e a rota.', 'D', 'admin logistica'],
     ['rotas.programacao.desprogramar', 'Pode desprogramar', 'Tira o pedido da rota.', 'D', 'admin logistica'],
+    // SESSAO-86 (o dono, 17/12): recebe com urgência e remarca SÓ o pedido que saiu da rota pela resposta do
+    // cliente. Explícita: fora do "tudo" do Admin — nasce só para João Lucas e Guilherme, por ajuste de pessoa.
+    ['rotas.programacao.remarcar', 'Recebe e pode remarcar rota de um pedido com entrega reagendada', 'Recebe com urgência o cliente que respondeu à mensagem da entrega e põe de volta na rota o pedido que saiu por pedido dele.', 'O', '', { explicita: true }],
     ['rotas.rota.montar', 'Pode montar e ordenar a rota', 'Define a ordem das paradas.', 'D', 'admin logistica'],
     ['rotas.rota.equipe', 'Pode escolher a equipe do caminhão', 'Quem vai em cada rota.', 'D', 'admin logistica'],
     ['rotas.rota.lancar', 'Pode lançar rotas', 'Manda os pedidos prontos para Rotas.', 'D', 'admin logistica'],
@@ -408,7 +411,7 @@ export const CATALOGO: readonly Permissao[] = [
   // ----------------------------------------------------------------- AVISOS
   ...tela('avisos', 'administrativo', 'Receber avisos', [
     ['avisos.pcp', 'Recebe os avisos do PCP', 'O que muda nos pedidos do PCP.', 'D', 'admin pcp'],
-    ['avisos.logistica', 'Recebe os avisos da logística', 'Devolução, pedido cancelado com móveis e o cliente que respondeu à mensagem da entrega.', 'D', 'admin logistica'],
+    ['avisos.logistica', 'Recebe os avisos da logística', 'Devolução e pedido cancelado com móveis.', 'D', 'admin logistica'],
     ['avisos.lideranca', 'Recebe os avisos da liderança', 'Qualidade e tempo dos setores dela.', 'G', 'admin lider'],
     ['avisos.admin', 'Recebe os avisos de admin', 'Pedidos de senha e o que precisa de decisão.', 'A', 'admin'],
     // SESSAO-81 (o dono, 14/12/2026): o aviso "Peça pronta na Expedição" ganha um público próprio — quem cuida da Expedição recebe sem receber os outros avisos de admin
