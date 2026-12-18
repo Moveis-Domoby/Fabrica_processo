@@ -1362,3 +1362,8 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       e o dia inteiro fechado (fechamento sem caminhão em plt_saidas_fechadas); as portas do painel, do dia, da
 --       simulação, do pedido de vaga, da aprovação (trava pelo dia), do recusar e da abertura da capacidade recriadas
 --       com o ramo do modo média; nenhum dado mudou)
+--
+-- SESSAO-72 / 72b (17/12/2026 — moderar a chamada e gravar o tipo certo; ✅ LIGADA no banco real pela fila em 18/12/2026, 04:1x):
+-- 57. 20261217210000_plt_chat_chamada_recursos.sql  (só funções: plt_fn_chat_chamada_moderar (silenciar, silenciar todos,
+--       tirar — só quem administra o grupo, recusa do modo espião) e plt_fn_chat_gravacao_iniciar_v2 (pede chat.gravar);
+--       as duas só da chave de serviço; nenhum dado mudou)

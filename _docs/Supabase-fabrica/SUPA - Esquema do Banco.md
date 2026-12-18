@@ -21,7 +21,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 ## As notas do banco, por domínio
 
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
-- [[Banco - Chat 2.0]] (32.8 KB)
+- [[Banco - Chat 2.0]] (32.9 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (24.6 KB)
 - [[Banco - Comercial]] (19.6 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)

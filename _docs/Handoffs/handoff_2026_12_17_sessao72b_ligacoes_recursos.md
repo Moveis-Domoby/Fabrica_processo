@@ -7,7 +7,7 @@ tags: [handoff, sessao, sessao-72, sessao-72b, chat, area/chat]
 
 # 📋 Handoff — 17/12/2026 — SESSAO-72b · Ligações: o último ajuste da 72 e a junção com o sistema de hoje
 
-Demanda: [[SESSAO-72 - Chat 2.0 - Chamadas Correcoes e Recursos]] (seção "Continuação 72b") · diário: [[SESSAO-72]] (seção 72b) · portão: [[SESSAO-72 - Portao de qualidade]] (seção 72b) · o handoff da 72: [[handoff_2026_12_04_sessao72_chat_chamadas_recursos]] (o que a 72 trouxe; **para ligar, vale ESTE**). Branch `sessao-72-chat-chamadas-recursos`, com a main de 17/12 (a 85 e a 84 publicadas) juntada. **Nada aplicado nem publicado por esta sessão.**
+Demanda: [[SESSAO-72 - Chat 2.0 - Chamadas Correcoes e Recursos]] (seção "Continuação 72b") · diário: [[SESSAO-72]] (seção 72b) · portão: [[SESSAO-72 - Portao de qualidade]] (seção 72b) · o handoff da 72: [[handoff_2026_12_04_sessao72_chat_chamadas_recursos]] (o que a 72 trouxe; **para ligar, vale ESTE**). Branch `sessao-72-chat-chamadas-recursos`, com a main de 17/12 (a 85 e a 84 publicadas) juntada. **Nada aplicado nem publicado por esta sessão** (o publicador ligou tudo em 18/12/2026 — §4).
 
 ## 1. O que foi feito
 - **A junção:** os recursos da 72 (chat, reações, mão, rabiscos, pessoas, fixar, atalhos, a gravação mais leve) por cima da 85 (a janela que só toca de verdade, a reprise só do que faltou, câmera e microfone pedidos no clique). Os testes da 85 passam sem mudança.
@@ -38,11 +38,11 @@ Antes: o publicador liga a atualização do banco, as duas funções e o site (�
 - `select to_regprocedure('public.plt_fn_chat_chamada_moderar(uuid,bigint,text,uuid)'), to_regprocedure('public.plt_fn_chat_gravacao_iniciar_v2(uuid,bigint,text,boolean)')` → as duas **nulas** (ainda não existem)
 - a última atualização ligada é a da 84 (`20261217100000`) ou a da 82d (`20261217200000`); esta vem depois das duas.
 
-**1 · Banco:** só `supabase/migrations/20261217210000_plt_chat_chamada_recursos.sql` (`--so`). **Duas funções novas e as permissões delas; nenhum dado gravado, mudado ou apagado** (não há `insert`/`update`/`delete` fora dos corpos das funções — a bateria confere) → não precisa de autorização de dados. Roda duas vezes sem erro.
+✅ ligado pela fila em 18/12/2026 04:1x (antes: 0 chamadas vivas, 0 gravações em curso, as duas portas nulas; depois: as duas existem, logado não executa e a chave de serviço sim, varredura de permissão 0 linhas, Tiny intacto) — **1 · Banco:** só `supabase/migrations/20261217210000_plt_chat_chamada_recursos.sql` (`--so`). **Duas funções novas e as permissões delas; nenhum dado gravado, mudado ou apagado** (não há `insert`/`update`/`delete` fora dos corpos das funções — a bateria confere) → não precisa de autorização de dados. Roda duas vezes sem erro.
 **Depois do banco (só leitura):** as duas `to_regprocedure` acima **não nulas**; `has_function_privilege('authenticated', '<as duas>', 'execute')` → **false** e `service_role` → **true**; a varredura de permissão (a do portão das permissões) → **0 linhas**; ler `storage.objects` como logado sem erro.
 
-**2 · Funções:** `chat-chamada` e `chat-gravacao` (com a conferência de token de cada uma como está hoje). A `chat-gravacao` passa a chamar a porta nova (`…_v2`); a antiga continua no banco e sai numa limpeza.
-**3 · Site:** o merge na main publica.
+✅ ligado pela fila em 18/12/2026 04:2x — **2 · Funções:** `chat-chamada` e `chat-gravacao` (com a conferência de token de cada uma como está hoje). A `chat-gravacao` passa a chamar a porta nova (`…_v2`); a antiga continua no banco e sai numa limpeza.
+✅ ligado pela fila em 18/12/2026 04:3x (merge na main) — **3 · Site:** o merge na main publica.
 **Depois, no ar:** entrar com o usuário de teste, abrir a tela de entrada e o chat — sem erro no console. **Não ligar para ninguém.**
 **Não tocar:** as três chaves de Configurações → Chat (ligadas), os segredos, o n8n (a conversão da voz para MP4 continua preparada e desligada).
 
