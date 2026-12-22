@@ -79,7 +79,7 @@ select md5(string_agg(id::text||':'||array_to_string(permissoes_efetivas, ','), 
 **Conferência no ar:** Fábrica › Produtos › Modelos com os 69 rascunhos; a aba Produtos do Tiny com a contagem; e `select public.plt_fn_modelos_cobertura()` para os números do item 9.
 
 ## 7. Desempenho
-Abertura da tela: **1 requisição** (a lista, com quantos esperam); aba, detalhe, "Ver mais": 1 cada; fotos sem leitura a mais; nenhum relógio. Ensaio ×100 (7.000 modelos, 30.000 versões, 21.400 móveis): lista 18 ms, busca 22 ms, detalhe 4 ms; produtos do Tiny 117 ms e 276 ms — **dívida registrada** (a tabela da integração não tem índice de nome; no real são 205 móveis). Crescimento: ~48 MB ×100 → **~0,5 MB no tamanho real** (meta < 5 MB). JS inicial 241 KB (teto 250); a tela num pedaço de 8,3 KB.
+Abertura da tela: **1 requisição** (a lista, com quantos esperam); aba, detalhe, "Ver mais": 1 cada; fotos sem leitura a mais; nenhum relógio. Ensaio ×100 (7.000 modelos, 30.000 versões, 21.400 móveis): lista 18 ms, busca 22 ms, detalhe 4 ms; produtos do Tiny 85 ms e 76 ms (a sugestão uma vez por nome da página — review r1) — **dívida registrada** (a tabela da integração não tem índice de nome; no real são 205 móveis). Crescimento: ~48 MB ×100 → **~0,5 MB no tamanho real** (meta < 5 MB). JS inicial 241 KB (teto 250); a tela num pedaço de 8,3 KB.
 
 ## 8. O cofre
 Ver o resumo do verificador no reporte da fila. Notas: a demanda, a Ordem, este handoff, o diário, as decisões D-700…D-718, o contrato, a seção nova em [[PLT - API Aberta]], [[Banco - Produtos e Modelos]] (a área nova `produtos` no verificador), [[MOC - Produtos]] e a linha no mapa do projeto, a seção do menu em [[MOC - Interface e Navegacao]], E-470 e A-370/A-371, a dívida da 88.
