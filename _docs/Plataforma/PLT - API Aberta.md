@@ -134,6 +134,17 @@ aos outros. **Atenção:** o card também troca de coluna em
 em MONTANDO, ou MONTANDO → LIMPEZA E EMBALAGEM; quem precisa de toda entrada e
 saída de uma coluna assina os dois tipos.
 
+## ↪️ SESSAO-88 — as rotas de modelos (o FACTORY)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/modelos` | recebe o **pacote do móvel** (o contrato: [[PLT - Pacote do Movel (contrato com o Factory)]]): 201 novo (`pendente`), 200 repetido, 409 versão menor ou igual com outro conteúdo, 413 grande demais, 422 fora do contrato (com o `campo`), 429 envios demais (20 por minuto por chave, com `tente_em_segundos`) |
+| GET | `/modelos/:codigo` | a situação: a última versão recebida com aquele código (e o motivo, se recusada) e a aprovada que vale; 404 se não existe |
+
+- **Escopo novo `modelos`** ([[D-705 - O escopo modelos na chave da API fechado nos dois sentidos|D-705]]), fechado nos dois sentidos (`supabase/functions/api/escopo.ts`): só a chave `modelos` usa `/modelos` (leitura e escrita → 403) e a chave `modelos` recebe 403 em **todas** as outras rotas, inclusive as de leitura. Sem chave → 401, como sempre.
+- **A gravação:** o arquivo vai ao armário privado `plt-modelos` (compactado) **antes** da linha no banco; se a linha falha, o que subiu é apagado. O caminho do arquivo é o próprio conteúdo (código, versão e impressão): reenviar reaproveita. O validador e o caminho são **os mesmos** da carga inicial (`supabase/functions/_shared/pacote-do-movel.ts`).
+- **O registro:** toda chamada de `/modelos` (e toda chamada barrada de uma chave `modelos`) vai para o registro de atividade (`modelo_api`: a chave, o método, o código, a versão, o status e o resultado — **nunca o corpo**). As tabelas: [[Banco - Produtos e Modelos]].
+
 ## O que a API NÃO faz (de propósito)
 
 - Não lê nada do Tiny (a plataforma só recebe — D-31/D-33).

@@ -15,6 +15,8 @@
 //   DELETE /api/cards/:id                   · arquivar (exclusão lógica)
 //   POST   /api/automacoes/:id/disparar     · SESSAO-27: dispara uma automação
 //                                             "Chamada de fora" (ligada)
+//   POST   /api/modelos                     · SESSAO-88: o pacote do móvel (o FACTORY)
+//   GET    /api/modelos/:codigo             · SESSAO-88: a situação do modelo
 //
 // Regras que NÃO vivem aqui: append-only, iniciar-antes-de-finalizar, limite
 // por pessoa, DANIFICADO automático — tudo é TRIGGER no banco (M-14) e vale
@@ -23,9 +25,17 @@
 //
 // A chave: valor `pltk_…` mostrado UMA vez no admin; aqui só o sha256 dela é
 // comparado com plt_chaves_api. Escopo `leitura` só faz GET; `escrita` faz
-// tudo. Chave inválida → 401 + log (critério da demanda).
+// tudo nas rotas antigas; `modelos` (SESSAO-88) só as rotas /modelos — fechado
+// nos dois sentidos (./escopo.ts). Chave inválida → 401 + log.
 // ============================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { decidirEscopo, ehRotaDeModelos, type Escopo } from './escopo.ts'
+import {
+  LIMITES,
+  portaDoSupabase,
+  receberPacote,
+  type ClienteSupabase,
+} from '../_shared/pacote-do-movel.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -62,7 +72,7 @@ async function sha256Hex(texto: string): Promise<string> {
 interface Chave {
   id: number
   nome: string
-  escopo: 'leitura' | 'escrita'
+  escopo: Escopo
 }
 
 /** Confere a chave do header. Inválida/revogada → null (o chamador loga). */
@@ -97,6 +107,93 @@ async function pedidoPorNumero(numero: number): Promise<{ id: number } | null> {
 }
 
 // ----------------------------------------------------------------------------
+// SESSAO-88 · /modelos — o pacote do móvel (contrato em _docs/Plataforma/PLT -
+// Pacote do Movel (contrato com o Factory).md). O validador e o caminho da
+// gravação são os mesmos da carga inicial (../_shared/pacote-do-movel.ts).
+// ----------------------------------------------------------------------------
+/** Toda chamada de /modelos vai para o registro (a chave, o código, a versão, o resultado — nunca o corpo). */
+async function registrarModelo(chave: Chave, metodo: string, codigo: string | null, versao: number | null,
+                               status: number, resultado: string): Promise<void> {
+  const { error } = await servidor.rpc('plt_fn_modelo_api_registrar', {
+    p_chave_id: chave.id,
+    p_chave_nome: chave.nome,
+    p_metodo: metodo,
+    p_codigo: codigo,
+    p_versao: versao,
+    p_status: status,
+    p_resultado: resultado,
+  })
+  if (error) console.error('api: não deu para registrar a chamada de modelos', error.message)
+}
+
+const portaDoServidor = portaDoSupabase(servidor as unknown as ClienteSupabase)
+
+async function rotaDeModelos(req: Request, rota: string[], chave: Chave): Promise<Response> {
+  const codigoDaRota = rota[1] ?? null
+  try {
+    // GET /modelos/:codigo — a situação (a última recebida e a aprovada que vale)
+    if (req.method === 'GET' && codigoDaRota && rota.length === 2) {
+      const codigo = decodeURIComponent(codigoDaRota)
+      const { data, error } = await servidor.rpc('plt_fn_modelo_situacao', { p_codigo: codigo })
+      if (error) throw error
+      if (!data) {
+        await registrarModelo(chave, 'GET', codigo, null, 404, 'não existe')
+        return erro(404, `O modelo ${codigo} não existe no sistema.`)
+      }
+      await registrarModelo(chave, 'GET', codigo, null, 200, 'consultado')
+      return resposta(200, data)
+    }
+
+    // POST /modelos — o pacote
+    if (req.method === 'POST' && rota.length === 1) {
+      const { data: espera, error: erroVez } = await servidor.rpc('plt_fn_modelo_api_vez', { p_chave_id: chave.id })
+      if (erroVez) throw erroVez
+      if (Number(espera) > 0) {
+        await registrarModelo(chave, 'POST', null, null, 429, 'envios demais')
+        return resposta(429, {
+          erro: 'Envios demais em pouco tempo. Espere e mande de novo.',
+          tente_em_segundos: Number(espera),
+        })
+      }
+      const declarado = Number(req.headers.get('content-length') ?? 0)
+      if (declarado > LIMITES.pacoteBytes) {
+        await registrarModelo(chave, 'POST', null, null, 413, 'grande demais')
+        return erro(413, 'O pacote passa de 4 MB.')
+      }
+      const bytes = new Uint8Array(await req.arrayBuffer())
+      if (bytes.length > LIMITES.pacoteBytes) {
+        await registrarModelo(chave, 'POST', null, null, 413, 'grande demais')
+        return erro(413, 'O pacote passa de 4 MB.')
+      }
+      let corpo: unknown
+      try {
+        corpo = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+      } catch {
+        await registrarModelo(chave, 'POST', null, null, 422, 'corpo não é JSON')
+        return resposta(422, { erro: 'O corpo não é JSON válido em UTF-8.', campo: '(corpo)' })
+      }
+      const modelo = (corpo as { modelo?: { codigo?: unknown; versao?: unknown } } | null)?.modelo
+      const codigo = typeof modelo?.codigo === 'string' ? modelo.codigo.slice(0, 60) : null
+      const versao = typeof modelo?.versao === 'number' && Number.isInteger(modelo.versao) ? modelo.versao : null
+      const r = await receberPacote(portaDoServidor, corpo, bytes.length, { origem: 'factory', chaveId: chave.id })
+      const resultado =
+        r.status === 201 || r.status === 200
+          ? `${r.corpo.situacao}${r.status === 200 ? ' (repetido)' : ''}`
+          : `${'campo' in r.corpo && r.corpo.campo ? `${r.corpo.campo}: ` : ''}${r.corpo.erro}`
+      await registrarModelo(chave, 'POST', codigo, versao, r.status, resultado)
+      return resposta(r.status, r.corpo)
+    }
+
+    await registrarModelo(chave, req.method, codigoDaRota, null, 404, 'rota desconhecida')
+    return erro(404, 'Rota desconhecida. Use POST /modelos ou GET /modelos/<codigo>.')
+  } catch (excecao) {
+    console.error('api: erro inesperado em /modelos', excecao)
+    await registrarModelo(chave, req.method, codigoDaRota, null, 500, 'erro inesperado')
+    return erro(500, 'Erro inesperado. Tente de novo.')
+  }
+}
+
+// ----------------------------------------------------------------------------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
 
@@ -111,10 +208,15 @@ Deno.serve(async (req) => {
     console.error(`api: chave inválida ou ausente — ${req.method} ${url.pathname}`)
     return erro(401, 'Chave de API inválida, revogada ou ausente (header X-Chave-API).')
   }
-  if (req.method !== 'GET' && chave.escopo !== 'escrita') {
-    console.error(`api: chave "${chave.nome}" (leitura) tentou ${req.method} ${url.pathname}`)
-    return erro(403, 'Esta chave é só de leitura.')
+  const barrado = decidirEscopo(chave.escopo, req.method, rota)
+  if (barrado) {
+    console.error(`api: chave "${chave.nome}" (${chave.escopo}) barrada em ${req.method} ${url.pathname}`)
+    if (ehRotaDeModelos(rota) || chave.escopo === 'modelos') {
+      await registrarModelo(chave, req.method, rota[1] ?? null, null, barrado.status, barrado.erro)
+    }
+    return erro(barrado.status, barrado.erro)
   }
+  if (ehRotaDeModelos(rota)) return await rotaDeModelos(req, rota, chave)
 
   let corpo: Json = {}
   if (req.method === 'POST') {
