@@ -25,6 +25,10 @@ tags: [mapa, moc, area/interface]
 - **07** · [[SESSAO-07 - Tela do Setor Tablet]] · [[handoff_2026_08_28_sessao07_tela_setor|handoff]]
 - **01** · [[SESSAO-01 - Fundacao do Repo e Design System]] · [[handoff_2026_08_24_sessao01_fundacao|handoff]]
 
+## ↪️ SESSAO-88 — a seção nova do menu: Fábrica › Produtos
+
+O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fabrica/produtos/modelos`; a aba "Produtos do Tiny" vai no endereço, `?aba=tiny`), na permissão "ver os modelos" ([[D-711 - Modelos em Fabrica Produtos|D-711]]). A seção aparece sozinha (o menu monta as seções pela lista de telas). Mapa da área: [[MOC - Produtos]].
+
 <!-- gerado:inicio -->
 ## Decisões vigentes (9)
 

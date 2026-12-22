@@ -182,6 +182,7 @@ const ONDE_LER = {
   'painel-chat-automacoes': { banco: ['Chat Tarefas'], memoria: ['Regras de Negocio', 'Front Telas'], design: ['Meu Painel Chat'] },
   interface: { banco: [], memoria: ['Front Telas', 'Testes e Validacao'], design: ['Design - '] },
   processo: { banco: [], memoria: ['Processo de Sessao', 'Git Shell', 'Modelos Formulas'], design: [] },
+  produtos: { banco: ['Produtos e Modelos'], memoria: ['Desempenho', 'Acesso Seguranca'], design: ['Estoque e PCP'] },
 };
 // compacto = as provisórias só com a ligação (sem o título) e as vigentes com o título curto (SESSAO-82d), quando o mapa passaria do teto
 // (subida de 25/11: a Logística passou de 50 provisórias; o título de cada uma está no índice das decisões)

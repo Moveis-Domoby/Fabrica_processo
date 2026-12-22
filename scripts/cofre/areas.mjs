@@ -18,6 +18,8 @@ export const AREAS = {
   'painel-chat-automacoes': { nome: 'Meu Painel Chat e Automacoes', titulo: 'Meu Painel, Chat e Automações' },
   interface: { nome: 'Interface e Navegacao', titulo: 'Interface e Navegação' },
   processo: { nome: 'Processo de Trabalho', titulo: 'Processo de Trabalho' },
+  // SESSAO-88: Fábrica › Produtos (os modelos do FACTORY, o 3D, o preço)
+  produtos: { nome: 'Produtos', titulo: 'Produtos' },
 };
 
 export const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -38,6 +40,7 @@ const P = {
   'publicacao-infra': ['publicac', 'deploy', 'vercel', 'supabase', 'banco', 'cron', 'versao', 'recarreg', 'aplicativo', 'branch', 'tabela', 'websocket', 'indices?', 'rotina da madrugada', 'stack'],
   'painel-chat-automacoes': ['meu painel', 'tarefas?', 'chat', 'mensage', 'avisos?', 'notificac', 'automac', 'sugest(ao|oes) de melhoria', 'tech', 'delegac', 'subtarefa', 'aniversari', 'bolinha', 'utilitarios'],
   interface: ['telas?', 'menu', 'temas?', 'layout', 'navegac', 'botao', 'cabecalho', 'busca geral', 'lupa', 'interface', 'icone', 'abas?', 'rolagem', 'configuracoes', 'filtro', 'foto', 'imagens?'],
+  produtos: ['factory', 'modelos? do', 'pacote do movel', 'parizot', 'visualizador', 'sketchup', 'upmob'],
   processo: ['sessao', 'sessoes', 'bloco', 'prompt', 'claude code', 'metodo', 'demanda', 'provisorias', 'respostas do dono', 'documentac', 'cofre'],
 };
 const RE = Object.fromEntries(

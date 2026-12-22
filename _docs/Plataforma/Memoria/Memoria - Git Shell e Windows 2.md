@@ -123,3 +123,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-436
 
 - [2026-12-17] **E-436** (Claude Code, SESSAO-84, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` antes de rodar um teste** (o shell voltou sozinho para a mesa; sem estrago). E um roteiro de troca com `\d` e crases num texto de JavaScript dentro de um heredoc não achou o trecho (o arquivo não foi gravado: a troca falhou antes). **Correção:** `npx --prefix <mesa> vitest run --root <mesa> …` em vez de `cd`; para trocar trecho com barra invertida ou crase, a ferramenta de edição de arquivo — e o roteiro sempre lança erro quando não acha (assim nada sai pela metade).
+
+### E-470
+
+- [2026-12-22] **E-470** (Claude Code, SESSAO-88, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd "$W" &&` para rodar um `node -e` que importava um arquivo pelo caminho relativo** (montar o exemplo do pacote). Sem estrago (o shell era da própria mesa). E dois roteiros de troca com crases e `${…}` dentro de `node -e` entre aspas duplas no Bash morreram com "bad substitution" (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo). **Correção:** caminho absoluto no `import()` (`file:///…`) em vez de `cd`; troca com crase ou `${` vai pela ferramenta de editar ou por um roteiro num arquivo (heredoc com aspas simples), nunca dentro de `node -e "…"`.

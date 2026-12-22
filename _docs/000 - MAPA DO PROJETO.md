@@ -34,6 +34,7 @@ tags: [mapa, indice, moc]
 | Auditoria e Logs | [[MOC - Auditoria e Logs]] | o rastro de toda atividade |
 | Publicação e Infra | [[MOC - Publicacao e Infra]] | banco, migrations, Vercel, rotinas agendadas |
 | Meu Painel, Chat e Automações | [[MOC - Meu Painel Chat e Automacoes]] | Meu Painel, tarefas, chat, avisos, automações, Tech |
+| Produtos | [[MOC - Produtos]] | os modelos do FACTORY, a aprovação, a ligação com o Tiny (depois: 3D, preço) |
 | Interface e Navegação | [[MOC - Interface e Navegacao]] | navegação, menu, cabeçalho, temas, busca |
 | Processo de Trabalho | [[MOC - Processo de Trabalho]] | o método, as regras, o próprio cofre |
 

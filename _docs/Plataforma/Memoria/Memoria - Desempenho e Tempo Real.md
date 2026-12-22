@@ -77,3 +77,11 @@ tags: [memoria, aprendizado, tema/desempenho]
 ### A-302
 
 - [2026-12-04] **A-302** (Claude Code, SESSAO-72) · **O pacote inicial cresce sem mudar uma linha dele — pelos NOMES de pedaços novos na lista de pré-carga:** a tela da chamada (preguiçosa) passou a importar direto o painel da conversa e o painel de emojis, que já moravam no pedaço do balão; o empacotador rachou o que eles dividiam (a lista de conversas, as preferências de emoji, as bandeiras, ícones) em pedaços novos, e cada nome entrou na lista de pré-carga do arquivo de entrada: +321 bytes comprimidos sem nenhum código novo no início. *Correção:* importar pela MESMA porta que já existia (o `ConteudoDoBalao`, que ganhou a exportação preguiçosa do painel de emojis), ícone exclusivo no lugar de um que outro pedaço usa, e medir pela soma exata dos arquivos iniciais (não só o número com uma casa): ficou em +15 bytes. Modelo: ao importar de uma tela preguiçosa um módulo de OUTRA tela preguiçosa, importe o mesmo módulo de entrada que ela usa.
+
+### A-370
+
+- [2026-12-22] **A-370** (Claude Code, SESSAO-88) · **"O mais parecido pelo nome" = índice GiST trigram e `order by nome <-> alvo limit 1`, nunca `%` + `similarity` ordenando todos.** O ensaio ×100 da sugestão (7.000 modelos em famílias de nomes parecidos — o pior caso real: 69 nomes × 100) deu **45 s** por página com GIN + `%` (cada linha casava com milhares) e **117 ms** com GiST + `<->` (a distância vem do índice). E o nome normalizado (expressões regulares) só nas linhas da página, nunca na ordenação de todas.
+
+### A-371
+
+- [2026-12-22] **A-371** (Claude Code, SESSAO-88) · **Vitrine de tela nova sem tocar a produção = banco local semeado pelo MESMO caminho da porta** (`vitrine-s88`): a carga inicial e os pacotes de exemplo entram por `receberPacote` com uma porta de PGlite, e a tela de verdade roda contra as portas do banco local. Pegou três defeitos de tela que os testes não pegam (o campo de busca espremido ao lado da caixa de marcar, o resumo repetido na primeira versão, a janela de confirmação com o corpo vazio).

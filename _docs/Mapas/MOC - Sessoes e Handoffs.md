@@ -12,10 +12,11 @@ tags: [mapa, moc, sessoes, handoffs]
 ## Sessões (a mais nova primeiro)
 
 - **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] · [[SESSAO-76c|diário]] — ✅ no ar 14/12: o juiz das permissões (publicou 74+75+76)
-- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — 🔨 no ramo, não sobe sozinha (a dívida do espião das portas que gravam zerada, a varredura de escrita, o ambiente de teste local e a matriz de navegador para a 76a e a 76b)
-- **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — 🔨 no ramo, sobe só junto com a 74 e a 76 (a 74 na main de hoje, o Comercial e o disparo nas permissões, a base do modo espião)
+- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — ✅ no ar 14/12 (publicada pela 76c)
+- **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (publicada pela 76c)
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila) (a capa reage ao mouse; a faixa da capa rola junto na janela)
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar (retirada fora da Programação, selos do pedido esquecido, etapa ENTREGUE desativada, não entregue com data, aviso diário)
+- **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — 📦 no ramo (22/12; modelos do FACTORY)
 - **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] · [[SESSAO-85|diário]] — 📦 no ramo (17/12; ligações: janela fantasma, câmera e microfone)
 - **82c** · [[SESSAO-82c - Vendedores Ligados ao Tiny]] · [[handoff_2026_12_14_sessao82c_vendedores_ligados_ao_tiny|handoff]] · [[SESSAO-82c|diário]] — ✅ no ar (15/12; só dados: Gabriel e Géssica ligados ao Tiny)
 - **84** · [[SESSAO-84 - Variavel de Data nas Mensagens]] · [[handoff_2026_12_17_sessao84_variavel_de_data|handoff]] · [[SESSAO-84|diário]] — ✅ no ar (17/12)

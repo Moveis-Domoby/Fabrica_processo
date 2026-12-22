@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**604 decisões** · 222 vigentes · 322 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-651.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**623 decisões** · 229 vigentes · 334 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-719.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -608,6 +608,28 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
+### Produtos (19) — [[MOC - Produtos]]
+
+- [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
+- [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
+- [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0 ⏳
+- [[D-703 - O contrato do pacote do movel versao 1|D-703]] · O contrato do pacote do móvel, versão 1 ⏳
+- [[D-704 - A miniatura do modelo mora no armario publico das fotos|D-704]] · A miniatura do modelo mora no armário público das fotos de produto ⏳
+- [[D-705 - O escopo modelos na chave da API fechado nos dois sentidos|D-705]] · O escopo "modelos" na chave da API, fechado nos dois sentidos ⏳
+- [[D-706 - Um produto do Tiny tem no maximo um modelo|D-706]] · Um produto do Tiny tem no máximo um modelo; um modelo serve a vários produtos ⏳
+- [[D-707 - A sugestao pelo nome nunca liga sozinha|D-707]] · A sugestão pelo nome nunca liga sozinha ⏳
+- [[D-708 - Os tetos do pacote e o limite de 20 envios por minuto|D-708]] · Os tetos do pacote e o limite de 20 envios por minuto ⏳
+- [[D-709 - A versao aprovada vale ate outra ser aprovada|D-709]] · A versão aprovada vale até outra ser aprovada; a pendente mais nova substitui a mais antiga ⏳
+- [[D-710 - As permissoes dos modelos nascem so no Admin completo e no Super admin|D-710]] · As permissões dos modelos nascem só no Admin completo e no Super admin ⏳
+- [[D-711 - Modelos em Fabrica Produtos|D-711]] · O nome e o lugar: "Modelos", em Fábrica › Produtos ⏳
+- [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
+- [[D-713 - Nas pecas do movel manda o modelo|D-713]] · Nas peças do móvel, manda o modelo
+- [[D-714 - O pacote que chega so vale depois de aprovado|D-714]] · O pacote que chega só vale depois de aprovado no sistema
+- [[D-715 - O preco e calculado pelo sistema|D-715]] · O preço é calculado pelo sistema
+- [[D-716 - O Parizot nunca tem acesso ao codigo do sistema|D-716]] · O Parizot nunca tem acesso ao código do sistema
+- [[D-717 - Cada coisa do FACTORY no seu lugar|D-717]] · Cada coisa do FACTORY no seu lugar
+- [[D-718 - Tres tabelas novas para os modelos|D-718]] · Três tabelas novas para os modelos (nenhuma existente serve) ⏳
+
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
 - [[D-003 - Destino do card manual hoje automacao via API amanha|D-3]] · Destino do card: manual hoje, automação via API amanhã → [[D-059 - Quadros de producao so por arrasto o unico botao e Concluir|D-59]], [[D-099 - A automacao pode mover o card sozinha e serve para tudo quem|D-99]]
@@ -673,7 +695,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-699 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
