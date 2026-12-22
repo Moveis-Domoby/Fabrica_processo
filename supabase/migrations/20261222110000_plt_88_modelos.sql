@@ -1089,6 +1089,18 @@ begin
     select b.*, plt_privado.fn_modelo_nome_normal(plt_privado.fn_produto_sem_cor(b.descricao)) as alvo,
            case when v_alvo is not null then extensions.similarity(b.descricao, v_alvo) end as perto
       from base b
+  ), sugestoes as (
+    -- a sugestão UMA vez por nome (as cores do mesmo móvel têm o mesmo nome sem a cor),
+    -- só para as linhas sem modelo da página (o "mais parecido" pelo índice GiST — A-370)
+    select a.alvo, y.id, y.codigo, y.nome, y.nota
+      from (select distinct q.alvo from pagina q where q.modelo_id is null and q.alvo <> '') a
+      cross join lateral (
+        select x.id, x.codigo, x.nome, extensions.similarity(x.nome_normal, a.alvo) as nota
+          from public.plt_modelos x
+         where x.unido_a_id is null and (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
+         order by x.nome_normal operator(extensions.<->) a.alvo
+         limit 1) y
+     where y.nota >= 0.5
   )
   select coalesce(jsonb_agg(jsonb_build_object(
            'tiny_id', p.tiny_id, 'codigo', p.codigo, 'descricao', p.descricao, 'imagem', p.imagem_caminho,
@@ -1100,15 +1112,7 @@ begin
     into v_itens, v_n
     from pagina p
     left join public.plt_modelos m on m.id = p.modelo_id
-    left join lateral (
-      select y.* from (
-        select x.id, x.codigo, x.nome, extensions.similarity(x.nome_normal, p.alvo) as nota
-          from public.plt_modelos x
-         where p.modelo_id is null and p.alvo <> ''
-           and x.unido_a_id is null and (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
-         order by x.nome_normal operator(extensions.<->) p.alvo
-         limit 1) y
-       where y.nota >= 0.5) s on true;
+    left join sugestoes s on p.modelo_id is null and s.alvo = p.alvo;
 
   if v_n > v_lim then
     v_itens := v_itens - v_lim;
