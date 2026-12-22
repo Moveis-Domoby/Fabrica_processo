@@ -34,7 +34,7 @@ function regraDe(corpo) {
   for (const [col, d] of Object.entries(COLUNAS)) if (new RegExp(`\\b${col}\\b`).test(c.replace(/'super_admin'/g, '').replace(/papel_no_fluxo/g, ''))) r.add(d)
   return [...r]
 }
-const codigosDe = (corpo) => [...new Set([...semComentario(corpo).matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super)\.[a-z_.]+[a-z])'/g)].map((m) => m[1]))]
+const codigosDe = (corpo) => [...new Set([...semComentario(corpo).matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super|produtos)\.[a-z_.]+[a-z])'/g)].map((m) => m[1]))]
 const ALCANCE = (corpo) => {
   const c = semComentario(corpo)
   return [c.includes('fn_pode_no_setor') || c.includes('fn_aparelho_no_setor') || c.includes('pode_no_setor') ? 'setores da pessoa' : '',

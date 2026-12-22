@@ -165,7 +165,7 @@ conferir(JSON.stringify(doBanco) === JSON.stringify(doCodigo), `as ${doCodigo.le
 conferir(new Set(CODIGOS).size === CODIGOS.length && CODIGOS.every((c) => /^[a-z_]+(\.[a-z_]+)+$/.test(c)), 'nenhum código repetido ou torto')
 const FORA_DA_CONTA = new Set(['fn_catalogo', 'fn_permissoes_da_regra'])
 const textoBanco = FUNCOES.filter((f) => !FORA_DA_CONTA.has(f.nome)).map((f) => semComentario(f.corpo)).join('\n') + POLITICAS.map((p) => p.corpo).join('\n') + politicas74
-const usados = new Set([...textoBanco.matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super)\.[a-z_.]+[a-z])'/g)].map((m) => m[1]))
+const usados = new Set([...textoBanco.matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super|produtos)\.[a-z_.]+[a-z])'/g)].map((m) => m[1]))
 usados.delete('pedidos.pesquisa.php') // endereço da API do Tiny
 const inexistentes = [...usados].filter((c) => !POR.has(c))
 conferir(inexistentes.length === 0, `os ${usados.size} códigos citados no banco existem no catálogo`, inexistentes.join(', '))

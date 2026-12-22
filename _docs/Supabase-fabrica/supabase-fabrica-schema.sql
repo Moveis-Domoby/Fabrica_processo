@@ -1367,3 +1367,14 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 57. 20261217210000_plt_chat_chamada_recursos.sql  (só funções: plt_fn_chat_chamada_moderar (silenciar, silenciar todos,
 --       tirar — só quem administra o grupo, recusa do modo espião) e plt_fn_chat_gravacao_iniciar_v2 (pede chat.gravar);
 --       as duas só da chave de serviço; nenhum dado mudou)
+--
+-- SESSAO-88 (22/12/2026 — Fábrica › Produtos: o pacote do móvel e a porta do FACTORY; ⏳ só no ramo, sobe DEPOIS da 86 e da 87):
+-- 58. 20261222100000_plt_88_catalogo.sql  (GERADO: fn_catalogo() com as 3 permissões novas produtos.modelos.ver, .aprovar e
+--       .ligar — grupo produtos, nível admin; recalcula a conta pronta de quem tem cargo: só o "tudo" do Admin completo as ganha)
+-- 59. 20261222110000_plt_88_modelos.sql  (só estrutura: plt_chaves_api_escopo_ck com 'modelos' (troca a regra sem nome, validada);
+--       as tabelas plt_modelos (projeção das versões por gatilho), plt_modelo_versoes e plt_modelo_produtos (a ligação, sem
+--       chave estrangeira para produtos), as três no modo espião (fn_espiao_tabelas recriada da 82b + 3); as travas, a projeção,
+--       o nome normalizado com índice GiST trigram; as portas da API (vez, conferir, receber, registrar, situação, cobertura —
+--       só a chave de serviço) e as da tela (lista, detalhe, aprovar, recusar, ligar, desligar, unir, produtos do Tiny);
+--       o armário privado plt-modelos. Nenhum dado gravado, mudado ou apagado. Os 69 rascunhos entram depois pelo roteiro
+--       scripts/produtos/carga-inicial-factory.mjs, rodado pelo publicador.)

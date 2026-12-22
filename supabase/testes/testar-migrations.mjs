@@ -29207,6 +29207,9 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // duas portas novas da chave de serviço
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-88 · o pacote do móvel: a porta do FACTORY (o mesmo caminho da função), a carga inicial, a tela, as permissões e o ensaio ×100
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

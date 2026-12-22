@@ -49,6 +49,8 @@ export const GRUPOS = {
   logistica: 'Logística',
   rotas: 'Rotas',
   comercial: 'Comercial',
+  // SESSAO-88: Fábrica › Produtos (os modelos do FACTORY)
+  produtos: 'Produtos',
   dashboards: 'Dashboards',
   chat: 'Chat',
   inicio: 'Afazeres e sugestões',
@@ -213,6 +215,14 @@ export const CATALOGO: readonly Permissao[] = [
     ['pedidos.pedido.devolver', 'Pode devolver o pedido', 'Registra a devolução do pedido.', 'D', 'admin logistica'],
     ['pedidos.tiny.ver', 'Pode ver os dados do Tiny no pedido', 'Pagamento, nota e observações que vêm do Tiny.', 'D', 'admin logistica'],
     ['pedidos.campos.preencher', 'Pode preencher os campos do pedido', 'Os campos criados em Configurações.', 'D', 'admin logistica'],
+  ]),
+
+  // --------------------------------------------------------------- PRODUTOS
+  // SESSAO-88: os modelos que o FACTORY manda. Nascem só no Admin completo (o "tudo") e no Super admin.
+  ...tela('produtos', 'producao', 'Modelos', [
+    ['produtos.modelos.ver', 'Pode ver os modelos', 'A lista dos modelos do FACTORY, as versões e os produtos do Tiny ligados.', 'A', ''],
+    ['produtos.modelos.aprovar', 'Pode aprovar e recusar modelos', 'Aprova ou recusa a versão que chegou e une um código novo a um modelo que já existe.', 'A', ''],
+    ['produtos.modelos.ligar', 'Pode ligar e desligar produtos', 'Liga os produtos do Tiny (as cores) ao modelo e desfaz a ligação.', 'A', ''],
   ]),
 
   // -------------------------------------------------------------- LOGÍSTICA

@@ -36,7 +36,7 @@ describe('o catálogo das permissões', () => {
   it('nenhum código citado nas telas fica fora do catálogo', () => {
     const citados = new Set<string>()
     for (const a of DO_FRONT)
-      for (const m of textoDo(a).matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super)\.[a-z_]+(?:\.[a-z_]+)*)'/g))
+      for (const m of textoDo(a).matchAll(/'((?:producao|pcp|pedidos|logistica|rotas|comercial|dashboards|chat|inicio|configuracoes|avisos|modos|super|produtos)\.[a-z_]+(?:\.[a-z_]+)*)'/g))
         citados.add(m[1])
     expect([...citados].filter((c) => !POR_CODIGO.has(c))).toEqual([])
   })
