@@ -151,12 +151,15 @@ export default async function blocoModelos({ bd, conferir, titulo, MIGRATIONS })
     try {
       pacotes = await CARGA.montarPacotesDaCarga(anexos)
     } catch {
-      // a bateria fora da pasta principal (outra mesa): um catálogo mínimo com os mesmos 69 códigos não existe —
-      // os anexos ficam na pasta principal; sem eles, o bloco usa 69 pacotes sintéticos do mesmo jeito
+      // a bateria fora da pasta principal (outra mesa): os anexos ficam na pasta principal; sem eles, o bloco
+      // usa 69 pacotes sintéticos do mesmo jeito — o PRIMEIRO com o código e o nome do Armário Multiuso do
+      // exemplo (8ed8c55b), para o rascunho dele (a versão 0) existir com ou sem os anexos (review r1)
       pacotes = Array.from({ length: 69 }, (_, i) => ({
         formato: 'domoby-movel', versao_formato: 1,
         origem: { programa: 'CARGA INICIAL', versao_programa: '2026.12.16', instalacao: 'carga-inicial' },
-        modelo: { codigo: `c88${String(i).padStart(5, '0')}`, nome: `Modelo de teste ${i}`, linha: 'DOMOBY/Teste', versao: 0,
+        modelo: { codigo: i === 0 ? '8ed8c55b' : `c88${String(i).padStart(5, '0')}`,
+                  nome: i === 0 ? 'Armário Multiuso 630x189x38' : `Modelo de teste ${i}`,
+                  linha: i === 0 ? 'DOMOBY/Armários Altos' : 'DOMOBY/Teste', versao: 0,
                   alterado_em: '2026-12-16T00:00:00-03:00' },
         medidas_mm: { largura: 800, altura: 850, profundidade: 400 }, peso_kg: 20, pecas: [], ferragens: [],
         forma3d: null, ficha_transporte: null, foto_png_base64: null,
