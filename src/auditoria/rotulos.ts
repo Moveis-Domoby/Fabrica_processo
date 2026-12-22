@@ -237,6 +237,14 @@ export const ROTULO_ACAO: Record<string, string> = {
   cargo_editado: 'Mudou um cargo (o nível, a área ou as permissões)',
   cargo_arquivado: 'Arquivou um cargo',
   area_salva: 'Criou ou mudou uma área da empresa',
+  // SESSAO-88: os modelos do FACTORY (Fábrica › Produtos)
+  modelo_recebido: 'O FACTORY mandou um modelo (ou a carga inicial gravou um rascunho)',
+  modelo_api: 'Chamada do FACTORY na porta de modelos',
+  modelo_aprovado: 'Aprovou a versão de um modelo',
+  modelo_recusado: 'Recusou a versão de um modelo',
+  modelo_ligado: 'Ligou produtos do Tiny a um modelo',
+  modelo_desligado: 'Desligou um produto do Tiny de um modelo',
+  modelo_unido: 'Uniu um código novo a um modelo que já existe',
 }
 
 /** Código sem rótulo vira frase: "algo_novo" → "Algo novo". */
@@ -474,7 +482,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('campo_') ||
         a.startsWith('tiny_') ||
         a.startsWith('interleads_') ||
-        a.startsWith('mensagens_entrega_'),
+        a.startsWith('mensagens_entrega_') ||
+        a.startsWith('modelo_'),
     ),
   },
   {
@@ -507,6 +516,8 @@ const TELAS: Record<string, string> = {
   '/fabrica/logistica/cancelados': 'Logística · Cancelados',
   '/fabrica/pedidos/todos': 'Pedidos · Todos os pedidos',
   '/fabrica/pedidos/cancelados': 'Pedidos · Cancelados',
+  '/fabrica/produtos/modelos': 'Produtos · Modelos',
+  '/api/modelos': 'A porta do FACTORY',
   '/fabrica/rotas/entregas': 'ROTAS · Entregas',
   '/fabrica/rotas/programacao': 'ROTAS · Programação',
   '/dashboards/meu-desempenho': 'Dashboards · Meu desempenho',

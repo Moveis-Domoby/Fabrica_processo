@@ -141,11 +141,14 @@ export async function religarPausa(id: number): Promise<void> {
 // Chaves de API e webhooks (SESSAO-11 / Q-50 / RF-52 — RLS: só admin)
 // ---------------------------------------------------------------------------
 
+/** SESSAO-88: 'modelos' = a chave do FACTORY — só manda e consulta modelos (nada mais). */
+export type EscopoChave = 'leitura' | 'escrita' | 'modelos'
+
 export interface ChaveApi {
   id: number
   nome: string
   prefixo: string
-  escopo: 'leitura' | 'escrita'
+  escopo: EscopoChave
   criada_em: string
   revogada_em: string | null
   ultimo_uso_em: string | null
@@ -157,7 +160,7 @@ export interface ChaveApi {
  */
 export async function criarChaveApi(parametros: {
   nome: string
-  escopo: 'leitura' | 'escrita'
+  escopo: EscopoChave
   criadaPor: string
 }): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(24))

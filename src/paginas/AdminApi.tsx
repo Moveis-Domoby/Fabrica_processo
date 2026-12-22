@@ -25,7 +25,13 @@ import {
   iniciarApiNovaFabrica,
   revogarChaveApi,
 } from '@/admin/api'
-import type { ChaveApi, EntregaWebhook, Webhook } from '@/admin/api'
+import type { ChaveApi, EntregaWebhook, EscopoChave, Webhook } from '@/admin/api'
+
+const ROTULO_ESCOPO: Record<EscopoChave, string> = {
+  escrita: 'leitura e escrita',
+  leitura: 'só leitura',
+  modelos: 'só modelos (FACTORY)',
+}
 
 const NENHUMA_CHAVE: ChaveApi[] = []
 const NENHUM_WEBHOOK: Webhook[] = []
@@ -125,7 +131,7 @@ export function AdminApi() {
 
   // ----- chaves -----
   const [nomeChave, setNomeChave] = useState('')
-  const [escopoChave, setEscopoChave] = useState<'leitura' | 'escrita'>('escrita')
+  const [escopoChave, setEscopoChave] = useState<EscopoChave>('escrita')
   const [chaveRecemCriada, setChaveRecemCriada] = useState<string | null>(null)
 
   const criarChaveMutacao = useMutation({
@@ -269,9 +275,11 @@ export function AdminApi() {
             opcoes={[
               { valor: 'escrita', rotulo: 'Leitura e escrita' },
               { valor: 'leitura', rotulo: 'Só leitura' },
+              // SESSAO-88: a chave do FACTORY (só manda e consulta modelos)
+              { valor: 'modelos', rotulo: 'Só modelos (FACTORY)' },
             ]}
             valor={escopoChave}
-            aoMudar={(v) => setEscopoChave(v as 'leitura' | 'escrita')}
+            aoMudar={(v) => setEscopoChave(v as EscopoChave)}
           />
           <div className="flex items-end">
             <Botao
@@ -297,7 +305,7 @@ export function AdminApi() {
             {
               chave: 'escopo',
               cabecalho: 'Escopo',
-              celula: (c) => (c.escopo === 'escrita' ? 'leitura e escrita' : 'só leitura'),
+              celula: (c) => ROTULO_ESCOPO[c.escopo],
             },
             {
               chave: 'uso',

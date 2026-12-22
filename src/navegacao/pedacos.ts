@@ -23,6 +23,7 @@ const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
   ['/fabrica/logistica/danificados', () => import('@/paginas/Danificados')],
   ['/fabrica/rotas/entregas', () => import('@/paginas/Rotas')],
   ['/fabrica/rotas/programacao', () => import('@/paginas/Programacao')],
+  ['/fabrica/produtos/modelos', () => import('@/paginas/ProdutosModelos')],
   ['/comercial/recompra', () => import('@/comercial/paginas/PainelRecompra')],
   ['/comercial/dashboard', () => import('@/comercial/paginas/DashboardComercial')],
   ['/comercial/listas', () => import('@/comercial/paginas/ListasDisparoIndice')],
