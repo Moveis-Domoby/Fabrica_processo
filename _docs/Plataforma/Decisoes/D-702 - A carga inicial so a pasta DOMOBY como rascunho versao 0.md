@@ -19,4 +19,6 @@ Os **69 modelos da pasta DOMOBY** do catálogo leve da Carga entram como **rascu
 
 A carga usa a **versão 0** (o retrato antes da primeira exportação): assim a **versão 1** do FACTORY entra por cima, com o mesmo código, sem conflito. Se o FACTORY já mandou um código, a carga pula ele. Rodar duas vezes não duplica (a mesma impressão digital volta "repetida"). Grava pelo mesmo validador e pelo mesmo caminho da porta.
 
+A versão 0 **continua "Rascunho" no histórico de versões para sempre**, mesmo depois de o FACTORY mandar a 1 (rascunho não vira "substituída"). É inofensivo: a lista e a situação do modelo usam a versão mais nova (review r1 da SESSAO-88).
+
 Demanda: [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · handoff: [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel]] · contrato: [[PLT - Pacote do Movel (contrato com o Factory)]].
