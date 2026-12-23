@@ -1392,7 +1392,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- SESSAO-89 (23/12/2026 — Fábrica › Produtos: o visualizador 3D; ⏳ escrita no ramo, esperando o publicador):
 -- 63. 20261223100000_plt_89_forma3d.sql  (só estrutura: a coluna plt_modelo_versoes.forma3d_caminho (vazia) com a regra do
 --       caminho e dois índices; a guarda da versão com a exceção única (pôr a forma onde não havia, só na carga inicial);
---       fn_modelo_forma3d_vale e fn_modelo_forma3d_ler (a regra do armário, execute para authenticated); plt_fn_modelo_forma3d
+--       fn_modelo_forma3d_vale e fn_forma3d_pode_ler (a regra do armário, execute para authenticated); plt_fn_modelo_forma3d
 --       (o endereço do 3D); plt_fn_modelo_carga3d_versao e _gravar (só a chave de serviço); receber, lista, detalhe e produtos
 --       recriadas da 88; a regra plt_modelos_forma3d_ler em storage.objects. Nenhum dado. O caminho da forma dos 5 entra depois
 --       pelo roteiro scripts/produtos/carga-3d-inicial.mjs — autorizado pelo dono em 23/12, 10:50.)

@@ -24,7 +24,7 @@ CLAUDE.md, Regras de Ouro, o pedido (2×), o LEIA dos anexos e a nota do formato
 - **Validador da forma** (`supabase/functions/_shared/forma3d.ts`, puro): confere o formato que o visualizador lê (cada índice no lugar, cada número de verdade); campo a mais aceito; `pecas` opcional. Usado pela porta (dentro de `validarPacote`, no lugar da conferência leve da 88), pela carga do 3D e pela tela (antes de desenhar). As 5 formas e o exemplo passam. Mudou a expectativa de um teste da 88: o campo da falha "outra versão" agora é `forma3d.v`.
 - **O caminho do arquivo é a impressão da própria forma** (`formas/<código>/v<versão>-<sha256 da forma canônica, 16>.json.gz`): imutável de verdade; a mesma forma, o mesmo caminho (idempotente).
 - **Ordem da gravação** (igual à 88): pacote → forma → foto → a linha; falhou a linha, apaga o que subiu agora. A carga do 3D: valida → confere o modelo e as medidas → sobe a forma → põe o caminho; falhou o caminho, apaga a forma subida agora.
-- **Quem lê o arquivo: regra no armário** (não endereço assinado): `TO authenticated`, pasta `formas`, `(select fn_pode('produtos.modelos.ver'))` e `fn_modelo_forma3d_ler(name)` (o arquivo é de uma versão visível — espião filtra; solto nunca abre). A função tem `execute` para `authenticated` (E-391); a varredura da 69 roda em todas as migrations.
+- **Quem lê o arquivo: regra no armário** (não endereço assinado): `TO authenticated`, pasta `formas`, `(select fn_pode('produtos.modelos.ver'))` e `fn_forma3d_pode_ler(name)` (o arquivo é de uma versão visível — espião filtra; solto nunca abre). A função tem `execute` para `authenticated` (E-391); a varredura da 69 roda em todas as migrations.
 - **"Tem 3D" sem coluna nova em `plt_modelos`**: `exists` com o índice parcial `plt_modelo_versoes_com_3d_idx` (nada que já existe muda; a lista ×100 fica em 10–12 ms).
 - **A tela nunca diz "não tem" com 3D**: `buscarDetalheModelo` liga `tem_forma3d` quando a versão tem caminho (o resumo guardado da versão 0 fica imutável no banco).
 - **Abrir o 3D**: do detalhe, o caminho vai junto no estado da navegação → 1 leitura (o arquivo). Pelo endereço direto → 2 (a porta `plt_fn_modelo_forma3d` + o arquivo). Segunda abertura: o arquivo vem do cache do navegador (0 leitura de arquivo). Na aba guarda-se o arquivo compactado (os 20 últimos), não o móvel montado (`gcTime: 0` no React Query).
@@ -40,6 +40,7 @@ Banco: `supabase/migrations/20261223100000_plt_89_forma3d.sql` · bateria `supab
 - Lint do React (10 erros: refs escritos na renderização, mutação da cena memorizada) → o controle fora do React (E-471).
 - Escape de barra invertida sumiu numa edição pelo Bash (E-9) → as expressões das rotas editadas pela ferramenta de arquivo.
 - Primeira medida do JS inicial deu +50 KB → a cópia da main foi construída sem `.env.local`; refeita no mesmo ambiente: +114 bytes (A-372).
+- A bateria inteira reprovou 1: a prova da 88 exige que toda função interna `fn_modelo*` seja privada, e a função da regra do armário PRECISA executar para quem está logado (E-391) → renomeada para `plt_privado.fn_forma3d_pode_ler` (fora do grupo; a prova da 88 continua valendo para as outras).
 - Na vitrine, o teste "sem WebGL" ficou preso na aba (script de início) → fechar e reabrir o navegador antes dos testes seguintes.
 
 ## Medidas

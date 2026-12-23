@@ -257,7 +257,7 @@ grant execute on function public.plt_fn_modelo_carga3d_gravar(text, text) to ser
 -- O arquivo só abre se for o de uma versão que a pessoa enxerga (o espião filtra) —
 -- um arquivo solto no armário nunca abre. A permissão vem na regra (abaixo).
 -- E-391: toda função de regra com execute para quem está logado.
-create or replace function plt_privado.fn_modelo_forma3d_ler(p_nome text)
+create or replace function plt_privado.fn_forma3d_pode_ler(p_nome text)
 returns boolean
 language sql stable
 security definer
@@ -267,8 +267,8 @@ as $$
                   where v.forma3d_caminho = p_nome
                     and (v.espiao is null or v.espiao = plt_privado.fn_espiao_atual()))
 $$;
-revoke all on function plt_privado.fn_modelo_forma3d_ler(text) from public, anon;
-grant execute on function plt_privado.fn_modelo_forma3d_ler(text) to authenticated;   -- a regra chama (E-391)
+revoke all on function plt_privado.fn_forma3d_pode_ler(text) from public, anon;
+grant execute on function plt_privado.fn_forma3d_pode_ler(text) to authenticated;   -- a regra chama (E-391)
 
 do $$
 begin
@@ -279,7 +279,7 @@ begin
       using (bucket_id = 'plt-modelos'
              and (storage.foldername(name))[1] = 'formas'
              and (select plt_privado.fn_pode('produtos.modelos.ver'))
-             and plt_privado.fn_modelo_forma3d_ler(name));
+             and plt_privado.fn_forma3d_pode_ler(name));
   end if;
 end;
 $$;

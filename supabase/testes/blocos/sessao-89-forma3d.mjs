@@ -96,8 +96,8 @@ export default async function blocoForma3d({ bd, conferir, titulo, MIGRATIONS })
            'as duas portas da carga do 3D são só da chave de serviço', JSON.stringify(portas))
   conferir(porNome.plt_fn_modelo_forma3d?.logado && !porNome.plt_fn_modelo_forma3d.anonimo,
            'a porta do endereço do 3D é de quem está logado, nunca do visitante')
-  const regra = await um(`select has_function_privilege('authenticated', 'plt_privado.fn_modelo_forma3d_ler(text)', 'execute') as logado,
-                                 has_function_privilege('anon', 'plt_privado.fn_modelo_forma3d_ler(text)', 'execute') as anonimo,
+  const regra = await um(`select has_function_privilege('authenticated', 'plt_privado.fn_forma3d_pode_ler(text)', 'execute') as logado,
+                                 has_function_privilege('anon', 'plt_privado.fn_forma3d_pode_ler(text)', 'execute') as anonimo,
                                  has_function_privilege('authenticated', 'plt_privado.fn_modelo_forma3d_vale(bigint)', 'execute') as vale`)
   conferir(regra.logado && !regra.anonimo && !regra.vale,
            'a função da regra do armário executa para quem está logado (E-391); a da versão que vale é privada')
