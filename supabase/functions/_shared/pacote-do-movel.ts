@@ -10,7 +10,14 @@
 // O caminho da gravação (`receberPacote`) também mora aqui: quem chama dá a
 // "porta" (o banco e o armário) — a função da API dá a de verdade; a carga
 // inicial, a de verdade ou a do ensaio local.
+//
+// SESSAO-89: a forma 3D é conferida no formato que o visualizador lê
+// (forma3d.ts) e vai TAMBÉM para um arquivo próprio no armário (formas/…), para a
+// tela do 3D nunca baixar o pacote inteiro. A carga do 3D dos rascunhos
+// (`carregarForma3d`) usa o mesmo validador e o mesmo armário.
 // ============================================================================
+
+import { caminhoDaForma, conferirMedidas, validarForma3d, type Forma3d } from './forma3d.ts'
 
 export const LIMITES = {
   pacoteBytes: 4 * 1024 * 1024,
@@ -228,8 +235,9 @@ export function validarPacote(p: unknown, opcoes: OpcoesValidacao = {}): FalhaPa
     if (p.forma3d !== undefined && p.forma3d !== null) {
       if (!ehObj(p.forma3d)) recusar('forma3d', '"forma3d" tem que ser o objeto do visualizador (ou null).')
       if (bytesDoJson(p.forma3d) > LIMITES.forma3dBytes) recusar('forma3d', 'A forma 3D passa de 3 MB.', 413)
-      if (p.forma3d.v !== 3 || !Array.isArray(p.forma3d.malhas) || !Array.isArray(p.forma3d.itens))
-        recusar('forma3d', '"forma3d" tem que estar no formato do visualizador, versão 3 (com "v": 3, "malhas" e "itens").')
+      // SESSAO-89: o formato inteiro que o visualizador lê (campo a mais continua aceito)
+      const falhaForma = validarForma3d(p.forma3d)
+      if (falhaForma) recusar(falhaForma.campo, falhaForma.erro)
     }
     if (p.ficha_transporte !== undefined && p.ficha_transporte !== null) {
       if (!ehObj(p.ficha_transporte)) recusar('ficha_transporte', '"ficha_transporte" tem que ser um objeto (ou null).')
@@ -362,12 +370,15 @@ export function resumirPacote(p: Pacote): Resumo {
 
 // ------------------------------------------------------------ o caminho da gravação
 
+/** Onde cada arquivo mora: o pacote e a forma no armário privado; a foto no público. */
+export type Armario = 'pacote' | 'foto' | 'forma'
+
 /** O banco e o armário, do jeito de quem chama (a função da API, a carga, o ensaio). */
 export interface PortaDoPacote {
   conferir(codigo: string, versao: number, impressao: string): Promise<{ acao: 'novo' | 'repetido' | 'conflito'; situacao?: SituacaoVersao; ultima_versao?: number | null }>
   /** Sobe o arquivo; devolve true se gravou agora, false se já existia (o mesmo conteúdo). */
-  subir(armario: 'pacote' | 'foto', caminho: string, bytes: Uint8Array, tipo: string): Promise<boolean>
-  apagar(armario: 'pacote' | 'foto', caminho: string): Promise<void>
+  subir(armario: Armario, caminho: string, bytes: Uint8Array, tipo: string): Promise<boolean>
+  apagar(armario: Armario, caminho: string): Promise<void>
   /** Grava a versão. Conflito de versão lança um erro com `conflito: true` e `ultimaVersao`. */
   receber(linha: Record<string, unknown>): Promise<{ codigo: string; versao: number; situacao: SituacaoVersao; repetido: boolean }>
 }
@@ -396,7 +407,7 @@ export interface ClienteSupabase {
  * a MESMA para a função da API e para a carga inicial.
  */
 export function portaDoSupabase(cliente: ClienteSupabase): PortaDoPacote {
-  const armario = (a: 'pacote' | 'foto') => (a === 'pacote' ? ARMARIO_PACOTES : ARMARIO_FOTOS)
+  const armario = (a: Armario) => (a === 'foto' ? ARMARIO_FOTOS : ARMARIO_PACOTES)
   return {
     async conferir(codigo, versao, impressao) {
       const { data, error } = await cliente.rpc('plt_fn_modelo_conferir', {
@@ -483,10 +494,17 @@ export async function receberPacote(
 
   const origem: OrigemVersao = contexto.origem === 'factory' && ehPacoteDeTeste(pacote) ? 'teste' : contexto.origem
   const arquivo = caminhoDoPacote(codigo, versao, impressao)
-  const subidos: ['pacote' | 'foto', string][] = []
+  const subidos: [Armario, string][] = []
   try {
     const comprimido = await gzip(canonico(pacote))
     if (await porta.subir('pacote', arquivo, comprimido, 'application/gzip')) subidos.push(['pacote', arquivo])
+    // SESSAO-89: a forma 3D também num arquivo próprio (a tela do 3D lê só ela)
+    let forma: string | null = null
+    if (pacote.forma3d) {
+      const texto = canonico(pacote.forma3d)
+      forma = caminhoDaForma(codigo, versao, await sha256Hex(texto))
+      if (await porta.subir('forma', forma, await gzip(texto), 'application/gzip')) subidos.push(['forma', forma])
+    }
     let foto: string | null = null
     if (pacote.foto_png_base64) {
       foto = caminhoDaFoto(codigo, versao, impressao)
@@ -503,6 +521,7 @@ export async function receberPacote(
       tamanho_bytes: tamanhoBytes,
       arquivo_caminho: arquivo,
       foto_caminho: foto,
+      forma3d_caminho: forma,
       resumo: resumirPacote(pacote),
       chave_id: contexto.chaveId,
     })
@@ -568,4 +587,85 @@ export function compararResumos(aprovada: Resumo | null, nova: Resumo): Diferenc
   add('Ficha de transporte', aprovada ? (aprovada.tem_ficha_transporte ? 'tem' : 'não tem') : '—',
     nova.tem_ficha_transporte ? 'tem' : 'não tem')
   return linhas
+}
+
+// ------------------------------------------------------------ a carga do 3D (SESSAO-89)
+
+/** O estado da versão 0 (a carga inicial) de um código, para a carga do 3D. */
+export interface VersaoDaCarga {
+  existe: boolean
+  versao_id?: number
+  nome?: string
+  origem?: OrigemVersao
+  situacao?: SituacaoVersao
+  medidas_mm?: { largura: number; altura: number; profundidade: number } | null
+  forma3d_caminho?: string | null
+}
+
+/** O banco e o armário da carga do 3D (a de verdade, pela chave de serviço, ou a do ensaio). */
+export interface PortaDaCarga3d {
+  versaoDaCarga(codigo: string): Promise<VersaoDaCarga>
+  subir(armario: 'forma', caminho: string, bytes: Uint8Array, tipo: string): Promise<boolean>
+  apagar(armario: 'forma', caminho: string): Promise<void>
+  /** Põe o caminho na versão 0. "repetida" = já tinha este mesmo caminho. */
+  porForma(codigo: string, caminho: string): Promise<{ resultado: 'gravada' | 'repetida' }>
+}
+
+export function portaDaCarga3dDoSupabase(cliente: ClienteSupabase): PortaDaCarga3d {
+  const doArmario = portaDoSupabase(cliente)
+  return {
+    async versaoDaCarga(codigo) {
+      const { data, error } = await cliente.rpc('plt_fn_modelo_carga3d_versao', { p_codigo: codigo })
+      if (error) throw new Error(error.message)
+      return data as VersaoDaCarga
+    },
+    subir: (a, caminho, bytes, tipo) => doArmario.subir(a, caminho, bytes, tipo),
+    apagar: (a, caminho) => doArmario.apagar(a, caminho),
+    async porForma(codigo, caminho) {
+      const { data, error } = await cliente.rpc('plt_fn_modelo_carga3d_gravar', { p_codigo: codigo, p_caminho: caminho })
+      if (error) throw new Error(error.message)
+      return data as { resultado: 'gravada' | 'repetida' }
+    },
+  }
+}
+
+export type ResultadoDaCarga3d =
+  | { codigo: string; resultado: 'gravada' | 'ja_tinha' | 'conferida'; caminho: string; nome?: string }
+  | { codigo: string; resultado: 'recusada'; motivo: string; nome?: string }
+
+/**
+ * Põe a forma 3D na versão 0 (a da carga inicial) de um modelo, pelo mesmo
+ * validador da porta e pelo mesmo armário. A ordem: valida → confere o modelo e as
+ * medidas → o arquivo no armário → o caminho na versão. Falhou o caminho: apaga o
+ * arquivo que subiu agora (nada pela metade, nada órfão). Rodar de novo não muda
+ * nada (o caminho é o conteúdo). `seco`: confere tudo e não grava.
+ */
+export async function carregarForma3d(
+  porta: PortaDaCarga3d,
+  codigo: string,
+  forma: unknown,
+  { seco = false }: { seco?: boolean } = {},
+): Promise<ResultadoDaCarga3d> {
+  if (bytesDoJson(forma) > LIMITES.forma3dBytes) return { codigo, resultado: 'recusada', motivo: 'A forma 3D passa de 3 MB.' }
+  const falha = validarForma3d(forma)
+  if (falha) return { codigo, resultado: 'recusada', motivo: `${falha.campo}: ${falha.erro}` }
+  const v = await porta.versaoDaCarga(codigo)
+  if (!v.existe) return { codigo, resultado: 'recusada', motivo: 'O modelo não existe (ou não tem a versão da carga inicial).' }
+  if (v.origem !== 'carga_inicial') return { codigo, resultado: 'recusada', nome: v.nome, motivo: 'A versão 0 não é da carga inicial.' }
+  if (!v.medidas_mm) return { codigo, resultado: 'recusada', nome: v.nome, motivo: 'O modelo não tem as medidas para conferir.' }
+  const medidas = conferirMedidas(forma as Forma3d, v.medidas_mm)
+  if (medidas) return { codigo, resultado: 'recusada', nome: v.nome, motivo: medidas }
+  const texto = canonico(forma)
+  const caminho = caminhoDaForma(codigo, 0, await sha256Hex(texto))
+  if (v.forma3d_caminho === caminho) return { codigo, resultado: 'ja_tinha', caminho, nome: v.nome }
+  if (v.forma3d_caminho) return { codigo, resultado: 'recusada', nome: v.nome, motivo: 'A versão 0 já tem outra forma 3D (ela não muda).' }
+  if (seco) return { codigo, resultado: 'conferida', caminho, nome: v.nome }
+  const subiuAgora = await porta.subir('forma', caminho, await gzip(texto), 'application/gzip')
+  try {
+    const r = await porta.porForma(codigo, caminho)
+    return { codigo, resultado: r.resultado === 'repetida' ? 'ja_tinha' : 'gravada', caminho, nome: v.nome }
+  } catch (e) {
+    if (subiuAgora) await porta.apagar('forma', caminho).catch(() => {})
+    return { codigo, resultado: 'recusada', nome: v.nome, motivo: e instanceof Error ? e.message : 'Não deu para gravar.' }
+  }
 }

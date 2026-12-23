@@ -8,9 +8,9 @@ tags: [mapa, moc, area/produtos]
 
 # 🗺️ MOC - Produtos
 
-> **Fábrica › Produtos**: os modelos dos móveis que o **FACTORY** (o programa do Parizot, no SketchUp) desenha e manda para o sistema. O FACTORY modela e exporta; o sistema calcula o corte, o preço, a carga e o 3D. Cada envio é uma **versão** que só vale depois de **aprovada** por uma pessoa; cada modelo se **liga** aos produtos do Tiny que ele representa (as cores). O código do modelo é a identidade permanente. Seis etapas: catálogo (SESSAO-88) → 3D → peças por modelo (no Estoque) → preço → caminhão (em Rotas) → corte (PCP e SECC).
+> **Fábrica › Produtos**: os modelos dos móveis que o **FACTORY** (o programa do Parizot, no SketchUp) desenha e manda para o sistema. O FACTORY modela e exporta; o sistema calcula o corte, o preço, a carga e o 3D. Cada envio é uma **versão** que só vale depois de **aprovada** por uma pessoa; cada modelo se **liga** aos produtos do Tiny que ele representa (as cores). O código do modelo é a identidade permanente. Seis etapas: catálogo (SESSAO-88) → 3D (SESSAO-89) → peças por modelo (no Estoque) → preço → caminhão (em Rotas) → corte (PCP e SECC).
 
-**No código:** `src/paginas/ProdutosModelos.tsx` · `src/produtos/` · `supabase/functions/_shared/pacote-do-movel.ts` (o validador único e o caminho da gravação) · `supabase/functions/api/` (a porta `/modelos` e o escopo) · `scripts/produtos/` (o exemplo do pacote e a carga inicial) · `vitrine-s88/` (a tela com o banco local)
+**No código:** `src/paginas/ProdutosModelos.tsx` · `src/produtos/` · `supabase/functions/_shared/pacote-do-movel.ts` (o validador único e o caminho da gravação) · `supabase/functions/api/` (a porta `/modelos` e o escopo) · `scripts/produtos/` (o exemplo do pacote, a carga inicial e a carga do 3D) · `src/produtos/visualizador3d/` (o 3D, WebGL puro) · `vitrine-s88/` e `vitrine-s89/` (as telas com o banco local)
 
 **Notas da área:** [[PLT - Pacote do Movel (contrato com o Factory)]] (o contrato, o que vai para o Parizot) · [[PLT - API Aberta]] (a porta) · [[Banco - Produtos e Modelos]] (as tabelas e as portas) · [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (a tabela de produtos do Tiny, que **não se altera**)
 
@@ -18,10 +18,11 @@ tags: [mapa, moc, area/produtos]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] — o visualizador 3D (`src/produtos/visualizador3d/`, `src/paginas/ProdutosModelo3D.tsx`), a forma à parte (`supabase/functions/_shared/forma3d.ts`) e a carga do 3D (`scripts/produtos/carga-3d-inicial.mjs`)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (7)
+## Decisões vigentes (9)
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
@@ -30,8 +31,10 @@ tags: [mapa, moc, area/produtos]
 - [[D-715 - O preco e calculado pelo sistema|D-715]] · O preço é calculado pelo sistema
 - [[D-716 - O Parizot nunca tem acesso ao codigo do sistema|D-716]] · O Parizot nunca tem acesso ao código do sistema
 - [[D-717 - Cada coisa do FACTORY no seu lugar|D-717]] · Cada coisa do FACTORY no seu lugar
+- [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis de detalhe|D-719]] · O 3D mora em Fábrica › Produtos, com todos os níveis de detalhe do FACTORY
+- [[D-720 - Carregar ja o 3D dos 5 moveis que tem forma pronta|D-720]] · Carregar já o 3D dos 5 móveis que têm forma pronta, nos rascunhos, sem aprovar
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (12)
+## Provisórias ⏳ — valem até o dono dizer o contrário (18)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -45,6 +48,12 @@ tags: [mapa, moc, area/produtos]
 - [[D-710 - As permissoes dos modelos nascem so no Admin completo e no Super admin|D-710]] · As permissões dos modelos nascem só no Admin completo e no Super admin
 - [[D-711 - Modelos em Fabrica Produtos|D-711]] · O nome e o lugar: "Modelos", em Fábrica › Produtos
 - [[D-718 - Tres tabelas novas para os modelos|D-718]] · Três tabelas novas para os modelos (nenhuma existente serve)
+- [[D-721 - A forma 3D e guardada tambem a parte|D-721]] · A forma 3D é guardada também à parte, um arquivo por versão, só baixado no clique
+- [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação
+- [[D-723 - Quem ve o 3D quem tem ver modelos|D-723]] · Quem vê o 3D: quem tem "ver modelos" — nenhuma permissão nova
+- [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio
+- [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço
+- [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]] · A exceção na guarda da versão: pôr a forma onde não havia, só na carga inicial
 
 ## Onde mais ler (só o que a demanda tocar)
 

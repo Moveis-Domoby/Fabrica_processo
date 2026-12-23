@@ -245,6 +245,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   modelo_ligado: 'Ligou produtos do Tiny a um modelo',
   modelo_desligado: 'Desligou um produto do Tiny de um modelo',
   modelo_unido: 'Uniu um código novo a um modelo que já existe',
+  // SESSAO-89: a carga do 3D dos rascunhos (o roteiro do publicador)
+  modelo_forma3d_carregada: 'A forma 3D de um modelo foi carregada (o rascunho da carga inicial)',
 }
 
 /** Código sem rótulo vira frase: "algo_novo" → "Algo novo". */
@@ -609,6 +611,7 @@ export function nomeDaTela(rota: string, setores: { codigo: string; nome: string
     return `Produção · ${setor?.nome ?? producao[1].toUpperCase()}`
   }
   if (/^\/comercial\/listas\/[^/]+$/.test(caminho)) return 'Comercial · Uma lista de disparo'
+  if (/^\/fabrica\/produtos\/modelos\/[^/]+\/3d$/.test(caminho)) return 'Produtos · Um modelo em 3D'
   if (caminho.startsWith('/convite/')) return 'Convite'
   return caminho
 }

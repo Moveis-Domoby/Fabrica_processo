@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**658 decisões** · 241 vigentes · 357 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-728.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**660 decisões** · 242 vigentes · 358 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-727.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -320,7 +320,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (43) — [[MOC - Comercial]]
+### Comercial (37) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -359,12 +359,6 @@ tags: [plataforma, decisoes, produto]
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
-- [[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios ⏳
-- [[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação ⏳
-- [[D-721 - Novos e recompra no Painel do vendedor|D-721]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira ⏳
-- [[D-722 - Entregas no prazo do vendedor|D-722]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale ⏳
-- [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes ⏳
-- [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
@@ -643,7 +637,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-### Produtos (19) — [[MOC - Produtos]]
+### Produtos (27) — [[MOC - Produtos]]
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
@@ -664,6 +658,14 @@ tags: [plataforma, decisoes, produto]
 - [[D-716 - O Parizot nunca tem acesso ao codigo do sistema|D-716]] · O Parizot nunca tem acesso ao código do sistema
 - [[D-717 - Cada coisa do FACTORY no seu lugar|D-717]] · Cada coisa do FACTORY no seu lugar
 - [[D-718 - Tres tabelas novas para os modelos|D-718]] · Três tabelas novas para os modelos (nenhuma existente serve) ⏳
+- [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis de detalhe|D-719]] · O 3D mora em Fábrica › Produtos, com todos os níveis de detalhe do FACTORY
+- [[D-720 - Carregar ja o 3D dos 5 moveis que tem forma pronta|D-720]] · Carregar já o 3D dos 5 móveis que têm forma pronta, nos rascunhos, sem aprovar
+- [[D-721 - A forma 3D e guardada tambem a parte|D-721]] · A forma 3D é guardada também à parte, um arquivo por versão, só baixado no clique ⏳
+- [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação ⏳
+- [[D-723 - Quem ve o 3D quem tem ver modelos|D-723]] · Quem vê o 3D: quem tem "ver modelos" — nenhuma permissão nova ⏳
+- [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio ⏳
+- [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço ⏳
+- [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]] · A exceção na guarda da versão: pôr a forma onde não havia, só na carga inicial ⏳
 
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
@@ -730,7 +732,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-724…D-726 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

@@ -36,7 +36,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
 - [[Banco - Plataforma - Visao Geral das Tabelas plt]] (8.0 KB)
-- [[Banco - Produtos e Modelos]] (6.0 KB)
+- [[Banco - Produtos e Modelos]] (8.8 KB)
 - [[Banco - Setores Etapas e Execucao]] (13.4 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)

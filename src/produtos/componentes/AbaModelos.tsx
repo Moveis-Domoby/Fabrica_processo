@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
-import { Clock, Link2 } from 'lucide-react'
+import { Box, Clock, Link2 } from 'lucide-react'
 import { Botao, Campo } from '@/componentes/ui'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
 import { cn } from '@/lib/cn'
@@ -9,7 +9,7 @@ import { DetalheDoModelo } from './DetalheDoModelo'
 import { quando } from '../formatar'
 import { Miniatura, SituacaoDoModelo } from './comuns'
 
-const FILTROS: FiltroModelos[] = ['esperando', 'aprovados', 'recusados', 'rascunhos', 'sem_produto']
+const FILTROS: FiltroModelos[] = ['esperando', 'aprovados', 'recusados', 'rascunhos', 'sem_produto', 'com_3d']
 
 /** A aba "Modelos": a lista paginada no servidor por cursor (50 por vez), com busca e filtros. */
 export function AbaModelos() {
@@ -94,6 +94,12 @@ export function AbaModelos() {
                     </span>
                     <span className="flex flex-wrap items-center gap-2">
                       <SituacaoDoModelo situacao={m.situacao} />
+                      {m.tem_3d && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-borda-forte px-2 py-0.5 text-xs font-semibold text-texto">
+                          <Box aria-hidden className="size-3.5" />
+                          3D
+                        </span>
+                      )}
                       <span className={cn('inline-flex items-center gap-1 text-xs', m.produtos_ligados ? 'text-texto' : 'text-texto-fraco')}>
                         <Link2 aria-hidden className="size-3.5" />
                         {m.produtos_ligados === 0

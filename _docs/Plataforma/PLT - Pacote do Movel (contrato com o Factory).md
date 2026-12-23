@@ -154,3 +154,7 @@ Mandar o mesmo pacote duas vezes é seguro: o sistema reconhece pelo conteúdo e
 8. **Limite de envios: 20 por minuto por chave** (todo POST conta, inclusive os recusados) → 429 com `tente_em_segundos` ([[D-708 - Os tetos do pacote e o limite de 20 envios por minuto|D-708]]).
 9. **A impressão digital** é do conteúdo canônico (as chaves em ordem; espaços e ordem das chaves não contam; a ordem das listas conta).
 10. **A miniatura** vai para o armário público das fotos de produto ([[D-704 - A miniatura do modelo mora no armario publico das fotos|D-704]]); o pacote, compactado, no armário privado.
+
+## O que a SESSAO-89 acrescentou (23/12/2026)
+- **A forma 3D também é guardada à parte** ([[D-721 - A forma 3D e guardada tambem a parte|D-721]] ⏳): ao receber um pacote com `forma3d`, o sistema grava um arquivo só com a forma (`formas/<código>/v<versão>-<impressão da forma>.json.gz`, no armário privado) e a versão guarda onde está. O pacote inteiro continua guardado como chegou. Nada muda para o FACTORY.
+- **A forma passa a ser conferida no formato que o visualizador lê** (`supabase/functions/_shared/forma3d.ts`, o mesmo validador da porta e da tela): cada índice dentro da lista dele (forma, peça, cor, ponto), cada número de verdade, a cor com 3 ou 4 números, o movimento com "c" (gaveta) ou "g" (porta). Campo a mais **continua aceito**. Forma quebrada → 422 com o campo (ex.: `forma3d.itens[0][0]`). As 5 formas do FACTORY de 14/12 e o exemplo passam.

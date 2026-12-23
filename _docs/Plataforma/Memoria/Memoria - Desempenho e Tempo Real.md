@@ -88,3 +88,7 @@ tags: [memoria, aprendizado, tema/desempenho]
 ### A-371
 
 - [2026-12-22] **A-371** (Claude Code, SESSAO-88) · **Vitrine de tela nova sem tocar a produção = banco local semeado pelo MESMO caminho da porta** (`vitrine-s88`): a carga inicial e os pacotes de exemplo entram por `receberPacote` com uma porta de PGlite, e a tela de verdade roda contra as portas do banco local. Pegou três defeitos de tela que os testes não pegam (o campo de busca espremido ao lado da caixa de marcar, o resumo repetido na primeira versão, a janela de confirmação com o corpo vazio).
+
+### A-372
+
+- [2026-12-23] **A-372** (Claude Code, SESSAO-89, fila) · **"O JS inicial não cresceu" se prova com a main construída do mesmo jeito, lado a lado.** Uma cópia temporária da main (worktree descartável, `node_modules` por junção) construída SEM o `.env.local` deu 200 KB — o cliente da Supabase some do pacote quando falta o endereço — e parecia que a sessão tinha somado 50 KB. Com o mesmo ambiente: main 255.853 bytes × ramo 255.967 (+114 bytes); a soma é a do `index.html` (o script e os `modulepreload`). O pedaço do 3D: 13 KB compactado, fora do inicial. **Padrão:** medir antes e depois no mesmo ambiente e pelo mesmo método; nunca comparar com o número de outra sessão (o "241 KB" da 88 era outro método). Apagar a cópia e o `.env.local` dela no fim.

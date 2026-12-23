@@ -1389,8 +1389,15 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       só a chave de serviço) e as da tela (lista, detalhe, aprovar, recusar, ligar, desligar, unir, produtos do Tiny);
 --       o armário privado plt-modelos. Nenhum dado gravado, mudado ou apagado. Os 69 rascunhos entram depois pelo roteiro
 --       scripts/produtos/carga-inicial-factory.mjs, rodado pelo publicador.)
+-- SESSAO-89 (23/12/2026 — Fábrica › Produtos: o visualizador 3D; ✅ ligada pela fila em 23/12/2026 16:26):
+-- 63. 20261223100000_plt_89_forma3d.sql  (só estrutura: a coluna plt_modelo_versoes.forma3d_caminho (vazia) com a regra do
+--       caminho e dois índices; a guarda da versão com a exceção única (pôr a forma onde não havia, só na carga inicial);
+--       fn_modelo_forma3d_vale e fn_forma3d_pode_ler (a regra do armário, execute para authenticated); plt_fn_modelo_forma3d
+--       (o endereço do 3D); plt_fn_modelo_carga3d_versao e _gravar (só a chave de serviço); receber, lista, detalhe e produtos
+--       recriadas da 88; a regra plt_modelos_forma3d_ler em storage.objects. Nenhum dado. O caminho da forma dos 5 entra depois
+--       pelo roteiro scripts/produtos/carga-3d-inicial.mjs — autorizado pelo dono em 23/12, 10:50.)
 -- SESSAO-83 (23/12/2026 — Painel do vendedor: Meus clientes e Meus resultados; ⏳ só no ramo, espera o publicador):
--- 63. 20261223100000_plt_83_vendedor_clientes_resultados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem
+-- 64. 20261223200000_plt_83_vendedor_clientes_resultados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem
 --       regra e acesso revogado: plt_vendedor_vendas (um por pedido: vendedor do Tiny, a pessoa, venda/cancelado/devolvido,
 --       itens sem frete, o dia da entrega, a 1ª venda da pessoa), plt_vendedor_clientes (vendedor × pessoa), plt_vendedor_dia
 --       (vendedor × dia) e plt_vendedor_pendentes; a maquinaria plt_privado.fn_vv_* (privada); GATILHOS NOVOS (nenhuma coluna
