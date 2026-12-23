@@ -71,9 +71,9 @@ select md5(string_agg(id::text||':'||array_to_string(permissoes_efetivas, ','), 
 
 **2 · Função da API** — ✅ ligada pela fila em 23/12/2026, ~00:20 (sem chave: /modelos, /modelos/:codigo e /setores → 401; nenhuma chave criada).: publicar `api` (leva `../_shared/pacote-do-movel.ts`). Conferir: sem chave em `/functions/v1/api/modelos` → 401; sem chave em `/functions/v1/api/setores` → 401 (como antes). **Não criar chave nenhuma.**
 
-**3 · Site**: subir por último entre as partes de código.
+**3 · Site** — ✅ ligado pela fila em 23/12/2026, ~00:30 (a tela Modelos no pacote publicado; Vercel verde): subir por último entre as partes de código.
 
-**4 · Carga inicial** — **dado novo em tabela nova, autorizado pelo dono na ordem de 22/12** ("Manda pra fila a primeira parte já da implementação completa"; o pedido manda o publicador rodar a carga uma vez). Na pasta principal (onde estão os anexos), com as duas variáveis no ambiente, nunca à vista:
+**4 · Carga inicial** — ✅ rodada pela fila em 23/12/2026, ~00:35, uma vez: Novos 69; 69 rascunhos, 0 aprovados, 0 ligações, 69 fotos e 69 pacotes no armário; cobertura 205 móveis, 97 com sugestão, 108 sem nada; produtos do Tiny iguais — **dado novo em tabela nova, autorizado pelo dono na ordem de 22/12** ("Manda pra fila a primeira parte já da implementação completa"; o pedido manda o publicador rodar a carga uma vez). Na pasta principal (onde estão os anexos), com as duas variáveis no ambiente, nunca à vista:
 `node scripts/produtos/carga-inicial-factory.mjs --anexos "_escritorio/handoffs/sessao-88-anexos"` (antes, `--seco` confere os 69 sem gravar). Esperado: "Novos: 69". Conferir: `select count(*), count(*) filter (where situacao = 'rascunho') from plt_modelo_versoes where origem = 'carga_inicial'` = 69 e 69; `select count(*) from plt_modelo_versoes where situacao = 'aprovada'` = 0; `select count(*) from plt_modelo_produtos` = 0; `select count(*) from storage.objects where bucket_id = 'plt-imagens' and name like 'modelos/%'` = 69 e `bucket_id = 'plt-modelos'` = 69.
 
 **Conferência no ar:** Fábrica › Produtos › Modelos com os 69 rascunhos; a aba Produtos do Tiny com a contagem; e `select public.plt_fn_modelos_cobertura()` para os números do item 9.
