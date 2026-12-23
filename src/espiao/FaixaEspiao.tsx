@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { EyeOff, LogIn, LogOut, Trash2 } from 'lucide-react'
-import { useNotificacao } from '@/componentes/ui'
-import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
+import { useNotificacao } from '@/componentes/ui/notificacao-contexto'
+import { baixarQuandoParado, pedacoDaCasca } from '@/lib/pedacoDaCasca'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { usePermissao } from '@/permissoes/usePermissao'
 import { encerrarTeste, entrarNoTeste, voltarAoReal } from './api'
+
+// SESSAO-90: a janela de confirmação (e a biblioteca de janelas) é pedaço próprio:
+// a faixa aparece desde a abertura; a janela, só no "Encerrar e apagar".
+const confirmacao = pedacoDaCasca(() => import('@/comercial/components/ModalConfirmacao'), 'ModalConfirmacao')
 
 /**
  * SESSAO-75 · a faixa fixa do modo espião. Dentro de um teste: "Modo espião · só
@@ -20,6 +24,12 @@ export function FaixaEspiao() {
   const [confirmar, setConfirmar] = useState(false)
   const teste = perfil?.espiao ?? null
   const convite = !teste ? (perfil?.espiao_convites ?? [])[0] : undefined
+  // quem pode encerrar já tem a janela baixada quando for tocar no botão
+  const podeEncerrar = Boolean(teste) && pode('super.espiao')
+  useEffect(() => (podeEncerrar ? baixarQuandoParado(confirmacao) : undefined), [podeEncerrar])
+  // montada no primeiro toque e mantida depois (a janela fecha com a animação dela)
+  const [usouConfirmacao, setUsouConfirmacao] = useState(false)
+  if (confirmar && !usouConfirmacao) setUsouConfirmacao(true)
 
   const gesto = useMutation({
     mutationFn: async (qual: 'voltar' | 'entrar' | 'encerrar') => {
@@ -85,7 +95,9 @@ export function FaixaEspiao() {
           </button>
         )}
       </span>
-      <ModalConfirmacao
+      {usouConfirmacao && (
+        <Suspense fallback={null}>
+      <confirmacao.Componente
         aberto={confirmar}
         titulo="Encerrar e apagar este teste?"
         descricao="Tudo o que nasceu no teste some de verdade: cards, mensagens, listas, metas, tarefas, avisos, registros e arquivos, e as contas temporárias com os logins delas. Os convidados voltam ao real. O que é real não muda."
@@ -95,6 +107,8 @@ export function FaixaEspiao() {
         aoConfirmar={() => gesto.mutate('encerrar')}
         aoCancelar={() => setConfirmar(false)}
       />
+        </Suspense>
+      )}
     </div>
   )
 }

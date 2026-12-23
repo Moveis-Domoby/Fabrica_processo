@@ -43,19 +43,25 @@ function desenhar() {
 const painel = () => screen.queryByRole('region', { name: 'Notificações' })
 const sino = () => screen.getByRole('button', { name: 'Notificações' })
 
+// SESSAO-90: o painel é pedaço próprio (baixa no primeiro toque) — espera ele chegar
+async function abrirPainel() {
+  fireEvent.click(sino())
+  await screen.findByRole('region', { name: 'Notificações' })
+}
+
 describe('Sino de notificações (SESSAO-38)', () => {
-  it('o sino abre e fecha o painel', () => {
+  it('o sino abre e fecha o painel', async () => {
     desenhar()
-    fireEvent.click(sino())
+    await abrirPainel()
     expect(painel()).toBeInTheDocument()
     fireEvent.pointerDown(sino())
     fireEvent.click(sino())
     expect(painel()).not.toBeInTheDocument()
   })
 
-  it('tocar em qualquer lugar fora fecha — e o clique segue para o elemento tocado', () => {
+  it('tocar em qualquer lugar fora fecha — e o clique segue para o elemento tocado', async () => {
     const { aoClicarFora } = desenhar()
-    fireEvent.click(sino())
+    await abrirPainel()
     const outro = screen.getByRole('button', { name: 'Outro botão' })
     fireEvent.pointerDown(outro)
     expect(painel()).not.toBeInTheDocument()
@@ -63,23 +69,23 @@ describe('Sino de notificações (SESSAO-38)', () => {
     expect(aoClicarFora).toHaveBeenCalledTimes(1)
   })
 
-  it('fecha mesmo sobre quem segura o próprio evento (o mapa)', () => {
+  it('fecha mesmo sobre quem segura o próprio evento (o mapa)', async () => {
     desenhar()
-    fireEvent.click(sino())
+    await abrirPainel()
     fireEvent.pointerDown(screen.getByTestId('mapa'))
     expect(painel()).not.toBeInTheDocument()
   })
 
-  it('tocar dentro do painel não fecha', () => {
+  it('tocar dentro do painel não fecha', async () => {
     desenhar()
-    fireEvent.click(sino())
+    await abrirPainel()
     fireEvent.pointerDown(screen.getByText('Ver todos'))
     expect(painel()).toBeInTheDocument()
   })
 
-  it('a tecla Esc fecha', () => {
+  it('a tecla Esc fecha', async () => {
     desenhar()
-    fireEvent.click(sino())
+    await abrirPainel()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(painel()).not.toBeInTheDocument()
   })

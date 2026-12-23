@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
-import { useNotificacao } from '@/componentes/ui'
+import { useNotificacao } from '@/componentes/ui/notificacao-contexto'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { cn } from '@/lib/cn'
 import { salvarTema } from './api'

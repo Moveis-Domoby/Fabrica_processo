@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./src/main.tsx",
+    "./src/chat/chamadas/gravacao/registrar.ts"
+  ],
   "description": "Plataforma de Producao da Moveis Domoby - kanban por setor com controle de tempo e produtividade",
   "engines": {
     "node": ">=20"

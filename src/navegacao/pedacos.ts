@@ -7,6 +7,8 @@
  * Rota que não está aqui só não é pré-carregada (abre normalmente no clique).
  */
 const PEDACOS: [prefixo: string, carregar: () => Promise<unknown>][] = [
+  // SESSAO-90: a tela de entrar saiu da casca
+  ['/entrar', () => import('@/paginas/Entrar')],
   ['/inicio/meu-painel', () => import('@/paginas/MeuPainel')],
   ['/inicio/afazeres-do-time', () => import('@/paginas/AfazeresDoTime')],
   ['/inicio/afazeres', () => import('@/paginas/Afazeres')],
@@ -62,4 +64,21 @@ export function preCarregar(rota: string) {
   if (!achado || pedidos.has(achado[0])) return
   pedidos.add(achado[0])
   achado[1]().catch(() => pedidos.delete(achado[0]))
+}
+
+/**
+ * SESSAO-90: há sessão guardada neste aparelho? (o cliente da Supabase guarda
+ * em `sb-<projeto>-auth-token`). Sem ela, a abertura vai para a tela de entrar
+ * — o main.tsx pede o pedaço dela junto com a casca. Sem localStorage, supõe
+ * que há (a tela de entrar ainda abre: só não vem adiantada).
+ */
+export function temSessaoGuardada(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      if (/^sb-.+-auth-token$/.test(localStorage.key(i) ?? '')) return true
+    }
+    return false
+  } catch {
+    return true
+  }
 }
