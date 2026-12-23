@@ -69,24 +69,24 @@ Os prints são da **vitrine com o banco local** (`npx vite --config vite.vitrine
 
 ## 6. O que está no ar e o que não está
 
-**Nada está no ar.** Tudo só no ramo `sessao-86-aviso-urgente-da-logistica` (nascido da 82d). Nenhuma função do servidor muda.
+**✅ No ar desde 22/12/2026, 23:4x (fila):** banco (as duas atualizações) e site. Antes, tudo só no ramo `sessao-86-aviso-urgente-da-logistica` (nascido da 82d). Nenhuma função do servidor muda.
 
 ### Para o publicador — a ordem (só entre 22h e 5h; **só depois da 82d no ar**; senão pare com "esperando a 82d subir")
 
-1. Traga a main mais nova para a frente e rode o portão (lint, build, testes, `npm run test:banco`). Conflito não trivial: pare e diga onde. Se a 87 já estiver na main, ela usa `20261218100000` — as desta frente vêm depois.
-2. **Banco, antes (só leitura):**
+1. ✅ ligado pela fila em 22/12/2026, 23:4x (junção só no cofre; lint, build, 1798 testes e a bateria inteira do banco verdes, inclusive a medida da 79). Traga a main mais nova para a frente e rode o portão (lint, build, testes, `npm run test:banco`). Conflito não trivial: pare e diga onde. Se a 87 já estiver na main, ela usa `20261218100000` — as desta frente vêm depois.
+2. ✅ ligado pela fila em 22/12/2026, 23:4x (43 avisos, `logistica`; os cinco corpos vivos com o mesmo md5 dos de origem; 5850 avisos; João e Guilherme). **Banco, antes (só leitura):**
    - o catálogo de avisos vivo é o da 84: `select count(*) from plt_privado.fn_avisos_catalogo()` = **43** e `select publico from plt_privado.fn_avisos_catalogo() where tipo = 'cliente_aviso_entrega'` = `logistica`. Diferente: **pare**.
    - os corpos vivos batem com os de origem (`pg_get_functiondef`): `public.plt_fn_aviso_entrega_responder` = o da `20261211100000`; `public.plt_fn_programar_entrega` = o da `20261211370000`; `plt_privado.fn_aviso_publico_de` = o da `20261214200000` (com `vagas_logistica`); `plt_privado.fn_aviso_transmitir` = o da `20261014180000`. Diferente: pare.
    - `select count(*) from public.plt_notificacoes` (anote) e `select id, nome from public.plt_usuarios where id in ('280ab52e-aa24-4def-8f93-dee7525ab35c', 'ac679f3b-c1c3-4be2-80be-fa8244a63fb4')` → João Lucas e Guilherme.
-3. **Banco — ligar, nesta ordem, cada uma sozinha (`--so`):** `20261218110000_plt_86_catalogo.sql` e depois `20261218120000_plt_86_aviso_urgente.sql`.
-4. **Banco, depois (só leitura):**
+3. ✅ ligado pela fila em 22/12/2026, 23:4x. **Banco — ligar, nesta ordem, cada uma sozinha (`--so`):** `20261218110000_plt_86_catalogo.sql` e depois `20261218120000_plt_86_aviso_urgente.sql`.
+4. ✅ ligado pela fila em 22/12/2026, 23:4x (tudo bateu: 43/1, `remarcar_entrega` obrigatório, permissão explícita, extra só João e Guilherme, efetiva os dois + o dono, 5850 avisos e 0 urgentes, portas fora do visitante, 2 gatilhos). **Banco, depois (só leitura):**
    - `select count(*), count(*) filter (where tipo = 'mensagem_domingo') from plt_privado.fn_avisos_catalogo()` = 43 e 1; `cliente_aviso_entrega` com `publico = 'remarcar_entrega'` e `obrigatorio = true`.
    - `select codigo, explicita from plt_privado.fn_catalogo() where codigo = 'rotas.programacao.remarcar'` → existe, `true`.
    - `select usuario from public.plt_usuarios where 'rotas.programacao.remarcar' = any (permissoes_extra)` → **só** João Lucas e Guilherme; `select usuario, nivel from public.plt_usuarios where ativo and 'rotas.programacao.remarcar' = any (permissoes_efetivas)` → os dois + o dono.
    - `select count(*) from public.plt_notificacoes` = o de antes, e `count(*) filter (where urgente)` = 0 (os avisos já gravados continuam comuns).
    - as portas novas não são do visitante: `has_function_privilege('anon', 'public.plt_fn_meus_avisos(integer)', 'execute')`, `…plt_fn_aviso_urgente_li(bigint)…` e `…plt_fn_aviso_urgente_fechar(bigint)…` = false; com `authenticated` = true.
    - `select count(*) from pg_trigger where tgname in ('plt_notificacoes_urgente_marca', 'plt_notificacoes_urgente_trava')` = 2.
-5. **O site**, por último (o sino passa a ler pela porta nova — banco e site juntos, [[Memoria - Migrations Aplicador e Ensaio 1#E-73|E-73]]).
+5. ✅ ligado pela fila em 22/12/2026, 23:4x. **O site**, por último (o sino passa a ler pela porta nova — banco e site juntos, [[Memoria - Migrations Aplicador e Ensaio 1#E-73|E-73]]).
 6. **Conferência no ar, sem gerar aviso de verdade:** a tela de cargos com a permissão nova; Configurações › Avisos (como um Admin com a permissão… ou o dono) com o aviso "Sempre ligado"; a Programação abrindo normalmente; o sino abrindo.
 
 ### O que muda dado que já existe (com a autorização)

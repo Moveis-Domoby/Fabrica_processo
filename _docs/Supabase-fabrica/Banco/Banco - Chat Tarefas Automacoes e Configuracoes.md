@@ -61,7 +61,7 @@ tags: [supabase, banco-de-dados, esquema, dominio/config]
 
 As colunas novas das mensagens e das participações, as tabelas novas (reações, favoritas, fixadas, arquivos, ouvidos, figurinhas, votos, ciências, chamadas, gravações, avisos do sistema fechado) e as portas novas estão lá — ⏳ nada no ar ainda.
 
-## ↪️ 18/12/2026 · SESSAO-86 — o aviso urgente de quem remarca a entrega (⏳ só no ramo, espera o publicador)
+## ↪️ 18/12/2026 · SESSAO-86 — o aviso urgente de quem remarca a entrega (✅ LIGADA no banco real pela fila em 22/12/2026, 23:4x)
 
 [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[D-680 - A permissao nova Recebe e pode remarcar rota de um pedido com|D-680]]…[[D-694 - O aviso urgente nao se apaga pela tela e a trava pula|D-694]].
 - `20261218110000_plt_86_catalogo` (gerado): `plt_privado.fn_catalogo()` + `rotas.programacao.remarcar` (Rotas › Programação, operador, **explícita**); a conta pronta (`permissoes_efetivas`) de quem já tem cargo é recalculada (só o dono ganha, pelo "super admin").

@@ -1368,7 +1368,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       tirar — só quem administra o grupo, recusa do modo espião) e plt_fn_chat_gravacao_iniciar_v2 (pede chat.gravar);
 --       as duas só da chave de serviço; nenhum dado mudou)
 --
--- SESSAO-86 (18/12/2026 — o aviso urgente de quem remarca a entrega; ⏳ só no ramo, espera o publicador; nasceu da 82d):
+-- SESSAO-86 (18/12/2026 — o aviso urgente de quem remarca a entrega; ✅ LIGADA no banco real pela fila em 22/12/2026, 23:4x):
 -- 58. 20261218110000_plt_86_catalogo.sql  (fn_catalogo + rotas.programacao.remarcar, operador, explícita; recalcula a conta pronta)
 -- 59. 20261218120000_plt_86_aviso_urgente.sql  (plt_notificacoes + urgente boolean default false, fechada_em; índice
 --       plt_notificacoes_urgentes_idx; fn_aviso_urgente(tipo); fn_avisos_catalogo (cliente_aviso_entrega → público
