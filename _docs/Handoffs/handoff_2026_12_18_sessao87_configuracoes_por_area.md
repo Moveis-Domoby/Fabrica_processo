@@ -2,7 +2,7 @@
 titulo: Handoff — 2026-12-18 — SESSAO-87 Configurações por área e Integrações
 tipo: handoff
 data: 2026-12-18
-atualizado: 2026-12-18
+atualizado: 2026-12-22
 tags: [handoff, sessao, area/interface]
 ---
 
@@ -62,11 +62,11 @@ Provisórias ⏳: [[D-666 - Os nomes e a ordem das areas de Configuracoes|D-666]
 
 ## 6. O que está no ar e o que não está — a ordem do publicador
 
-Nada no ar: tudo no ramo `sessao-87-configuracoes-por-area`. **Nenhuma função do servidor muda. Nenhum dado é gravado, mudado ou apagado** (a atualização só cria uma porta de leitura).
+Ligada pela fila em 22/12/2026 (banco 23:3x, site na sequência). **Nenhuma função do servidor muda. Nenhum dado é gravado, mudado ou apagado** (a atualização só cria uma porta de leitura).
 
 **Pré-condições:** a 82d e a 72b publicadas (se a 86 estiver aprovada e não publicada, esperar por ela também); só entre 22h e 5h; trazer a main mais nova e rodar o portão de novo (junção esperada: uma linha no fim de `supabase/testes/testar-migrations.mjs`).
 
-**1. Banco** — `20261218100000_plt_87_integracoes_abrir.sql` (`--so`).
+**1. Banco** — `20261218100000_plt_87_integracoes_abrir.sql` (`--so`). — ✅ ligado pela fila em 22/12/2026, 23:3x (antes e depois idênticos: saldo do Tiny desde 30/09, reposição desligada, entregue vai ao Tiny desde 19/10, consulta de hora em hora ligada, respostas da Interleads ligadas, véspera "producao", chamadas e gravação ligadas, aviso com o sistema fechado ligado; visitante não executa a porta, quem está logado executa; integração do Tiny intacta).
 - Antes (só leitura) — o estado das nove chaves:
   ```sql
   select (select tiny_sincronizado_desde from plt_setores where codigo='estoque') saldo_tiny,
@@ -80,7 +80,7 @@ Nada no ar: tudo no ramo `sessao-87-configuracoes-por-area`. **Nenhuma função 
   ```
 - Depois: a mesma consulta, idêntica; `select has_function_privilege('anon','public.plt_fn_integracoes_abrir()','execute')` = falso e `…('authenticated',…)` = verdadeiro; a varredura das funções de regra com 0 linhas.
 
-**2. Site** — subir o ramo.
+**2. Site** — subir o ramo. — ✅ ligado pela fila em 22/12/2026, ~23:40 (conferência no ar: ver o relatório da publicação).
 - Conferência no ar, sem mexer em nenhuma chave: `/configuracoes` abre; Integrações abre com os estados certos (os mesmos da consulta acima); `/configuracoes/chat`, `/super-admin/auditoria` e `/configuracoes/utilitarios` redirecionam.
 
 ## 7. Desempenho

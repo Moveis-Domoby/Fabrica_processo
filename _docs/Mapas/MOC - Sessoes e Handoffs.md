@@ -19,7 +19,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar (retirada fora da Programação, selos do pedido esquecido, aviso diário)
 - **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] · [[SESSAO-85|diário]] — 📦 no ramo (17/12; ligações: janela fantasma, câmera e microfone)
 - **82c** · [[SESSAO-82c - Vendedores Ligados ao Tiny]] · [[handoff_2026_12_14_sessao82c_vendedores_ligados_ao_tiny|handoff]] · [[SESSAO-82c|diário]] — ✅ no ar (15/12; só dados: Gabriel e Géssica ligados ao Tiny)
-- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] · [[SESSAO-87|diário]] — 📦 no ramo
+- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] · [[SESSAO-87|diário]] — ✅ no ar (22/12)
 - **84** · [[SESSAO-84 - Variavel de Data nas Mensagens]] · [[handoff_2026_12_17_sessao84_variavel_de_data|handoff]] · [[SESSAO-84|diário]] — ✅ no ar (17/12)
 - **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12; o Painel do vendedor e a Programação anônima)
 - **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12, fila; o pedido de vaga)

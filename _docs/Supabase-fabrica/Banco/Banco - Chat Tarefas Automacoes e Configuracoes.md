@@ -71,7 +71,7 @@ As colunas novas das mensagens e das participações, as tabelas novas (reaçõe
 
 ## ↪️ 18/12/2026 · SESSAO-87 — Configurações › Integrações numa leitura
 
-⏳ Só no ramo (espera o publicador). [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]].
+✅ LIGADA no banco real pela fila em 22/12/2026, 23:3x. [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]].
 
 - **`20261218100000_plt_87_integracoes_abrir.sql`** — UMA função nova, **`public.plt_fn_integracoes_abrir()`** → `jsonb` (`stable`, `security definer`, `search_path public, pg_temp`; execute só `authenticated`, revogada de `public`/`anon`). Sem login: erro "Entre de novo na plataforma". **Nenhuma tabela, coluna, índice, política, gatilho ou dado; nenhuma função viva recriada; nenhuma tabela do modo espião lida.**
 - Devolve o estado de cada linha que a pessoa pode VER (a permissão da tela de onde a chave saiu) e `null` nas outras:
