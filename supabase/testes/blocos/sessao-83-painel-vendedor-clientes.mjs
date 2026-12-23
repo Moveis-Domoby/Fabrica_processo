@@ -27,7 +27,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-const MINHA = '20261223100000_plt_83_vendedor_clientes_resultados.sql'
+const MINHA = '20261223200000_plt_83_vendedor_clientes_resultados.sql'
 
 // A CONSULTA DIRETA dos resultados (a mesma do handoff, para o publicador): escrita
 // sobre as tabelas da integração, sem o dado derivado nem as regras novas
