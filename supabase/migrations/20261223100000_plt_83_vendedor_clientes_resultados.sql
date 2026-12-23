@@ -150,7 +150,8 @@ create table if not exists public.plt_vendedor_clientes (
 comment on table public.plt_vendedor_clientes is
   'SESSAO-83: a pessoa de cada vendedor (com pelo menos uma venda com ele) — pedidos e total com ele, a última compra com ele e na loja inteira, o nome, o telefone e o lugar do pedido mais recente com ele, o texto da busca. Projeção de plt_vendedor_vendas.';
 create index if not exists plt_vendedor_clientes_total_idx on public.plt_vendedor_clientes (vendedor, total desc, pessoa);
-create index if not exists plt_vendedor_clientes_ultima_idx on public.plt_vendedor_clientes (vendedor, (coalesce(ultima_loja, date '1900-01-01')) desc, pessoa);
+-- o filtro "Todos" ordena pela última compra COM ESTE vendedor (a da loja inteira insinuaria a venda do outro)
+create index if not exists plt_vendedor_clientes_ultima_idx on public.plt_vendedor_clientes (vendedor, (coalesce(ultima_com_ele, date '1900-01-01')) desc, pessoa);
 create index if not exists plt_vendedor_clientes_parado_idx on public.plt_vendedor_clientes (vendedor, ultima_loja);
 create index if not exists plt_vendedor_clientes_pessoa_idx on public.plt_vendedor_clientes (pessoa);
 create index if not exists plt_vendedor_clientes_busca_idx on public.plt_vendedor_clientes using gin (busca extensions.gin_trgm_ops);
@@ -571,7 +572,9 @@ as $$
 $$;
 
 -- o vivo (já sabido vivo, card do pedido do real) → { estado, prontas, total, nota, destaque }
-create or replace function plt_privado.fn_vv_situacao(p_card_id bigint, p_hoje date)
+--   p_prevista: a data prevista que o vendedor vê (fn_data_entrega) — o caminhão
+--   programado para DEPOIS dela é o aviso "Previsto para hoje, sai em 24/12"
+create or replace function plt_privado.fn_vv_situacao(p_card_id bigint, p_hoje date, p_prevista date)
 returns jsonb
 language plpgsql
 stable
@@ -618,6 +621,11 @@ begin
   elsif v.programacao_data < p_hoje then
     v_dest := true;
     v_nota := 'Estava na rota de ' || to_char(v.programacao_data, 'DD/MM') || ', sem baixa';
+  elsif v.programacao_data > p_hoje and p_prevista >= p_hoje and v.programacao_data > p_prevista then
+    -- previsto para hoje (ou um dia futuro) e o caminhão só sai depois: o cliente espera numa data em que não recebe
+    v_dest := true;
+    v_nota := 'Previsto para ' || case when p_prevista = p_hoje then 'hoje' else to_char(p_prevista, 'DD/MM') end
+              || ', sai em ' || to_char(v.programacao_data, 'DD/MM');
   elsif v.programacao_data > p_hoje then
     v_nota := 'Programado para ' || to_char(v.programacao_data, 'DD/MM') || ', ' || coalesce(v.rota, 1) || 'ª saída';
   else
@@ -669,7 +677,9 @@ security definer
 set search_path = public, pg_temp
 as $$
   select b.card_id, b.pedido_id, b.numero, b.pessoa, b.cliente_id, b.data, b.valor, b.prevista, b.programado, b.retirada, g.grupo,
-         g.grupo::text || coalesce(to_char(b.prevista, 'YYYYMMDD'), '99999999')
+         -- depois do grupo, 0 = programado para depois do previsto (vem primeiro em "Próximos dias"), 1 = o resto
+         g.grupo::text || case when g.grupo = 4 and b.programado > b.prevista then '0' else '1' end
+           || coalesce(to_char(b.prevista, 'YYYYMMDD'), '99999999')
            || coalesce(to_char(b.data, 'YYYYMMDD'), '00000000') || lpad(b.numero::text, 10, '0')
     from (select r.card_id, r.pedido_id, r.numero, vv.pessoa, vv.cliente_id, vv.data, vv.valor,
                  plt_privado.fn_data_entrega(r.pedido_id, r.data_prevista) as prevista,
@@ -688,7 +698,7 @@ as $$
 $$;
 
 revoke all on function plt_privado.fn_vv_grupo(boolean, boolean, date, date, date), plt_privado.fn_vv_hora(time),
-  plt_privado.fn_vv_situacao(bigint, date), plt_privado.fn_vv_abertos(text, date) from public, anon, authenticated;
+  plt_privado.fn_vv_situacao(bigint, date, date), plt_privado.fn_vv_abertos(text, date) from public, anon, authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 5 · Quem pergunta e de quem: a mesma regra das portas do painel
@@ -796,7 +806,7 @@ begin
    where c.vendedor = v_q.codigo;
 
   if v_filtro = 'aberto' then
-    -- um pedido por linha, em grupos; a página pela chave da ordem (grupo, previsto, data, número)
+    -- um pedido por linha, em grupos; a página pela chave da ordem (grupo, programado depois do previsto, previsto, data, número)
     with ab as materialized (select * from plt_privado.fn_vv_abertos(v_q.codigo, v_hoje)),
     achados as materialized (
       select a.* from ab a
@@ -820,7 +830,7 @@ begin
                       'bairro', coalesce(nullif(btrim(ee.bairro), ''), nullif(btrim(cl.bairro), '')),
                       'cidade', coalesce(nullif(btrim(ee.cidade), ''), nullif(btrim(cl.cidade), '')),
                       'itens', it.itens, 'item', it.item,
-                      'situacao', plt_privado.fn_vv_situacao(pg.card_id, v_hoje)) order by pg.chave)
+                      'situacao', plt_privado.fn_vv_situacao(pg.card_id, v_hoje, pg.prevista)) order by pg.chave)
                        from (select * from pagina order by chave limit v_lim) pg
                        left join public.clientes cl on cl.id = pg.cliente_id
                        left join plt_privado.vw_endereco_entrega ee on ee.pedido_id = pg.pedido_id
@@ -880,19 +890,19 @@ begin
               or (v_dig is not null and c.busca like '%' || v_dig || '%')
               or (v_num is not null and exists (select 1 from public.plt_vendedor_vendas vv
                                                  where vv.vendedor = v_q.codigo and vv.numero = v_num and vv.pessoa = c.pessoa)))
-         -- todos: a compra mais recente primeiro
-         and (v_cp is null or (coalesce(c.ultima_loja, date '1900-01-01') <= v_cu
-                               and (coalesce(c.ultima_loja, date '1900-01-01') < v_cu or c.pessoa > v_cp)))
-       order by coalesce(c.ultima_loja, date '1900-01-01') desc, c.pessoa
+         -- todos: a compra mais recente COM ESTE vendedor primeiro (a da loja inteira insinuaria a venda do outro)
+         and (v_cp is null or (coalesce(c.ultima_com_ele, date '1900-01-01') <= v_cu
+                               and (coalesce(c.ultima_com_ele, date '1900-01-01') < v_cu or c.pessoa > v_cp)))
+       order by coalesce(c.ultima_com_ele, date '1900-01-01') desc, c.pessoa
        limit v_lim + 1
     ), numerada as (
-      select p.*, row_number() over (order by coalesce(p.ultima_loja, date '1900-01-01') desc, p.pessoa) as n from pagina p
+      select p.*, row_number() over (order by coalesce(p.ultima_com_ele, date '1900-01-01') desc, p.pessoa) as n from pagina p
     )
     select coalesce(jsonb_agg(jsonb_build_object(
-             'chave', coalesce(x.ultima_loja::text, '') || '|' || x.pessoa::text,
+             'chave', coalesce(x.ultima_com_ele::text, '') || '|' || x.pessoa::text,
              'pessoa', x.pessoa, 'cliente', x.nome, 'telefone', x.telefone,
              'bairro', x.bairro, 'cidade', x.cidade, 'pedidos', x.pedidos, 'total', x.total,
-             'ultima', x.ultima_loja, 'dias', v_hoje - x.ultima_loja) order by x.n) filter (where x.n <= v_lim), '[]'::jsonb),
+             'ultima', x.ultima_com_ele, 'dias', v_hoje - x.ultima_com_ele) order by x.n) filter (where x.n <= v_lim), '[]'::jsonb),
            count(*) > v_lim
       into v_linhas, v_mais
       from numerada x;
@@ -952,7 +962,7 @@ begin
            'chave', x.chave, 'numero', x.numero, 'data', x.data, 'valor', x.valor, 'estado', x.estado,
            'entregue_dia', x.entregue_dia,
            'situacao', case when x.estado = 'venda' and vivo.card_id is not null
-                            then plt_privado.fn_vv_situacao(vivo.card_id, v_hoje) end,
+                            then plt_privado.fn_vv_situacao(vivo.card_id, v_hoje, vivo.prevista) end,
            'grupo', case when x.estado = 'venda' and vivo.card_id is not null
                          then plt_privado.fn_vv_grupo(vivo.retirada, vivo.pronto, vivo.prevista, vivo.programado, v_hoje) end,
            'prevista', vivo.prevista,

@@ -200,6 +200,8 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     const VA = '8330001'
     const VB = '8330002'
     const [D200, D100, D40, D10, D3, ONTEM, AMANHA, D5] = [await dia(-200), await dia(-100), await dia(-40), await dia(-10), await dia(-3), await dia(-1), await dia(1), await dia(5)]
+    const D3F = await dia(3)
+    const ddmm = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`
     // --- os clientes ---
     // X: só da A, com CPF; uma venda antiga, uma recente, uma cancelada, uma devolvida, uma cancelada E devolvida
     const X1 = await pedido({ vendedor: VA, cliente: 'Xavier Cliente da A', cpf: '111.222.333-44', fone: '(84) 98888-0001', data: D200, valor: '500.00', situacao: 'Entregue' })
@@ -237,6 +239,19 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     await prog(ab.programadoFuturo.card, AMANHA, 2)
     ab.retiradaPronta = await pedido({ vendedor: VA, cliente: 'Retira Pronto', fone: '84 91111-0008', data: D10, prevista: D3, valor: '617.00', transportador: 'Retirada na loja', pronto: true })
     ab.retiradaNaoPronta = await pedido({ vendedor: VA, cliente: 'Retira Sem Pronto', fone: '84 91111-0009', data: D10, prevista: D3, valor: '3696.00', transportador: 'Retirada na loja' })
+    // o ajuste de 23/12 (o caminhão programado para DEPOIS da data prevista)
+    // caso 1: previsto para hoje, programado para amanhã, e ainda não pronto (1 de 2 não importa: vale a frase do ajuste)
+    ab.hojeSaiDepois = await pedido({ vendedor: VA, cliente: 'Previsto Hoje Sai Depois', fone: '84 91111-0012', data: D10, prevista: HOJE, valor: '880.00', qtd: 2 })
+    await prog(ab.hojeSaiDepois.card, AMANHA, 1)
+    // caso 2: previsto para daqui a 3 dias, programado para daqui a 5
+    ab.futuroSaiDepois = await pedido({ vendedor: VA, cliente: 'Previsto Futuro Sai Depois', fone: '84 91111-0013', data: D10, prevista: D3F, valor: '770.00', pronto: true })
+    await prog(ab.futuroSaiDepois.card, D5, 1)
+    // caso 3: já atrasado e programado para amanhã
+    ab.atrasadoProgramado = await pedido({ vendedor: VA, cliente: 'Atrasado Programado', fone: '84 91111-0014', data: D10, prevista: D3, valor: '660.00', pronto: true })
+    await prog(ab.atrasadoProgramado.card, AMANHA, 1)
+    // caso 4: programado para a própria data prevista
+    ab.programadoNoDia = await pedido({ vendedor: VA, cliente: 'Programado No Dia', fone: '84 91111-0015', data: D10, prevista: D5, valor: '550.00', pronto: true })
+    await prog(ab.programadoNoDia.card, D5, 1)
     ab.semData = await pedido({ vendedor: VA, cliente: 'Sem Data da A', fone: '84 91111-0010', data: D10, valor: '25585.20' })
     ab.doB = await pedido({ vendedor: VB, cliente: 'Yolanda Segredo do B', cpf: '999.888.777-66', fone: '(84) 97777-5555', bairro: 'Bairro Secreto B', data: D3, prevista: D3, valor: '1234.00' })
     ab.canceladoVivo = await pedido({ vendedor: VA, cliente: 'Cancelado Nao Aparece', fone: '84 91111-0011', data: D3, prevista: D5, valor: '50.00', situacao: 'Cancelado' })
@@ -289,7 +304,7 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     const linhaDe = (r, p) => r.linhas.find((l) => l.numero === p.numero)
     const G = { 1: 'atrasado', 2: 'hoje', 3: 'semcam', 4: 'prox', 5: 'retirar', 6: 'semdata' }
     const grupoDe = (p) => G[linhaDe(cA, p)?.grupo]
-    conferir(cA.vendedor_ligado && cA.contagens.aberto === 10 && cA.linhas.length === 10, `A tem 10 pedidos em aberto (o cancelado e o do B fora): ${cA.contagens.aberto}`,
+    conferir(cA.vendedor_ligado && cA.contagens.aberto === 14 && cA.linhas.length === 14, `A tem 14 pedidos em aberto (o cancelado e o do B fora): ${cA.contagens.aberto}`,
              JSON.stringify(cA.linhas.map((l) => [l.numero, l.cliente, l.grupo])))
     conferir(grupoDe(ab.atrasado) === 'atrasado' && grupoDe(ab.saiNaoPronto) === 'hoje' && grupoDe(ab.saiPronto) === 'hoje'
              && grupoDe(ab.rotaOntem) === 'atrasado' && grupoDe(ab.hojeSemCaminhao) === 'semcam' && grupoDe(ab.proximo) === 'prox'
@@ -297,6 +312,10 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
              && grupoDe(ab.semData) === 'semdata',
              'cada pedido no seu grupo (a rota de ontem sem baixa é atraso; o programado para outro dia vai a "Próximos dias")',
              JSON.stringify(Object.fromEntries(Object.entries(ab).map(([k, p]) => [k, grupoDe(p)]))))
+    conferir(grupoDe(ab.hojeSaiDepois) === 'prox' && grupoDe(ab.futuroSaiDepois) === 'prox' && grupoDe(ab.atrasadoProgramado) === 'atrasado'
+             && grupoDe(ab.programadoNoDia) === 'prox',
+             'o caminhão depois do previsto: casos 1 e 2 em "Próximos dias", o atrasado programado em "Atrasados", o programado no dia em "Próximos dias"',
+             JSON.stringify([grupoDe(ab.hojeSaiDepois), grupoDe(ab.futuroSaiDepois), grupoDe(ab.atrasadoProgramado), grupoDe(ab.programadoNoDia)]))
     conferir(grupoDe(ab.retiradaPronta) !== 'atrasado', 'a retirada pronta nunca aparece como atrasada (mesmo com a data passada)')
     const ordem = cA.linhas.map((l) => l.grupo)
     conferir(ordem.every((g, i) => i === 0 || ordem[i - 1] <= g), 'a ordem na tela: atrasados · saem hoje · previstos para hoje · próximos · retirada · sem data', ordem.join(','))
@@ -308,6 +327,18 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     conferir(nota(ab.rotaOntem) === `Estava na rota de ${ONTEM.slice(8)}/${ONTEM.slice(5, 7)}, sem baixa` && dest(ab.rotaOntem) === true,
              '"Estava na rota de dd/mm, sem baixa", em destaque', nota(ab.rotaOntem))
     conferir(nota(ab.programadoFuturo) === `Programado para ${AMANHA.slice(8)}/${AMANHA.slice(5, 7)}, 2ª saída`, '"Programado para dd/mm, 2ª saída"', nota(ab.programadoFuturo))
+    conferir(nota(ab.hojeSaiDepois) === `Previsto para hoje, sai em ${ddmm(AMANHA)}` && dest(ab.hojeSaiDepois) === true,
+             'caso 1 (e não pronto, 2 peças): "Previsto para hoje, sai em dd/mm", em destaque', nota(ab.hojeSaiDepois))
+    conferir(nota(ab.futuroSaiDepois) === `Previsto para ${ddmm(D3F)}, sai em ${ddmm(D5)}` && dest(ab.futuroSaiDepois) === true,
+             'caso 2: "Previsto para dd/mm, sai em dd/mm", em destaque', nota(ab.futuroSaiDepois))
+    conferir(nota(ab.atrasadoProgramado) === `Programado para ${ddmm(AMANHA)}, 1ª saída` && !dest(ab.atrasadoProgramado),
+             'caso 3: o atrasado programado segue "Programado para dd/mm, 1ª saída"', nota(ab.atrasadoProgramado))
+    conferir(nota(ab.programadoNoDia) === `Programado para ${ddmm(D5)}, 1ª saída` && !dest(ab.programadoNoDia)
+             && nota(ab.programadoFuturo) === `Programado para ${ddmm(AMANHA)}, 2ª saída` && !dest(ab.programadoFuturo),
+             'caso 4: programado no dia previsto ou antes, nada muda', `${nota(ab.programadoNoDia)} | ${nota(ab.programadoFuturo)}`)
+    const prox = cA.linhas.filter((l) => l.grupo === 4).map((l) => l.numero)
+    conferir(prox[0] === ab.hojeSaiDepois.numero && prox[1] === ab.futuroSaiDepois.numero && prox.length === 5,
+             'casos 1 e 2 primeiro dentro de "Próximos dias"', prox.join(','))
     conferir(nota(ab.hojeSemCaminhao) === 'Sem caminhão marcado', '"Sem caminhão marcado"', nota(ab.hojeSemCaminhao))
     conferir(nota(ab.proximo) === '0 de 2 peças prontas' && linhaDe(cA, ab.proximo).situacao.estado === 'no_pcp', '"0 de 2 peças prontas", No PCP', nota(ab.proximo))
     conferir(nota(ab.atrasado) === 'Peça ainda não ficou pronta', '"Peça ainda não ficou pronta"', nota(ab.atrasado))
@@ -322,7 +353,7 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     conferir(linhaDe(cA2, ab.proximo).situacao.nota === `Não entregue: Cliente ausente, combinado para ${D5.slice(8)}/${D5.slice(5, 7)}`,
              '"Não entregue: {motivo}", com a data combinada', linhaDe(cA2, ab.proximo).situacao.nota)
     const g = cA.grupos
-    conferir(g['1'] === 3 && g['2'] === 2 && g['3'] === 1 && g['4'] === 2 && g['5'] === 1 && g['6'] === 1, 'as contagens de cada grupo', JSON.stringify(g))
+    conferir(g['1'] === 4 && g['2'] === 2 && g['3'] === 1 && g['4'] === 5 && g['5'] === 1 && g['6'] === 1, 'as contagens de cada grupo', JSON.stringify(g))
     // a busca dentro do filtro
     const bNome = await clientesDe(A, 'aberto', 'sai hoje')
     const bNum = await clientesDe(A, 'aberto', String(ab.semData.numero))
@@ -339,8 +370,19 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
       if (!pg.tem_mais) break
       cur = pg.depois
     }
-    conferir(vistos.length === 10 && new Set(vistos).size === 10 && JSON.stringify(vistos) === JSON.stringify(cA.linhas.map((l) => l.numero)),
+    conferir(vistos.length === 14 && new Set(vistos).size === 14 && JSON.stringify(vistos) === JSON.stringify(cA.linhas.map((l) => l.numero)),
              'o "Ver mais" (cursor, 4 por vez): todos, na mesma ordem, sem repetir', vistos.join(','))
+    // a página que corta "Próximos dias" no meio (1 por vez): a sub-ordem dos casos 1 e 2 vale também no cursor
+    let um1 = []
+    cur = null
+    for (let k = 0; k < 20; k += 1) {
+      const pg = await clientesDe(A, 'aberto', null, cur, null, 1)
+      um1 = um1.concat(pg.linhas.map((l) => l.numero))
+      if (!pg.tem_mais) break
+      cur = pg.depois
+    }
+    conferir(JSON.stringify(um1) === JSON.stringify(cA.linhas.map((l) => l.numero)),
+             'o cursor de 1 em 1 passa por "Próximos dias" com os casos 1 e 2 primeiro, na mesma ordem', um1.join(','))
 
     titulo('SESSAO-83 · Sem comprar há 60/90/180 dias e Todos')
     const s60 = await clientesDe(A, '60')
@@ -348,8 +390,10 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     conferir(nomes(s60).includes('Xavier Cliente da A') && nomes(s60).some((n) => n.startsWith('Wanda')) && !nomes(s60).includes('Zuleica Duas Lojas'),
              'sem comprar há 60 dias: quem comprou depois com outro vendedor (a Zuleica) sai da lista', JSON.stringify(nomes(s60)))
     const zTodos = (await clientesDe(A, 'todos')).linhas.find((l) => l.cliente === 'Zuleica Duas Lojas')
-    conferir(zTodos && zTodos.pedidos === 1 && Number(zTodos.total) === 700 && zTodos.ultima === D10,
-             'em "Todos" a Zuleica aparece com 1 pedido e o total feitos com A; a última compra é a da loja inteira', JSON.stringify(zTodos))
+    conferir(zTodos && zTodos.pedidos === 1 && Number(zTodos.total) === 700 && zTodos.ultima === D100 && zTodos.dias === 100,
+             'em "Todos" a Zuleica (comprou com A há 100 dias e com B há 10) aparece com 1 pedido, o total e a ÚLTIMA COMPRA COM A (não insinua a venda do B)', JSON.stringify(zTodos))
+    const zB = (await clientesDe(B, 'todos')).linhas.find((l) => l.cliente === 'Zuleica Duas Lojas')
+    conferir(zB && zB.ultima === D10, 'e para o B, a última compra dela com o B', JSON.stringify(zB))
     const xLinha = s60.linhas.find((l) => l.cliente === 'Xavier Cliente da A')
     conferir(xLinha.pedidos === 1 && Number(xLinha.total) === 500, 'cancelado e devolvido não somam (o Xavier: 1 pedido, R$ 500)', JSON.stringify(xLinha))
     const totais = s60.linhas.map((l) => Number(l.total))
@@ -496,7 +540,7 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     const anon = await erroDe('', `select public.plt_fn_vendedor_clientes() as r`, 'anon')
     conferir(!!anon, 'o visitante (sem login) nem chama')
     const adm = await clientesDe(ADM)
-    conferir(adm.ver_todos && adm.vendedores.length >= 2 && adm.vendedor_id === idA && adm.contagens.aberto === 10,
+    conferir(adm.ver_todos && adm.vendedores.length >= 2 && adm.vendedor_id === idA && adm.contagens.aberto === 14,
              'quem vê todos: sem escolha, abre no primeiro vendedor ligado (pelo nome); não existe "Todos"', JSON.stringify([adm.vendedor_id, adm.vendedores]))
     const admB = await clientesDe(ADM, 'todos', null, null, idB)
     conferir(admB.vendedor_id === idB && admB.linhas.some((l) => l.cliente === 'Yolanda Segredo do B'), 'e escolhe o vendedor no "Ver como"')
@@ -542,6 +586,8 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
     conferir(!/Seq Scan on plt_vendedor_clientes/.test(plano), 'sem comprar: pelo índice (sem varredura sequencial)', plano.slice(0, 300))
     const plano2 = (await linhas(`explain select * from public.plt_vendedor_vendas v where v.vendedor = '${VA}' and v.data between '${HOJE}'::date - 30 and '${HOJE}'::date`)).map((r) => r['QUERY PLAN']).join(' ')
     conferir(!/Seq Scan on plt_vendedor_vendas/.test(plano2), 'o período do vendedor: pelo índice', plano2.slice(0, 300))
+    const plano3 = (await linhas(`explain select * from public.plt_vendedor_clientes c where c.vendedor = '${VA}' order by coalesce(c.ultima_com_ele, date '1900-01-01') desc, c.pessoa limit 51`)).map((r) => r['QUERY PLAN']).join(' ')
+    conferir(/plt_vendedor_clientes_ultima_idx/.test(plano3), 'todos: a última compra com o vendedor pelo índice', plano3.slice(0, 300))
   } finally {
     await bd.exec('rollback')
   }

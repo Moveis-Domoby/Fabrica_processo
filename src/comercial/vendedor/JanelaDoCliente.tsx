@@ -72,7 +72,11 @@ function PedidoNaJanela({ p, hoje }: { p: PedidoDaJanela; hoje: string }) {
           <>
             <SeloDoEstado estado={p.situacao.estado} />
             <NotaDaSituacao
-              texto={[p.situacao.nota, p.prevista ? `Previsto ${dataCurta(p.prevista, hoje)}` : null].filter(Boolean).join(' · ')}
+              texto={[
+                p.situacao.nota,
+                // "Previsto para hoje, sai em 24/12" já diz o previsto
+                p.prevista && !p.situacao.nota?.startsWith('Previsto') ? `Previsto ${dataCurta(p.prevista, hoje)}` : null,
+              ].filter(Boolean).join(' · ')}
               destaque={p.situacao.destaque}
             />
           </>
