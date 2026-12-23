@@ -1,20 +1,24 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Combine, Link2, Unlink, X } from 'lucide-react'
+import { Box, Check, Combine, Link2, Unlink, X } from 'lucide-react'
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
 import { Pode } from '@/permissoes/Pode'
 import { compararResumos } from '../../../supabase/functions/_shared/pacote-do-movel.ts'
 import {
   ROTULO_ORIGEM,
   aprovarVersao,
+  enderecoDo3d,
   buscarDetalheModelo,
   desligarProduto,
   recusarVersao,
   type DetalheModelo,
+  type Forma3dDoModelo,
   type ProdutoLigado,
   type Resumo,
 } from '../api'
 import { quando } from '../formatar'
+import type { EstadoDoEndereco3d } from '@/paginas/ProdutosModelo3D'
 import { Miniatura, SituacaoDoModelo } from './comuns'
 import { LigarProdutos } from './LigarProdutos'
 import { UnirModelo } from './UnirModelo'
@@ -95,6 +99,10 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
   })
 
   const d: DetalheModelo | undefined = consulta.data
+  // SESSAO-89: o 3D já vem no detalhe — o botão aparece sem leitura a mais, e o
+  // endereço do 3D recebe o caminho junto (abrir custa só a leitura do arquivo)
+  const estadoDo3d = (f: Forma3dDoModelo): EstadoDoEndereco3d | undefined =>
+    d ? { conhecido: { modelo: { id: d.modelo.id, codigo: d.modelo.codigo, nome: d.modelo.nome, foto: d.modelo.foto }, versao_existe: true, forma3d: f } } : undefined
   const titulo = d ? d.modelo.nome : 'Modelo'
   const diferencas = d?.pendente ? compararResumos(d.aprovada?.resumo ?? null, d.pendente.resumo) : []
 
@@ -122,6 +130,16 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                   <span className="text-sm text-texto-suave">vale a versão {d.aprovada.versao}</span>
                 )}
               </div>
+              {d.forma3d && (
+                <Link
+                  to={enderecoDo3d(d.modelo.codigo)}
+                  state={estadoDo3d(d.forma3d)}
+                  className="mt-3 inline-flex min-h-toque-md items-center gap-2 rounded-dm bg-acao px-4 text-sm font-semibold text-acao-texto hover:bg-acao-hover"
+                >
+                  <Box aria-hidden className="size-4" />
+                  Ver em 3D
+                </Link>
+              )}
             </div>
           </div>
 
@@ -246,6 +264,17 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                     <SituacaoDoModelo situacao={v.situacao} />
                     <span className="text-texto-suave">{ROTULO_ORIGEM[v.origem] ?? v.origem}</span>
                     {v.codigo !== d.modelo.codigo && <span className="text-texto-fraco">(chegou como {v.codigo})</span>}
+                    {v.forma3d && (
+                      <Link
+                        to={enderecoDo3d(d.modelo.codigo, { versao: v.versao })}
+                        state={estadoDo3d({ versao_id: v.id, versao: v.versao, situacao: v.situacao, caminho: v.forma3d })}
+                        aria-label={`Ver a versão ${v.versao} em 3D`}
+                        className="ml-auto inline-flex min-h-toque-md items-center gap-1.5 rounded-dm border border-borda-forte px-3 text-xs font-medium text-texto hover:bg-superficie-sutil"
+                      >
+                        <Box aria-hidden className="size-3.5" />
+                        ver 3D
+                      </Link>
+                    )}
                   </div>
                   <p className="text-xs text-texto-suave">
                     Chegou {quando(v.recebida_em)}

@@ -10,7 +10,7 @@ import type { Resumo, SituacaoVersao } from '../../supabase/functions/_shared/pa
 
 export type { Resumo, SituacaoVersao }
 
-export type FiltroModelos = 'esperando' | 'aprovados' | 'recusados' | 'rascunhos' | 'sem_produto'
+export type FiltroModelos = 'esperando' | 'aprovados' | 'recusados' | 'rascunhos' | 'sem_produto' | 'com_3d'
 
 export const ROTULO_FILTRO: Record<FiltroModelos, string> = {
   esperando: 'Esperando aprovação',
@@ -18,6 +18,7 @@ export const ROTULO_FILTRO: Record<FiltroModelos, string> = {
   recusados: 'Recusados',
   rascunhos: 'Rascunhos',
   sem_produto: 'Sem produto ligado',
+  com_3d: 'Com 3D',
 }
 
 export const ROTULO_SITUACAO: Record<SituacaoVersao, string> = {
@@ -48,6 +49,8 @@ export interface ModeloDaLista {
   esperando: boolean
   produtos_ligados: number
   chegou_em: string
+  /** SESSAO-89: alguma versão tem a forma 3D (o selo "3D") */
+  tem_3d: boolean
 }
 
 export interface PaginaModelos {
@@ -86,6 +89,8 @@ export interface VersaoDoModelo {
   decidida_em: string | null
   decidida_por: string | null
   motivo: string | null
+  /** SESSAO-89: onde está a forma 3D desta versão (nulo = sem 3D) */
+  forma3d: string | null
 }
 
 export interface ProdutoLigado {
@@ -113,16 +118,54 @@ export interface DetalheModelo {
   unidos: string[]
   pode_unir: boolean
   versoes: VersaoDoModelo[]
-  pendente: { id: number; versao: number; resumo: Resumo } | null
-  aprovada: { id: number; versao: number; resumo: Resumo; decidida_em: string } | null
-  ultima: { id: number; versao: number; resumo: Resumo } | null
+  pendente: { id: number; versao: number; resumo: Resumo; forma3d: string | null } | null
+  aprovada: { id: number; versao: number; resumo: Resumo; decidida_em: string; forma3d: string | null } | null
+  ultima: { id: number; versao: number; resumo: Resumo; forma3d: string | null } | null
+  /** SESSAO-89: o 3D que vale (a aprovada; sem ela, a mais nova com forma) — nulo = sem 3D */
+  forma3d: Forma3dDoModelo | null
   produtos: ProdutoLigado[]
+}
+
+/** A versão cuja forma 3D a tela mostra. */
+export interface Forma3dDoModelo {
+  versao_id: number
+  versao: number
+  situacao: SituacaoVersao
+  caminho: string
 }
 
 export async function buscarDetalheModelo(id: number): Promise<DetalheModelo> {
   const { data, error } = await supabase.rpc('plt_fn_modelo_detalhe', { p_modelo_id: id })
   if (error) throw new Error(`Não deu para abrir o modelo: ${error.message}`)
-  return data as DetalheModelo
+  const d = data as DetalheModelo
+  // SESSAO-89: o resumo guardado é imutável (a versão 0 da carga diz 'não tem'); quem
+  // diz se há 3D é o arquivo — a tela nunca mostra 'não tem' com o 3D disponível
+  for (const v of [d.pendente, d.aprovada, d.ultima]) {
+    if (v?.forma3d) v.resumo = { ...v.resumo, tem_forma3d: true }
+  }
+  return d
+}
+
+/** SESSAO-89: o endereço próprio do 3D — o modelo e a forma da versão pedida (ou da que vale), numa leitura. */
+export interface Forma3dDoEndereco {
+  modelo: { id: number; codigo: string; nome: string; foto: string | null }
+  versao_existe: boolean
+  forma3d: Forma3dDoModelo | null
+}
+
+export async function buscarForma3dDoModelo(codigo: string, versao: number | null): Promise<Forma3dDoEndereco> {
+  const { data, error } = await supabase.rpc('plt_fn_modelo_forma3d', { p_codigo: codigo, p_versao: versao })
+  if (error) throw new Error(error.code === 'P0002' ? 'Modelo não encontrado.' : `Não deu para abrir o modelo: ${error.message}`)
+  return data as Forma3dDoEndereco
+}
+
+/** O endereço do 3D de um modelo (com a versão e a peça, quando pedidas). */
+export function enderecoDo3d(codigo: string, opcoes: { versao?: number | null; peca?: number | null } = {}): string {
+  const q = new URLSearchParams()
+  if (opcoes.versao != null) q.set('versao', String(opcoes.versao))
+  if (opcoes.peca != null) q.set('peca', String(opcoes.peca))
+  const busca = q.toString()
+  return `/fabrica/produtos/modelos/${encodeURIComponent(codigo)}/3d${busca ? `?${busca}` : ''}`
 }
 
 async function acao(nome: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -146,7 +189,7 @@ export interface ProdutoDoTiny {
   codigo: string | null
   descricao: string
   imagem: string | null
-  modelo: { id: number; codigo: string; nome: string } | null
+  modelo: { id: number; codigo: string; nome: string; tem_3d: boolean } | null
   sugestao: { id: number; codigo: string; nome: string; nota: number } | null
 }
 

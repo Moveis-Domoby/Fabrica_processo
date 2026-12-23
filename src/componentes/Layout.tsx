@@ -195,19 +195,23 @@ export function Layout({ children }: { children: ReactNode }) {
   // SESSAO-27 (pedido do dono, 02/10): abrir uma automação é entrar numa ÁREA
   // DE TRABALHO — o menu RECOLHE sozinho ao entrar (a pessoa pode reabrir) e
   // volta ao jeito lembrado ao sair; a barra do editor tem o voltar.
+  // SESSAO-89: o visualizador 3D também é uma área de trabalho (o menu recolhe; a
+  // altura toda da tela vai para o móvel)
+  const telaDo3d = perfil !== null && /^\/fabrica\/produtos\/modelos\/[^/]+\/3d$/.test(location.pathname)
   const modoFoco =
     perfil !== null &&
     location.pathname === '/configuracoes/automacoes' &&
     new URLSearchParams(location.search).has('a')
+  const recolherSozinho = modoFoco || telaDo3d
   const [focoAnterior, setFocoAnterior] = useState(false)
-  if (modoFoco !== focoAnterior) {
-    setFocoAnterior(modoFoco)
-    setRecolhida(modoFoco ? true : lerGuardado(CHAVE_RECOLHIDA))
-    setPainelRecolhido(modoFoco ? true : lerGuardado(CHAVE_PAINEL))
+  if (recolherSozinho !== focoAnterior) {
+    setFocoAnterior(recolherSozinho)
+    setRecolhida(recolherSozinho ? true : lerGuardado(CHAVE_RECOLHIDA))
+    setPainelRecolhido(recolherSozinho ? true : lerGuardado(CHAVE_PAINEL))
     setGavetaAberta(false)
   }
   // SESSAO-69: a tela do chat é de altura fixa (a página não rola; a conversa rola por dentro)
-  const telaDeConversa = perfil !== null && location.pathname === '/inicio/chat'
+  const telaDeConversa = perfil !== null && (location.pathname === '/inicio/chat' || telaDo3d)
   // SESSAO-30 (D-115): a conta de entregador vê só as entregas do dia — nem o
   // quadro, nem o chat, nem a bolinha de execução.
   const soEntregador = perfil?.modo === 'entregador'

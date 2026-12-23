@@ -138,6 +138,11 @@
   --dm-menu-ativo: var(--dm-acao);
   --dm-menu-ativo-texto: var(--dm-acao-texto);
   --dm-menu-destaque: var(--dm-acao);
+
+  /* SESSAO-89 · o visualizador 3D: a peça marcada no laranja que o dono aprovou no
+     FACTORY (14/12) e o fundo do desenho (segue o tema: a superfície sutil) */
+  --dm-3d-marcada: var(--dm-atencao-forte);
+  --dm-3d-fundo: var(--dm-superficie-sutil);
 }
 
 /* ==========================================================================

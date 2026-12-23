@@ -48,6 +48,8 @@ const ClassificacaoProdutos = pagina(
 )
 // SESSAO-88: Fábrica › Produtos › Modelos (os modelos do FACTORY)
 const ProdutosModelos = pagina(() => import('@/paginas/ProdutosModelos'), 'ProdutosModelos')
+// SESSAO-89: o 3D do modelo — um pedaço próprio, baixado só no clique (o JS inicial não cresce)
+const ProdutosModelo3D = pagina(() => import('@/paginas/ProdutosModelo3D'), 'ProdutosModelo3D')
 const Auditoria = pagina(() => import('@/paginas/Auditoria'), 'Auditoria')
 const ModoEspiao = pagina(() => import('@/paginas/ModoEspiao'), 'ModoEspiao')
 const Automacoes = pagina(() => import('@/paginas/Automacoes'), 'Automacoes')
@@ -241,6 +243,7 @@ export function App() {
                     }
                   />
                   <Route path="/fabrica/produtos/modelos" element={<ProdutosModelos />} />
+                  <Route path="/fabrica/produtos/modelos/:codigo/3d" element={<ProdutosModelo3D />} />
                   <Route path="/fabrica/rotas/entregas" element={<Rotas />} />
                   <Route
                     path="/fabrica/rotas/programacao"

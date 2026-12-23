@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Lightbulb } from 'lucide-react'
+import { Link } from 'react-router'
+import { Box, Check, Lightbulb } from 'lucide-react'
 import { Botao, Campo, CaixaDeMarcar, useNotificacao } from '@/componentes/ui'
 import { useDebouncedValue } from '@/comercial/hooks/useDebouncedValue'
 import { Pode } from '@/permissoes/Pode'
-import { ligarProdutos, listarProdutosDoTiny, type ProdutoDoTiny } from '../api'
+import { enderecoDo3d, ligarProdutos, listarProdutosDoTiny, type ProdutoDoTiny } from '../api'
 import { DetalheDoModelo } from './DetalheDoModelo'
 import { Miniatura } from './comuns'
 
@@ -79,9 +80,21 @@ export function AbaProdutosTiny() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   {p.modelo ? (
-                    <Botao variante="fantasma" onClick={() => setAberto(p.modelo!.id)}>
-                      Modelo: {p.modelo.nome}
-                    </Botao>
+                    <>
+                      <Botao variante="fantasma" onClick={() => setAberto(p.modelo!.id)}>
+                        Modelo: {p.modelo.nome}
+                      </Botao>
+                      {/* SESSAO-89: o móvel ligado a um modelo com 3D */}
+                      {p.modelo.tem_3d && (
+                        <Link
+                          to={enderecoDo3d(p.modelo.codigo)}
+                          className="inline-flex min-h-toque-md items-center gap-2 rounded-dm border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
+                        >
+                          <Box aria-hidden className="size-4" />
+                          Ver em 3D
+                        </Link>
+                      )}
+                    </>
                   ) : p.sugestao ? (
                     <>
                       <span className="text-sm text-texto-suave">

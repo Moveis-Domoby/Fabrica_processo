@@ -147,6 +147,8 @@ export const TELAS: readonly Tela[] = [
   { rota: '/fabrica/pedidos/cancelados', permissao: ['pedidos.cancelados.ver'], menu: { grupo: 'fabrica', secao: 'Pedidos', rotulo: 'Cancelados' } },
   // SESSAO-88: os modelos do FACTORY (as abas vão no endereço: ?aba=tiny)
   { rota: '/fabrica/produtos/modelos', permissao: ['produtos.modelos.ver'], menu: { grupo: 'fabrica', secao: 'Produtos', rotulo: 'Modelos' } },
+  // SESSAO-89: o 3D de um modelo (tela cheia, sem item no menu; abre pelos "Ver em 3D"; ?versao= e ?peca=)
+  { rota: '/fabrica/produtos/modelos/:codigo/3d', permissao: ['produtos.modelos.ver'] },
 
   // SESSAO-82: a tela dos vendedores (as abas vão no endereço: ?aba=)
   { rota: '/comercial/painel-do-vendedor', permissao: ['comercial.painel_vendedor.ver', 'comercial.painel_vendedor.ver_todos'], menu: { grupo: 'comercial', rotulo: 'Painel do vendedor' } },
