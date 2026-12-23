@@ -73,9 +73,9 @@ Depois, também: `select count(*) from plt_modelo_versoes where forma3d_caminho 
 
 **2 · Função da API** — ✅ ligada pela fila em 23/12/2026 16:26 (sem chave: /api/modelos e /api/setores = 401; nenhuma chave criada). publicar `api` (leva `../_shared/pacote-do-movel.ts` e o novo `../_shared/forma3d.ts`). Conferir: sem chave em `/functions/v1/api/modelos` → 401 (como antes). **Não criar chave nenhuma.**
 
-**3 · Site** — por último entre as partes de código.
+**3 · Site** — ✅ enviado à main pela fila em 23/12/2026 ~16:30. por último entre as partes de código.
 
-**4 · Carga do 3D** — **dado autorizado pelo dono em 23/12/2026, 10:50 ("Carregar os 5 já")**: grava SÓ o caminho da forma nas versões 0 dos 5 modelos dos anexos e os 5 arquivos no armário privado (+ 5 linhas no registro). Na pasta principal (onde estão os anexos), com as duas variáveis no ambiente, nunca à vista, **uma vez**:
+**4 · Carga do 3D** — ✅ rodada pela fila em 23/12/2026 16:27 (seco: 5 conferidas, 0 recusadas; depois: Gravadas 5; conferido: versões 0 com 3D 5 e sem 64, 0 aprovadas, 87 ligações com o mesmo md5, 5 arquivos em formas/, md5 das versões igual). **dado autorizado pelo dono em 23/12/2026, 10:50 ("Carregar os 5 já")**: grava SÓ o caminho da forma nas versões 0 dos 5 modelos dos anexos e os 5 arquivos no armário privado (+ 5 linhas no registro). Na pasta principal (onde estão os anexos), com as duas variáveis no ambiente, nunca à vista, **uma vez**:
 `node scripts/produtos/carga-3d-inicial.mjs --seco --anexos "_escritorio/handoffs/sessao-89-anexos"` (esperado: "Conferidas: 5 · recusadas: 0") e depois sem `--seco` (esperado: "Gravadas: 5"). Conferir:
 `select count(*) filter (where forma3d_caminho is not null), count(*) filter (where forma3d_caminho is null) from plt_modelo_versoes where versao = 0` = **5 e 64** · `select count(*) from plt_modelo_versoes where situacao = 'aprovada'` = 0 · as ligações = as 87 de antes (o md5 acima igual) · `select count(*) from storage.objects where bucket_id = 'plt-modelos' and name like 'formas/%'` = **5** · o md5 das versões do item 1 igual (a coluna nova fica fora dele).
 
