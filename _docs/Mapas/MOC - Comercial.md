@@ -20,6 +20,7 @@ tags: [mapa, moc, area/comercial]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **83** · [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · [[handoff_2026_12_23_sessao83_painel_do_vendedor_clientes_e_resultados|handoff]] — 📦 no ramo (23/12, fila): Meus clientes e Meus resultados do Painel do vendedor; venda sem cancelado nem devolvido (o Dashboard comercial segue contando)
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] — 📦 entregue no ramo (09/12)
 - **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12, fila; parte 1: o Painel do vendedor e a Programação da rota anônima; o pedido de vaga na 82b)
 - **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12, fila; o pedido de vaga, a reserva com prazo e a aba da logística)

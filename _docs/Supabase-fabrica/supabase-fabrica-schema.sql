@@ -1389,3 +1389,12 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       só a chave de serviço) e as da tela (lista, detalhe, aprovar, recusar, ligar, desligar, unir, produtos do Tiny);
 --       o armário privado plt-modelos. Nenhum dado gravado, mudado ou apagado. Os 69 rascunhos entram depois pelo roteiro
 --       scripts/produtos/carga-inicial-factory.mjs, rodado pelo publicador.)
+-- SESSAO-83 (23/12/2026 — Painel do vendedor: Meus clientes e Meus resultados; ⏳ só no ramo, espera o publicador):
+-- 63. 20261223100000_plt_83_vendedor_clientes_resultados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem
+--       regra e acesso revogado: plt_vendedor_vendas (um por pedido: vendedor do Tiny, a pessoa, venda/cancelado/devolvido,
+--       itens sem frete, o dia da entrega, a 1ª venda da pessoa), plt_vendedor_clientes (vendedor × pessoa), plt_vendedor_dia
+--       (vendedor × dia) e plt_vendedor_pendentes; a maquinaria plt_privado.fn_vv_* (privada); GATILHOS NOVOS (nenhuma coluna
+--       muda) em pedidos (plt_pedidos_vendedor_ins_del, plt_pedidos_vendedor_upd), clientes (plt_clientes_vendedor),
+--       plt_pedidos_excluidos_tiny (plt_pedidos_excluidos_vendedor) e plt_cards (plt_cards_vendedor_entrega); as portas
+--       plt_fn_vendedor_clientes, plt_fn_vendedor_cliente e plt_fn_vendedor_resultados (authenticated, com a permissão do
+--       painel). DADO: só o preenchimento das tabelas novas (plt_privado.fn_vv_reconstruir no fim) — nada que existe muda.)

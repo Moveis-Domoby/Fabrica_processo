@@ -1,0 +1,84 @@
+---
+titulo: Handoff — 2026-12-23 — SESSAO-83 Painel do vendedor, Meus clientes e Meus resultados
+tipo: handoff
+data: 2026-12-23
+atualizado: 2026-12-23
+tags: [handoff, sessao, area/comercial]
+---
+
+# 📋 Handoff — 23/12/2026 — SESSAO-83 · Painel do vendedor: Meus clientes e Meus resultados
+
+Demanda: [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · diário: [[SESSAO-83]] · a casca: [[handoff_2026_12_14_sessao82_painel_do_vendedor]].
+
+## 1. O que o dono pediu
+14/12, 04:52: a tela dos vendedores com as abas Meus clientes / Meus resultados / Programação da rota, "se o cliente for deles, eles veem tudo". 23/12, 06:48: implementar as duas abas que faltavam, com o design montado antes; 07:03: "Aprovado".
+
+## 2. O que foi feito
+- **Meus clientes** (abre em "Pedido em aberto"): os pedidos em aberto do vendedor em grupos — Atrasados · Saem hoje · Previstos para hoje, sem caminhão · Próximos dias · Prontos, esperando retirada · Sem data prevista —, cada um com o cliente (bairro e cidade), o telefone **só para copiar**, o pedido (número, valor, o móvel ou "N itens"), a situação agora ("No PCP", "Em produção", "Pronto" + a frase: "Sai às 9h30 e ainda não ficou pronto", "Estava na rota de 22/12, sem baixa", "Programado para 24/12, 1ª saída", "Reservado para…", "Não entregue: motivo, combinado para…", "Entregue em parte, 2 de 3"…) e o previsto com os dias de atraso. Os filtros com a contagem: Sem comprar há 60 / 90 / 180 dias e Todos (50 por vez, "Ver mais"). A **busca** por nome, telefone, CPF/CNPJ e número do pedido, no servidor, dentro do filtro escolhido. Um toque no cliente abre a **janela** com os pedidos feitos **com ele** (do mais novo; cancelado e devolvido aparecem, mas não somam; 20 por vez).
+- **Meus resultados**: o mês (padrão: o atual) de 1 até ontem contra os mesmos dias do mês anterior (mês fechado: inteiro × inteiro), com o período escrito; Faturamento, Vendas, Ticket médio e Clientes com a diferença e o "antes"; o faturamento de seis meses em duas partes (até o mesmo dia; o resto), com os valores no toque; Quem comprou (novos e quem voltou); Entregas no prazo; os 5 móveis que mais vendeu; Fora da conta (cancelados e devolvidos).
+- **"Ver como o vendedor"** só para quem vê qualquer vendedor; vale para as três abas; nestas duas não existe "Todos" (sem escolha, abre o primeiro vendedor ligado). O vendedor comum vê só o que é dele — decidido no banco.
+- **Ao vivo**: os pedidos em aberto releem sozinhos quando um card ou uma rota muda (os avisos que já existem, sem dado de cliente).
+- **O banco**: o dado de cada pedido por vendedor e por pessoa, guardado à parte e mantido pelos gatilhos — **nada do Comercial de hoje muda**.
+
+> ⚠️ **Os números não vão bater com o Dashboard comercial nem com o Painel de Recompra**: aquelas telas ainda contam os cancelados (e não separam por vendedor); o Painel do vendedor segue a regra do dono (venda = sem cancelado nem devolvido; o excluído no Tiny fora). As telas de lá **não foram alteradas**, como o pedido mandou.
+
+Prints (vitrine com dados inventados, nada no banco real): `C:\Users\wccau\.escritorio\telas\domoby\sessao-83-painel-do-vendedor-clientes-e-resultados\` — 01 pedidos em aberto (computador), 02 sem comprar há 60 dias, 03 a janela do cliente, 04 Meus resultados, 05 e 06 a vendedora no celular (clientes em cartões, resultados), 07 o tablet.
+
+## 3. Como testar, passo a passo (depois de ligado)
+1. Pelo "Ver como" do Gabriel (Configurações › Equipe › ficha › Ver como esta pessoa vê) ou entrando como ele: **Comercial › Painel do vendedor › Meus clientes**. Sem seletor de vendedor; abre em "Pedido em aberto" com os atrasados primeiro.
+2. Confira um pedido de cada grupo: um que sai hoje sem estar pronto ("Sai às … e ainda não ficou pronto", em laranja), um que estava na rota de ontem sem baixa ("Estava na rota de …, sem baixa", nos atrasados), uma retirada pronta (em "Prontos, esperando retirada", nunca nos atrasados).
+3. Toque no telefone: aparece "Telefone copiado". Toque no nome: a janela com os pedidos dele com o Gabriel.
+4. "Sem comprar há 60 dias": o maior total primeiro. Escolha alguém que você sabe que voltou a comprar com a Géssica: ele não aparece. Em "Todos", ele aparece só com os pedidos feitos com o Gabriel.
+5. Busque por um nome, um telefone, um CPF e um número de pedido do Gabriel. Depois busque um cliente só da Géssica: nada aparece.
+6. **Meus resultados**: "1 a 22 de dezembro, comparado com 1 a 22 de novembro" (o dia de ontem), os quatro números, o gráfico, quem comprou, as entregas no prazo, os móveis e o fora da conta. Troque para novembro: "1 a 30 de novembro, comparado com 1 a 31 de outubro".
+7. Como admin (você): o "Ver como o vendedor" aparece nas três abas; troque para a Géssica e veja as duas abas dela.
+8. No celular (ou janela estreita): os pedidos viram cartões; os resultados em duas colunas.
+
+## 4. Critérios de aceite
+- ✅ As duas abas no arranjo, na ordem e nos textos do design, no computador, no tablet (768) e no celular (390, em cartões) — vitrine com banco local (prints). As observações de julho do design não foram para a tela.
+- ✅ Como vendedor: só os dele, sem seletor; busca por nome, telefone, documento e número (bateria + vitrine).
+- ✅ Um pedido de cada situação conferido, inclusive o que sai hoje sem estar pronto e o da rota de ontem sem baixa (bateria).
+- ✅ Retirada pronta nunca atrasada (bateria).
+- ✅ Quem comprou depois com outro vendedor sai de "Sem comprar" (bateria).
+- ⏳ **Novembro/2026 e 1 a 22 de dezembro × a consulta direta no banco real**: a regra bate com a consulta direta no banco de teste (bateria, o mês atual, os mesmos dias do anterior e o mês fechado); **no banco real é conferência do publicador** (seção 6) — a fila não lê a produção. A conferência dos anexos tem os números esperados; o banco andou desde as 07:00 de 23/12, e a diferença se explica com a consulta (não se ajusta a regra).
+- ✅ Cancelados e devolvidos fora das vendas e mostrados à parte.
+- ✅ Os números do Comercial iguais antes e depois (bateria: vendas, clientes, meses e cargos com a mesma impressão; nenhuma função antiga recriada). ⏳ No banco real: conferência do publicador.
+- ✅ A prova da Frente 4: todas as portas como A, todos os filtros, a busca pelo nome, telefone, documento e número de B e da fábrica, todos os meses e todas as janelas — nada de B; cliente dos dois: A vê só os de A; o contrário também.
+- ✅ Uma requisição por aba e uma por toque (rede da vitrine). Ensaio local p95 ≤ 50 ms nas portas de clientes e janela, resultados 37 ms, pelos índices. ⏳ O ×100 com EXPLAIN no banco real: publicador.
+- ✅ Tipos, lint, testes do site, build; as abas em pedaços próprios. Bateria do banco: ver o reporte da fila.
+- ✅ Validado no navegador **na vitrine** (dados inventados): nada gravado no sistema real.
+- ✅ Cofre: demanda, Ordem, diário, este handoff, D-719…D-723, o Dicionário de Métricas, o bloco do banco, E-471 e A-372.
+
+## 5. Decisões (todas ⏳ provisórias — para o dono)
+[[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]] (onde mora o dado: tabelas próprias) · [[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]] (a ordem dos testes dos grupos e a frase) · [[D-721 - Novos e recompra no Painel do vendedor|D-721]] (novo e recompra; quem compra e volta no mesmo mês conta nos dois) · [[D-722 - Entregas no prazo do vendedor|D-722]] (antes de 19/10 sem registro; sem data prevista não é "no prazo") · [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] (gráfico do mês fechado sem divisão, fora da conta no mesmo período, o ao vivo).
+
+## 6. A ordem de ligar (o publicador — só entre 22h e 5h; fora disso, "fora da janela")
+**Antes:** trazer a main mais nova para a frente e rodar o portão de novo (`npm run test:banco`, lint, testes, build). A 88 já no ar (é a base).
+
+1. **Conferir antes** (só leitura; guardar os resultados):
+   - a atualização ainda não está: `select to_regclass('public.plt_vendedor_vendas')` = nulo;
+   - as vendas do Comercial: `select count(*), sum(valor_pedido) from plt_comercial_vendas`;
+   - o Dashboard comercial (o período inteiro e o mês): `select public.fn_dashboard_scorecards('{}'::jsonb)` e `select public.fn_dashboard_scorecards(jsonb_build_object('dateFilter','specificMonth','specificMonth','2026-12'))` (como admin, ou pela chave de serviço) — guardar;
+   - os cargos: `select md5(string_agg(chave || ':' || array_to_string(permissoes, ','), '|' order by chave)) from plt_cargos`.
+2. **Banco**, com `--so 20261223100000_plt_83_vendedor_clientes_resultados.sql --dados-autorizados` citando o pedido da SESSAO-83, seção "Para o publicador": *"Dado: só o preenchimento do dado derivado novo desta sessão. Nada que já existe muda."* — **grava dado só nas 4 tabelas novas** (a carga no fim da atualização); estrutura nova: tabelas, funções, gatilhos novos em pedidos, clientes, pedidos excluídos e cards, e as 3 portas.
+3. **Conferir depois** (só leitura):
+   - `select plt_privado.fn_vv_conferir()` → `pedidos_diferentes` 0, `pares_diferentes` 0, `pendentes` 0;
+   - os 3 itens do passo 1 (vendas do Comercial, os dois painéis, os cargos): **iguais**;
+   - `select count(*) from plt_vendedor_vendas` = o número de pedidos que existem no Tiny (`select count(*) from pedidos p where not exists (select 1 from plt_pedidos_excluidos_tiny x where x.pedido_id = p.id)`);
+   - as 3 portas: executáveis por `authenticated`, não por `anon` (`has_function_privilege`);
+   - **a conta** (a consulta direta, escrita sem o derivado — a mesma do bloco da bateria, `CONSULTA_DIRETA` em `supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs`), com o código do Gabriel e da Géssica e os períodos 2026-11-01 a 2026-11-22, 2026-12-01 a 2026-12-22 e 2026-11-01 a 2026-11-30 → comparar com `select public.plt_fn_vendedor_resultados('<id da pessoa>', '2026-12-01')` (pelo "ver como" do admin) e com a conferência dos anexos; diferença se explica com consulta (pedidos novos, cancelamentos depois das 07:00), **não se ajusta a regra**;
+   - o ensaio: `EXPLAIN (ANALYZE, BUFFERS)` das três portas como o admin escolhendo o Gabriel (sem varredura sequencial em tabela grande; p95 ≤ 50 ms clientes/janela, ≤ 150 ms resultados).
+4. **Site** (a main). **Depois:** pelo "ver como", o Gabriel vê os clientes dele e nenhum exclusivo da Géssica, e o contrário; as duas abas abrem com números; a Programação da rota segue igual.
+- **Funções do servidor:** nenhuma.
+- **Plano de volta:** voltar o site; as tabelas e os gatilhos novos podem ficar (só a plataforma lê). Para tirar os gatilhos: `drop trigger plt_pedidos_vendedor_ins_del on pedidos` (e os outros 4 da seção 7 da atualização).
+
+## 7. Desempenho
+1 requisição na abertura de cada aba e 1 por toque (janela, filtro, mês, "Ver mais"); a busca espera a pessoa parar de digitar; nenhum relógio; nenhum `postgres_changes`; o ao vivo pelos canais que já existem. Listas por cursor (50; teto 100); janela 20 (teto 50). Pacote: as duas abas em pedaços próprios (Meus clientes 3,9 KB, Meus resultados 3,0 KB comprimidos). Ensaio local: ver o diário. **Falta**: o ×100 e o EXPLAIN no banco real (o publicador).
+
+## 8. Ficou pendente
+- A conferência com os números reais (o publicador, seção 6). As vendas de julho/2026 no Tiny (o Gabriel sem nenhuma, a Géssica com o dobro) **não foram corrigidas nem tratadas** no código — é no Tiny, decisão do dono.
+- A mudança só da data prevista no Tiny não avisa ao vivo (relê ao voltar para a aba).
+- Na vitrine, a "Entregas no prazo" ficou sem entregas (a semente); a regra está provada na bateria.
+
+### Aguardando decisão do dono
+As provisórias D-719…D-723.

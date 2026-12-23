@@ -225,3 +225,11 @@ tags: [memoria, aprendizado, tema/testes]
 ### A-323
 
 - [2026-12-11] **A-323** (Claude Code, SESSAO-76c, fila) · **O juiz confere a linha da matriz contra a decisão e o dado de mentira antes de consertar o sistema**: três ❌ da 76b eram a matriz ou a semente, não o sistema — o dono aparece como Admin para quem está abaixo (decisão da 74), o "ver como" acompanha a permissão de ajustar (o catálogo) e o grupo de teste nascia com "qualquer membro edita os dados" (a semente). **Regra:** antes de mudar o sistema por um ❌, procurar a decisão vigente e olhar como o dado de teste nasceu; se a matriz errou, corrige-se a matriz (registrado como decisão) e o dado.
+
+### E-471
+
+- [2026-12-23] **E-471** (Claude Code, SESSAO-83, fila) · **O bloco novo da bateria passou sozinho e caiu na bateria inteira com "Você não tem a permissão de ver o painel do vendedor":** a pessoa de teste foi criada só com o `insert` (cargo Vendedor), e na bateria inteira os blocos de antes mexem nos cargos e na conta pronta — a conta de permissões dela não refletia o cargo. **Correção:** depois do `insert`, o mesmo `update` de cargo, nível, extras e tiradas que os blocos da 82/82d fazem (o gatilho recalcula a conta). **Regra:** pessoa de teste nasce com o `insert` + o `update` que dispara o recálculo; bloco novo se prova também dentro da bateria inteira, não só com `so-bloco.mjs`.
+
+### A-372
+
+- [2026-12-23] **A-372** (Claude Code, SESSAO-83, fila) · **Tela que lê o banco que ainda não está no ar se valida na vitrine com o banco local**: a fila não liga a atualização no banco real, então as abas novas não abririam no site publicado. A vitrine (PGlite com TODAS as migrations, semeada com dados inventados pela MESMA porta da integração — `fn_upsert_pedido` —, os gatilhos de verdade enchendo o derivado) mostrou as telas com os números reais da regra, em computador, tablet e celular, sem tocar a produção. **Regra:** sessão com porta nova valida as telas numa vitrine (`vite.vitrineNN.config.ts`); o cliente falso da Supabase precisa de `channel`, `removeChannel` e `getChannels` quando a tela tem ao vivo.
