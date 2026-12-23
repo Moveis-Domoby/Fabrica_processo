@@ -20,11 +20,8 @@ tags: [mapa, moc, area/painel-chat-automacoes]
 - **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] — 📦 no ramo
 - **72 / 72b** · [[SESSAO-72 - Chat 2.0 - Chamadas Correcoes e Recursos]] · [[handoff_2026_12_17_sessao72b_ligacoes_recursos|handoff (72b)]] — 📦 no ramo
 - **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] — ✅ no ar 03/12
-- **69** · [[SESSAO-69 - Chat 2.0 - Correcoes do Primeiro Teste do Dono]] · [[handoff_2026_12_03_sessao69_chat_correcoes_do_teste|handoff]] — 📦 no ramo
-- **71** · [[SESSAO-71 - Chat 2.0 - Excluir Grupo e Avisos de 5 Segundos]] · [[handoff_2026_12_03_sessao71_chat_excluir_grupo_e_avisos|handoff]] — ✅ no ar 04/12
 - **60–68** · Chat 2.0 (01–02/12): [[SESSAO-66 - Chat 2.0 - Juncao e Notificacoes]] · [[handoff_2026_12_01_sessao66_chat2_juncao_notificacoes|handoff]] · [[SESSAO-67 - Chat 2.0 - Auditoria Final]] · [[handoff_2026_12_01_sessao67_chat2_auditoria_final|handoff]] · [[SESSAO-68 - Chat 2.0 - Decisoes do Dono e Portao de Qualidade]] · [[handoff_2026_12_02_sessao68_chat2_decisoes_do_dono|handoff]] · [[Banco - Chat 2.0]] · [[Design - Chat 2.0]]
-- **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] — ✅ no ar
-- Mais antigas (46 Tech, 31 kanban, 27 automações, 26 chat interno, 23, 17, 14, 12): em [[MOC - Sessoes e Handoffs]]
+- Mais antigas (71, 69, 55, 46 Tech, 31 kanban, 27 automações, 26 chat interno, 23, 17, 14, 12): em [[MOC - Sessoes e Handoffs]]
 
 <!-- gerado:inicio -->
 ## Decisões vigentes (35)
