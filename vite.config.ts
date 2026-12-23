@@ -1,13 +1,12 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto'
 import { fileURLToPath, URL } from 'node:url'
-import { gzipSync } from 'node:zlib'
 import { defineConfig } from 'vite'
-import type { Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { dadosEmojis } from './vite-dados-emojis.ts'
 import { apoiosDoPdf } from './vite-pdfjs.ts'
+import { AVISO_JS_INICIAL_KB, NIVEL_GZIP, TETO_JS_INICIAL_KB, kb, medirInicial } from './vite-pacote-inicial.ts'
 
 /**
  * A versão desta montagem (ajuste do dono, 14/10 noite): quem ficou com a
@@ -40,11 +39,15 @@ function versaoDaMontagem(nomes: string[], html: string): string {
 
 /**
  * O TETO do pacote inicial (SESSAO-32 · Lei de Desempenho §9): o JS que o
- * navegador baixa para abrir a plataforma — a entrada e tudo o que ela importa
- * direto — não passa de 250 KB comprimidos. Passou, a montagem FALHA (e o site
- * não sobe): a tela nova vira pedaço próprio antes de publicar.
+ * navegador baixa para abrir a plataforma não passa de 250 KB comprimidos.
+ * Passou, a montagem FALHA (e o site não sobe): a tela nova vira pedaço
+ * próprio antes de publicar.
+ *
+ * ↪️ SESSAO-90: UM método só de medir — o do navegador: o script de entrada e
+ * os `modulepreload` do `index.html` montado, com o mesmo gzip do roteiro
+ * `npm run medir:inicial` (os dois usam `vite-pacote-inicial.ts`). Acima de
+ * 225 KB a montagem passa com um aviso amarelo (a folga acabando).
  */
-const TETO_JS_INICIAL_KB = 250
 
 export default defineConfig({
   plugins: [
@@ -89,27 +92,37 @@ export default defineConfig({
     {
       name: 'teto-do-pacote-inicial',
       apply: 'build',
-      generateBundle(_opcoes, pacote) {
-        const pedacos = Object.values(pacote).filter(
-          (p): p is Rollup.OutputChunk => p.type === 'chunk',
-        )
-        const porNome = new Map(pedacos.map((p) => [p.fileName, p]))
-        const iniciais = new Set<string>()
-        const visitar = (nome: string) => {
-          if (iniciais.has(nome)) return
-          iniciais.add(nome)
-          for (const importado of porNome.get(nome)?.imports ?? []) visitar(importado)
-        }
-        for (const p of pedacos) if (p.isEntry) visitar(p.fileName)
-        let bytes = 0
-        for (const nome of iniciais) bytes += gzipSync(porNome.get(nome)?.code ?? '').length
-        const kb = bytes / 1024
-        const resumo = `JS inicial: ${kb.toFixed(1)} KB comprimidos em ${iniciais.size} arquivos (teto ${TETO_JS_INICIAL_KB} KB)`
-        if (kb > TETO_JS_INICIAL_KB) {
-          this.error(`${resumo} — divida a tela nova em pedaço próprio (Lei de Desempenho §9).`)
-        }
-        console.log(`
+      generateBundle: {
+        // depois de todos: o index.html já está no pacote, com os modulepreload
+        order: 'post',
+        handler(_opcoes, pacote) {
+          const pagina = pacote['index.html']
+          if (!pagina || pagina.type !== 'asset') {
+            this.error('teto-do-pacote-inicial: o index.html não está no pacote')
+          }
+          const html =
+            typeof pagina.source === 'string' ? pagina.source : new TextDecoder().decode(pagina.source)
+          const medida = medirInicial(html, (nome) => {
+            const arquivo = pacote[nome]
+            return arquivo?.type === 'chunk' ? arquivo.code : undefined
+          })
+          if (medida.faltando.length) {
+            this.error(`teto-do-pacote-inicial: o index.html cita arquivos que não estão no pacote: ${medida.faltando.join(', ')}`)
+          }
+          const total = medida.comprimido / 1024
+          const resumo = `JS inicial: ${kb(medida.comprimido)} KB comprimidos (gzip ${NIVEL_GZIP}, pelo index.html) em ${medida.arquivos.length} arquivos — teto ${TETO_JS_INICIAL_KB} KB, aviso ${AVISO_JS_INICIAL_KB} KB`
+          if (total > TETO_JS_INICIAL_KB) {
+            this.error(`${resumo} — divida a tela nova em pedaço próprio (Lei de Desempenho §9). Detalhe: npm run medir:inicial`)
+          }
+          if (total > AVISO_JS_INICIAL_KB) {
+            // amarelo: a montagem passa, mas a folga está acabando
+            console.warn(`
+[33m⚠️  ${resumo} — acima do aviso: a próxima mudança na casca pode reprovar. Detalhe: npm run medir:inicial[0m`)
+          } else {
+            console.log(`
 ${resumo}`)
+          }
+        },
       },
     },
   ],

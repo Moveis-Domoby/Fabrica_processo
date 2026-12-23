@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "medir:inicial": "node scripts/medir-inicial.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
