@@ -29205,6 +29205,10 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 // SESSAO-86 · o aviso urgente para quem remarca a entrega (os três casos, a trava do "lido", o "Li" e o "X", remarcar só o pedido do cliente, o espião, o ensaio ×100)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-86-aviso-urgente.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-72 · chamadas: moderar (silenciar, tirar) e gravar vídeo quando há câmera — as
+// duas portas novas da chave de serviço
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
 console.log(

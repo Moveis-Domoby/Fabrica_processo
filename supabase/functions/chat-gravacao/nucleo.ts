@@ -400,10 +400,14 @@ export async function tratarPedido(
     const origem = cabecalhos.get('Origin') ?? ''
     if (amb.modo === 'direto' && !ORIGEM.test(origem)) return erro(400, 'Pedido sem a origem do site.')
     const destino = typeof corpo.destino === 'string' ? corpo.destino.slice(0, 300) : null
-    const res = await amb.rpc('plt_fn_chat_gravacao_iniciar', {
+    // SESSAO-72: a porta nova recebe o que o navegador grava de verdade — vídeo
+    // quando alguma câmera está ligada, mesmo numa chamada que começou de voz
+    // (sem dizer, vale o tipo da chamada, como antes)
+    const res = await amb.rpc('plt_fn_chat_gravacao_iniciar_v2', {
       p_auth: sub,
       p_chamada_id: corpo.chamada_id,
       p_destino: destino,
+      p_video: typeof corpo.video === 'boolean' ? corpo.video : null,
     })
     if (res.error) return erroDoBanco(res.error, amb)
     const g = res.data as LinhaIniciada

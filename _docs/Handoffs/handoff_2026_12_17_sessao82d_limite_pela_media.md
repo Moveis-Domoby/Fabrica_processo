@@ -50,7 +50,7 @@ Prints (ambiente local de teste, nada no banco real): `C:\Users\wccau\.escritori
 ## 6. A ordem de ligar (o publicador — só entre 22h e 5h; só depois da 82b no ar)
 **Nenhuma mudança de dado existente.** A atualização só acrescenta estrutura (o caminhão e a saída do pedido de vaga passam a aceitar vazio, com uma regra de "os dois ou nenhum" que valida as linhas existentes sem mudá-las) e recria funções.
 
-1. **Conferir antes** (só leitura):
+1. **Conferir antes** (só leitura): ✅ ligado pela fila em 18/12/2026, 03:39 — a 82b no ar; 0 caminhões liberados; 0 pedidos de vaga (0 com caminhão); a consulta direta deu 15 (segunda a sexta, 39 dias) e 12 (sábado, 7 dias).
    - a 82b no ar: `select to_regclass('public.plt_vagas') is not null` = true;
    - os três caminhões desligados: `select count(*) from plt_caminhoes where arquivado_em is null and visivel_vendedores and carga_limite is not null and (coalesce(saidas_semana,0) > 0 or coalesce(saidas_sabado,0) > 0)` = **0**;
    - os pedidos de vaga com caminhão: `select count(*), count(caminhao_id) from plt_vagas` (os dois iguais — guardar);
@@ -74,14 +74,14 @@ select coalesce(floor(avg(moveis) filter (where extract(isodow from dia) between
   from por_dia;
 ```
    (o Cowork tinha visto cerca de 15 a 16 de segunda a sexta e 12 no sábado — a régua dele não descontava o card cancelado sem entrega; diferença pequena é esperada.)
-2. **Banco**, com `--so 20261217200000_plt_82d_limite_pela_media.sql` (só estrutura e funções).
-3. **Conferir depois** (só leitura):
+2. **Banco**, com `--so 20261217200000_plt_82d_limite_pela_media.sql` (só estrutura e funções). ✅ ligado pela fila em 18/12/2026, 03:4x (integração do Tiny intacta).
+3. **Conferir depois** (só leitura): ✅ ligado pela fila em 18/12/2026, 03:4x — a porta deu 15/12/39/7, igual à consulta direta; modo média = true; 0 pedidos de vaga (nada mudou); a regra validada; 18 dias nas 3 semanas. EXPLAIN da média: 20 ms, pelo índice da data da programação, sem varredura grande. O p95 ×100 do painel e do dia não foi medido (as portas pedem pessoa logada; a consulta da fila não loga).
    - `select * from plt_privado.fn_vagas_media()` → `semana`, `sabado`, `dias_semana`, `dias_sabado` **iguais** à consulta direta do passo 1 (rodar as duas de novo, no mesmo minuto);
    - `select plt_privado.fn_vagas_modo_media()` = **true** (os três caminhões seguem desligados → o modo média vale);
    - `select count(*), count(caminhao_id) from plt_vagas` = o guardado (nada mudou);
    - `select convalidated from pg_constraint where conname = 'plt_vagas_saida_ou_dia_ck'` = true;
    - `select count(*) from plt_privado.fn_vagas_dias_media((now() at time zone 'America/Fortaleza')::date, (now() at time zone 'America/Fortaleza')::date + 20)` = 18.
-4. **Funções do servidor:** nenhuma.
+4. **Funções do servidor:** nenhuma. ✅ (nada a ligar)
 5. **Site** (a main). **Depois:** o Painel do vendedor abre com os dias de segunda a sábado e "X de Y móveis" (pelo "ver como" do Gabriel, sem gravar nada); Configurações › Caminhões › Capacidade e vagas mostra "Modo média ativo"; Rotas › Programação › Pedidos de vaga abre.
 6. **Desempenho (na janela, só leitura, com pessoa logada se o ensaio permitir):** `plt_fn_vendedor_painel()` p95 ≤ 150 ms e `plt_fn_vendedor_dia(<uma sexta>)` ≤ 50 ms; `EXPLAIN (ANALYZE, BUFFERS)` de `select * from plt_privado.fn_vagas_media()` sem varredura grande (usa o índice da data da programação).
 - **Plano de volta:** voltar o site; as funções voltam reaplicando a `20261214200000` (que recria as portas da 82b — atenção: ela também recria tabelas com "se não existir" e não desfaz o caminhão opcional, o que é inofensivo). Ou: liberar um caminhão pela tela de Capacidade, que tira o modo média na hora.

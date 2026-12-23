@@ -4,7 +4,7 @@ import { AlertTriangle, MailCheck, Megaphone } from 'lucide-react'
 import type { Room } from 'livekit-client'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
 import { useChamadas } from '../contexto'
-import { comecarGravacao } from './gravador'
+import { comecarGravacao, prepararFormato } from './gravador'
 import { ehDaEmpresa, emailValido, normalizarEmail } from './regras'
 import { ErroDaFuncao, servicoGravacao } from './servico'
 import type { ConfigGravacao, RespostaCodigo } from './servico'
@@ -59,6 +59,8 @@ export default function JanelaGravar({
   const ch = useChamadas()
   const notificar = useNotificacao()
   const idForm = useId()
+  // SESSAO-72: o teste do formato roda enquanto a pessoa lê a janela (o "Começar" liga na hora)
+  useEffect(() => prepararFormato(video), [video])
   const [config, setConfig] = useState<ConfigGravacao | null>(null)
   const [erroConfig, setErroConfig] = useState<string | null>(null)
   const [tentativa, setTentativa] = useState(0)

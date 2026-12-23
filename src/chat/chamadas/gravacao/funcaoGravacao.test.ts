@@ -144,7 +144,7 @@ function montar(troca: Partial<AmbienteGravacao> = {}, banco: Record<string, unk
       if (r && typeof r === 'object' && 'erro' in (r as object))
         return { data: null, error: (r as { erro: never }).erro }
       if (r !== undefined) return { data: r, error: null }
-      if (nome === 'plt_fn_chat_gravacao_iniciar') return { data: LINHA, error: null }
+      if (nome === 'plt_fn_chat_gravacao_iniciar_v2') return { data: LINHA, error: null }
       if (nome === 'plt_fn_chat_gravacao_dados') return { data: { ...DADOS, sessao_resumo: resumoLigado }, error: null }
       if (nome === 'plt_fn_chat_gravacao_sessao') {
         resumoLigado = String(args.p_resumo)
@@ -217,11 +217,12 @@ describe('chat-gravacao · iniciar', () => {
     })
     expect(r.status).toBe(200)
     expect(t.rpcs[0]).toEqual({
-      nome: 'plt_fn_chat_gravacao_iniciar',
+      nome: 'plt_fn_chat_gravacao_iniciar_v2',
       args: {
         p_auth: EU,
         p_chamada_id: 7,
         p_destino: 'Fulano@Gmail.com',
+        p_video: null, // SESSAO-72: o navegador não disse → vale o tipo da chamada
       },
     })
     const abrir = t.n8n[0]
@@ -244,7 +245,7 @@ describe('chat-gravacao · iniciar', () => {
     const t = montar(
       {},
       {
-        plt_fn_chat_gravacao_iniciar: {
+        plt_fn_chat_gravacao_iniciar_v2: {
           erro: {
             code: '23514',
             message: 'Este e-mail não é da Domoby. Confirme para enviar mesmo assim.',
@@ -274,7 +275,7 @@ describe('chat-gravacao · iniciar', () => {
     expect(r).toEqual({ status: 503, corpo: { erro: MSG_N8N_FORA } })
     expect(esperas).toEqual([500, 1000])
     expect(t.rpcs.map((x) => x.nome)).toEqual([
-      'plt_fn_chat_gravacao_iniciar',
+      'plt_fn_chat_gravacao_iniciar_v2',
       'plt_fn_chat_gravacao_falhar',
     ])
   })
@@ -678,5 +679,21 @@ describe('SESSAO-68 · a chave "Gravação" de Configurações → Chat', () => 
       status: 403,
       corpo: { erro: 'Só o administrador liga as chaves do chat.' },
     })
+  })
+})
+
+describe('chat-gravacao · SESSAO-72: o tipo que o navegador grava de verdade', () => {
+  it('câmera ligada numa chamada de voz: o pedido diz vídeo e a porta nova recebe p_video = true', async () => {
+    const t = montar()
+    await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'webm', video: true })
+    expect(t.rpcs[0]).toEqual({
+      nome: 'plt_fn_chat_gravacao_iniciar_v2',
+      args: { p_auth: EU, p_chamada_id: 7, p_destino: null, p_video: true },
+    })
+  })
+  it('valor estranho no lugar do vídeo: ignorado (vale o tipo da chamada)', async () => {
+    const t = montar()
+    await t.pedir({ acao: 'iniciar', chamada_id: 7, formato: 'webm', video: 'sim' })
+    expect(t.rpcs[0].args.p_video).toBeNull()
   })
 })

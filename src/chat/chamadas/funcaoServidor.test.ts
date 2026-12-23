@@ -275,3 +275,91 @@ describe('chat-chamada · conferir a conta e ligar a chave "Chamadas" (SESSAO-68
     expect((await pedir(amb, { acao: 'conferir' }, new Headers())).status).toBe(401)
   })
 })
+
+describe('chat-chamada · moderar a chamada (SESSAO-72: silenciar, silenciar todos, tirar)', () => {
+  const ALVO = '99999999-8888-7777-6666-555555555555'
+  const OUTRO = '99999999-8888-7777-6666-444444444444'
+  function comLiveKit(participantes: unknown[], status: Record<string, number> = {}) {
+    const pedidos: Array<{ url: string; corpo: Record<string, unknown>; token: string }> = []
+    const buscar = async (url: string, init: RequestInit) => {
+      const metodo = url.split('/').pop() ?? ''
+      pedidos.push({
+        url,
+        corpo: JSON.parse(String(init.body)),
+        token: String((init.headers as Record<string, string>).Authorization).replace('Bearer ', ''),
+      })
+      const s = status[metodo] ?? 200
+      return new Response(metodo === 'ListParticipants' ? JSON.stringify({ participants: participantes }) : '{}', { status: s })
+    }
+    return { buscar, pedidos }
+  }
+  const sala = [
+    { identity: ALVO, tracks: [{ sid: 'TR_mic', type: 'AUDIO', source: 'MICROPHONE' }, { sid: 'TR_cam', type: 'VIDEO', source: 'CAMERA' }, { sid: 'TR_som_tela', type: 'AUDIO', source: 'SCREEN_SHARE_AUDIO' }] },
+    { identity: OUTRO, tracks: [{ sid: 'TR_mic2', type: 0, source: 2 }, { sid: 'TR_mudo', type: 'AUDIO', source: 'MICROPHONE', muted: true }] },
+    { identity: EU, tracks: [{ sid: 'TR_meu', type: 'AUDIO', source: 'MICROPHONE' }] },
+  ]
+
+  it('silenciar: o banco confere quem administra; depois SÓ o microfone do alvo fica mudo (nem a câmera, nem o som da tela)', async () => {
+    const lk = comLiveKit(sala)
+    const { amb, chamados } = ambiente({ buscar: lk.buscar }, { plt_fn_chat_chamada_moderar: { sala: 'plt-chamada-7', alvos: [ALVO] } })
+    const r = await pedir(amb, { acao: 'silenciar', chamada_id: 7, alvo: ALVO })
+    expect(r.status).toBe(200)
+    expect(chamados).toEqual([{ nome: 'plt_fn_chat_chamada_moderar', args: { p_auth: EU, p_chamada_id: 7, p_acao: 'silenciar', p_alvo: ALVO } }])
+    const mudos = lk.pedidos.filter((p) => p.url.endsWith('/MutePublishedTrack'))
+    expect(mudos.map((p) => p.corpo)).toEqual([{ room: 'plt-chamada-7', identity: ALVO, track_sid: 'TR_mic', muted: true }])
+    expect(lk.pedidos[0].url).toBe('http://127.0.0.1:7880/twirp/livekit.RoomService/ListParticipants')
+    // o token: só a sala desta chamada, administrar, 60 s
+    const corpo = lerCorpoJwt(lk.pedidos[0].token)
+    expect(corpo.video).toEqual({ room: 'plt-chamada-7', roomAdmin: true })
+    expect(Number(corpo.exp) - Math.floor(AGORA / 1000)).toBe(60)
+  })
+
+  it('silenciar todos: os alvos que o banco devolveu (servidor antigo com números também), menos quem já está mudo', async () => {
+    const lk = comLiveKit(sala)
+    const { amb } = ambiente({ buscar: lk.buscar }, { plt_fn_chat_chamada_moderar: { sala: 'plt-chamada-7', alvos: [ALVO, OUTRO] } })
+    const r = await pedir(amb, { acao: 'silenciar_todos', chamada_id: 7 })
+    expect(r.status).toBe(200)
+    expect((r.corpo as { silenciados: number }).silenciados).toBe(2)
+    expect(lk.pedidos.filter((p) => p.url.endsWith('/MutePublishedTrack')).map((p) => p.corpo.track_sid).sort()).toEqual(['TR_mic', 'TR_mic2'])
+  })
+
+  it('tirar da chamada: RemoveParticipant só do alvo; quem já saiu (404) dá no mesmo', async () => {
+    const lk = comLiveKit(sala, { RemoveParticipant: 404 })
+    const { amb } = ambiente({ buscar: lk.buscar }, { plt_fn_chat_chamada_moderar: { sala: 'plt-chamada-7', alvos: [ALVO] } })
+    const r = await pedir(amb, { acao: 'remover', chamada_id: 7, alvo: ALVO })
+    expect(r.status).toBe(200)
+    expect(lk.pedidos.map((p) => [p.url.split('/').pop(), p.corpo])).toEqual([['RemoveParticipant', { room: 'plt-chamada-7', identity: ALVO }]])
+  })
+
+  it('quem não administra: o banco recusa e o LiveKit nem é chamado (403 com a frase do banco)', async () => {
+    const lk = comLiveKit(sala)
+    const { amb } = ambiente(
+      { buscar: lk.buscar },
+      { plt_fn_chat_chamada_moderar: { erro: { code: '42501', message: 'Só quem administra o grupo pode fazer isso.' } } },
+    )
+    const r = await pedir(amb, { acao: 'remover', chamada_id: 7, alvo: ALVO })
+    expect(r.status).toBe(403)
+    expect(r.corpo).toEqual({ erro: 'Só quem administra o grupo pode fazer isso.' })
+    expect(lk.pedidos).toHaveLength(0)
+  })
+
+  it('pedido sem alvo válido: 400 sem ir ao banco; LiveKit fora do ar: 503 com mensagem humana', async () => {
+    const { amb, chamados } = ambiente()
+    expect((await pedir(amb, { acao: 'silenciar', chamada_id: 7, alvo: 'nao-e-uuid' })).status).toBe(400)
+    expect((await pedir(amb, { acao: 'remover', chamada_id: 7 })).status).toBe(400)
+    expect(chamados).toHaveLength(0)
+    const fora = ambiente(
+      { buscar: async () => Promise.reject(new Error('caiu')) },
+      { plt_fn_chat_chamada_moderar: { sala: 'plt-chamada-7', alvos: [ALVO] } },
+    )
+    const r = await pedir(fora.amb, { acao: 'silenciar', chamada_id: 7, alvo: ALVO })
+    expect(r.status).toBe(503)
+    expect(String((r.corpo as { erro: string }).erro)).toMatch(/não respondeu/)
+  })
+
+  it('sem os segredos do LiveKit: 503 (as chamadas ainda não foram ligadas)', async () => {
+    const { amb } = ambiente({ livekit: null })
+    const r = await pedir(amb, { acao: 'silenciar_todos', chamada_id: 7 })
+    expect(r).toEqual({ status: 503, corpo: { erro: MSG_SEM_LIVEKIT } })
+  })
+})

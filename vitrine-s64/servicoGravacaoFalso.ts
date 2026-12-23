@@ -202,7 +202,7 @@ export function criarServicoGravacaoFalso(
         modo: opcoes.planoB ? 'n8n' : 'direto',
         nome_arquivo: nome,
         mime: `video/${p.formato}`,
-        parte_bytes: 4 * 256 * 1024, // 1 MB: a câmera falsa quase parada gera pouco; assim o envio aparece já no 1º minuto
+        // ↩️ SESSAO-72: sem parte_bytes — o envio usa o mínimo de produção (256 kB na voz, 1 MB no vídeo)
       }
     },
     parar: async (id) => {

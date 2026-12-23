@@ -74,6 +74,10 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-01] **E-334** (Claude Code, SESSAO-59, fila) · **O `cd` escapou de novo** num `tsc -b` rodado com `cd "$W"; npx …` — a ferramenta avisou que o shell voltou para a pasta. **Correção:** `npx --prefix "<mesa>" tsc -p "<mesa>/tsconfig.app.json" --noEmit` (e `npm --prefix … run build`, que já roda o `tsc -b` certo). Regra 20 do CLAUDE.md: caminho absoluto sempre.
 
+### E-400
+
+- [2026-12-04] **E-400** (Claude Code, SESSAO-72) · **`git worktree remove --force` numa pasta temporária com `node_modules` em JUNÇÃO apagou o `node_modules` de VERDADE da mesa:** para medir o pacote da base, criei uma worktree temporária com uma junção para as dependências da mesa; ao removê-la, o git seguiu a junção e apagou o que estava lá (sumiu o `.bin`; o build seguinte falhou com "'tsc' não é reconhecido"). *Correção:* desfazer a junção ANTES (`cmd /c rmdir <junção>` — apaga só o atalho), depois remover a pasta; para restaurar, `npm ci` (com nenhum servidor da mesa segurando arquivo nativo — o `vite preview` prendia o `lightningcss` e o `npm ci` dava EPERM).
+
 ### E-413
 
 - [2026-12-09] **E-413** (Claude Code, SESSAO-78, fila) · **O `\u00a0` escrito num teste virou o caractere de verdade** (o espaço invisível) e o lint recusou o arquivo ("irregular whitespace"); duas tentativas de consertar por roteiro no shell desfizeram o escape de novo — reincidência do [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 1#E-15|E-15]]. *Correção:* no código, não escrever o escape: `String.fromCharCode(160)`. Caractere invisível em teste se constrói pelo número, nunca pelo escape.

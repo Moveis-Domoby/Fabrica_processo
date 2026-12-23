@@ -215,3 +215,34 @@ describe('SESSAO-68 · o fluxo do código de confirmação (e-mail de fora)', ()
     expect(rodar(CODIGO, 'Conferir o pedido', { json: { body: { conferir: true } } })[0].json).toEqual({ conferir: true })
   })
 })
+
+describe('SESSAO-72 · a conversão da voz (WebM → MP4), preparada e DESLIGADA', () => {
+  const CONVERTER = ler('domoby-gravacao-converter-mp4.json')
+  it('o fluxo de conversão: ligações certas, nada de segredo dentro, não guarda execuções', () => {
+    const nomes = new Set(CONVERTER.nodes.map((n) => n.name))
+    for (const [de, c] of Object.entries(CONVERTER.connections)) {
+      expect(nomes.has(de)).toBe(true)
+      for (const saida of c.main) for (const x of saida) expect(nomes.has(x.node)).toBe(true)
+    }
+    const texto = JSON.stringify(CONVERTER)
+    expect(texto).not.toMatch(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/i)
+    for (const n of CONVERTER.nodes) for (const c of Object.values(n.credentials ?? {})) expect(c.id).toBe('')
+    expect(CONVERTER.settings.saveDataSuccessExecution).toBe('none')
+    expect(CONVERTER.settings.saveDataErrorExecution).toBe('none')
+    // sem recomprimir (mesmo tamanho) e no MESMO arquivo do Drive (o link do e-mail continua valendo)
+    expect(texto).toMatch(/-c copy -movflags \+faststart/)
+    expect(texto).toMatch(/upload\/drive\/v3\/files\/' \+ .*uploadType=media/)
+  })
+  it('só converte WebM com id e nome conferidos (vídeo em MP4 e pedido estranho: nada)', () => {
+    const r = rodar(CONVERTER, 'Só WebM (a voz)', { json: { arquivo_id: 'abcDEF123_-xyz', nome: '2026-12-04 05h59 · Grupo · voz.webm' } })
+    expect(r[0].json).toEqual({ arquivo_id: 'abcDEF123_-xyz', nome_mp4: '2026-12-04 05h59 · Grupo · voz.mp4', tmp: '/tmp/plt-gravacao-abcDEF123_-xyz' })
+    expect(rodar(CONVERTER, 'Só WebM (a voz)', { json: { arquivo_id: 'abcDEF123_-xyz', nome: 'x · vídeo.mp4' } })).toEqual([])
+    expect(rodar(CONVERTER, 'Só WebM (a voz)', { json: { arquivo_id: 'a; rm -rf /', nome: 'x.webm' } })).toEqual([])
+  })
+  it('no fluxo concluir, o passo que chama a conversão vem DEPOIS de responder e está DESLIGADO', () => {
+    const no = CONCLUIR.nodes.find((n) => n.name === 'Converter para MP4 (desligado)') as No & { disabled?: boolean }
+    expect(no.type).toBe('n8n-nodes-base.executeWorkflow')
+    expect(no.disabled).toBe(true)
+    expect(CONCLUIR.connections['Responder com o arquivo'].main[0][0].node).toBe('Converter para MP4 (desligado)')
+  })
+})

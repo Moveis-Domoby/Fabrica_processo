@@ -415,6 +415,32 @@
         0,
         -520
       ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": "",
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        },
+        "workflowInputs": {
+          "value": {
+            "arquivo_id": "={{ $('Montar o e-mail').first().json.arquivo_id }}",
+            "nome": "={{ ($('Ler o arquivo (nome e link)').first().json.body || {}).name }}"
+          }
+        }
+      },
+      "id": "s72-exec-21",
+      "name": "Converter para MP4 (desligado)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3300,
+        0
+      ],
+      "disabled": true,
+      "notes": "SESSAO-72: ligar só depois de conferir o ffmpeg no servidor (ver a nota do fluxo de conversão)."
     }
   ],
   "connections": {
@@ -594,6 +620,17 @@
         [
           {
             "node": "Responder com o arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder com o arquivo": {
+      "main": [
+        [
+          {
+            "node": "Converter para MP4 (desligado)",
             "type": "main",
             "index": 0
           }

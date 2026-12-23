@@ -87,7 +87,9 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
            has_function_privilege('authenticated', p.oid, 'execute') as logado,
            has_function_privilege('anon', p.oid, 'execute') as anon
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname like 'plt\\_fn\\_chat\\_chamada\\_%'`)
+     where n.nspname = 'public' and p.proname like 'plt\\_fn\\_chat\\_chamada\\_%'
+       -- SESSAO-72: a porta de moderar (também só da chave de serviço) é provada no bloco dela
+       and p.proname <> 'plt_fn_chat_chamada_moderar'`)
   conferir(
     priv.length === 5 && priv.every((f) => f.servico && !f.logado && !f.anon),
     'as 5 portas da função do servidor: só a chave de serviço executa (logado e anônimo, não)',
