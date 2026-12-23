@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**660 decisões** · 242 vigentes · 358 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-727.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**663 decisões** · 243 vigentes · 360 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-736.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -440,7 +440,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-305 - A trilha diz por que a pagina abriu|D-305]] · A trilha diz por que a página abriu ⏳
 - [[D-345 - A Auditoria traduz a configuracao do painel de tempos na hora|D-345]] · A Auditoria traduz a configuração do painel de tempos na hora de mostrar ⏳
 
-### Publicação e Infra (12) — [[MOC - Publicacao e Infra]]
+### Publicação e Infra (15) — [[MOC - Publicacao e Infra]]
 
 - [[D-008 - Banco o mesmo Supabase da fabrica|D-8]] · Banco: o mesmo Supabase da fábrica
 - [[D-015 - Stack escolhida pelo Claude Code e imutavel depois|D-15]] · Stack escolhida pelo Claude Code, e imutável depois
@@ -454,6 +454,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-366 - Telas numa leitura sobem banco antes do site no mesmo gesto|D-366]] · Telas numa leitura sobem banco antes do site no mesmo gesto ⏳
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
+- [[D-733 - O aviso amarelo do JS inicial em 225 KB com o teto em 250|D-733]] · O aviso amarelo do JS inicial em 225 KB, com o teto em 250 ⏳
+- [[D-734 - Um metodo so de medir o JS inicial o do index html|D-734]] · Um método só de medir o JS inicial: o do index.html, com gzip 9 ⏳
+- [[D-735 - A casca leva so o que aparece na primeira tela ou roda desde a abertura|D-735]] · A casca leva só o que aparece na primeira tela ou roda desde a abertura ⏳
 
 ### Meu Painel, Chat e Automações (142) — [[MOC - Meu Painel Chat e Automacoes]]
 
@@ -661,7 +664,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis de detalhe|D-719]] · O 3D mora em Fábrica › Produtos, com todos os níveis de detalhe do FACTORY
 - [[D-720 - Carregar ja o 3D dos 5 moveis que tem forma pronta|D-720]] · Carregar já o 3D dos 5 móveis que têm forma pronta, nos rascunhos, sem aprovar
 - [[D-721 - A forma 3D e guardada tambem a parte|D-721]] · A forma 3D é guardada também à parte, um arquivo por versão, só baixado no clique ⏳
-- [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação ⏳
+- [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação
 - [[D-723 - Quem ve o 3D quem tem ver modelos|D-723]] · Quem vê o 3D: quem tem "ver modelos" — nenhuma permissão nova ⏳
 - [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio ⏳
 - [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço ⏳
@@ -732,7 +735,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-727…D-732 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

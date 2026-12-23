@@ -20,6 +20,7 @@ tags: [mapa, moc, area/publicacao-infra]
 
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] (o termômetro e o vigia)
 - **48** · [[SESSAO-48 - Cancelar Fabricacao de Verdade - Peca de Pedido Pergunta o Destino]] · [[handoff_2026_11_11_cowork_sessao48_cancelamento_e_recargas|handoff 1]] · [[handoff_2026_11_11_sessao48_cancelar_fabricacao_recargas|handoff 2]]
+- **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] — o portão do JS inicial por um método só (`vite-pacote-inicial.ts`, `npm run medir:inicial`), o `sideEffects` do `package.json` e os pedaços da casca (`src/lib/pedacoDaCasca.ts`, `src/componentes/pedacosDaCasca.ts`)
 - **32** · [[SESSAO-32 - Desempenho e Escala - Adequacao de Toda a Plataforma]] · [[handoff_2026_10_16_sessao32_desempenho_escala|handoff]]
 - **08** · [[SESSAO-08 - Publicacao no Ar]]
 - **02** · [[SESSAO-02 - Banco e Dominio no Supabase]] · [[handoff_2026_08_26_sessao02_banco|handoff]]
@@ -37,7 +38,7 @@ tags: [mapa, moc, area/publicacao-infra]
 - [[D-138 - SESSAO-32 o OK dos indices e os insumos separados dos moveis|D-138]] · SESSAO-32: o OK dos índices e os insumos separados dos móveis no estoque
 - [[D-306 - A plataforma abre como aplicativo um icone uma janela|D-306]] · A plataforma abre como aplicativo: um ícone, uma janela só
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (8)
+## Provisórias ⏳ — valem até o dono dizer o contrário (11)
 
 - [[D-303 - A versao e o codigo e documentacao nao publica a mudanca|D-303]] · A versão é o código e documentação não publica — ⏳ a mudança na Vercel só entra com o OK…
 - [[D-304 - O momento seguro de recarregar|D-304]] · O momento seguro de recarregar
@@ -47,6 +48,9 @@ tags: [mapa, moc, area/publicacao-infra]
 - [[D-366 - Telas numa leitura sobem banco antes do site no mesmo gesto|D-366]] · Telas numa leitura sobem banco antes do site no mesmo gesto
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h
+- [[D-733 - O aviso amarelo do JS inicial em 225 KB com o teto em 250|D-733]] · O aviso amarelo do JS inicial em 225 KB, com o teto em 250
+- [[D-734 - Um metodo so de medir o JS inicial o do index html|D-734]] · Um método só de medir o JS inicial: o do index.html, com gzip 9
+- [[D-735 - A casca leva so o que aparece na primeira tela ou roda desde a abertura|D-735]] · A casca leva só o que aparece na primeira tela ou roda desde a abertura
 
 ## Revisadas por outra (1) — só para a história
 
