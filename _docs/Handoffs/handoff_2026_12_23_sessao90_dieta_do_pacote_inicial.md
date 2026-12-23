@@ -44,7 +44,7 @@ Depois de publicado (só site):
 - ✅ Primeiro clique sem espera: depois da abertura, os pedaços novos já estavam baixados (medido); o sino abriu na hora.
 - ✅ Abertura: **1 requisição de dados** (a da abertura) + o websocket, também com tarefa contando. **CLS 0** no computador, **0,014** no celular.
 - ✅ Frente 3 não feita; os números no diário.
-- ✅ `tsc`, lint, testes (212 arquivos, 1.924), build · bateria do banco: ver §6.
+- ✅ `tsc`, lint, testes (212 arquivos, 1.924), build · bateria do banco ✅.
 
 ## 5. Decisões
 
@@ -65,7 +65,7 @@ Nada no ar: tudo só no ramo (commits `a86f910` e `46f31d1` + o do cofre). **Só
 5. **A troca de versão:** os nomes dos pedaços mudam nesta subida. Quem estiver com o site aberto recebe o aviso de versão nova (o arquivo de versão muda) e, se pedir um pedaço que não existe mais, a recarga de uma vez da SESSAO-48 entra (os pedaços novos usam o mesmo `import()` das telas). Os pedaços da casca são baixados logo depois da abertura, então quem abriu depois da publicação já os tem.
 6. **Para o dono conferir logado:** o chat com mídia, o sino, a bolinha de tarefa e o 3D de um modelo.
 
-Bateria do banco (`npm run test:banco`): resultado no reporte da fila.
+Bateria do banco (`npm run test:banco`): ✅ verde (as migrations, as provas das permissões e as varreduras do espião).
 
 ## 7. Desempenho
 
@@ -77,7 +77,7 @@ Bateria do banco (`npm run test:banco`): resultado no reporte da fila.
 
 ## 8. O cofre
 
-Demanda, linha na Ordem, diário, dados, este handoff, D-722 vigente, D-733…D-735, E-473 e A-374 na nota [[Memoria - Desempenho e Tempo Real]], Lei §9 (o método único, o aviso e a regra da casca). Verificador: o resumo vai no reporte da fila (rodado depois de `--gerar`).
+Demanda, linha na Ordem, diário, dados, este handoff, D-722 vigente, D-733…D-735, E-473 e A-374 na nota [[Memoria - Desempenho e Tempo Real]], Lei §9 (o método único, o aviso e a regra da casca). Verificador (depois de `--gerar`): **✅ zero erro** (23 avisos, todos de antes desta sessão).
 
 ## 9. Ficou pendente
 
