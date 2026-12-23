@@ -7,6 +7,7 @@ import { ProvedorSessao } from '@/autenticacao/ProvedorSessao'
 import { RotaProtegida } from '@/autenticacao/guardas'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { soAsMinhasEntregas } from '@/permissoes/telas'
+import { ROTAS_ANTIGAS_DE_CONFIGURACOES, destinoDoEnderecoAntigo } from '@/navegacao/enderecosAntigos'
 import { Entrar } from '@/paginas/Entrar'
 // SESSAO-63: as chamadas ficam na raiz, acima das rotas (a chamada segue navegando)
 import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
@@ -41,8 +42,6 @@ const Expedicao = pagina(() => import('@/paginas/Expedicao'), 'Expedicao')
 const Rotas = pagina(() => import('@/paginas/Rotas'), 'Rotas')
 const Afazeres = pagina(() => import('@/paginas/Afazeres'), 'Afazeres')
 const AfazeresDoTime = pagina(() => import('@/paginas/AfazeresDoTime'), 'AfazeresDoTime')
-const AdminApi = pagina(() => import('@/paginas/AdminApi'), 'AdminApi')
-const AdminEstoque = pagina(() => import('@/paginas/AdminEstoque'), 'AdminEstoque')
 const ClassificacaoProdutos = pagina(
   () => import('@/paginas/ClassificacaoProdutos'),
   'ClassificacaoProdutos',
@@ -52,12 +51,15 @@ const ProdutosModelos = pagina(() => import('@/paginas/ProdutosModelos'), 'Produ
 const Auditoria = pagina(() => import('@/paginas/Auditoria'), 'Auditoria')
 const ModoEspiao = pagina(() => import('@/paginas/ModoEspiao'), 'ModoEspiao')
 const Automacoes = pagina(() => import('@/paginas/Automacoes'), 'Automacoes')
-const Utilitarios = pagina(() => import('@/paginas/Utilitarios'), 'Utilitarios')
+// SESSAO-87: a página principal de Configurações (por áreas) e Integrações (tudo o que liga e desliga)
+const Configuracoes = pagina(() => import('@/paginas/Configuracoes'), 'Configuracoes')
+const Integracoes = pagina(() => import('@/paginas/Integracoes'), 'Integracoes')
+// SESSAO-87: "Utilitários" virou Motivos e Etiquetas e campos
+const ConfigMotivos = pagina(() => import('@/paginas/Cadastros'), 'ConfigMotivos')
+const ConfigEtiquetasCampos = pagina(() => import('@/paginas/Cadastros'), 'ConfigEtiquetasCampos')
 const Estrutura = pagina(() => import('@/paginas/Estrutura'), 'Estrutura')
 // D-202 (28/10): os avisos que cada pessoa recebe.
 const ConfigAvisos = pagina(() => import('@/paginas/ConfigAvisos'), 'ConfigAvisos')
-// SESSAO-65: Configurações → Chat (quem cria grupos)
-const ConfigChat = pagina(() => import('@/paginas/ConfigChat'), 'ConfigChat')
 const MeuPerfil = pagina(() => import('@/paginas/MeuPerfil'), 'MeuPerfil')
 const Chat = pagina(() => import('@/paginas/Chat'), 'Chat')
 // SESSAO-60: as mensagens favoritas (filha do chat, pai→filho)
@@ -69,11 +71,7 @@ const Estoque = pagina(() => import('@/paginas/Estoque'), 'Estoque')
 const Cargos = pagina(() => import('@/paginas/Cargos'), 'Cargos')
 const Danificados = pagina(() => import('@/paginas/Danificados'), 'Danificados')
 const Caminhoes = pagina(() => import('@/paginas/Caminhoes'), 'Caminhoes')
-// SESSAO-61 (P19): o espaço dos arquivos (chat, anexos, fotos) contra o plano
-const EspacoArquivos = pagina(() => import('@/paginas/EspacoArquivos'), 'EspacoArquivos')
-const ConfigInterleads = pagina(() => import('@/paginas/ConfigInterleads'), 'ConfigInterleads')
 const ConfigMensagensEntrega = pagina(() => import('@/paginas/ConfigMensagensEntrega'), 'ConfigMensagensEntrega')
-const ConfigChamadas = pagina(() => import('@/paginas/ConfigChamadas'), 'ConfigChamadas')
 const ProducaoSetor = pagina(() => import('@/navegacao/ProducaoSetor'), 'ProducaoSetor')
 const RedirecionarSetorAntigo = pagina(
   () => import('@/navegacao/ProducaoSetor'),
@@ -142,6 +140,12 @@ function TempoPorSetorAntigo() {
   const parametros = new URLSearchParams(search)
   parametros.set('aba', 'periodo')
   return <Navigate to={`/dashboards/tempos-de-producao?${parametros.toString()}`} replace />
+}
+
+/** SESSAO-87: endereço antigo de Configurações e do Super admin → o lugar novo, com a aba. */
+function RedirecionarAntigo() {
+  const { pathname, search } = useLocation()
+  return <Navigate to={destinoDoEnderecoAntigo(pathname, search) ?? '/configuracoes'} replace />
 }
 
 /** Prefixo antigo → novo preservando o resto do caminho (ex.: /logistica/*). */
@@ -277,36 +281,37 @@ export function App() {
                   <Route path="/dashboards/pessoas" element={<Pessoas />} />
                   <Route path="/dashboards/qualidade" element={<Qualidade />} />
                   <Route path="/dashboards/motivos" element={<Motivos />} />
-                {/* SESSAO-27 (D-100): o antigo "Painel admin" virou CONFIGURAÇÕES */}
+                {/* SESSAO-27 (D-100): o antigo "Painel admin" virou CONFIGURAÇÕES.
+                  ↪️ SESSAO-87 (o dono, 17/12): a página principal mostra as telas por área —
+                  a exceção à lei "o pai nunca navega" (os outros grupos seguem a lei). */}
+                <Route path="/configuracoes" element={<Configuracoes />} />
+                {/* Pessoas e acesso */}
                 <Route path="/configuracoes/equipe" element={<Equipe />} />
                 <Route path="/configuracoes/cargos" element={<Cargos />} />
-                <Route path="/configuracoes/setores-e-etapas" element={<Estrutura />} />
                 <Route path="/configuracoes/avisos" element={<ConfigAvisos />} />
+                {/* Entregas */}
+                <Route path="/configuracoes/caminhoes" element={<Caminhoes />} />
+                {/* SESSAO-80: a mensagem da véspera (janela de chegada e a resposta do cliente) */}
+                <Route path="/configuracoes/mensagens-entrega" element={<ConfigMensagensEntrega />} />
+                {/* Produção */}
+                <Route path="/configuracoes/setores-e-etapas" element={<Estrutura />} />
                 {/* SESSAO-42: o líder de setor entra só na aba Hora extra (a tela
                   esconde as outras e as portas do banco recusam) */}
                 <Route path="/configuracoes/tempo" element={<ControleTempo />} />
-
-                <Route path="/configuracoes/estoque" element={<AdminEstoque />} />
+                <Route path="/configuracoes/motivos" element={<ConfigMotivos />} />
+                <Route path="/configuracoes/etiquetas-e-campos" element={<ConfigEtiquetasCampos />} />
+                {/* Sistema — SESSAO-87: tudo o que se liga e desliga num lugar só */}
+                <Route path="/configuracoes/integracoes" element={<Integracoes />} />
+                {/* Estoque e produtos — "Mínimos e reposição" é a aba do Estoque (o endereço leva lá) */}
+                <Route path="/configuracoes/minimos-e-reposicao" element={<RedirecionarAntigo />} />
                 {/* SESSAO-32 (D-138): móvel, insumo e peça — o tipo de cada produto */}
                 <Route path="/configuracoes/produtos" element={<ClassificacaoProdutos />} />
-                <Route path="/configuracoes/api" element={<AdminApi />} />
-                <Route path="/configuracoes/caminhoes" element={<Caminhoes />} />
-                <Route path="/configuracoes/chat" element={<ConfigChat />} />
-                {/* SESSAO-64: a gravação das chamadas (e-mail padrão, e-mail de fora) */}
-                <Route path="/configuracoes/chamadas" element={<ConfigChamadas />} />
-                {/* SESSAO-77: a ligação com a Interleads (o disparo do Comercial) */}
-                <Route path="/configuracoes/interleads" element={<ConfigInterleads />} />
-                {/* SESSAO-80: a mensagem da véspera (janela de chegada e a resposta do cliente) */}
-                <Route path="/configuracoes/mensagens-entrega" element={<ConfigMensagensEntrega />} />
-                {/* SESSAO-27 (D-101): etiquetas e campos customizados */}
-                <Route path="/configuracoes/utilitarios" element={<Utilitarios />} />
-                <Route path="/configuracoes/espaco" element={<EspacoArquivos />} />
-
-                <Route path="/super-admin/automacoes" element={<Automacoes />} />
-                {/* SESSAO-29 (D-95) → SESSAO-27: a auditoria passou ao super admin */}
-                <Route path="/super-admin/auditoria" element={<Auditoria />} />
+                {/* Super admin — SESSAO-87: saiu do menu principal e virou área de Configurações */}
+                <Route path="/configuracoes/automacoes" element={<Automacoes />} />
+                {/* SESSAO-29 (D-95) → SESSAO-27: a auditoria do super admin */}
+                <Route path="/configuracoes/auditoria" element={<Auditoria />} />
                 {/* SESSAO-75: o modo espião (o mundo à parte) */}
-                <Route path="/super-admin/modo-espiao" element={<ModoEspiao />} />
+                <Route path="/configuracoes/modo-espiao" element={<ModoEspiao />} />
               </Route>
 
               {/* pais nunca navegam: cada um direciona ao primeiro filho */}
@@ -340,21 +345,13 @@ export function App() {
                 path="/dashboards/geral"
                 element={<Navigate to="/dashboards/visao-do-dia" replace />}
               />
-              <Route
-                path="/configuracoes"
-                element={<Navigate to="/configuracoes/equipe" replace />}
-              />
-              <Route
-                path="/super-admin"
-                element={<Navigate to="/super-admin/automacoes" replace />}
-              />
+              {/* SESSAO-87: todo endereço antigo de Configurações e do Super admin leva ao novo, com a aba */}
+              {ROTAS_ANTIGAS_DE_CONFIGURACOES.map((rota) => (
+                <Route key={rota} path={rota} element={<RedirecionarAntigo />} />
+              ))}
               <Route path="/entregas" element={<Navigate to="/entregas/do-dia" replace />} />
-              {/* o antigo "Painel admin" (/admin/*) → Configurações; a auditoria → Super admin */}
+              {/* o antigo "Painel admin" (/admin/*) → Configurações (a auditoria, na lista de cima) */}
               <Route path="/admin" element={<Navigate to="/configuracoes/equipe" replace />} />
-              <Route
-                path="/admin/auditoria"
-                element={<Navigate to="/super-admin/auditoria" replace />}
-              />
               <Route
                 path="/admin/*"
                 element={<RedirecionarComPrefixo de="/admin" para="/configuracoes" />}
@@ -392,10 +389,6 @@ export function App() {
               <Route
                 path="/administracao/tempo"
                 element={<Navigate to="/configuracoes/tempo" replace />}
-              />
-              <Route
-                path="/administracao/api"
-                element={<Navigate to="/configuracoes/api" replace />}
               />
 
               {/* nenhuma rota solta na raiz: tudo desemboca no Meu painel */}

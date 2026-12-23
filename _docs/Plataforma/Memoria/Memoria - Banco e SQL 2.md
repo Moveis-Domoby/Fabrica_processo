@@ -165,3 +165,11 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### E-433
 
 - [2026-12-14] **E-433** (Claude Code, SESSAO-82, fila) · **Comparar com um valor que pode ser nulo abriu o que devia ficar fechado.** A porta do dia do Painel do vendedor decidia "é do vendedor?" com `pa.vendedor = v_q.codigo`; no pedido da fábrica (sem vendedor) a comparação dá **nulo**, `not (falso or nulo)` dá nulo, e o `case` caiu no ramo de baixo — o que mostrava TUDO (cliente, valor, rua, ponto). Nos previstos, o mesmo nulo tirava o pedido das duas listas. A prova do anonimato (serializar a resposta inteira e procurar cada dado de outro) pegou na primeira rodada. **Correção:** `coalesce(a = b, false)` em toda condição de anonimato; o ramo que abre os dados é o que precisa da condição verdadeira, nunca o de "senão"; a prova tem um pedido sem vendedor de propósito.
+
+### E-461
+
+- [2026-12-18] **E-461** (Claude Code, SESSAO-86, fila) · **Montar a atualização com `texto.replace('--@MARCA@', corpo)` em JavaScript comeu um `$` de cada `$$`:** na troca por TEXTO, `$$` é um código especial (vira `$`), e o corpo da função copiado da versão viva (`as $$ … $$`) virou `as $ … $` — "syntax error at or near $" só na hora de aplicar. → **Correção:** a troca por FUNÇÃO (`texto.replace('--@MARCA@', () => corpo)`) não interpreta nada; conferir com o banco de teste antes de seguir.
+
+### A-360
+
+- [2026-12-18] **A-360** (Claude Code, SESSAO-86, fila) · **Função que as atualizações antigas recriam não muda de forma — o dado novo vai numa função irmã.** O catálogo de avisos (`fn_avisos_catalogo`) é recriado inteiro por umas dez atualizações, e a bateria reaplica as antigas por cima ([[Memoria - Migrations Aplicador e Ensaio 1#E-81|E-81]]): uma coluna a mais no retorno faria cada `create or replace` antigo falhar ("cannot change return type"). A urgência do tipo ficou em `plt_privado.fn_aviso_urgente(tipo)`, ao lado do catálogo, e é copiada no aviso por gatilho ([[D-692 - A urgencia mora ao lado do catalogo de avisos e e copiada|D-692]]).

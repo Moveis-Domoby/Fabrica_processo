@@ -7,6 +7,8 @@ import { matchPath } from 'react-router'
 import type { Perfil } from '@/autenticacao/tipos'
 import { podeAlguma } from './motor'
 
+// ↪️ SESSAO-87 (o dono, 18/12): o grupo "Super admin" saiu do menu — as telas dele
+// são uma ÁREA de Configurações (só para quem tem a permissão de cada uma).
 export type GrupoMenuId =
   | 'inicio'
   | 'entregas'
@@ -14,8 +16,14 @@ export type GrupoMenuId =
   | 'comercial'
   | 'dashboards'
   | 'configuracoes'
-  | 'super-admin'
   | 'tech'
+
+/** SESSAO-87: uma aba (ou um bloco) da tela — a busca de Configurações leva direto a ela (`?aba=`). */
+export interface AbaDaTela {
+  valor: string
+  rotulo: string
+  palavras: readonly string[]
+}
 
 export interface Tela {
   rota: string
@@ -23,8 +31,72 @@ export interface Tela {
   permissao?: readonly string[]
   /** Tela que é da própria pessoa: por que não pede permissão. */
   livre?: string
+  /** No menu, só para quem tem uma destas (a rota abre com `permissao`). */
+  menuPede?: readonly string[]
+  /** Para onde o item do menu e o cartão levam, quando não é a própria rota. */
+  abre?: string
   menu?: { grupo: GrupoMenuId; secao?: string; rotulo: string }
+  // SESSAO-87: a linha do que a tela faz, as palavras de dentro dela e as abas que a
+  // busca de Configurações alcança ficam em `telasPalavras.ts` (uma entrada por tela,
+  // pela rota): só a página de Configurações as baixa (o teto do pacote inicial).
 }
+
+/**
+ * SESSAO-87 (o dono, 17/12): Configurações em ÁREAS, nesta ordem (a que encaixa os
+ * cartões em três colunas). A área é a `secao` do menu — não entra no endereço.
+ */
+export const AREAS_DE_CONFIGURACOES = [
+  'Pessoas e acesso',
+  'Entregas',
+  'Produção',
+  'Sistema',
+  'Estoque e produtos',
+  'Super admin',
+] as const
+export type AreaDeConfiguracoes = (typeof AREAS_DE_CONFIGURACOES)[number]
+/** A área das telas reservadas ao dono (o rótulo "Só você vê"). */
+export const AREA_DO_DONO: AreaDeConfiguracoes = 'Super admin'
+export const ROTA_CONFIGURACOES = '/configuracoes'
+export const ROTA_INTEGRACOES = '/configuracoes/integracoes'
+
+const cfg = (secao: AreaDeConfiguracoes, rotulo: string) => ({ grupo: 'configuracoes' as const, secao, rotulo })
+
+// prettier-ignore
+const TELAS_DE_CONFIGURACOES: readonly Tela[] = [
+  // Pessoas e acesso
+  { rota: '/configuracoes/equipe', permissao: ['configuracoes.equipe.ver'], menu: cfg('Pessoas e acesso', 'Equipe') },
+  { rota: '/configuracoes/cargos', permissao: ['configuracoes.cargos.ver'], menu: cfg('Pessoas e acesso', 'Cargos e permissões') },
+  { rota: '/configuracoes/avisos', permissao: ['configuracoes.avisos.ver'], menu: cfg('Pessoas e acesso', 'Avisos') },
+  // Entregas
+  { rota: '/configuracoes/caminhoes', permissao: ['configuracoes.caminhoes.gerir', 'rotas.capacidade.definir'], menu: cfg('Entregas', 'Caminhões') },
+  { rota: '/configuracoes/mensagens-entrega', permissao: ['configuracoes.mensagens_entrega.gerir'], menu: cfg('Entregas', 'Mensagens de entrega') },
+  // Produção
+  { rota: '/configuracoes/setores-e-etapas', permissao: ['configuracoes.setores.ver'], menu: cfg('Produção', 'Setores e etapas') },
+  { rota: '/configuracoes/tempo', permissao: ['configuracoes.tempo.regras', 'configuracoes.tempo.hora_extra'], menu: cfg('Produção', 'Controle de tempo') },
+  // SESSAO-87: os motivos saíram de Utilitários (cada aba com a permissão de hoje)
+  { rota: '/configuracoes/motivos', permissao: ['configuracoes.motivos.gerir'], menu: cfg('Produção', 'Motivos') },
+  { rota: '/configuracoes/etiquetas-e-campos', permissao: ['configuracoes.etiquetas.gerir', 'configuracoes.campos.gerir'], menu: cfg('Produção', 'Etiquetas e campos') },
+  // Sistema — SESSAO-87 (o dono, 17/12 17:39): tudo o que se liga e desliga num lugar só.
+  // A tela aparece para quem vê pelo menos uma linha (cada linha com a permissão de ver de hoje).
+  { rota: ROTA_INTEGRACOES,
+    permissao: ['configuracoes.estoque.gerir', 'configuracoes.caminhoes.gerir', 'super.tiny', 'configuracoes.interleads.ver', 'configuracoes.interleads.ligar',
+                'configuracoes.mensagens_entrega.gerir', 'configuracoes.chat.gerir', 'configuracoes.api.gerir', 'configuracoes.espaco.ver'],
+    menu: cfg('Sistema', 'Integrações') },
+  // Estoque e produtos — SESSAO-87: "Mínimos e reposição" é a aba do Estoque (abre lá)
+  { rota: '/configuracoes/minimos-e-reposicao', permissao: ['configuracoes.estoque.gerir'], abre: '/fabrica/logistica/estoque?aba=minimos',
+    menu: cfg('Estoque e produtos', 'Mínimos e reposição') },
+  { rota: '/configuracoes/produtos', permissao: ['configuracoes.produtos.gerir'], menu: cfg('Estoque e produtos', 'Móveis, insumos e peças') },
+  // Super admin — SESSAO-87 (o dono, 18/12): saiu do menu principal; só quem tem a permissão de cada uma
+  { rota: '/configuracoes/automacoes', permissao: ['super.automacoes'], menu: cfg('Super admin', 'Automações') },
+  { rota: '/configuracoes/auditoria', permissao: ['super.auditoria'], menu: cfg('Super admin', 'Auditoria') },
+  // SESSAO-75: o mundo à parte para testar na produção
+  { rota: '/configuracoes/modo-espiao', permissao: ['super.espiao'], menu: cfg('Super admin', 'Modo espião') },
+]
+
+/** A página principal abre para quem abre pelo menos uma tela de Configurações. */
+const PERMISSOES_DE_CONFIGURACOES: readonly string[] = [
+  ...new Set(TELAS_DE_CONFIGURACOES.flatMap((t) => t.permissao ?? [])),
+]
 
 /** A casa de cada conta de modo, e o que mais ela pode abrir. */
 export const CASA_DO_MODO = {
@@ -66,7 +138,8 @@ export const TELAS: readonly Tela[] = [
   { rota: '/fabrica/producao/pcp', permissao: ['pcp.quadro.ver'] },
   { rota: '/fabrica/producao/:codigo', permissao: ['producao.quadro.ver', 'producao.quadro.ver_todos'] },
   { rota: '/fabrica/logistica/expedicao', permissao: ['logistica.expedicao.ver'], menu: { grupo: 'fabrica', secao: 'Logística', rotulo: 'Expedição' } },
-  { rota: '/fabrica/logistica/estoque', permissao: ['logistica.estoque.ver'], menu: { grupo: 'fabrica', secao: 'Logística', rotulo: 'Estoque' } },
+  // SESSAO-87 (Frente 4): quem só configura o estoque alcança a aba "Mínimos e reposição" (o menu segue só para quem vê o estoque)
+  { rota: '/fabrica/logistica/estoque', permissao: ['logistica.estoque.ver', 'configuracoes.estoque.gerir'], menuPede: ['logistica.estoque.ver'], menu:{ grupo: 'fabrica', secao: 'Logística', rotulo: 'Estoque' } },
   { rota: '/fabrica/logistica/danificados', permissao: ['logistica.danificados.ver'], menu: { grupo: 'fabrica', secao: 'Logística', rotulo: 'Danificados' } },
   { rota: '/fabrica/rotas/entregas', permissao: ['rotas.entregas.ver'], menu: { grupo: 'fabrica', secao: 'Rotas', rotulo: 'Entregas' } },
   { rota: '/fabrica/rotas/programacao', permissao: ['rotas.programacao.ver'], menu: { grupo: 'fabrica', secao: 'Rotas', rotulo: 'Programação' } },
@@ -92,27 +165,9 @@ export const TELAS: readonly Tela[] = [
   { rota: '/dashboards/motivos', permissao: ['dashboards.motivos.ver'], menu: { grupo: 'dashboards', rotulo: 'Motivos' } },
   { rota: '/dashboards/modo-tv', permissao: ['modos.tv.abrir'] },
 
-  { rota: '/configuracoes/equipe', permissao: ['configuracoes.equipe.ver'], menu: { grupo: 'configuracoes', rotulo: 'Gestão da equipe' } },
-  { rota: '/configuracoes/cargos', permissao: ['configuracoes.cargos.ver'], menu: { grupo: 'configuracoes', rotulo: 'Cargos e permissões' } },
-  { rota: '/configuracoes/setores-e-etapas', permissao: ['configuracoes.setores.ver'], menu: { grupo: 'configuracoes', rotulo: 'Setores e etapas' } },
-  { rota: '/configuracoes/avisos', permissao: ['configuracoes.avisos.ver'], menu: { grupo: 'configuracoes', rotulo: 'Avisos' } },
-  { rota: '/configuracoes/tempo', permissao: ['configuracoes.tempo.regras', 'configuracoes.tempo.hora_extra'], menu: { grupo: 'configuracoes', rotulo: 'Controle de tempo' } },
-  { rota: '/configuracoes/estoque', permissao: ['configuracoes.estoque.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Estoque' } },
-  { rota: '/configuracoes/produtos', permissao: ['configuracoes.produtos.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Móveis, insumos e peças' } },
-  { rota: '/configuracoes/caminhoes', permissao: ['configuracoes.caminhoes.gerir', 'rotas.capacidade.definir'], menu: { grupo: 'configuracoes', rotulo: 'Caminhões' } },
-  { rota: '/configuracoes/utilitarios', permissao: ['configuracoes.motivos.gerir', 'configuracoes.etiquetas.gerir', 'configuracoes.campos.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Utilitários' } },
-  { rota: '/configuracoes/chat', permissao: ['configuracoes.chat.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Chat' } },
-  { rota: '/configuracoes/chamadas', permissao: ['configuracoes.chat.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Chamadas' } },
-  { rota: '/configuracoes/api', permissao: ['configuracoes.api.gerir'], menu: { grupo: 'configuracoes', rotulo: 'API e integrações' } },
-  // SESSAO-77: a ligação do disparo com o WhatsApp oficial
-  { rota: '/configuracoes/interleads', permissao: ['configuracoes.interleads.ver'], menu: { grupo: 'configuracoes', rotulo: 'Interleads' } },
-  { rota: '/configuracoes/mensagens-entrega', permissao: ['configuracoes.mensagens_entrega.gerir'], menu: { grupo: 'configuracoes', rotulo: 'Mensagens de entrega' } },
-  { rota: '/configuracoes/espaco', permissao: ['configuracoes.espaco.ver'], menu: { grupo: 'configuracoes', rotulo: 'Espaço dos arquivos' } },
-
-  { rota: '/super-admin/automacoes', permissao: ['super.automacoes'], menu: { grupo: 'super-admin', rotulo: 'Automações' } },
-  { rota: '/super-admin/auditoria', permissao: ['super.auditoria'], menu: { grupo: 'super-admin', rotulo: 'Auditoria' } },
-  // SESSAO-75: o mundo à parte para testar na produção
-  { rota: '/super-admin/modo-espiao', permissao: ['super.espiao'], menu: { grupo: 'super-admin', rotulo: 'Modo espião' } },
+  ...TELAS_DE_CONFIGURACOES,
+  // SESSAO-87: a página principal de Configurações (exceção à lei "o pai nunca navega")
+  { rota: ROTA_CONFIGURACOES, permissao: PERMISSOES_DE_CONFIGURACOES },
 
   { rota: '/tech/sugestao-de-melhoria', permissao: ['inicio.sugestoes.enviar'], menu: { grupo: 'tech', rotulo: 'Sugestão de melhoria' } },
 ]
@@ -142,7 +197,16 @@ export function telasDoMenu(perfil: Perfil | null): Tela[] {
     (t) =>
       t.menu !== undefined &&
       podeAbrir(perfil, t.rota) &&
+      (t.menuPede === undefined || podeAlguma(perfil, t.menuPede)) &&
       // quem tem Rotas vê as entregas do dia como aba de lá, não como item próprio
       (t.rota !== ROTA_ENTREGAS_DO_DIA || soAsMinhasEntregas(perfil)),
+  )
+}
+
+/** SESSAO-87: as áreas de Configurações desta pessoa, na ordem — a área sem tela liberada some. */
+export function areasDeConfiguracoes(perfil: Perfil | null): { area: AreaDeConfiguracoes; telas: Tela[] }[] {
+  const telas = telasDoMenu(perfil).filter((t) => t.menu?.grupo === 'configuracoes')
+  return AREAS_DE_CONFIGURACOES.map((area) => ({ area, telas: telas.filter((t) => t.menu?.secao === area) })).filter(
+    (a) => a.telas.length > 0,
   )
 }

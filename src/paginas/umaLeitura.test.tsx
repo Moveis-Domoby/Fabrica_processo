@@ -12,7 +12,7 @@ import { Pessoas } from './dashboards/Pessoas'
 import { Qualidade } from './dashboards/Qualidade'
 import { MeuDesempenho } from './dashboards/MeuDesempenho'
 import { Equipe } from './Equipe'
-import { AdminApi } from './AdminApi'
+import { PainelOutrosProgramas } from '@/integracoes/PainelOutrosProgramas'
 import { Caminhoes } from './Caminhoes'
 import { Automacoes } from './Automacoes'
 import { DesligarTempo } from './controleTempo/DesligarTempo'
@@ -361,8 +361,9 @@ describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura 
     await soUmaPorta('plt_fn_equipe_abertura')
   })
 
-  it('Configurações → API e integrações: as chaves, os webhooks e as entregas numa leitura', async () => {
-    abrir(<AdminApi />)
+  // SESSAO-87: a tela "API e integrações" virou o painel de Integrações › Outros programas (aberto no clique)
+  it('Integrações › Outros programas: as chaves, os webhooks e as entregas numa leitura (no clique)', async () => {
+    abrir(<PainelOutrosProgramas />)
     expect((await screen.findAllByText('n8n da fábrica')).length).toBeGreaterThan(0)
     await soUmaPorta('plt_fn_api_abertura')
   })
@@ -375,7 +376,7 @@ describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura 
   })
 
   it('Automações: a lista, as etapas e as pessoas numa leitura', async () => {
-    abrir(<Automacoes />, undefined, '/super-admin/automacoes')
+    abrir(<Automacoes />, undefined, '/configuracoes/automacoes')
     expect(await screen.findByText('Parado avisa o líder')).toBeInTheDocument()
     await soUmaPorta('plt_fn_automacoes_abertura')
     expect(servidor.rpc[0].args).toEqual({
@@ -387,7 +388,7 @@ describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura 
   })
 
   it('Automações: a automação NOVA aberta direto pelo endereço pede só os cadastros, numa leitura', async () => {
-    abrir(<Automacoes />, undefined, '/super-admin/automacoes?a=nova')
+    abrir(<Automacoes />, undefined, '/configuracoes/automacoes?a=nova')
     await soUmaPorta('plt_fn_automacoes_abertura')
     expect(servidor.rpc[0].args).toEqual({ p_so_cadastros: true, p_cadastros: true })
   })
@@ -396,7 +397,7 @@ describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura 
     const clienteQuery = appAberto()
     clienteQuery.setQueryData(['etapas-ativas'], [])
     clienteQuery.setQueryData(['usuarios-ativos'], [{ id: 'u-1', nome: 'Ana Operadora' }])
-    abrir(<Automacoes />, clienteQuery, '/super-admin/automacoes?a=nova')
+    abrir(<Automacoes />, clienteQuery, '/configuracoes/automacoes?a=nova')
     await assentar()
     expect(servidor.rpc).toEqual([])
     expect(servidor.tabelas).toEqual([])

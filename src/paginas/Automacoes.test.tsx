@@ -115,7 +115,7 @@ describe('Super admin → Automações', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('a lista diz o QUANDO em português, o selo "Desligada" e liga em dois toques', async () => {
-    renderizar('/super-admin/automacoes')
+    renderizar('/configuracoes/automacoes')
     const linha = (await screen.findByText('Parado avisa o líder')).closest('li') as HTMLElement
     expect(within(linha).getByText('Desligada')).toBeInTheDocument()
     expect(await within(linha).findByText(/O card ficou parado 3 dias em qualquer setor de produção → 1 passo/)).toBeInTheDocument()
@@ -128,7 +128,7 @@ describe('Super admin → Automações', () => {
   })
 
   it('a nova automação se monta pelo "+" e salva SÓ a sequência (o QUANDO + os passos ligados)', async () => {
-    renderizar('/super-admin/automacoes?a=nova')
+    renderizar('/configuracoes/automacoes?a=nova')
     fireEvent.change(await screen.findByLabelText('Nome da automação'), { target: { value: 'Entrou põe etiqueta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Pôr um bloco depois de "Quando"' }))
     const escolha = await screen.findByRole('dialog')
@@ -148,7 +148,7 @@ describe('Super admin → Automações', () => {
   })
 
   it('o "Se… senão" ganha duas saídas, cada uma com o seu "+", e salva os caminhos dentro dele', async () => {
-    renderizar('/super-admin/automacoes?a=nova')
+    renderizar('/configuracoes/automacoes?a=nova')
     fireEvent.change(await screen.findByLabelText('Nome da automação'), { target: { value: 'Com caminhos' } })
     fireEvent.click(screen.getByRole('button', { name: 'Pôr um bloco depois de "Quando"' }))
     const escolha = await screen.findByRole('dialog')
@@ -167,7 +167,7 @@ describe('Super admin → Automações', () => {
   })
 
   it('excluir: confirma na própria barra e some de vez (o que ela fez fica na Auditoria)', async () => {
-    renderizar('/super-admin/automacoes?a=12')
+    renderizar('/configuracoes/automacoes?a=12')
     expect(await screen.findByDisplayValue('Entrou em A arquiva')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Excluir a automação' }))
     expect(screen.getByText('Excluir de vez? Ela some; o que ela fez fica na Auditoria.')).toBeInTheDocument()
@@ -177,7 +177,7 @@ describe('Super admin → Automações', () => {
   })
 
   it('a aba Execuções (escondida até o clique) mostra cada passo e o "Trazer de volta" quando a automação arquivou', async () => {
-    renderizar('/super-admin/automacoes?a=12')
+    renderizar('/configuracoes/automacoes?a=12')
     expect(await screen.findByDisplayValue('Entrou em A arquiva')).toBeInTheDocument()
     // como no n8n: as execuções ficam escondidas até clicar na aba lá em cima
     expect(screen.queryByText('Últimas execuções')).not.toBeInTheDocument()

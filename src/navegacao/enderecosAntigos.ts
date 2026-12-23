@@ -1,0 +1,85 @@
+/**
+ * SESSAO-87 (Frente 5): os endereços antigos de Configurações e do Super admin
+ * levam ao lugar novo, com a aba. Avisos já gravados no sino, links do chat, das
+ * atualizações do banco e os favoritos apontam para eles — nenhum pode quebrar.
+ * O resto do endereço (`?a=` da automação, a volta da autorização do Tiny) segue junto.
+ */
+export const ROTAS_ANTIGAS_DE_CONFIGURACOES = [
+  '/configuracoes/chat',
+  '/configuracoes/chamadas',
+  '/configuracoes/api',
+  '/configuracoes/interleads',
+  '/configuracoes/espaco',
+  '/configuracoes/estoque',
+  '/configuracoes/utilitarios',
+  '/administracao/api',
+  '/admin/auditoria',
+  '/super-admin',
+  '/super-admin/*',
+] as const
+
+const ESTOQUE_MINIMOS = '/fabrica/logistica/estoque?aba=minimos'
+
+/** Utilitários tinha oito abas: as seis de motivos e as duas de etiquetas e campos. */
+const ABA_DE_MOTIVOS: Record<string, string> = {
+  motivos: 'entrega',
+  pausa: 'pausa',
+  saida: 'saida',
+  standby: 'standby',
+  mover: 'mover',
+  conferencia: 'conferencia',
+}
+
+function comParametros(base: string, parametros: URLSearchParams): string {
+  const texto = parametros.toString()
+  return texto ? `${base}?${texto}` : base
+}
+
+/** Integrações no bloco certo; o que mais vier no endereço segue junto. */
+function integracoes(bloco: string, parametros: URLSearchParams): string {
+  const novos = new URLSearchParams(parametros)
+  novos.delete('aba')
+  // a volta da autorização da fábrica no Tiny (que partiu da tela antiga) cai no bloco do Tiny
+  novos.set('aba', novos.has('tiny_fabrica') ? 'tiny' : bloco)
+  return comParametros('/configuracoes/integracoes', novos)
+}
+
+/** O endereço novo de um endereço antigo (ou `null`, se o endereço não é antigo). */
+export function destinoDoEnderecoAntigo(pathname: string, search = ''): string | null {
+  const parametros = new URLSearchParams(search)
+  const caminho = pathname.replace(/\/+$/, '') || '/'
+  switch (caminho) {
+    case '/configuracoes/chat':
+    case '/configuracoes/chamadas':
+      return integracoes('chat', parametros)
+    case '/configuracoes/api':
+    case '/administracao/api':
+      return integracoes('outros', parametros)
+    case '/configuracoes/interleads':
+      return integracoes('whatsapp', parametros)
+    case '/configuracoes/espaco':
+      return integracoes('espaco', parametros)
+    case '/configuracoes/estoque':
+    case '/configuracoes/minimos-e-reposicao':
+      return ESTOQUE_MINIMOS
+    case '/configuracoes/utilitarios': {
+      const aba = parametros.get('aba')
+      const novos = new URLSearchParams(parametros)
+      novos.delete('aba')
+      if (aba && ABA_DE_MOTIVOS[aba]) {
+        novos.set('aba', ABA_DE_MOTIVOS[aba])
+        return comParametros('/configuracoes/motivos', novos)
+      }
+      if (aba === 'campos') novos.set('aba', 'campos')
+      return comParametros('/configuracoes/etiquetas-e-campos', novos)
+    }
+    case '/admin/auditoria':
+      return comParametros('/configuracoes/auditoria', parametros)
+    case '/super-admin':
+      return '/configuracoes'
+  }
+  if (caminho.startsWith('/super-admin/')) {
+    return comParametros(caminho.replace('/super-admin/', '/configuracoes/'), parametros)
+  }
+  return null
+}

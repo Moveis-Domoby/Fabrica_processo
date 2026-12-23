@@ -60,3 +60,28 @@ tags: [supabase, banco-de-dados, esquema, dominio/config]
 ## ↪️ 01/12/2026 · Chat 2.0 (SESSAO-60…66) — continua em [[Banco - Chat 2.0]]
 
 As colunas novas das mensagens e das participações, as tabelas novas (reações, favoritas, fixadas, arquivos, ouvidos, figurinhas, votos, ciências, chamadas, gravações, avisos do sistema fechado) e as portas novas estão lá — ⏳ nada no ar ainda.
+
+## ↪️ 18/12/2026 · SESSAO-86 — o aviso urgente de quem remarca a entrega (✅ LIGADA no banco real pela fila em 22/12/2026, 23:4x)
+
+[[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[D-680 - A permissao nova Recebe e pode remarcar rota de um pedido com|D-680]]…[[D-694 - O aviso urgente nao se apaga pela tela e a trava pula|D-694]].
+- `20261218110000_plt_86_catalogo` (gerado): `plt_privado.fn_catalogo()` + `rotas.programacao.remarcar` (Rotas › Programação, operador, **explícita**); a conta pronta (`permissoes_efetivas`) de quem já tem cargo é recalculada (só o dono ganha, pelo "super admin").
+- `20261218120000_plt_86_aviso_urgente`: **`plt_notificacoes.urgente boolean not null default false`** (copiado de `plt_privado.fn_aviso_urgente(tipo)` pelo gatilho `plt_notificacoes_urgente_marca`, antes de gravar) e **`plt_notificacoes.fechada_em timestamptz`** (o "X" do super admin); índice parcial **`plt_notificacoes_urgentes_idx`** `(destinatario_id, criada_em desc) where urgente and lida_em is null and fechada_em is null`. Gatilho **`plt_notificacoes_urgente_trava`** (antes de update/delete, `plt_privado.fn_aviso_urgente_trava`): fora das portas (marca `plt.aviso_urgente_porta`), o urgente não muda `lida_em`/`fechada_em`/`urgente` nem se apaga — a linha é pulada, calada; só a linha do modo espião e a cascata da pessoa apagada saem. `fn_avisos_catalogo` (do corpo da 84, os 43): `cliente_aviso_entrega` com o público **`remarcar_entrega`** e obrigatório; `fn_aviso_publico_de` (da 82b) + `remarcar_entrega` → `rotas.programacao.remarcar`. `plt_privado.fn_aviso_urgente_extra(tipo, card, criada_em, destinatario)` → jsonb `{pedido, pode_fechar, conversa_id, remarcar, fora_da_rota, remarcado{dia, por}}`; `fn_aviso_transmitir` leva `urgente`, `fechada_em` e `extra`; `fn_aviso_entrega_reprogramado` (da 80) grava `por` no fato e manda **`aviso_mudou`** a quem não leu (pula a linha do espião). Portas (logado): **`plt_fn_meus_avisos(p_limite)`** (os mais novos + todos os urgentes em aberto, até 50 cada; substitui a leitura direta do sino), **`plt_fn_aviso_urgente_li(p_id)`** e **`plt_fn_aviso_urgente_fechar(p_id)`** (só `nivel = 'super_admin'`) — registro `aviso_urgente_lido`/`aviso_urgente_fechado` em `plt_logs_atividade` e sinal `aviso_lido` no canal da pessoa. `plt_privado.fn_pedido_saiu_pelo_cliente(card)` (o critério do selo `aviso_cliente`); `plt_fn_programar_entrega` (de 20261211370000) aceita `rotas.programacao.remarcar` só nesse pedido; `plt_fn_aviso_entrega_responder` (da 80): os três casos para `remarcar_entrega`. **Dado:** `permissoes_extra += rotas.programacao.remarcar` para João Lucas e Guilherme (autorizado pelo dono, 17/12).
+- Bateria: `supabase/testes/blocos/sessao-86-aviso-urgente.mjs` (54 conferências, ensaio ×100 da leitura do sino).
+---
+
+## ↪️ 18/12/2026 · SESSAO-87 — Configurações › Integrações numa leitura
+
+✅ LIGADA no banco real pela fila em 22/12/2026, 23:3x. [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]].
+
+- **`20261218100000_plt_87_integracoes_abrir.sql`** — UMA função nova, **`public.plt_fn_integracoes_abrir()`** → `jsonb` (`stable`, `security definer`, `search_path public, pg_temp`; execute só `authenticated`, revogada de `public`/`anon`). Sem login: erro "Entre de novo na plataforma". **Nenhuma tabela, coluna, índice, política, gatilho ou dado; nenhuma função viva recriada; nenhuma tabela do modo espião lida.**
+- Devolve o estado de cada linha que a pessoa pode VER (a permissão da tela de onde a chave saiu) e `null` nas outras:
+  - `tiny_estoque` {ligado_desde, na_fila, parados (contagem), ultima_leitura_em} e `reposicao` {ligada} — `configuracoes.estoque.gerir`;
+  - `tiny_entrega` {ligado_desde, ultimo_ok_em, pausado, esperando, parados (contagem)} — `configuracoes.caminhoes.gerir` ou `super.tiny`;
+  - `tiny_consulta` {ligada, ultima} e `tiny_acesso` {ligado, renovado_em} (a linha 2 de `tiny_auth`, só lida) — `super.tiny`;
+  - `interleads` {respostas_ligadas, ligado_em} (de `plt_interleads_config`; o segredo nunca sai) — `configuracoes.interleads.ver` ou `.ligar`;
+  - `vespera` {situacao, respostas_ligadas} (de `plt_avisos_entrega_config`) — `configuracoes.mensagens_entrega.gerir`;
+  - `chat` {criar_grupos, recursos} e `gravacao` {email_padrao, dominio_empresa, permitir_externo, atualizado_em} — `configuracoes.chat.gerir`;
+  - `outros` {avisos, avisos_ligados, chaves_ativas} (contagens de `plt_webhooks` e `plt_chaves_api`) — `configuracoes.api.gerir`;
+  - `espaco` {} (só a marca: a medida é a porta de hoje, no clique) — `configuracoes.espaco.ver`.
+- As portas de gravar não mudaram (cada chave chama a mesma de hoje).
+- Bateria: bloco "SESSAO-87" (`supabase/testes/blocos/sessao-87-integracoes.mjs`): roda 2×, só quem está logado executa, é estável (só lê), Admin × Administrativo de PCP e Logística × operador × dono, o estado bate com as portas de hoje, abrir não muda nada, ensaio ×100 (5 mil avisos + 5 mil chaves): **mediana 8 ms, p95 10 ms**.

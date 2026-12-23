@@ -1,62 +1,64 @@
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CirclePause, RefreshCw, Send } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Botao, useNotificacao } from '@/componentes/ui'
-import { useSessao } from '@/autenticacao/sessao-contexto'
-import { pode } from '@/permissoes/motor'
-import { cn } from '@/lib/cn'
-import { ligarEntregaTiny, reenviarEntregaTiny, situacaoEntregaTiny } from './api'
+import { usePermissao } from '@/permissoes/usePermissao'
+import { EstadoComLink } from '@/integracoes/EstadoComLink'
+import { CHAVE_INTEGRACOES } from '@/integracoes/api'
+import { reenviarEntregaTiny, situacaoEntregaTiny } from './api'
+
+const quando = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 /**
- * "Entregue vai ao Tiny" (SESSAO-30 · D-113): a chave que faz a entrega
- * registrada na plataforma (e o desfazer) mudar a situação do pedido no Tiny,
- * pela fila do banco. Nasce DESLIGADA — o dono liga depois de provar com um
- * pedido real. O admin vê a situação; só o super admin liga, desliga e manda
- * de novo o pedido que parou. Lido só aqui (regra 17), sem relógio.
+ * "Entregue vai ao Tiny" (SESSAO-30 · D-113): a chave que faz a entrega registrada
+ * na plataforma (e o desfazer) mudar a situação do pedido no Tiny, pela fila do banco.
+ * ↪️ SESSAO-87 (o dono, 17/12 17:39): a chave mora em Configurações › Integrações —
+ * nos Caminhões fica só o estado e o link, sem botão. A situação vem na abertura da
+ * tela dos Caminhões (SESSAO-55: uma requisição); esta consulta acha o dado guardado.
  */
 export function CartaoEntregaTiny({ pronto = true }: { pronto?: boolean }) {
-  const { perfil } = useSessao()
-  const mandaNoTiny = pode(perfil, 'super.tiny')
-  const notificar = useNotificacao()
-  const clienteQuery = useQueryClient()
-  const [confirmando, setConfirmando] = useState(false)
-
-  // SESSAO-55 (Lei §2): a situação vem na abertura da tela dos Caminhões (uma
-  // requisição) — esta consulta só liga depois (`pronto`), acha o dado guardado
-  // e não pede de novo; ela relê no gesto (ligar, desligar, mandar de novo).
   const { data: s, isPending } = useQuery({
     queryKey: ['tiny-entrega'],
     queryFn: situacaoEntregaTiny,
     enabled: pronto,
     staleTime: Infinity,
   })
-  const ligada = Boolean(s?.ligado_desde)
+  if (isPending || !s) return null
+  const ligada = Boolean(s.ligado_desde)
+  const texto = ligada
+    ? `Ligado desde ${quando(s.ligado_desde!)}: a entrega registrada aqui deixa o pedido "Entregue" no Tiny, e o desfazer volta.`
+    : 'Desligado: a entrega registrada aqui vale só na plataforma.'
+  return (
+    <EstadoComLink titulo="Entregue vai ao Tiny" ligado={ligada} texto={texto} bloco="tiny">
+      {s.parados.length > 0 && (
+        <span className="text-sm font-medium text-danificado-texto">
+          {s.parados.length} pedido(s) que o Tiny não aceitou depois de 8 tentativas.
+        </span>
+      )}
+    </EstadoComLink>
+  )
+}
 
-  const chave = useMutation({
-    mutationFn: (ligar: boolean) => ligarEntregaTiny(ligar),
-    onSuccess: async (_d, ligar) => {
-      setConfirmando(false)
-      notificar({
-        titulo: ligar ? '"Entregue vai ao Tiny" ligado' : '"Entregue vai ao Tiny" desligado',
-        descricao: ligar
-          ? 'A próxima entrega registrada na plataforma muda o pedido no Tiny.'
-          : 'A plataforma para de mexer no Tiny; o fluxo do ClickUp segue como sempre.',
-        tom: 'perfeito',
-      })
-      await clienteQuery.invalidateQueries({ queryKey: ['tiny-entrega'] })
-    },
-    onError: (erro) =>
-      notificar({
-        titulo: 'Não deu certo',
-        descricao: erro instanceof Error ? erro.message : undefined,
-        tom: 'danificado',
-      }),
+/**
+ * SESSAO-87: os pedidos que o Tiny não aceitou, com o "Mandar de novo" (só o dono) —
+ * em Integrações, lidos só no clique (a contagem vem na leitura da tela).
+ */
+export function ParadosEntregaTiny() {
+  const { pode } = usePermissao()
+  const mandaNoTiny = pode('super.tiny')
+  const notificar = useNotificacao()
+  const clienteQuery = useQueryClient()
+  const { data: s, isPending, isError, error } = useQuery({
+    queryKey: ['tiny-entrega'],
+    queryFn: situacaoEntregaTiny,
+    staleTime: Infinity,
   })
   const reenviar = useMutation({
     mutationFn: reenviarEntregaTiny,
     onSuccess: async () => {
       notificar({ titulo: 'Mandado de novo ao Tiny', tom: 'perfeito' })
       await clienteQuery.invalidateQueries({ queryKey: ['tiny-entrega'] })
+      await clienteQuery.invalidateQueries({ queryKey: CHAVE_INTEGRACOES })
     },
     onError: (erro) =>
       notificar({
@@ -66,94 +68,32 @@ export function CartaoEntregaTiny({ pronto = true }: { pronto?: boolean }) {
       }),
   })
 
-  if (isPending || !s) return null
-
+  if (isError) return <p className="text-sm text-danificado-texto">{error.message}</p>
+  if (isPending) return <p className="text-sm text-texto-suave">Carregando os pedidos parados…</p>
+  if (!s || s.parados.length === 0) return <p className="text-sm text-texto-suave">Nenhum pedido parado.</p>
   return (
-    <section
-      aria-label="Entregue vai ao Tiny"
-      className={cn(
-        'flex flex-col gap-3 rounded-dm-lg border bg-superficie p-4',
-        ligada ? 'border-perfeito-borda' : 'border-borda',
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        {ligada ? (
-          <CircleCheck aria-hidden className="size-6 text-perfeito-forte" />
-        ) : (
-          <CirclePause aria-hidden className="size-6 text-texto-suave" />
-        )}
-        <div className="flex-1">
-          <h2 className="text-base font-semibold text-texto">Entregue vai ao Tiny</h2>
-          <p className="text-sm text-texto-suave">
-            {ligada
-              ? `Ligado desde ${new Date(s.ligado_desde!).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}: a entrega registrada aqui deixa o pedido "Entregue" no Tiny, e o desfazer volta.`
-              : 'Desligado: a entrega registrada aqui vale só na plataforma. O fluxo do ClickUp continua mudando o Tiny como sempre.'}
-          </p>
-        </div>
-        {mandaNoTiny &&
-          (confirmando ? (
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-texto-suave">
-                {ligada ? 'Desligar?' : 'Ligar agora?'}
-              </span>
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium text-danificado-texto">O Tiny não aceitou depois de 8 tentativas:</p>
+      <ul className="flex flex-col divide-y divide-borda rounded-dm border border-borda px-3">
+        {s.parados.map((p) => (
+          <li key={p.pedido_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <span className="font-medium tabular-nums">Pedido {p.numero}</span>
+            <span className="text-texto-suave">→ {p.situacao}</span>
+            <span className="flex-1 text-texto-fraco">{p.erro}</span>
+            {mandaNoTiny && (
               <Botao
+                variante="fantasma"
                 tamanho="sm"
-                carregando={chave.isPending}
-                onClick={() => chave.mutate(!ligada)}
+                icone={<RefreshCw />}
+                carregando={reenviar.isPending && reenviar.variables === p.pedido_id}
+                onClick={() => reenviar.mutate(p.pedido_id)}
               >
-                Sim
+                Mandar de novo
               </Botao>
-              <Botao tamanho="sm" variante="fantasma" onClick={() => setConfirmando(false)}>
-                Não
-              </Botao>
-            </span>
-          ) : (
-            <Botao
-              variante={ligada ? 'secundaria' : 'primaria'}
-              icone={<Send />}
-              onClick={() => setConfirmando(true)}
-            >
-              {ligada ? 'Desligar' : 'Ligar'}
-            </Botao>
-          ))}
-      </div>
-      {ligada && (
-        <p className="text-sm text-texto-suave tabular-nums">
-          {s.esperando === 0
-            ? 'Nada esperando o Tiny.'
-            : `${s.esperando} pedido(s) esperando o Tiny responder.`}
-          {s.pausado && ' O Tiny não está respondendo — novas tentativas a cada 15 minutos.'}
-          {s.ultimo_ok_em &&
-            ` Última resposta boa: ${new Date(s.ultimo_ok_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`}
-        </p>
-      )}
-      {s.parados.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-danificado-texto">
-            O Tiny não aceitou depois de 8 tentativas:
-          </p>
-          <ul className="flex flex-col divide-y divide-borda rounded-dm border border-borda px-3">
-            {s.parados.map((p) => (
-              <li key={p.pedido_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                <span className="font-medium tabular-nums">Pedido {p.numero}</span>
-                <span className="text-texto-suave">→ {p.situacao}</span>
-                <span className="flex-1 text-texto-fraco">{p.erro}</span>
-                {mandaNoTiny && (
-                  <Botao
-                    variante="fantasma"
-                    tamanho="sm"
-                    icone={<RefreshCw />}
-                    carregando={reenviar.isPending && reenviar.variables === p.pedido_id}
-                    onClick={() => reenviar.mutate(p.pedido_id)}
-                  >
-                    Mandar de novo
-                  </Botao>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

@@ -1,15 +1,14 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, MessageSquareText, MinusCircle, Plus, Search, Send, Trash2 } from 'lucide-react'
+import { AlertTriangle, MessageSquareText, Send } from 'lucide-react'
 import { Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
-import { ModalConfirmacao } from '@/comercial/components/ModalConfirmacao'
 import { Previa } from '@/comercial/components/ListasDisparo/CartaoMensagem'
 import { EscolhaDeEtiquetas, ListaDeModelos } from '@/comercial/components/ListasDisparo/MensagemAtendimentoModal'
 import { buscarCatalogo, linkDaConversa, useNomeNaInterleads } from '@/comercial/lib/disparo/interleads'
 import type { CatalogoInterleads } from '@/comercial/lib/disparo/interleads'
-import { cn } from '@/lib/cn'
 import { textoFinal, variaveisDoTexto } from '../../supabase/functions/_shared/interleads-puro.ts'
 import type { ModeloDoCatalogo } from '../../supabase/functions/_shared/interleads-puro.ts'
 import {
@@ -18,12 +17,10 @@ import {
   LIMITE_BOTAO,
   MARCADORES,
   acoesPadrao,
-  dataPorExtenso,
   fazPergunta,
   horaCurta,
   janelaDaRota,
   motivoModeloNaoServe,
-  problemasParaLigar,
   somarMinutos,
   tamanhoNoWhatsApp,
   textoDoFluxo,
@@ -33,20 +30,19 @@ import {
 import type {
   AcaoBotao,
   ConfigAviso,
-  ContatoDeTeste,
   FonteVespera,
   MensagensDoFluxo,
-  SituacaoAviso,
 } from '../../supabase/functions/_shared/aviso-entrega-puro.ts'
+import { ModalTeste, SituacaoAtual } from '@/rotas/avisoEntrega/SituacaoDaVespera'
+import { ROTULO_SITUACAO, formatarTelefone } from '@/rotas/avisoEntrega/situacao'
+import { ROTA_INTEGRACOES } from '@/permissoes/telas'
 import {
   buscarAvisoEntrega,
-  buscarClientesDoTeste,
   enviarTesteAgora,
   horaDe,
   salvarAvisoEntrega,
 } from '@/rotas/avisoEntrega/api'
 import type { EstadoAvisoEntrega } from '@/rotas/avisoEntrega/api'
-import { formasDoTelefone, telefoneValido } from '../../supabase/functions/_shared/interleads-puro.ts'
 import {
   AJUDA_DATA_ENVIO,
   diasValidos,
@@ -68,7 +64,6 @@ const dataSemDia = (c: ConfigAviso) =>
 
 const CHAVE = ['aviso-entrega']
 
-const ROTULO_SITUACAO: Record<SituacaoAviso, string> = { desligada: 'Desligada', teste: 'Teste', producao: 'Produção' }
 const ACOES: { valor: AcaoBotao; rotulo: string }[] = [
   { valor: 'confirma', rotulo: 'Confirma a entrega' },
   { valor: 'nao_confirma', rotulo: 'Não confirma (sai da rota)' },
@@ -103,11 +98,6 @@ const quando = (iso: string | null | undefined) =>
         minute: '2-digit',
       })
     : ''
-const formatarTelefone = (t: string) => {
-  const d = formasDoTelefone(t)[0] ?? t
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : t
-}
-
 /**
  * SESSAO-80 · Configurações › Mensagens de entrega (só admin): a mensagem da
  * véspera — situação (desligada, teste, produção), horário, modelo e botões, as
@@ -143,14 +133,14 @@ export function ConfigMensagensEntrega() {
   )
 }
 
-type Janela = 'desligar' | 'producao' | 'teste' | 'modelo' | 'conversa' | null
+// SESSAO-87: ligar e desligar moram em Integrações — aqui ficam a configuração e os contatos de teste
+type Janela = 'teste' | 'modelo' | 'conversa' | null
 
 function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
   const [c, setC] = useState<ConfigAviso>(estado.config)
   const [janela, setJanela] = useState<Janela>(null)
-  const [problemas, setProblemas] = useState<string[]>([])
   const [tentouSalvar, setTentouSalvar] = useState(false)
   const mudou = JSON.stringify(c) !== JSON.stringify(estado.config)
   const situacao = estado.config.situacao
@@ -185,12 +175,6 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
     onError: (e) => notificar({ titulo: 'O teste não saiu', descricao: e.message, tom: 'danificado' }),
   })
 
-  const ligar = (alvo: SituacaoAviso) => {
-    const p = problemasParaLigar(c, alvo === 'teste' ? 'desligada' : alvo)
-    setProblemas(p)
-    if (p.length) return
-    setJanela(alvo === 'desligada' ? 'desligar' : alvo)
-  }
   const travarLigar = !estado.respostas_ligadas
   // revisão r1: a prévia das mensagens do fluxo usa o MESMO pedido e dia da prévia do modelo
   const [amanha] = useState(() => amanhaNaFabrica())
@@ -206,39 +190,22 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
 
   return (
     <div className="flex max-w-5xl flex-col gap-4">
+      {/* SESSAO-87 (o dono, 17/12 17:39): a situação liga e desliga em Integrações — aqui, o estado e o link */}
       <Cartao titulo="Situação">
         <SituacaoAtual situacao={situacao} />
         {travarLigar && (
           <p role="alert" className="flex items-start gap-2 text-sm text-atencao-texto">
             <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
-            As respostas da Interleads estão desligadas: os botões não vão funcionar. Ligue em Configurações › Interleads
+            As respostas da Interleads estão desligadas: os botões não vão funcionar. Ligue as respostas em Integrações
             antes de ligar o teste ou a produção.
           </p>
         )}
-        <div role="group" aria-label="Mudar a situação" className="grid gap-2 sm:grid-cols-3">
-          {(['desligada', 'teste', 'producao'] as const).map((s) => (
-            <Botao
-              key={s}
-              tamanho="lg"
-              variante={situacao === s ? 'primaria' : 'secundaria'}
-              aria-pressed={situacao === s}
-              disabled={situacao === s || (s !== 'desligada' && travarLigar) || salvar.isPending}
-              onClick={() => ligar(s)}
-            >
-              {ROTULO_SITUACAO[s]}
-            </Botao>
-          ))}
-        </div>
         <p className="text-sm text-texto-suave">
-          Desligada: nada sai. Teste: só os contatos de teste recebem. Produção: todos os clientes da rota de amanhã.
+          Desligada: nada sai. Teste: só os contatos de teste recebem. Produção: todos os clientes da rota de amanhã.{' '}
+          <Link to={`${ROTA_INTEGRACOES}?aba=whatsapp`} className="font-medium text-texto underline underline-offset-4">
+            Mudar em Integrações
+          </Link>
         </p>
-        {problemas.length > 0 && (
-          <ul role="alert" className="list-disc pl-5 text-sm text-danificado-texto">
-            {problemas.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        )}
         {estado.ultima_rodada && (
           <p className="text-xs text-texto-suave">
             Última rodada: {quando(estado.ultima_rodada.em)}
@@ -330,32 +297,14 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
         </div>
       )}
 
-      <ModalConfirmacao
-        aberto={janela === 'desligar'}
-        titulo="Desligar as mensagens de entrega?"
-        descricao="Nenhuma mensagem da véspera sai mais. As respostas que chegarem dos avisos já enviados continuam funcionando."
-        rotuloConfirmar="Desligar"
-        perigo
-        carregando={salvar.isPending}
-        aoConfirmar={() => salvar.mutate({ ...c, situacao: 'desligada' })}
-        aoCancelar={() => setJanela(null)}
-      />
-      <ModalConfirmacao
-        aberto={janela === 'producao'}
-        titulo="Ligar a produção?"
-        descricao={textoDaProducao(estado, c)}
-        rotuloConfirmar="Ligar a produção"
-        carregando={salvar.isPending}
-        aoConfirmar={() => salvar.mutate({ ...c, situacao: 'producao' })}
-        aoCancelar={() => setJanela(null)}
-      />
       {janela === 'teste' && (
         <ModalTeste
           contatos={c.contatos_teste}
-          ligando={situacao !== 'teste'}
+          ligando={false}
           salvando={salvar.isPending}
           aoFechar={() => setJanela(null)}
-          aoConfirmar={(contatos) => salvar.mutate({ ...c, contatos_teste: contatos, situacao: 'teste' })}
+          // SESSAO-87: trocar os contatos não muda a situação (ela muda em Integrações)
+          aoConfirmar={(contatos) => salvar.mutate({ ...c, contatos_teste: contatos, situacao })}
         />
       )}
       {(janela === 'modelo' || janela === 'conversa') && (
@@ -371,18 +320,6 @@ function Formulario({ estado }: { estado: EstadoAvisoEntrega }) {
       )}
     </div>
   )
-}
-
-function textoDaProducao(estado: EstadoAvisoEntrega, c: ConfigAviso) {
-  const r = estado.proxima_rota
-  const hora = horaCurta(c.horario)
-  if (!r) return `Todos os dias às ${hora}, todos os clientes da rota do dia seguinte recebem a mensagem. Hoje não há nenhuma rota programada.`
-  const dia = r.amanha ? 'de amanhã' : `de ${dataPorExtenso(r.dia)}`
-  const extra = [
-    r.sem_celular ? `${r.sem_celular} pedido(s) sem celular` : '',
-    r.nao_avisar ? `${r.nao_avisar} marcado(s) para não avisar` : '',
-  ].filter(Boolean)
-  return `Todos os dias às ${hora}, os clientes da rota do dia seguinte recebem a mensagem. Na rota ${dia}, ${r.clientes} cliente(s) receberiam${extra.length ? ` (${extra.join(' e ')} ficam sem)` : ''}.`
 }
 
 function Cartao({ titulo, children, acao }: { titulo: string; children: ReactNode; acao?: ReactNode }) {
@@ -403,23 +340,6 @@ function Linha({ rotulo, children }: { rotulo: string; children: ReactNode }) {
       <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
       <span className="text-sm text-texto">{children}</span>
     </div>
-  )
-}
-
-function SituacaoAtual({ situacao }: { situacao: SituacaoAviso }) {
-  const Icone = situacao === 'producao' ? CheckCircle2 : situacao === 'teste' ? AlertTriangle : MinusCircle
-  const cor = situacao === 'producao' ? 'text-perfeito-texto' : situacao === 'teste' ? 'text-atencao-texto' : 'text-texto-suave'
-  const texto =
-    situacao === 'producao'
-      ? 'Produção: todos os clientes da rota de amanhã recebem'
-      : situacao === 'teste'
-        ? 'Teste: só os contatos de teste recebem'
-        : 'Desligada: nenhuma mensagem sai'
-  return (
-    <p className={cn('flex items-center gap-2 font-medium', cor)}>
-      <Icone aria-hidden className="size-5 shrink-0" />
-      {texto}
-    </p>
   )
 }
 
@@ -723,7 +643,7 @@ function CartaoTeste({
       </p>
       <div className="flex flex-wrap gap-2">
         <Botao variante="secundaria" onClick={aoEscolher}>
-          {emTeste ? 'Trocar contatos' : 'Ligar o teste'}
+          {c.contatos_teste.length ? 'Trocar contatos' : 'Escolher contatos'}
         </Botao>
         {emTeste && (
           <Botao carregando={testando} disabled={mudou} onClick={aoTestar}>
@@ -765,151 +685,6 @@ function CartaoTeste({
         <p className="text-sm text-atencao-texto">Não havia rota para o dia seguinte na última rodada: nada saiu.</p>
       )}
     </Cartao>
-  )
-}
-
-function ModalTeste({
-  contatos,
-  ligando,
-  salvando,
-  aoFechar,
-  aoConfirmar,
-}: {
-  contatos: ContatoDeTeste[]
-  ligando: boolean
-  salvando: boolean
-  aoFechar: () => void
-  aoConfirmar: (c: ContatoDeTeste[]) => void
-}) {
-  const [lista, setLista] = useState<ContatoDeTeste[]>(contatos)
-  const [numero, setNumero] = useState('')
-  const [busca, setBusca] = useState('')
-  const [pagina, setPagina] = useState(0)
-  const cheio = lista.length >= 3
-  const buscaAtiva = busca.trim().length >= 2
-  const clientes = useQuery({
-    queryKey: ['aviso-entrega-clientes', busca.trim(), pagina],
-    queryFn: () => buscarClientesDoTeste(busca.trim(), pagina * 10),
-    enabled: buscaAtiva,
-    staleTime: 60_000,
-  })
-  const jaTem = (t: string) => lista.some((x) => formasDoTelefone(x.telefone).includes(formasDoTelefone(t)[0] ?? ''))
-  const adicionar = (c: ContatoDeTeste) => {
-    if (cheio || jaTem(c.telefone)) return
-    setLista([...lista, c])
-  }
-  const numeroValido = telefoneValido(numero) && /^[1-9]\d[6-9]/.test(formasDoTelefone(numero)[0] ?? '')
-  return (
-    <Modal
-      aberto
-      aoFechar={(a) => !a && !salvando && aoFechar()}
-      titulo={ligando ? 'Ligar o teste' : 'Contatos de teste'}
-      descricao="Até 3 contatos. Só eles recebem a mensagem enquanto a situação estiver em Teste."
-      tamanho="galpao"
-      rodape={
-        <>
-          <Botao variante="secundaria" tamanho="lg" disabled={salvando} onClick={aoFechar}>
-            Cancelar
-          </Botao>
-          <Botao tamanho="lg" carregando={salvando} disabled={!lista.length} onClick={() => aoConfirmar(lista)}>
-            {ligando ? 'Ligar o teste' : 'Salvar contatos'}
-          </Botao>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <ul aria-label="Contatos escolhidos" className="flex flex-col gap-2">
-          {lista.map((x) => (
-            <li key={x.telefone} className="flex items-center gap-2 rounded-dm border border-borda p-2 text-sm">
-              <span className="min-w-0 flex-1 truncate text-texto">
-                {x.nome ? `${x.nome} · ` : ''}
-                {formatarTelefone(x.telefone)}
-              </span>
-              <button
-                type="button"
-                aria-label={`Tirar ${x.nome ?? x.telefone}`}
-                className="toque-seguro rounded-dm p-2 text-texto-suave hover:bg-superficie-sutil"
-                onClick={() => setLista(lista.filter((y) => y !== x))}
-              >
-                <Trash2 aria-hidden className="size-4" />
-              </button>
-            </li>
-          ))}
-          {!lista.length && <li className="text-sm text-texto-suave">Nenhum contato ainda.</li>}
-        </ul>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Campo
-              rotulo="Digitar um número"
-              inputMode="tel"
-              placeholder="(84) 99999-0000"
-              value={numero}
-              disabled={cheio}
-              erro={numero && !numeroValido ? 'Digite um celular com DDD.' : undefined}
-              onChange={(e) => setNumero(e.target.value)}
-            />
-          </div>
-          <Botao
-            variante="secundaria"
-            disabled={cheio || !numeroValido}
-            onClick={() => {
-              adicionar({ telefone: formasDoTelefone(numero)[0] ?? numero })
-              setNumero('')
-            }}
-          >
-            <Plus aria-hidden className="size-4" /> Adicionar
-          </Botao>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Campo
-            rotulo="Ou buscar um cliente da base"
-            type="search"
-            placeholder="Nome ou telefone"
-            prefixo={<Search />}
-            value={busca}
-            disabled={cheio}
-            onChange={(e) => {
-              setBusca(e.target.value)
-              setPagina(0)
-            }}
-          />
-          {buscaAtiva && clientes.isFetching && (
-            <p role="status" className="text-sm text-texto-suave">
-              Buscando…
-            </p>
-          )}
-          {clientes.data && (
-            <ul aria-label="Clientes achados" className="flex flex-col gap-1">
-              {clientes.data.itens.map((cl) => (
-                <li key={cl.id}>
-                  <button
-                    type="button"
-                    disabled={cheio || jaTem(cl.telefone)}
-                    onClick={() => adicionar({ telefone: cl.telefone, nome: cl.nome })}
-                    className="flex min-h-toque-md w-full items-center gap-2 rounded-dm border border-borda px-3 text-left text-sm hover:bg-superficie-sutil disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-texto">{cl.nome}</span>
-                    <span className="text-texto-suave">{formatarTelefone(cl.telefone)}</span>
-                  </button>
-                </li>
-              ))}
-              {!clientes.data.itens.length && <li className="text-sm text-texto-suave">Nenhum cliente com celular achado.</li>}
-            </ul>
-          )}
-          {clientes.data && (pagina > 0 || clientes.data.mais) && (
-            <div className="flex gap-2">
-              <Botao variante="fantasma" tamanho="sm" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>
-                Anteriores
-              </Botao>
-              <Botao variante="fantasma" tamanho="sm" disabled={!clientes.data.mais} onClick={() => setPagina(pagina + 1)}>
-                Próximos
-              </Botao>
-            </div>
-          )}
-        </div>
-        {cheio && <p className="text-sm text-texto-suave">Já são 3 contatos. Tire um para pôr outro.</p>}
-      </div>
-    </Modal>
   )
 }
 

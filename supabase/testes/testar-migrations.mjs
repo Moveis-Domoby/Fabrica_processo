@@ -29202,11 +29202,15 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-82d · o modo média (o limite do dia pela média de móveis, sem caminhão liberado; o caso do dono, a trava do dia, o anonimato)
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-86 · o aviso urgente para quem remarca a entrega (os três casos, a trava do "lido", o "Li" e o "X", remarcar só o pedido do cliente, o espião, o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-86-aviso-urgente.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 // SESSAO-72 · chamadas: moderar (silenciar, tirar) e gravar vídeo quando há câmera — as
 // duas portas novas da chave de serviço
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
+// SESSAO-87 · Configurações › Integrações numa leitura (cada linha com a permissão de ver de hoje; só lê)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-88 · o pacote do móvel: a porta do FACTORY (o mesmo caminho da função), a carga inicial, a tela, as permissões e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 

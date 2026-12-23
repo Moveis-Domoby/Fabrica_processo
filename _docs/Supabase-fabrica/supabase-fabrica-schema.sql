@@ -1368,10 +1368,21 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       tirar — só quem administra o grupo, recusa do modo espião) e plt_fn_chat_gravacao_iniciar_v2 (pede chat.gravar);
 --       as duas só da chave de serviço; nenhum dado mudou)
 --
+-- SESSAO-86 (18/12/2026 — o aviso urgente de quem remarca a entrega; ✅ LIGADA no banco real pela fila em 22/12/2026, 23:4x):
+-- 58. 20261218110000_plt_86_catalogo.sql  (fn_catalogo + rotas.programacao.remarcar, operador, explícita; recalcula a conta pronta)
+-- 59. 20261218120000_plt_86_aviso_urgente.sql  (plt_notificacoes + urgente boolean default false, fechada_em; índice
+--       plt_notificacoes_urgentes_idx; fn_aviso_urgente(tipo); fn_avisos_catalogo (cliente_aviso_entrega → público
+--       remarcar_entrega, obrigatório); fn_aviso_publico_de + remarcar_entrega; gatilhos plt_notificacoes_urgente_marca e
+--       plt_notificacoes_urgente_trava; fn_aviso_urgente_extra; fn_aviso_transmitir; fn_aviso_entrega_reprogramado; portas
+--       plt_fn_meus_avisos, plt_fn_aviso_urgente_li, plt_fn_aviso_urgente_fechar; fn_pedido_saiu_pelo_cliente;
+--       plt_fn_programar_entrega; plt_fn_aviso_entrega_responder; DADO: a permissão para João Lucas e Guilherme)
+-- SESSAO-87 (18/12/2026 — Configurações por área e Integrações; ✅ LIGADA no banco real pela fila em 22/12/2026, 23:3x):
+-- 60. 20261218100000_plt_87_integracoes_abrir.sql  (a porta só de leitura plt_fn_integracoes_abrir(): o estado de cada
+--       linha de Integrações que a pessoa pode ver, null nas outras — só estrutura, nenhum dado)
 -- SESSAO-88 (22/12/2026 — Fábrica › Produtos: o pacote do móvel e a porta do FACTORY; ⏳ só no ramo, sobe DEPOIS da 86 e da 87):
--- 58. 20261222100000_plt_88_catalogo.sql  (GERADO: fn_catalogo() com as 3 permissões novas produtos.modelos.ver, .aprovar e
+-- 61. 20261222100000_plt_88_catalogo.sql  (GERADO: fn_catalogo() com as 3 permissões novas produtos.modelos.ver, .aprovar e
 --       .ligar — grupo produtos, nível admin; recalcula a conta pronta de quem tem cargo: só o "tudo" do Admin completo as ganha)
--- 59. 20261222110000_plt_88_modelos.sql  (só estrutura: plt_chaves_api_escopo_ck com 'modelos' (troca a regra sem nome, validada);
+-- 62. 20261222110000_plt_88_modelos.sql  (só estrutura: plt_chaves_api_escopo_ck com 'modelos' (troca a regra sem nome, validada);
 --       as tabelas plt_modelos (projeção das versões por gatilho), plt_modelo_versoes e plt_modelo_produtos (a ligação, sem
 --       chave estrangeira para produtos), as três no modo espião (fn_espiao_tabelas recriada da 82b + 3); as travas, a projeção,
 --       o nome normalizado com índice GiST trigram; as portas da API (vez, conferir, receber, registrar, situação, cobertura —

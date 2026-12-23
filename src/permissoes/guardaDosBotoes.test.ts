@@ -83,8 +83,6 @@ export const EXCECOES_ARQUIVO: Record<string, string> = {
   'paginas/Automacoes.tsx': TELA_DA_ROTA,
   'paginas/Avisos.tsx': DA_PESSOA,
   'paginas/ClassificacaoProdutos.tsx': TELA_DA_ROTA,
-  'paginas/ConfigChamadas.tsx': TELA_DA_ROTA,
-  'paginas/ConfigChat.tsx': TELA_DA_ROTA,
   'paginas/controleTempo/AbaCalendario.tsx': 'a aba só aparece para quem muda as regras (ControleTempo pergunta)',
   'paginas/controleTempo/AbaEquipe.tsx': 'a aba só aparece para quem muda as regras (ControleTempo pergunta)',
   'paginas/controleTempo/AbaExpediente.tsx': 'a aba só aparece para quem muda as regras (ControleTempo pergunta)',
@@ -95,7 +93,6 @@ export const EXCECOES_ARQUIVO: Record<string, string> = {
   'paginas/controleTempo/DesligarTempo.tsx': 'a aba só aparece para quem muda as regras (ControleTempo pergunta)',
   'paginas/controleTempo/NomesDoTrello.tsx': 'a aba só aparece para quem muda as regras (ControleTempo pergunta)',
   'paginas/MeuPerfil.tsx': DA_PESSOA,
-  'paginas/Utilitarios.tsx': TELA_DA_ROTA,
   'paginas/ConfigMensagensEntrega.tsx': TELA_DA_ROTA,
   // SESSAO-76c: as telas da operação
   'kanban/componentes/ModalConcluirAvulso.tsx': JANELA('o Concluir da janela do card, do quadro e do lançamento manual; no tablet, o PIN'),
@@ -131,6 +128,8 @@ const PASTAS_COBERTAS = [
   'comercial/', 'chat/', 'afazeres/', 'tech/', 'dashboards/', 'metas/', 'paginas/',
   // SESSAO-76c: as telas da operação
   'kanban/', 'logistica/', 'rotas/', 'tablet/',
+  // SESSAO-87: Integrações (as chaves que saíram das telas de Configurações)
+  'integracoes/',
 ]
 const GRAVA = /\.rpc\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(|useMutation/
 const PERGUNTA = /usePermissao|<Pode|\bpode\(|podeAlguma|podeNoSetor|podeComoGestor|useAcesso/

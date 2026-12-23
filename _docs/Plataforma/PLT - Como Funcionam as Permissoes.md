@@ -51,6 +51,17 @@ Em política: sempre `(select plt_privado.fn_pode('…'))`. Sem pessoa logada e 
 - Na tela, perguntar pelo nível (`perfil.nivel === 'admin'`) para liberar algo.
 - Mostrar a palavra "super" para quem está abaixo.
 
+## Tela que junta permissões de donos diferentes: Integrações (SESSAO-87)
+
+Configurações › Integrações reúne chaves que vinham de seis telas ([[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]]):
+
+- **Cada linha segue a permissão de hoje.** Ver = a permissão da tela de onde a chave saiu; mudar = a da porta de gravar de hoje. Quem só pode ver vê o estado, sem o botão.
+- **A porta de abertura** (`plt_fn_integracoes_abrir`) devolve `null` em toda linha que a pessoa não vê; a tela esconde o bloco sem linha.
+- **A rota** (`telas.ts`) pede qualquer uma das permissões de ver: a tela aparece para quem vê pelo menos uma linha.
+- **As permissões de ver:** o saldo do Tiny e a reposição, `configuracoes.estoque.gerir` · entregue vai ao Tiny, `configuracoes.caminhoes.gerir` ou `super.tiny` (mudar: só `super.tiny`) · consulta de hora em hora e acesso da fábrica, `super.tiny` · Interleads, `configuracoes.interleads.ver`/`.ligar` (mudar: `.ligar`) · mensagem da véspera, `configuracoes.mensagens_entrega.gerir` · chat e chamadas, `configuracoes.chat.gerir` · outros programas, `configuracoes.api.gerir` · espaço, `configuracoes.espaco.ver`.
+- **Nas telas de onde a chave saiu** fica o estado e o link "Mudar em Integrações" — o link só aparece para quem abre Integrações.
+- **Item de menu que abre para mais gente do que deve aparecer no menu:** o campo `menuPede` do catálogo (o Estoque abre também para quem só configura o estoque, mas o item da Fábrica segue só para quem vê o estoque).
+
 ## Onde está a prova
 
 `npm run test:banco` roda, depois da bateria antiga, `supabase/testes/permissoes/provas.mjs`: o guarda, o catálogo igual nos dois lados, a matriz (cada permissão × cada nível, na porta de verdade), a hierarquia e o dono invisível. Permissão nova entra na matriz sozinha; se a porta não provar com argumentos comuns, monte o caso em `cenarios.mjs`. O inventário porta → regra: `node scripts/permissoes/inventario.mjs`.
@@ -101,3 +112,10 @@ where (x.espiao is null or x.espiao = plt_privado.fn_espiao_atual())
 - **Porta recriada depois da troca** parte da versão viva e leva `-- RECRIADA DEPOIS DA TROCA` na primeira linha do corpo (a trava da atualização das portas de 11/12 aceita, ao rodar tudo de novo na bateria — [[Memoria - Migrations Aplicador e Ensaio 2#A-326|A-326]]).
 - **Aviso com público próprio:** um público novo é um ramo em `fn_aviso_publico_de` ligado a uma permissão do grupo Avisos (o exemplo: "Peça pronta na Expedição", [[D-618 - Peca pronta na Expedicao tem publico proprio e o Joao Lucas recebe|D-618]]).
 - **A bateria antiga** (os blocos de antes da troca) monta gente pelas colunas antigas: só no banco do teste, a ponte as devolve, com a regra de reserva renomeada (`teste_*`) — [[Memoria - Migrations Aplicador e Ensaio 2#A-325|A-325]].
+
+## O aviso urgente e o "remarcar" (SESSAO-86, 18/12/2026)
+
+- **`rotas.programacao.remarcar`** — "Recebe e pode remarcar rota de um pedido com entrega reagendada" ([[D-680 - A permissao nova Recebe e pode remarcar rota de um pedido com|D-680]]): explícita (o "tudo" do Admin não leva), nível Operador; nasce só para João Lucas e Guilherme, por ajuste da pessoa ([[D-681 - So Joao Lucas e Guilherme tem a permissao de remarcar o super|D-681]]).
+- **Quem tem recebe** o aviso "Cliente respondeu à mensagem da entrega" com urgência — o público `remarcar_entrega` em `fn_aviso_publico_de`. Sem ninguém com a permissão, chega ao super admin.
+- **Regra "só esses pedidos":** a porta de programar aceita a permissão nova **só** no pedido que saiu da rota pela resposta do cliente e ainda não voltou (`plt_privado.fn_pedido_saiu_pelo_cliente`, o critério do selo da lista); nos outros, recusa com "Você só pode remarcar o pedido que saiu da rota a pedido do cliente." ([[D-685 - Remarcar sem poder programar os outros pedidos|D-685]]). Na tela, o "Programar" aparece para ela só com esse pedido marcado.
+- **O "X" do aviso urgente** confere o nível na porta (`nivel = 'super_admin'`); a tela só mostra o que o banco diz (`extra.pode_fechar`) — nada de perguntar o nível na tela.

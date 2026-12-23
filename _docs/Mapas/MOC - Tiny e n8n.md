@@ -29,7 +29,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - **09** · [[SESSAO-09 - Entrada de Pedidos via n8n]] · [[handoff_2026_08_28_sessao09_entrada_pedidos|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (24)
+## Decisões vigentes (25)
 
 - [[D-031 - Entrada de pedidos a plataforma le o proprio banco sem tocar|D-31]] · Entrada de pedidos: a plataforma lê o próprio banco, sem tocar o n8n
 - [[D-050 - Integracao Tiny banco edicao no Tiny edita aqui apagar|D-50]] · Integração Tiny → banco: edição no Tiny edita aqui, apagar no Tiny NÃO apaga aqui (só…
@@ -55,8 +55,9 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-271 - O pedido que o Tiny levou adiante e ainda tem produto|D-271]] · O pedido que o Tiny levou adiante e ainda tem produto por liberar aparece na Expedição…
 - [[D-311 - O pedido excluido no Tiny sai do PCP de vez e segue o caminho|D-311]] · O pedido excluído no Tiny sai do PCP de vez e segue o caminho do cancelado
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
+- [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · Tudo o que só liga e desliga vai para um lugar só: Configurações › Sistema › Integrações
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (11)
+## Provisórias ⏳ — valem até o dono dizer o contrário (12)
 
 - [[D-212 - Itens que o Tiny muda depois da liberacao|D-212]] · Itens que o Tiny muda depois da liberação
 - [[D-214 - A volta atras no Tiny|D-214]] · A volta atrás no Tiny
@@ -69,6 +70,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-365 - API e integracoes rele as tres listas numa chamada so|D-365]] · API e integrações relê as três listas numa chamada só
 - [[D-380 - A pausa entre consultas a Geoapify e as consultas por endereco|D-380]] · A pausa entre consultas à Geoapify e as consultas por endereço
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h
+- [[D-668 - A situacao da mensagem da vespera mora em Integracoes|D-668]] · A situação da mensagem da véspera mora em Integrações; a configuração dela continua em…
 
 ## Revisadas por outra (3) — só para a história
 

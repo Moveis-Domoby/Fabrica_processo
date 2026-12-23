@@ -14,7 +14,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
   Store,
   TabletSmartphone,
   Tv,
@@ -25,12 +24,13 @@ import { Marca } from './Marca'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { pode, podeNoSetor } from '@/permissoes/motor'
-import { ROTA_MODO_TV, telasDoMenu } from '@/permissoes/telas'
+import { ROTA_CONFIGURACOES, ROTA_MODO_TV, telasDoMenu } from '@/permissoes/telas'
 import type { GrupoMenuId } from '@/permissoes/telas'
 import { ouvirCanal, topicoDaPessoa } from '@/chat/canais'
 import { SinoNotificacoes } from '@/notificacoes/SinoNotificacoes'
 import { AlertaTrocaSenha } from '@/notificacoes/AlertaTrocaSenha'
 import { AlertaCardEsquecido } from '@/notificacoes/AlertaCardEsquecido'
+import { AvisosUrgentesNaCasca } from '@/notificacoes/AvisosUrgentesNaCasca'
 import { BolhaExecucao } from '@/afazeres/BolhaExecucao'
 import { ProvedorChat } from '@/chat/ProvedorChat'
 import { BalaoChat } from '@/chat/BalaoChat'
@@ -55,6 +55,8 @@ import { JanelaSugestaoNaUrl } from '@/tech/JanelaSugestaoNaUrl'
 interface FilhoMenu {
   para: string
   rotulo: string
+  /** SESSAO-87: o item que só fica ativo no endereço exato ("Ver tudo" de Configurações). */
+  exato?: boolean
 }
 
 /** Uma seção da barra 2: título opcional + itens (SESSAO-20 — o pai Fábrica
@@ -94,8 +96,15 @@ const GRUPOS_DO_MENU: { id: GrupoMenuId; rotulo: string; icone: ReactNode }[] = 
   { id: 'dashboards', rotulo: 'Dashboards', icone: <ChartColumn aria-hidden /> },
   { id: 'tech', rotulo: 'Tech', icone: <Lightbulb aria-hidden /> },
   { id: 'configuracoes', rotulo: 'Configurações', icone: <Settings aria-hidden /> },
-  { id: 'super-admin', rotulo: 'Super admin', icone: <ShieldCheck aria-hidden /> },
+  // ↪️ SESSAO-87 (o dono, 18/12): o grupo "Super admin" saiu — as telas dele são uma
+  // área de Configurações. O Tech continua como grupo (o dono, 17/12 18:14).
 ]
+
+/**
+ * SESSAO-87: em Configurações, as seções são as ÁREAS — só a da tela atual fica
+ * aberta, e tocar no título abre ou fecha (a Fábrica segue com o jeito lembrado).
+ */
+const GRUPO_POR_AREA: GrupoMenuId = 'configuracoes'
 
 const CHAVE_RECOLHIDA = 'dm-sidebar-recolhida'
 const CHAVE_PAINEL = 'dm-sidebar-painel-recolhido'
@@ -157,6 +166,13 @@ export function Layout({ children }: { children: ReactNode }) {
     setBuscaAberta(true)
   }, [])
 
+  // SESSAO-87: as áreas abertas de Configurações — volta a ser só a da tela atual a cada navegação
+  const [areasAbertas, setAreasAbertas] = useState<{ rota: string; abertas: Set<string> | null }>({
+    rota: location.pathname,
+    abertas: null,
+  })
+  if (areasAbertas.rota !== location.pathname) setAreasAbertas({ rota: location.pathname, abertas: null })
+
   function alternarSecao(titulo: string) {
     setSecoesRecolhidas((atual) => {
       const proximo = new Set(atual)
@@ -181,7 +197,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // volta ao jeito lembrado ao sair; a barra do editor tem o voltar.
   const modoFoco =
     perfil !== null &&
-    location.pathname === '/super-admin/automacoes' &&
+    location.pathname === '/configuracoes/automacoes' &&
     new URLSearchParams(location.search).has('a')
   const [focoAnterior, setFocoAnterior] = useState(false)
   if (modoFoco !== focoAnterior) {
@@ -256,9 +272,13 @@ export function Layout({ children }: { children: ReactNode }) {
               },
             ]
           : []
+      // SESSAO-87: o primeiro item de Configurações é "Ver tudo" (a página principal)
+      if (id === GRUPO_POR_AREA && telas.some((t) => t.menu?.grupo === id)) {
+        secoes.push({ filhos: [{ para: ROTA_CONFIGURACOES, rotulo: 'Ver tudo', exato: true }] })
+      }
       for (const tela of telas) {
         if (tela.menu?.grupo !== id) continue
-        const filho = { para: tela.rota, rotulo: tela.menu.rotulo }
+        const filho = { para: tela.abre ?? tela.rota, rotulo: tela.menu.rotulo }
         const secao = secoes.find((s) => s.titulo === tela.menu?.secao)
         if (secao) secao.filhos.push(filho)
         else secoes.push({ titulo: tela.menu.secao, filhos: [filho] })
@@ -268,8 +288,14 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [perfil, vinculos, setores])
 
   const grupoAtivo = grupos.find((g) =>
-    filhosDoGrupo(g).some((f) => location.pathname.startsWith(f.para)),
+    filhosDoGrupo(g).some((f) =>
+      f.exato ? location.pathname === f.para : location.pathname.startsWith(f.para.split('?')[0]),
+    ),
   )?.id
+  /** SESSAO-87: a área de Configurações da tela atual (a que fica aberta). */
+  const areaAtual = grupos
+    .find((g) => g.id === GRUPO_POR_AREA)
+    ?.secoes.find((s) => s.titulo && s.filhos.some((f) => location.pathname === f.para.split('?')[0]))?.titulo
   const grupoDoPainel =
     grupos.find((g) => g.id === (grupoEscolhido ?? grupoAtivo)) ??
     (grupos.length > 0 ? grupos[0] : undefined)
@@ -545,7 +571,12 @@ export function Layout({ children }: { children: ReactNode }) {
         className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2"
       >
         {grupoDoPainel.secoes.map((secao, indice) => {
-          const recolhida = secao.titulo ? secoesRecolhidas.has(secao.titulo) : false
+          const porArea = grupoDoPainel.id === GRUPO_POR_AREA
+          const recolhida = !secao.titulo
+            ? false
+            : porArea
+              ? !(areasAbertas.abertas ?? new Set(areaAtual ? [areaAtual] : [])).has(secao.titulo)
+              : secoesRecolhidas.has(secao.titulo)
           return (
             <div key={secao.titulo ?? indice} className={cn(indice > 0 && 'mt-2')}>
               {secao.titulo && (
@@ -556,7 +587,16 @@ export function Layout({ children }: { children: ReactNode }) {
                 // alta miúda); os filhos ficam debaixo dele, numa linha-guia.
                 <button
                   type="button"
-                  onClick={() => alternarSecao(secao.titulo!)}
+                  onClick={() =>
+                    porArea
+                      ? setAreasAbertas((atual) => {
+                          const abertas = new Set(atual.abertas ?? (areaAtual ? [areaAtual] : []))
+                          if (abertas.has(secao.titulo!)) abertas.delete(secao.titulo!)
+                          else abertas.add(secao.titulo!)
+                          return { rota: location.pathname, abertas }
+                        })
+                      : alternarSecao(secao.titulo!)
+                  }
                   aria-expanded={!recolhida}
                   className={cn(
                     'mb-0.5 flex w-full items-center gap-1 rounded-dm px-2.5 font-semibold text-grafite-50 transition-colors hover:bg-grafite-600',
@@ -585,6 +625,7 @@ export function Layout({ children }: { children: ReactNode }) {
                     <NavLink
                       key={filho.para}
                       to={filho.para}
+                      end={filho.exato}
                       onClick={() => setGavetaAberta(false)}
                       onMouseEnter={() => preCarregar(filho.para)}
                       onFocus={() => preCarregar(filho.para)}
@@ -733,6 +774,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {pode(perfil, 'configuracoes.equipe.resetar_senha') && <AlertaTrocaSenha usuarioId={perfil.id} />}
         {/* SESSAO-41 · ajuste (D-198): "ainda tem alguém neste card?" — para quem está no card e os admins. */}
         <AlertaCardEsquecido usuarioId={perfil.id} />
+        {/* SESSAO-86: o aviso urgente de quem remarca a entrega — no canto de cima, em toda tela, até o "Li". */}
+        <AvisosUrgentesNaCasca usuarioId={perfil.id} />
         {/* A janela da busca geral (Ctrl+K, a lupa do celular e o mini menu). */}
         {temBusca && (
           <BuscaGeralNaCasca

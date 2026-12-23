@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **86** · [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[handoff_2026_12_18_sessao86_aviso_urgente|handoff]] · [[SESSAO-86|diário]] — ✅ no ar (22/12)
 - **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] · [[SESSAO-76c|diário]] — ✅ no ar 14/12: o juiz das permissões (publicou 74+75+76)
 - **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — ✅ no ar 14/12 (publicada pela 76c)
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (publicada pela 76c)
@@ -19,14 +20,15 @@ tags: [mapa, moc, sessoes, handoffs]
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — 📦 no ramo (22/12; modelos do FACTORY)
 - **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] · [[SESSAO-85|diário]] — 📦 no ramo (17/12; ligações: janela fantasma, câmera e microfone)
 - **82c** · [[SESSAO-82c - Vendedores Ligados ao Tiny]] · [[handoff_2026_12_14_sessao82c_vendedores_ligados_ao_tiny|handoff]] · [[SESSAO-82c|diário]] — ✅ no ar (15/12; só dados: Gabriel e Géssica ligados ao Tiny)
+- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] · [[SESSAO-87|diário]] — ✅ no ar (22/12)
 - **84** · [[SESSAO-84 - Variavel de Data nas Mensagens]] · [[handoff_2026_12_17_sessao84_variavel_de_data|handoff]] · [[SESSAO-84|diário]] — ✅ no ar (17/12)
 - **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12; o Painel do vendedor e a Programação anônima)
-- **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12, fila; o pedido de vaga, a reserva com prazo e a aba da logística)
-- **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] · [[SESSAO-80|diário]] — 📦 no ramo, espera publicar (a mensagem da véspera com a janela por rota, desligada, com teste; a resposta do cliente na rota; os dois nomes)
-- **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] · [[SESSAO-78|diário]] — 📦 no ramo, espera publicar (as variáveis com o último pedido do cliente e o aviso de cliente sem nome nas listas de disparo)
+- **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12, fila; o pedido de vaga)
+- **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] · [[SESSAO-80|diário]] — 📦 no ramo, espera publicar (a mensagem da véspera)
+- **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] · [[SESSAO-78|diário]] — 📦 no ramo, espera publicar (variáveis do pedido e nomes)
 - **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] · [[SESSAO-70|diário]] — 📦 no ramo, espera publicar depois da 69 (contato e evento no clipe do chat)
 - **cofre em dia (25/11)** · só documentação: o cofre passa a dizer o que está no ar depois da subida de 25/11 · [[handoff_2026_11_25_cofre_em_dia|handoff]] · [[COFRE-2026-11-25|diário]]
-- **subida de 25/11** · ✅ **ligada em 25/11 ~05:00** (banco e site: a 49 e as 52–55 no ar) · a subida de 24/11 posta em dia com a main de 25/11 (a 57 e os ajustes); **substitui a de 24/11** · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]
+- **subida de 25/11** · ✅ ligada em 25/11 (a 49 e as 52–55; substitui a de 24/11) · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]
 - **planejamento de 25/11** · o ponto do Google na busca de endereços (nada codado) · [[handoff_2026_11_25_planejamento_ponto_do_google|handoff]]
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]] — 📦 no ramo, espera publicar (o login honesto, o termômetro, o vigia no n8n)
 - **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — ✅ no ar (01/12) (trocar o pedido dono de duas peças iguais, sem voltar ao PCP)

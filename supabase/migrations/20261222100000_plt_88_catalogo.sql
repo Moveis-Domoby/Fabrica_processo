@@ -89,6 +89,7 @@ language sql immutable set search_path = '' as $catalogo$
     ('rotas.programacao.ver', 'rotas', 'rotas', 'Programação', 'Pode ver a programação', 'administrativo', false, false, null::text, false),
     ('rotas.programacao.programar', 'rotas', 'rotas', 'Programação', 'Pode programar um pedido', 'administrativo', false, false, null::text, false),
     ('rotas.programacao.desprogramar', 'rotas', 'rotas', 'Programação', 'Pode desprogramar', 'administrativo', false, false, null::text, false),
+    ('rotas.programacao.remarcar', 'rotas', 'rotas', 'Programação', 'Recebe e pode remarcar rota de um pedido com entrega reagendada', 'operador', false, true, null::text, false),
     ('rotas.rota.montar', 'rotas', 'rotas', 'Programação', 'Pode montar e ordenar a rota', 'administrativo', false, false, null::text, false),
     ('rotas.rota.equipe', 'rotas', 'rotas', 'Programação', 'Pode escolher a equipe do caminhão', 'administrativo', false, false, null::text, false),
     ('rotas.rota.lancar', 'rotas', 'rotas', 'Programação', 'Pode lançar rotas', 'administrativo', false, false, null::text, false),

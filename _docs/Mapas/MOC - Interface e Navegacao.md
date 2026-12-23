@@ -16,8 +16,28 @@ tags: [mapa, moc, area/interface]
 
 **Perguntas em aberto:** Q-30 (referência visual) · Q-33 (idioma dos termos) — [[PLT - Perguntas em Aberto]]
 
+## 🧭 O mapa das telas (↪️ SESSAO-87, 18/12/2026)
+
+**O menu principal:** Início · Fábrica · Comercial · Dashboards · Tech (Sugestão de melhoria) · Configurações. O grupo **Super admin saiu** do menu: as telas dele são uma área de Configurações ([[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]]). A Fábrica segue com as seções de hoje.
+
+**Configurações:** `/configuracoes` é a página principal, a exceção à lei do pai ([[D-660 - Configuracoes tem pagina principal por area e o menu segue as areas|D-660]]); o menu abre com "Ver tudo" e só a área atual aberta.
+
+| Área | Telas | De onde veio |
+|---|---|---|
+| Pessoas e acesso | Equipe · Cargos e permissões · Avisos | "Gestão da equipe" virou "Equipe" |
+| Entregas | Caminhões · Mensagens de entrega | as chaves foram para Integrações |
+| Produção | Setores e etapas · Controle de tempo · Motivos (`?aba=entrega`, `pausa`, `saida`, `standby`, `mover`, `conferencia`) · Etiquetas e campos (`?aba=campos`) | Motivos e Etiquetas e campos eram Utilitários |
+| Sistema | Integrações (`?aba=tiny`, `whatsapp`, `sozinho`, `chat`, `outros`, `espaco`) | junta Chat, Chamadas, API e integrações, Interleads, Espaço dos arquivos e as chaves de Estoque, Caminhões, Auditoria e Mensagens de entrega |
+| Estoque e produtos | Mínimos e reposição (abre a aba do Estoque, `?aba=minimos`) · Móveis, insumos e peças | Configurações › Estoque virou a aba do Estoque |
+| Super admin ("Só você vê") | Automações · Auditoria · Modo espião | eram `/super-admin/*` |
+
+**Endereços antigos que redirecionam, com a aba** (`src/navegacao/enderecosAntigos.ts`): `/configuracoes/chat` e `/chamadas` → Integrações › chat · `/configuracoes/api` e `/administracao/api` → › outros · `/configuracoes/interleads` → › whatsapp · `/configuracoes/espaco` → › espaco · `/configuracoes/estoque` → a aba Mínimos e reposição · `/configuracoes/utilitarios?aba=…` → Motivos ou Etiquetas e campos · `/super-admin/*` e `/admin/auditoria` → `/configuracoes/*`.
+
+**No código:** as áreas são a `secao` do catálogo de telas (`src/permissoes/telas.ts`, `AREAS_DE_CONFIGURACOES`); a linha e as palavras da busca, uma entrada por tela em `src/permissoes/telasPalavras.ts` (fora do pacote inicial).
+
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] — 📦 no ramo (18/12)
 - **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] — ✅ no ar (25/11)
 - **52** · [[SESSAO-52 - Datas e Textos Certos na Busca Devolucao Pedidos e Auditoria]] · [[handoff_2026_11_18_sessao52_datas_e_textos_certos|handoff]] — ✅ no ar (25/11)
 - **40** · [[SESSAO-40 - Lancar Qualquer Produto Filtro por Pedido e Busca Geral]] · [[handoff_2026_10_23_sessao40_lancar_filtro_busca|handoff]]
@@ -30,7 +50,7 @@ tags: [mapa, moc, area/interface]
 O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fabrica/produtos/modelos`; a aba "Produtos do Tiny" vai no endereço, `?aba=tiny`), na permissão "ver os modelos" ([[D-711 - Modelos em Fabrica Produtos|D-711]]). A seção aparece sozinha (o menu monta as seções pela lista de telas). Mapa da área: [[MOC - Produtos]].
 
 <!-- gerado:inicio -->
-## Decisões vigentes (9)
+## Decisões vigentes (15)
 
 - [[D-027 - Padroes de interface menu lateral modelo de sistema no cofre|D-27]] · Padrões de interface: menu lateral, modelo de sistema no cofre, microinterações, sem…
 - [[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]] · Lei de navegação: hierarquia pai→filho, pai nunca navega, rota sempre /pai/filho
@@ -41,8 +61,14 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-200 - O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA|D-200]] · O PEDIDO DE TROCA DE SENHA PARA E-MAIL SEM CADASTRO AVISA OS ADMINISTRADORES; a tela de…
 - [[D-284 - Configurar painel em Tempos de producao uma configuracao|D-284]] · "Configurar painel" em Tempos de produção: uma configuração só, do admin, que vale para…
 - [[D-306 - A plataforma abre como aplicativo um icone uma janela|D-306]] · A plataforma abre como aplicativo: um ícone, uma janela só
+- [[D-660 - Configuracoes tem pagina principal por area e o menu segue as areas|D-660]] · Configurações tem uma página principal que mostra todas as telas, por área, e o menu…
+- [[D-661 - Os cartoes de Configuracoes nao tem espaco em branco|D-661]] · Os cartões de Configurações não têm espaço em branco por dentro
+- [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · Tudo o que só liga e desliga vai para um lugar só: Configurações › Sistema › Integrações
+- [[D-663 - O Tech continua no menu com a Sugestao de melhoria dentro|D-663]] · O Tech continua no menu, com a Sugestão de melhoria dentro
+- [[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]] · O Super admin deixa de ser grupo do menu e vira uma área de Configurações, só para o…
+- [[D-665 - Configuracoes primeiro os Dashboards depois|D-665]] · Configurações primeiro; os Dashboards depois
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (6)
+## Provisórias ⏳ — valem até o dono dizer o contrário (11)
 
 - [[D-289 - Detalhes da configuracao do painel|D-289]] · Detalhes da configuração do painel
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega
@@ -50,6 +76,11 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
 - [[D-355 - Durante o gesto a janela fica aberta com o botao girando|D-355]] · Durante o gesto a janela fica aberta com o botão girando
 - [[D-365 - API e integracoes rele as tres listas numa chamada so|D-365]] · API e integrações relê as três listas numa chamada só
+- [[D-666 - Os nomes e a ordem das areas de Configuracoes|D-666]] · Os nomes e a ordem das áreas de Configurações, e a tela de cada área
+- [[D-667 - Gestao da equipe vira Equipe e Utilitarios vira Motivos e Etiquetas e campos|D-667]] · "Gestão da equipe" vira "Equipe"; "Utilitários" vira Motivos e Etiquetas e campos
+- [[D-670 - Os enderecos de Configuracoes continuam de dois niveis|D-670]] · Os endereços de Configurações continuam de dois níveis; a área não entra no endereço
+- [[D-671 - As areas que abrem e fecham valem so para Configuracoes|D-671]] · As áreas que abrem e fecham no menu valem só para Configurações
+- [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]] · Em Integrações, cada linha segue a permissão de ver e de mudar de hoje
 
 ## Revisadas por outra (1) — só para a história
 

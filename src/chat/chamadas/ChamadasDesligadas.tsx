@@ -3,12 +3,12 @@ import { Link } from 'react-router'
 import { Phone, Settings } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-const FRASE_CHAMADAS_DESLIGADAS = 'Chamadas desligadas. Um administrador liga em Configurações → Chat.'
+const FRASE_CHAMADAS_DESLIGADAS = 'Chamadas desligadas. Um administrador liga em Configurações › Integrações.'
 
 /**
  * SESSAO-69 (o dono: "cadê o botão de ligação?"). As chamadas continuam
  * escondidas de quem não é administrador enquanto a chave "Chamadas" de
- * Configurações → Chat estiver desligada (ninguém vê botão que não funciona).
+ * Configurações › Integrações (era Configurações → Chat — SESSAO-87) estiver desligada (ninguém vê botão que não funciona).
  * Para o ADMINISTRADOR, o cabeçalho mostra o telefone APAGADO: o toque diz o
  * que falta e leva até a chave. Leve de propósito — nada do pedaço das
  * chamadas é baixado por causa dele.
@@ -62,15 +62,15 @@ export function ChamadasDesligadasAdmin({ compacto = false }: { compacto?: boole
         >
           <span className="text-sm font-medium text-texto">Chamadas desligadas</span>
           <span className="text-sm text-texto-suave">
-            Um administrador liga em Configurações → Chat, depois que a conta do serviço de chamadas estiver pronta. Só os administradores
+            Um administrador liga em Configurações › Integrações, depois que a conta do serviço de chamadas estiver pronta. Só os administradores
             veem este aviso.
           </span>
           <Link
-            to="/configuracoes/chat"
+            to="/configuracoes/integracoes?aba=chat"
             className="inline-flex min-h-toque-md items-center gap-1.5 self-start rounded-dm border border-borda-forte px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
           >
             <Settings aria-hidden className="size-4" />
-            Abrir Configurações → Chat
+            Abrir Configurações › Integrações
           </Link>
         </span>
       )}
