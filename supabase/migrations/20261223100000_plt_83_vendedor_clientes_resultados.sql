@@ -1043,7 +1043,10 @@ begin
   v_de := v_mes;
   v_ate := case when v_aberto then v_hoje - 1 else (v_mes + interval '1 month' - interval '1 day')::date end;
   v_de_a := (v_mes - interval '1 month')::date;
-  v_ate_a := least(v_de_a + (v_ate - v_de), (v_mes - interval '1 day')::date);
+  -- o mês aberto: os mesmos dias do anterior (mais curto: até o último dia dele);
+  -- o mês fechado: o anterior INTEIRO (novembro × 1 a 31 de outubro — revisão r1)
+  v_ate_a := case when v_aberto then least(v_de_a + (v_ate - v_de), (v_mes - interval '1 day')::date)
+                  else (v_mes - interval '1 day')::date end;
   v_corte := case when v_aberto and v_ate >= v_de then extract(day from v_ate)::int end;
 
   -- os quatro números

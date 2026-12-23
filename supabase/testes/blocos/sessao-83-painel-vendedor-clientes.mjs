@@ -439,6 +439,27 @@ export default async function blocoPainelVendedorClientes({ bd, conferir, titulo
                && Number(resAnt.numeros.faturamento) === Number(dirM.faturamento) && resAnt.corte === null,
                'o mês fechado: inteiro contra inteiro, = a consulta direta', JSON.stringify([resAnt.periodo, resAnt.numeros, dirM]))
     }
+    // revisão r1: o mês fechado de 30 dias contra o anterior de 31 — o dia 31 do anterior entra no "antes"
+    const mes30 = []
+    for (const m of res.meses.slice(1)) {
+      const r30 = await um(`select extract(day from (date '${m}-01' + interval '1 month' - interval '1 day'))::int as dias,
+                                   (date '${m}-01' - interval '1 day')::date::text as fim_ant,
+                                   (date '${m}-01' - interval '1 month')::date::text as ini_ant,
+                                   extract(day from (date '${m}-01' - interval '1 day'))::int as dias_ant`)
+      if (r30.dias === 30 && r30.dias_ant === 31) mes30.push({ m, ...r30 })
+    }
+    conferir(mes30.length > 0, 'há um mês de 30 dias depois de um de 31 entre os meses do vendedor (o caso de novembro)', JSON.stringify(res.meses))
+    if (mes30.length) {
+      const { m, fim_ant, ini_ant } = mes30[0]
+      await pedido({ vendedor: VA, cliente: 'Do Dia 31', cpf: '222.000.000-31', data: fim_ant, valor: '310.00', situacao: 'Entregue' })
+      const r30 = (await logado(A, `select public.plt_fn_vendedor_resultados(null, '${m}-01') as r`)).r
+      const dir30 = await um(CONSULTA_DIRETA(VA, ini_ant, fim_ant))
+      conferir(r30.periodo.de_antes === ini_ant && r30.periodo.ate_antes === fim_ant,
+               `o mês fechado ${m} compara com o anterior inteiro (${ini_ant} a ${fim_ant}, o dia 31 incluído)`, JSON.stringify(r30.periodo))
+      conferir(r30.numeros.vendas_antes === dir30.vendas && Number(r30.numeros.faturamento_antes) === Number(dir30.faturamento)
+               && r30.numeros.clientes_antes === dir30.clientes && r30.quem.novos_antes === dir30.novos && r30.quem.voltaram_antes === dir30.voltaram,
+               'os números de "antes" do mês fechado = a consulta direta do mês anterior inteiro (com o pedido do dia 31)', JSON.stringify([r30.numeros, r30.quem, dir30]))
+    }
     // entregas no prazo (a entrega do card, contra a data prevista)
     await entregar(ab.atrasado, ONTEM)       // previsto para 3 dias atrás → fora do prazo
     await entregar(ab.hojeSemCaminhao, ONTEM) // previsto para hoje → no prazo
