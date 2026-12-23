@@ -58,7 +58,7 @@ describe('o validador recusa o que está fora do contrato (422 com o campo)', ()
     ['fita faltando um lado', (p) => delete (p.pecas[0].fitas as Record<string, unknown>).l2, 'pecas[0].fitas.l2'],
     ['campo a mais na peça', (p) => (p.pecas[0].preco = 1), 'pecas[0].preco'],
     ['unidade da ferragem', (p) => (p.ferragens[0].unidade = 'caixa'), 'ferragens[0].unidade'],
-    ['forma 3D de outra versão', (p) => ((p.forma3d as Record<string, unknown>).v = 2), 'forma3d'],
+    ['forma 3D de outra versão', (p) => ((p.forma3d as Record<string, unknown>).v = 2), 'forma3d.v'],
     ['foto que não é PNG', (p) => (p.foto_png_base64 = btoa('GIF89a qualquer coisa')), 'foto_png_base64'],
     ['pacote sem peças (sem ser teste)', (p) => (p.pecas = []), 'pecas'],
     ['corpo que não é objeto', () => {}, '(corpo)'],
