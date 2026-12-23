@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**657 decisões** · 240 vigentes · 357 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-724.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**658 decisões** · 241 vigentes · 357 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-728.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -320,7 +320,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (42) — [[MOC - Comercial]]
+### Comercial (43) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -364,6 +364,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-721 - Novos e recompra no Painel do vendedor|D-721]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira ⏳
 - [[D-722 - Entregas no prazo do vendedor|D-722]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale ⏳
 - [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes ⏳
+- [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
@@ -729,7 +730,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-724…D-726 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

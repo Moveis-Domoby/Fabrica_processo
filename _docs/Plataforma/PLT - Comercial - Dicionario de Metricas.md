@@ -153,7 +153,7 @@ Segmentos com mais de 15 compras no período são descartados — a soma das bar
 | **Clientes** | Pessoas distintas com venda dele no período. |
 | **Novo** | A **primeira venda da vida** da pessoa, na loja inteira, caiu no período ([[D-721 - Novos e recompra no Painel do vendedor\|D-721]]). |
 | **Voltou a comprar (recompra)** | Venda com ele no período **7 dias ou mais** depois da primeira venda da vida da pessoa. Quem é novo e volta no mesmo período conta nos dois. |
-| **Sem comprar há N dias** | A **última venda na loja inteira** foi há N dias ou mais (quem comprou depois com outro vendedor sai). Ordem: o maior total com ele primeiro. "Todos": a compra mais recente (na loja) primeiro. |
+| **Sem comprar há N dias** | A **última venda na loja inteira** foi há N dias ou mais (quem comprou depois com outro vendedor sai). Ordem: o maior total com ele primeiro. "Todos": a compra mais recente **com o próprio vendedor** primeiro (e é ela que aparece — [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]], 23/12). |
 | **O período** | Mês atual: do dia 1 até **ontem**, contra os mesmos dias do mês anterior (mais curto: até o último dia dele). Mês fechado: inteiro × inteiro. No dia 1: "Ainda sem dias fechados". |
 | **Entregas no prazo** | Dos pedidos-venda dele **entregues na plataforma** no período, quantos até a data prevista que vale; sem data prevista não conta como no prazo. Antes de 19/10/2026: "Sem registro" ([[D-722 - Entregas no prazo do vendedor\|D-722]]). |
 | **Móveis que mais vendeu** | Os 5 itens das vendas do período cujo produto é **móvel** (`produtos.tipo_estoque_efetivo`), em unidades; empate, pelo valor. |

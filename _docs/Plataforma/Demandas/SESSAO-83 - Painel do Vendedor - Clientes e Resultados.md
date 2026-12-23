@@ -128,7 +128,7 @@ O design aprovado manda no arranjo, nos textos e na ordem. Use os componentes e 
 - Mensagem, disparo, metas, comissão e ranking.
 - Painel de recompra, Dashboard comercial e Listas de disparo.
 - A aba Programação da rota (só o seletor passa a ser comum às três).
-- **Corrigir as vendas de julho de 2026.** Não há nenhuma no código do Gabriel e há o dobro no da Géssica. É no Tiny, e o dono vai decidir. Não crie exceção no código.
+- **Corrigir as vendas de julho de 2026.** Não há nenhuma no código do Gabriel e há o dobro no da Géssica. É no Tiny, e o dono vai decidir. Não crie exceção no código. ↪️ 23/12/2026, 08:05, o dono: **as vendas de julho estão certas** — são todas da Géssica, porque o Gabriel estava de férias. Não há o que corrigir.
 
 ## Critérios de aceite
 - [ ] As duas abas iguais ao design no arranjo, na ordem e nos textos, no computador, no tablet (768) e no celular (375, em cartões).
