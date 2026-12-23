@@ -27,7 +27,8 @@ const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.
 // LIGADO, a próxima mudança do catálogo troca o nome aqui por um arquivo novo: atualização
 // ligada não se reescreve (SESSAO-81). SESSAO-82b: o da 82 (20261214160000) vai ao ar antes
 // deste e não se reescreve — a 82b grava num arquivo seu.
-const ARQ_CATALOGO = 'supabase/migrations/20261214190000_plt_82b_catalogo.sql'
+// SESSAO-86: o da 82b já está no ar — a 86 grava num arquivo seu.
+const ARQ_CATALOGO = 'supabase/migrations/20261218110000_plt_86_catalogo.sql'
 const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
 const PRIMEIRA_DA_TROCA = '20261211100000_plt_permissoes_motor'
 

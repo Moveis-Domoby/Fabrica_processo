@@ -28,7 +28,8 @@ const TOM: Record<TomDoSelo, string> = {
 }
 const ICONE: Record<TomDoSelo, typeof Clock> = { bom: CheckCircle2, atencao: MessageCircleWarning, perigo: UserX, neutro: Send }
 
-const LinkConversa = ({ id, rotulo = 'Abrir conversa' }: { id: number; rotulo?: string }) => (
+// SESSAO-86: o cartão urgente reaproveita o link da conversa
+export const LinkConversa = ({ id, rotulo = 'Abrir conversa' }: { id: number; rotulo?: string }) => (
   <a
     href={linkDaConversa(id)}
     target="_blank"

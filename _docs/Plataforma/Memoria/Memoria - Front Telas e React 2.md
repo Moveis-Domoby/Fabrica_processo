@@ -157,3 +157,11 @@ tags: [memoria, aprendizado, tema/front-react]
 ### E-443
 
 - [2026-12-17] **E-443** (Claude Code, SESSAO-72b, fila) · **Juntar duas frentes que mexem no microfone: "ainda não subiu" não é "desligado".** A 72 desligava o microfone na sala (`setMicrophoneEnabled(false)`); a 85 passou a pedir o microfone no clique e a ligá-lo sozinho quando a permissão chega ("liberou, ligou"), pelo "quero" da captura. Na junção, desligar só na sala deixaria o "quero" ligado: silenciado pelo administrador (ou o Espaço solto) com a pergunta do navegador ainda aberta → a pessoa permite → o microfone abre sozinho. **Correção:** todo desligar (o botão, o Espaço, o "silenciar" do recado, o servidor silenciando — `TrackMuted` da faixa local) também diz à captura "não quero"; ligar diz "quero" e pede. Com teste nos dois caminhos (o microfone na sala e a pergunta aberta). **Padrão:** ao juntar, liste quem pode LIGAR o aparelho sozinho e confira que cada "desligar" chega a todos eles.
+
+### E-462
+
+- [2026-12-18] **E-462** (Claude Code, SESSAO-86, fila) · **O cartão fixo no canto cobriu o botão da tela para onde ele mesmo leva:** a pilha de avisos urgentes (fixa, à direita, até o "Li") ficava em cima do "Programar" da Programação — e o "Remarcar" do cartão leva exatamente para lá. O teste com o mouse de verdade pegou ("outro elemento intercepta o clique"); o teste de componente, não. → **Correção:** o vão da pilha não segura o toque (`pointer-events-none` no contêiner, `auto` nos filhos), "Recolher" vira uma pílula que continua no canto, e o "Remarcar" recolhe sozinho ([[D-693 - Recolher a pilha de avisos urgentes numa pilula que continua no canto|D-693]]). Elemento fixo novo: abrir a tela de destino e clicar no que está embaixo dele.
+
+### A-361
+
+- [2026-12-18] **A-361** (Claude Code, SESSAO-86, fila) · **Tela que depende de atualização do banco ainda não ligada se valida na vitrine com o banco local**, não no site contra a produção (lá a porta nova não existe e o sino quebraria). A da 80 (`vitrine-s80/bancoLocal.mjs`: PGlite com TODAS as migrations, cada chamada como a pessoa da aba, os sinais ao vivo por SSE) serviu quase sem mudança: a semente cria as pessoas pelo cargo e chama as portas de verdade (até a da máquina), e `?eu=` troca quem está logado.

@@ -54,7 +54,12 @@ const TABELAS_SQL = `select c.relname from pg_class c join pg_namespace n on n.o
 const tabelasAntes = (await linhas(TABELAS_SQL)).map((x) => x.relname)
 for (const a of migr.filter((f) => f >= DO_ESPIAO)) await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
 // a atualização roda duas vezes sem erro
-for (const a of migr.filter((f) => f >= DO_ESPIAO)) await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
+// SESSAO-86: na segunda passada, os catálogos de permissão já superados não rodam de novo (em produção
+// nunca rodam: atualização ligada não se reescreve) — o catálogo antigo, rodado depois do ajuste de uma
+// pessoa com um código novo (o João e o Guilherme com o "remarcar"), recusaria o código que ele não conhece
+const ehCatalogo = (f) => f.endsWith('_catalogo.sql')
+const ULTIMO_CATALOGO = migr.filter(ehCatalogo).at(-1)
+for (const a of migr.filter((f) => f >= DO_ESPIAO && (!ehCatalogo(f) || f === ULTIMO_CATALOGO))) await bd.exec(await readFile(path.join(RAIZ, 'supabase/migrations', a), 'utf8'))
 // (SESSAO-82: a tabela nova de outra frente, depois do espião, não é do espião;
 //  SESSAO-82b: os pedidos de vaga são tabelas novas de outra frente — e entram na lista do espião,
 //  com a marca, o guarda e a limpeza, que o bloco 2 confere)

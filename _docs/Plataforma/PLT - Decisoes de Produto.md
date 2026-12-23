@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**618 decisões** · 228 vigentes · 330 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-674.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**633 decisões** · 233 vigentes · 340 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-695.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -135,7 +135,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (106) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (109) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -243,6 +243,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-631 - A reserva fecha ao programar os avisos dos pedidos de vaga e o sinal ao vivo|D-631]] · A reserva fecha ao programar; os avisos dos pedidos de vaga; o sinal ao vivo
 - [[D-647 - Fechar o dia inteiro e o fechamento sem caminhao|D-647]] · "Fechar o dia inteiro" é o fechamento sem caminhão (a tabela que já existe) ⏳
 - [[D-668 - A situacao da mensagem da vespera mora em Integracoes|D-668]] · A situação da mensagem da véspera mora em Integrações; a configuração dela continua em Mensagens… ⏳
+- [[D-683 - O aviso urgente vale para os tres casos da resposta do cliente|D-683]] · O aviso urgente vale para os três casos da resposta do cliente
+- [[D-685 - Remarcar sem poder programar os outros pedidos|D-685]] · Remarcar sem poder programar os outros pedidos ⏳
+- [[D-688 - Depois de remarcado o cartao mostra quem remarcou e para que dia|D-688]] · Depois de remarcado, o cartão mostra quem remarcou e para que dia, até o "Li" ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -357,7 +360,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
 
-### Acesso e Usuários (65) — [[MOC - Acesso e Usuarios]]
+### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
 - [[D-021 - Identidade e acesso uma tabela matricula senha padrao|D-21]] · Identidade e acesso: uma tabela, matrícula, senha padrão com troca obrigatória
 - [[D-041 - Identidade Meu Perfil com 8 temas Domoby login com logo|D-41]] · Identidade: Meu Perfil com 8 temas Domoby; login com logo metálica
@@ -424,6 +427,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-626 - A pessoa ligada ao vendedor do Tiny pelo codigo|D-626]] · A pessoa ligada ao vendedor do Tiny pelo código
 - [[D-627 - A logistica avalia os tres cargos que programam ganham os pedidos de vaga e a capacidade|D-627]] · A logística avalia: os três cargos que programam ganham os pedidos de vaga e a capacidade
 - [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]] · Em Integrações, cada linha segue a permissão de ver e de mudar de hoje ⏳
+- [[D-680 - A permissao nova Recebe e pode remarcar rota de um pedido com|D-680]] · A permissão nova "Recebe e pode remarcar rota de um pedido com entrega reagendada"
+- [[D-681 - So Joao Lucas e Guilherme tem a permissao de remarcar o super|D-681]] · Só João Lucas e Guilherme têm a permissão de remarcar; o super admin, sempre
+- [[D-684 - So o super admin tem o X que fecha o aviso urgente|D-684]] · Só o super admin tem o "X" que fecha o aviso urgente
+- [[D-690 - O X do super admin fecha so para ele e nao conta|D-690]] · O "X" do super admin fecha só para ele e não conta como "Li" ⏳
+- [[D-691 - O nivel minimo da permissao de remarcar e Operador|D-691]] · O nível mínimo da permissão de remarcar é Operador ⏳
 
 ### Auditoria e Logs (4) — [[MOC - Auditoria e Logs]]
 
@@ -447,7 +455,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-367 - Ficam de fora de proposito indice novo paginacao dos cadastros|D-367]] · Ficam de fora de propósito índice novo paginação dos cadastros e a porta do login ⏳
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h ⏳
 
-### Meu Painel, Chat e Automações (135) — [[MOC - Meu Painel Chat e Automacoes]]
+### Meu Painel, Chat e Automações (142) — [[MOC - Meu Painel Chat e Automacoes]]
 
 - [[D-034 - Delegacao 3 modos por setor sorteio entre logados tarefa|D-34]] · Delegação: 3 modos por setor, sorteio entre logados, tarefa avulsa sem timer obrigatório
 - [[D-051 - Meu Painel 2 0 tres filas subtarefas tarefa privada e|D-51]] · Meu Painel 2.0: três filas, subtarefas, tarefa privada e o painel pessoal
@@ -584,6 +592,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-644 - O motivo da camera e do microfone vai para o registro de atividade|D-644]] · O motivo da câmera e do microfone vai para o registro de atividade ⏳
 - [[D-649 - Silenciado continua no mudo mesmo com a permissao chegando depois|D-649]] · Silenciado continua no mudo mesmo com a permissão chegando depois ⏳
 - [[D-650 - No Mac os atalhos e a tela compartilhada falam a lingua do Mac|D-650]] · No Mac, os atalhos e a tela compartilhada falam a língua do Mac ⏳
+- [[D-682 - O aviso urgente fica no canto de cima ate o Li e|D-682]] · O aviso urgente fica no canto de cima até o "Li" e não some ao sair e entrar
+- [[D-686 - Quem recebia os avisos da logistica deixa de receber os tres casos|D-686]] · Quem recebia os avisos da logística deixa de receber os três casos ⏳
+- [[D-687 - O aviso urgente nao se desliga em Configuracoes Avisos|D-687]] · O aviso urgente não se desliga em Configurações › Avisos ⏳
+- [[D-689 - Avisos urgentes empilhados o mais novo em cima tres e mais N|D-689]] · Avisos urgentes empilhados: o mais novo em cima, três e "mais N" ⏳
+- [[D-692 - A urgencia mora ao lado do catalogo de avisos e e copiada|D-692]] · A urgência mora ao lado do catálogo de avisos e é copiada no aviso ⏳
+- [[D-693 - Recolher a pilha de avisos urgentes numa pilula que continua no canto|D-693]] · "Recolher" a pilha de avisos urgentes numa pílula que continua no canto ⏳
+- [[D-694 - O aviso urgente nao se apaga pela tela e a trava pula|D-694]] · O aviso urgente não se apaga pela tela, e a trava pula calada ⏳
 
 ### Interface e Navegação (16) — [[MOC - Interface e Navegacao]]
 
@@ -687,7 +702,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

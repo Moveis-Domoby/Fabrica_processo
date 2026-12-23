@@ -143,8 +143,15 @@ export function AbaProgramar({
   // no filtro de atrasados (?previsao=atrasados) — só a escolha inicial
   const [parametros] = useSearchParams()
   const [escolha, setEscolha] = useState<EscolhaDosFiltros>(() =>
-    escolhaInicial(parametros.get('previsao')),
+    escolhaInicial(parametros.get('previsao'), parametros.get('busca')),
   )
+  // SESSAO-86: o "Remarcar" com a tela já aberta troca só o ?busca= — a lista segue o endereço
+  const buscaDaUrl = parametros.get('busca')
+  const [buscaVista, setBuscaVista] = useState(buscaDaUrl)
+  if (buscaDaUrl !== buscaVista) {
+    setBuscaVista(buscaDaUrl)
+    if (buscaDaUrl) setEscolha(escolhaInicial(null, buscaDaUrl))
+  }
   const [confirmando, setConfirmando] = useState(false)
   const [caminhaoId, setCaminhaoId] = useState('')
   const [trajeto, setTrajeto] = useState<Trajeto>('inteira')
@@ -162,6 +169,9 @@ export function AbaProgramar({
   // SESSAO-82b: "Programar na reserva" — a porta de programar que já existe, no dia, caminhão e saída
   // da reserva do vendedor; o gatilho no fato da programação fecha a reserva como "cumprida"
   const podeProgramar = permissao.pode('rotas.programacao.programar')
+  // SESSAO-86 (o dono, 17/12): quem remarca a entrega programa SÓ o pedido que saiu da rota pela
+  // resposta do cliente (o selo da lista) — a porta do banco confere o mesmo
+  const podeRemarcar = permissao.pode('rotas.programacao.remarcar')
   const naReserva = useMutation({
     mutationFn: (p: PedidoProgramacao) =>
       programarEntrega({ cardId: p.card_id, data: p.reserva!.dia, caminhaoId: p.reserva!.caminhao_id!, rota: p.reserva!.rota! }),
@@ -518,6 +528,9 @@ export function AbaProgramar({
   }))
   const semPonto = ordemMontando.filter((p) => !temPonto(p)).length
   const nAvulsas = avulsas.length
+  // SESSAO-86: a montagem é só o pedido que saiu da rota pela resposta do cliente
+  const soORemarcavel =
+    listaSelecionados.length === 1 && nAvulsas === 0 && !!listaSelecionados[0].aviso_cliente
   // ↩️ Ajuste do dono (06/11): o "Adicionar parada avulsa" mora UMA vez, no topo
   // do mapa (saiu de baixo do mapa e do cabeçalho da rota), e a explicação foi
   // para o ? ao lado dele.
@@ -835,7 +848,12 @@ export function AbaProgramar({
             <Botao variante="fantasma" onClick={limpar}>
               Limpar
             </Botao>
-            <Pode permissao="rotas.programacao.programar">
+            {!podeProgramar && podeRemarcar && !soORemarcavel && listaSelecionados.length > 0 && (
+              <span className="self-center text-xs text-atencao-texto">
+                Você só programa o pedido que o cliente pediu para remarcar — um por vez.
+              </span>
+            )}
+            {(podeProgramar || (podeRemarcar && soORemarcavel)) && (
               <Botao
                 icone={<Truck />}
                 onClick={() => setConfirmando(true)}
@@ -843,7 +861,7 @@ export function AbaProgramar({
               >
                 Programar
               </Botao>
-            </Pode>
+            )}
           </span>
         </div>
       )}
