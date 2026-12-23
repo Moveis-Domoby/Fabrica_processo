@@ -25,6 +25,8 @@ export type AreaAoVivo =
   | 'tempos'
   /** SESSAO-46: o quadro das sugestões de melhoria (Tech) — política própria, todo logado ouve. */
   | 'sugestoes'
+  /** SESSAO-82/83: o Painel do vendedor — "o dia X mudou" (programação, reservas, capacidade), sem dado. */
+  | 'vagas'
   | `setor_${number}`
   | `lista_${string}`
 
