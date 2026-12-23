@@ -52,7 +52,7 @@ tags: [mapa, moc, area/comercial]
 - [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (34)
+## Provisórias ⏳ — valem até o dono dizer o contrário (39)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -88,6 +88,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média
+- [[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios
+- [[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação
+- [[D-721 - Novos e recompra no Painel do vendedor|D-721]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira
+- [[D-722 - Entregas no prazo do vendedor|D-722]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que…
+- [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes
 
 ## Onde mais ler (só o que a demanda tocar)
 

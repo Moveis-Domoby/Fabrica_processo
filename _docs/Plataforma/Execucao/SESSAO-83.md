@@ -35,7 +35,7 @@ Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, os anexos (design 1�
 - `select array_agg(...) into record` dá nomes de campo imprevisíveis → três variáveis de array.
 - `order by case … end` não usa índice → um ramo por ordem.
 - Prova: o regex de "rastro do B" pegava "5555" num telefone da A → rastro só com valores exclusivos do B.
-- Bloco sozinho verde, bateria inteira vermelha: a pessoa criada sem recalcular a conta de permissões (outro bloco mexe no cargo antes) → o `update` de cargo/extra/tirada depois do insert, como o bloco da 82d ([[Memoria - Testes e Validacao ao Vivo#E-471|E-471]]).
+- Bloco sozinho verde, bateria inteira vermelha: a pessoa criada sem recalcular a conta de permissões (outro bloco mexe no cargo antes) → o `update` de cargo/extra/tirada depois do insert, como o bloco da 82d ([[Memoria - Front Telas e React 2#E-471|E-471]]).
 - A vitrine: o cliente falso da Supabase sem `getChannels` (o canal ao vivo pede) → acrescentado.
 - Tablet (768): o telefone com o ícone invadia a coluna do pedido → larguras fixas iguais em todos os grupos e o telefone menor abaixo de 1024.
 

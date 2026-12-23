@@ -165,3 +165,11 @@ tags: [memoria, aprendizado, tema/front-react]
 ### A-361
 
 - [2026-12-18] **A-361** (Claude Code, SESSAO-86, fila) · **Tela que depende de atualização do banco ainda não ligada se valida na vitrine com o banco local**, não no site contra a produção (lá a porta nova não existe e o sino quebraria). A da 80 (`vitrine-s80/bancoLocal.mjs`: PGlite com TODAS as migrations, cada chamada como a pessoa da aba, os sinais ao vivo por SSE) serviu quase sem mudança: a semente cria as pessoas pelo cargo e chama as portas de verdade (até a da máquina), e `?eu=` troca quem está logado.
+
+### E-471
+
+- [2026-12-23] **E-471** (Claude Code, SESSAO-83, fila) · **O bloco novo da bateria passou sozinho e caiu na bateria inteira com "Você não tem a permissão de ver o painel do vendedor":** a pessoa de teste foi criada só com o `insert` (cargo Vendedor), e na bateria inteira os blocos de antes mexem nos cargos e na conta pronta — a conta de permissões dela não refletia o cargo. **Correção:** depois do `insert`, o mesmo `update` de cargo, nível, extras e tiradas que os blocos da 82/82d fazem (o gatilho recalcula a conta). **Regra:** pessoa de teste nasce com o `insert` + o `update` que dispara o recálculo; bloco novo se prova também dentro da bateria inteira, não só com `so-bloco.mjs`.
+
+### A-372
+
+- [2026-12-23] **A-372** (Claude Code, SESSAO-83, fila) · **Tela que lê o banco que ainda não está no ar se valida na vitrine com o banco local**: a fila não liga a atualização no banco real, então as abas novas não abririam no site publicado. A vitrine (PGlite com TODAS as migrations, semeada com dados inventados pela MESMA porta da integração — `fn_upsert_pedido` —, os gatilhos de verdade enchendo o derivado) mostrou as telas com os números reais da regra, em computador, tablet e celular, sem tocar a produção. **Regra:** sessão com porta nova valida as telas numa vitrine (`vite.vitrineNN.config.ts`); o cliente falso da Supabase precisa de `channel`, `removeChannel` e `getChannels` quando a tela tem ao vivo.

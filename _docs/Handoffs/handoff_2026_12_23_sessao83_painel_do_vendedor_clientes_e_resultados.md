@@ -45,7 +45,7 @@ Prints (vitrine com dados inventados, nada no banco real): `C:\Users\wccau\.escr
 - ✅ Os números do Comercial iguais antes e depois (bateria: vendas, clientes, meses e cargos com a mesma impressão; nenhuma função antiga recriada). ⏳ No banco real: conferência do publicador.
 - ✅ A prova da Frente 4: todas as portas como A, todos os filtros, a busca pelo nome, telefone, documento e número de B e da fábrica, todos os meses e todas as janelas — nada de B; cliente dos dois: A vê só os de A; o contrário também.
 - ✅ Uma requisição por aba e uma por toque (rede da vitrine). Ensaio local p95 ≤ 50 ms nas portas de clientes e janela, resultados 37 ms, pelos índices. ⏳ O ×100 com EXPLAIN no banco real: publicador.
-- ✅ Tipos, lint, testes do site, build; as abas em pedaços próprios. Bateria do banco: ver o reporte da fila.
+- ✅ Tipos, lint, testes do site, build; as abas em pedaços próprios. Bateria do banco inteira verde: TUDO VERDE, PERMISSÕES VERDES (207 conferências, 6916 chamadas), ESPIÃO VERDE (109), VARREDURA DE ESCRITA VERDE (38); 211 arquivos e 1894 testes do site.
 - ✅ Validado no navegador **na vitrine** (dados inventados): nada gravado no sistema real.
 - ✅ Cofre: demanda, Ordem, diário, este handoff, D-719…D-723, o Dicionário de Métricas, o bloco do banco, E-471 e A-372.
 
