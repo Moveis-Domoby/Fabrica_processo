@@ -1,6 +1,6 @@
 ---
-id: D-719
-aliases: [D-719]
+id: D-728
+aliases: [D-728]
 titulo: "O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios"
 tipo: decisao
 data: 2026-12-23
@@ -11,7 +11,7 @@ complementa: []
 area: [comercial]
 tags: [decisao, area/comercial, provisoria, painel-do-vendedor]
 ---
-# D-719 · ⏳ PROVISÓRIA — O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios (23/12/2026, SESSAO-83)
+# D-728 · ⏳ PROVISÓRIA — O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios (23/12/2026, SESSAO-83)
 
 ⏳ Escolha da SESSAO-83 (fila, sem o dono na conversa) a partir do pedido e do design aprovado por ele em 23/12/2026, esperando a confirmação dele.
 

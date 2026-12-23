@@ -89,11 +89,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média
-- [[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios
-- [[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação
-- [[D-721 - Novos e recompra no Painel do vendedor|D-721]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira
-- [[D-722 - Entregas no prazo do vendedor|D-722]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que…
-- [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes
+- [[D-728 - O dado do Painel do vendedor mora em tabelas proprias|D-728]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios
+- [[D-729 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-729]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação
+- [[D-730 - Novos e recompra no Painel do vendedor|D-730]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira
+- [[D-731 - Entregas no prazo do vendedor|D-731]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que…
+- [[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes
 
 ## Onde mais ler (só o que a demanda tocar)
 

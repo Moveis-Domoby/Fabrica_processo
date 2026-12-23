@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**660 decisões** · 242 vigentes · 358 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-727.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**666 decisões** · 243 vigentes · 363 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-733.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -320,7 +320,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
 
-### Comercial (37) — [[MOC - Comercial]]
+### Comercial (43) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -359,6 +359,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
+- [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
+- [[D-728 - O dado do Painel do vendedor mora em tabelas proprias|D-728]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios ⏳
+- [[D-729 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-729]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação ⏳
+- [[D-730 - Novos e recompra no Painel do vendedor|D-730]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira ⏳
+- [[D-731 - Entregas no prazo do vendedor|D-731]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale ⏳
+- [[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes ⏳
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 

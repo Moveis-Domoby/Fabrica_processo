@@ -8,15 +8,15 @@ tags: [execucao, sessao, area/comercial, painel-do-vendedor]
 
 # SESSAO-83 · diário
 
-Demanda: [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · handoff: [[handoff_2026_12_23_sessao83_painel_do_vendedor_clientes_e_resultados]] · decisões [[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]]…[[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]].
+Demanda: [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · handoff: [[handoff_2026_12_23_sessao83_painel_do_vendedor_clientes_e_resultados]] · decisões [[D-728 - O dado do Painel do vendedor mora em tabelas proprias|D-728]]…[[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]].
 
-Modo fila (Escritório, 23/12/2026, manhã): sem o dono na conversa; o entendimento e as dúvidas foram para o reporte e as escolhas viraram provisórias. Frente nasceu da main da publicação da 88 (`3b4805f`). Número 83 livre (conferido em todas as mesas; D-719…D-723 livres).
+Modo fila (Escritório, 23/12/2026, manhã): sem o dono na conversa; o entendimento e as dúvidas foram para o reporte e as escolhas viraram provisórias. Frente nasceu da main da publicação da 88 (`3b4805f`). Número 83 livre (conferido em todas as mesas; D-728…D-732 livres).
 
 ## Leitura
 Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, os anexos (design 1–3, a fonte do design, a conferência — **nada dos anexos entrou no git**), MOC Comercial, Dicionário de Métricas, Banco - Comercial, handoffs 82, 82b, 82c, 82d, Como Funcionam as Permissões. No banco (pelas migrations): `fn_vagas_quem`, `fn_vendedor_do_pedido`, `fn_data_entrega`, `fn_eh_retirada`, `vw_pedidos_vivos(_regra)`, `vw_pedido_prontidao`, `vw_endereco_entrega`, `vw_entregue_em_parte`, `vw_itens_producao`, `fn_comercial_vendas_de`, os gatilhos do Comercial, `plt_cards.entrega_em`, o fato `entrega_nao_realizada` (motivo, data_combinada), `fn_aviso_pode_ouvir`.
 
 ## Decisões técnicas
-- **O derivado em 4 tabelas próprias com gatilhos próprios** (D-719): os gatilhos do Comercial não ouvem situação, marcadores, vendedor nem documento — recriá-los mexeria no que "não pode mudar". Tabela por pedido + vendedor × pessoa + vendedor × dia: as portas leem o mesmo tanto qualquer que seja o volume.
+- **O derivado em 4 tabelas próprias com gatilhos próprios** (D-728): os gatilhos do Comercial não ouvem situação, marcadores, vendedor nem documento — recriá-los mexeria no que "não pode mudar". Tabela por pedido + vendedor × pessoa + vendedor × dia: as portas leem o mesmo tanto qualquer que seja o volume.
 - **A pessoa é opaca** (md5 da chave): o documento e o telefone não vão no endereço da janela.
 - **O grupo** se calcula para todos os vivos do vendedor sem a prontidão (a conta cara), que só entra para a retirada (decide o grupo 5) e para as 50 linhas da página (a frase).
 - **Cursor**: "Pedido em aberto" pela chave (grupo, previsto, data, número); "sem comprar" por (total, pessoa); "todos" por (última compra, pessoa) — índices batendo com a ordem (duas consultas, uma por ordem, para o índice servir).
@@ -25,7 +25,7 @@ Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, os anexos (design 1�
 - **As duas abas em pedaços próprios** (`lazy`): MeusClientes 3,9 KB e MeusResultados 3,0 KB comprimidos; o Painel 11,1 KB.
 
 ## Arquivos
-- `supabase/migrations/20261223100000_plt_83_vendedor_clientes_resultados.sql`
+- `supabase/migrations/20261223200000_plt_83_vendedor_clientes_resultados.sql`
 - `supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs` (+ a chamada em `testar-migrations.mjs`; as 4 tabelas na lista de "outras frentes" de `permissoes/espiao.mjs`)
 - `src/comercial/vendedor/{api.ts, api.test.ts, MeusClientes.tsx, JanelaDoCliente.tsx, MeusResultados.tsx}`, `src/comercial/paginas/PainelVendedor.tsx`, `src/comercial/vagas/ProgramacaoDaRota.tsx` (o seletor por propriedade), `src/lib/aoVivo.ts` (`'vagas'`)
 - Vitrine: `vite.vitrine83.config.ts`, `vitrine-s83/` (PGlite com todas as migrations e dados **inventados**)
@@ -35,7 +35,7 @@ Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, os anexos (design 1�
 - `select array_agg(...) into record` dá nomes de campo imprevisíveis → três variáveis de array.
 - `order by case … end` não usa índice → um ramo por ordem.
 - Prova: o regex de "rastro do B" pegava "5555" num telefone da A → rastro só com valores exclusivos do B.
-- Bloco sozinho verde, bateria inteira vermelha: a pessoa criada sem recalcular a conta de permissões (outro bloco mexe no cargo antes) → o `update` de cargo/extra/tirada depois do insert, como o bloco da 82d ([[Memoria - Front Telas e React 2#E-471|E-471]]).
+- Bloco sozinho verde, bateria inteira vermelha: a pessoa criada sem recalcular a conta de permissões (outro bloco mexe no cargo antes) → o `update` de cargo/extra/tirada depois do insert, como o bloco da 82d ([[Memoria - Front Telas e React 2#E-472|E-472]]).
 - A vitrine: o cliente falso da Supabase sem `getChannels` (o canal ao vivo pede) → acrescentado.
 - Tablet (768): o telefone com o ícone invadia a coluna do pedido → larguras fixas iguais em todos os grupos e o telefone menor abaixo de 1024.
 
@@ -52,7 +52,7 @@ Pedidos em aberto p95 44,5 ms · sem comprar 22 ms · todos (3ª página) 21,7 m
 
 ## Rodada 3 (o ajuste do dono, 23/12/2026 — "sobe", 08:11)
 - **A resposta que faltava:** acima de 50 ms no real, o publicador **sobe assim mesmo** e a dívida fica para acelerar depois (o dono mandou continuar às 17:14 com essa recomendação). O handoff e a dívida dizem isso; o bloqueio saiu.
-- **O caminhão programado para depois da data prevista** ([[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]], ↪️ 23/12): o grupo já ficava certo (previsto hoje/futuro + programado depois → Próximos dias; atrasado + programado → Atrasados). Mudou na própria atualização da 83 (ainda não ligada): `fn_vv_situacao` ganhou o 3º parâmetro `p_prevista` (as duas chamadas passam a prevista que a tela mostra, `fn_data_entrega`) e, quando o programado é depois de uma prevista que ainda não passou, a frase é "Previsto para hoje, sai em dd/mm" / "Previsto para dd/mm, sai em dd/mm", com destaque; a chave do cursor ganhou um caractere depois do grupo (0 = esse caso dentro de Próximos dias; 1 = o resto) — a ordem e o "Ver mais" andam juntos. A janela do cliente não repete "Previsto …" quando a frase já começa com ele.
+- **O caminhão programado para depois da data prevista** ([[D-729 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-729]], ↪️ 23/12): o grupo já ficava certo (previsto hoje/futuro + programado depois → Próximos dias; atrasado + programado → Atrasados). Mudou na própria atualização da 83 (ainda não ligada): `fn_vv_situacao` ganhou o 3º parâmetro `p_prevista` (as duas chamadas passam a prevista que a tela mostra, `fn_data_entrega`) e, quando o programado é depois de uma prevista que ainda não passou, a frase é "Previsto para hoje, sai em dd/mm" / "Previsto para dd/mm, sai em dd/mm", com destaque; a chave do cursor ganhou um caractere depois do grupo (0 = esse caso dentro de Próximos dias; 1 = o resto) — a ordem e o "Ver mais" andam juntos. A janela do cliente não repete "Previsto …" quando a frase já começa com ele.
 - **"Todos" pela última compra com o próprio vendedor** ([[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]]): a ordem, o cursor, a data e os dias mostrados vêm de `ultima_com_ele`; o índice de "Todos" passou a ser `(vendedor, coalesce(ultima_com_ele) desc, pessoa)`. "Sem comprar" segue em `ultima_loja`.
 - **Julho de 2026:** o dono confirmou (23/12, 08:05) que as vendas estão certas — todas da Géssica, o Gabriel estava de férias. A pendência saiu do handoff.
 - **Provas novas no bloco:** os 4 casos (grupo, frase, destaque), os casos 1 e 2 primeiro em Próximos dias, o cursor de 1 em 1 na mesma ordem da lista inteira, "Todos" com a última compra com A (há 100 dias) e com B (há 10), o EXPLAIN de "Todos" pelo índice novo. O mês fechado contra o anterior inteiro e a prova A × B seguem verdes (89 respostas).

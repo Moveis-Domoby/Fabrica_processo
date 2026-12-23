@@ -1,6 +1,6 @@
 ---
-id: D-723
-aliases: [D-723]
+id: D-732
+aliases: [D-732]
 titulo: "Os detalhes de Meus resultados e o ao vivo de Meus clientes"
 tipo: decisao
 data: 2026-12-23
@@ -11,7 +11,7 @@ complementa: []
 area: [comercial]
 tags: [decisao, area/comercial, provisoria, painel-do-vendedor]
 ---
-# D-723 · ⏳ PROVISÓRIA — Os detalhes de Meus resultados e o ao vivo de Meus clientes (23/12/2026, SESSAO-83)
+# D-732 · ⏳ PROVISÓRIA — Os detalhes de Meus resultados e o ao vivo de Meus clientes (23/12/2026, SESSAO-83)
 
 ⏳ Escolha da SESSAO-83 (fila, sem o dono na conversa) a partir do pedido e do design aprovado por ele em 23/12/2026, esperando a confirmação dele.
 

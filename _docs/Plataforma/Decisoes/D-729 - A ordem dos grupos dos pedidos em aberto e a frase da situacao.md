@@ -1,6 +1,6 @@
 ---
-id: D-720
-aliases: [D-720]
+id: D-729
+aliases: [D-729]
 titulo: "A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação"
 tipo: decisao
 data: 2026-12-23
@@ -11,7 +11,7 @@ complementa: []
 area: [comercial]
 tags: [decisao, area/comercial, provisoria, painel-do-vendedor]
 ---
-# D-720 · ⏳ PROVISÓRIA — A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação (23/12/2026, SESSAO-83)
+# D-729 · ⏳ PROVISÓRIA — A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação (23/12/2026, SESSAO-83)
 
 ⏳ Escolha da SESSAO-83 (fila, sem o dono na conversa) a partir do pedido e do design aprovado por ele em 23/12/2026, esperando a confirmação dele.
 

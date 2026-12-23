@@ -7,7 +7,7 @@ data: 2026-12-23
 status: vigente
 revisa: []
 revisada_por: []
-complementa: [D-720]
+complementa: [D-729]
 area: [comercial]
 tags: [decisao, area/comercial, painel-do-vendedor]
 ---

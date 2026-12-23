@@ -1,6 +1,6 @@
 ---
-id: D-721
-aliases: [D-721]
+id: D-730
+aliases: [D-730]
 titulo: "Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira"
 tipo: decisao
 data: 2026-12-23
@@ -11,7 +11,7 @@ complementa: []
 area: [comercial]
 tags: [decisao, area/comercial, provisoria, painel-do-vendedor]
 ---
-# D-721 · ⏳ PROVISÓRIA — Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira (23/12/2026, SESSAO-83)
+# D-730 · ⏳ PROVISÓRIA — Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira (23/12/2026, SESSAO-83)
 
 ⏳ Escolha da SESSAO-83 (fila, sem o dono na conversa) a partir do pedido e do design aprovado por ele em 23/12/2026, esperando a confirmação dele.
 

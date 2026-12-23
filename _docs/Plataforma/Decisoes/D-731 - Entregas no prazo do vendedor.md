@@ -1,6 +1,6 @@
 ---
-id: D-722
-aliases: [D-722]
+id: D-731
+aliases: [D-731]
 titulo: "Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale"
 tipo: decisao
 data: 2026-12-23
@@ -11,7 +11,7 @@ complementa: []
 area: [comercial]
 tags: [decisao, area/comercial, provisoria, painel-do-vendedor]
 ---
-# D-722 · ⏳ PROVISÓRIA — Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale (23/12/2026, SESSAO-83)
+# D-731 · ⏳ PROVISÓRIA — Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale (23/12/2026, SESSAO-83)
 
 ⏳ Escolha da SESSAO-83 (fila, sem o dono na conversa) a partir do pedido e do design aprovado por ele em 23/12/2026, esperando a confirmação dele.
 

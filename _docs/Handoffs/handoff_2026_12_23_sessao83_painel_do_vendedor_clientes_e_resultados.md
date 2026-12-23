@@ -48,10 +48,10 @@ Prints (vitrine com dados inventados, nada no banco real): `C:\Users\wccau\.escr
 - ✅ Tipos, lint, testes do site, build; as abas em pedaços próprios. Bateria do banco inteira verde: TUDO VERDE, PERMISSÕES VERDES (207 conferências, 6916 chamadas), ESPIÃO VERDE (109), VARREDURA DE ESCRITA VERDE (38); 211 arquivos e 1894 testes do site.
 - ✅ **Ajuste de 23/12 (rodada 3):** provas dos 4 casos do caminhão depois do previsto (grupo, frase, destaque), os casos 1 e 2 primeiro em Próximos dias e o cursor de 1 em 1 na mesma ordem; "Todos" pela última compra com o próprio vendedor (A há 100 dias, B há 10) e "Sem comprar" pela loja inteira; o mês fechado contra o anterior inteiro e a prova A × B (89 respostas) seguem verdes. Bateria inteira verde (TUDO, PERMISSÕES 207/6916, ESPIÃO 109, VARREDURA 38); 1894 testes do site; ensaio: pedidos em aberto 59,6 ms sozinho / 80,7 ms na bateria (sobe assim mesmo, ordem do dono). Prints r3-01…r3-04 (computador, janela, celular, Todos).
 - ✅ Validado no navegador **na vitrine** (dados inventados): nada gravado no sistema real.
-- ✅ Cofre: demanda, Ordem, diário, este handoff, D-719…D-723, o Dicionário de Métricas, o bloco do banco, E-471 e A-372.
+- ✅ Cofre: demanda, Ordem, diário, este handoff, D-728…D-732, o Dicionário de Métricas, o bloco do banco, E-472 e A-373.
 
 ## 5. Decisões (todas ⏳ provisórias — para o dono)
-[[D-719 - O dado do Painel do vendedor mora em tabelas proprias|D-719]] (onde mora o dado: tabelas próprias) · [[D-720 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-720]] (a ordem dos testes dos grupos e a frase) · [[D-721 - Novos e recompra no Painel do vendedor|D-721]] (novo e recompra; quem compra e volta no mesmo mês conta nos dois) · [[D-722 - Entregas no prazo do vendedor|D-722]] (antes de 19/10 sem registro; sem data prevista não é "no prazo") · [[D-723 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-723]] (gráfico do mês fechado sem divisão, fora da conta no mesmo período, o ao vivo).
+[[D-728 - O dado do Painel do vendedor mora em tabelas proprias|D-728]] (onde mora o dado: tabelas próprias) · [[D-729 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-729]] (a ordem dos testes dos grupos e a frase) · [[D-730 - Novos e recompra no Painel do vendedor|D-730]] (novo e recompra; quem compra e volta no mesmo mês conta nos dois) · [[D-731 - Entregas no prazo do vendedor|D-731]] (antes de 19/10 sem registro; sem data prevista não é "no prazo") · [[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]] (gráfico do mês fechado sem divisão, fora da conta no mesmo período, o ao vivo).
 
 ## 6. A ordem de ligar (o publicador — só entre 22h e 5h; fora disso, "fora da janela")
 **Antes:** trazer a main mais nova para a frente e rodar o portão de novo (`npm run test:banco`, lint, testes, build). A 88 já no ar (é a base).
@@ -61,7 +61,7 @@ Prints (vitrine com dados inventados, nada no banco real): `C:\Users\wccau\.escr
    - as vendas do Comercial: `select count(*), sum(valor_pedido) from plt_comercial_vendas`;
    - o Dashboard comercial (o período inteiro e o mês): `select public.fn_dashboard_scorecards('{}'::jsonb)` e `select public.fn_dashboard_scorecards(jsonb_build_object('dateFilter','specificMonth','specificMonth','2026-12'))` (como admin, ou pela chave de serviço) — guardar;
    - os cargos: `select md5(string_agg(chave || ':' || array_to_string(permissoes, ','), '|' order by chave)) from plt_cargos`.
-2. **Banco**, com `--so 20261223100000_plt_83_vendedor_clientes_resultados.sql --dados-autorizados` citando o pedido da SESSAO-83, seção "Para o publicador": *"Dado: só o preenchimento do dado derivado novo desta sessão. Nada que já existe muda."* — **grava dado só nas 4 tabelas novas** (a carga no fim da atualização); estrutura nova: tabelas, funções, gatilhos novos em pedidos, clientes, pedidos excluídos e cards, e as 3 portas.
+2. **Banco**, com `--so 20261223200000_plt_83_vendedor_clientes_resultados.sql --dados-autorizados` citando o pedido da SESSAO-83, seção "Para o publicador": *"Dado: só o preenchimento do dado derivado novo desta sessão. Nada que já existe muda."* — **grava dado só nas 4 tabelas novas** (a carga no fim da atualização); estrutura nova: tabelas, funções, gatilhos novos em pedidos, clientes, pedidos excluídos e cards, e as 3 portas.
 3. **Conferir depois** (só leitura):
    - `select plt_privado.fn_vv_conferir()` → `pedidos_diferentes` 0, `pares_diferentes` 0, `pendentes` 0;
    - os 3 itens do passo 1 (vendas do Comercial, os dois painéis, os cargos): **iguais**;
@@ -86,4 +86,4 @@ Prints (vitrine com dados inventados, nada no banco real): `C:\Users\wccau\.escr
 - Na vitrine, a "Entregas no prazo" ficou sem entregas (a semente); a regra está provada na bateria.
 
 ### Aguardando decisão do dono
-As provisórias D-719…D-723 (de D-720, só a parte do "previsto para hoje, programado para outro dia" foi decidida pelo dono em 23/12). Decidida no mesmo ajuste: [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]].
+As provisórias D-728…D-732 (de D-729, só a parte do "previsto para hoje, programado para outro dia" foi decidida pelo dono em 23/12). Decidida no mesmo ajuste: [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]].
