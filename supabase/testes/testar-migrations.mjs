@@ -29213,6 +29213,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-88 · o pacote do móvel: a porta do FACTORY (o mesmo caminho da função), a carga inicial, a tela, as permissões e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-83 · Painel do vendedor: Meus clientes e Meus resultados (a regra das vendas, os grupos, sem comprar, a janela, os resultados × a consulta direta, a prova A × B, o ensaio)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
