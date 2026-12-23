@@ -10,7 +10,7 @@ tags: [banco, supabase, area/produtos, factory]
 
 > Os modelos do FACTORY (Fábrica › Produtos). Nasceu na [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory|SESSAO-88]] ([[D-718 - Tres tabelas novas para os modelos|D-718]]). O contrato do pacote: [[PLT - Pacote do Movel (contrato com o Factory)]]. Mapa: [[MOC - Produtos]].
 
-## SESSAO-88 · o pacote do móvel e a ligação com o Tiny (22/12/2026 — ⏳ só no ramo, sobe depois da 86 e da 87)
+## SESSAO-88 · o pacote do móvel e a ligação com o Tiny (22/12/2026 — ✅ ligada no banco real pela fila em 23/12/2026)
 
 Atualizações: `20261222100000_plt_88_catalogo.sql` (GERADA: o catálogo com as 3 permissões `produtos.modelos.ver`, `.aprovar`, `.ligar`, grupo `produtos`, nível admin) e `20261222110000_plt_88_modelos.sql` (só estrutura; nenhuma linha que já existe muda).
 

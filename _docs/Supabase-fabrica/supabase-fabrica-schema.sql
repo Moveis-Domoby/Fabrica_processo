@@ -1379,7 +1379,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- SESSAO-87 (18/12/2026 — Configurações por área e Integrações; ✅ LIGADA no banco real pela fila em 22/12/2026, 23:3x):
 -- 60. 20261218100000_plt_87_integracoes_abrir.sql  (a porta só de leitura plt_fn_integracoes_abrir(): o estado de cada
 --       linha de Integrações que a pessoa pode ver, null nas outras — só estrutura, nenhum dado)
--- SESSAO-88 (22/12/2026 — Fábrica › Produtos: o pacote do móvel e a porta do FACTORY; ⏳ só no ramo, sobe DEPOIS da 86 e da 87):
+-- SESSAO-88 (22/12/2026 — Fábrica › Produtos: o pacote do móvel e a porta do FACTORY; ✅ LIGADA no banco real pela fila em 23/12/2026, ~00:2x):
 -- 61. 20261222100000_plt_88_catalogo.sql  (GERADO: fn_catalogo() com as 3 permissões novas produtos.modelos.ver, .aprovar e
 --       .ligar — grupo produtos, nível admin; recalcula a conta pronta de quem tem cargo: só o "tudo" do Admin completo as ganha)
 -- 62. 20261222110000_plt_88_modelos.sql  (só estrutura: plt_chaves_api_escopo_ck com 'modelos' (troca a regra sem nome, validada);
