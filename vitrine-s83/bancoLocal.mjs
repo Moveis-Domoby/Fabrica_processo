@@ -167,6 +167,12 @@ async function montar() {
   await viva({ cli: clientes[13], data: await dia(-5), prevista: await dia(1), itens: [[2, 1], [3, 2]] })
   const f1 = await viva({ cli: clientes[14], data: await dia(-5), prevista: await dia(3), itens: [[1, 1]], pronto: true })
   await prog(f1.card, await dia(2), 2)
+  // o ajuste de 23/12: previsto para hoje, o caminhão só amanhã (e 1 de 2 peças ainda na fábrica)
+  const c1 = await viva({ cli: clientes[22], data: await dia(-8), prevista: HOJE, itens: [[0, 1], [2, 1]] })
+  await prog(c1.card, await dia(1))
+  // previsto para daqui a 2 dias, o caminhão só daqui a 4
+  const c2 = await viva({ cli: clientes[23], data: await dia(-6), prevista: await dia(2), itens: [[3, 1]], pronto: true })
+  await prog(c2.card, await dia(4))
   await viva({ cli: clientes[16], data: await dia(-4), prevista: await dia(-2), itens: [[3, 1]], transportador: 'Retirada na loja', pronto: true })
   await viva({ cli: clientes[17], data: await dia(-3), prevista: await dia(5), itens: [[4, 1]], transportador: 'Retirada na loja' })
   await viva({ cli: clientes[19], data: await dia(-2), itens: [[2, 2]] })
