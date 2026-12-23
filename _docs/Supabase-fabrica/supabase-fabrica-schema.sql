@@ -1389,7 +1389,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       só a chave de serviço) e as da tela (lista, detalhe, aprovar, recusar, ligar, desligar, unir, produtos do Tiny);
 --       o armário privado plt-modelos. Nenhum dado gravado, mudado ou apagado. Os 69 rascunhos entram depois pelo roteiro
 --       scripts/produtos/carga-inicial-factory.mjs, rodado pelo publicador.)
--- SESSAO-89 (23/12/2026 — Fábrica › Produtos: o visualizador 3D; ⏳ escrita no ramo, esperando o publicador):
+-- SESSAO-89 (23/12/2026 — Fábrica › Produtos: o visualizador 3D; ✅ ligada pela fila em 23/12/2026 16:26):
 -- 63. 20261223100000_plt_89_forma3d.sql  (só estrutura: a coluna plt_modelo_versoes.forma3d_caminho (vazia) com a regra do
 --       caminho e dois índices; a guarda da versão com a exceção única (pôr a forma onde não havia, só na carga inicial);
 --       fn_modelo_forma3d_vale e fn_forma3d_pode_ler (a regra do armário, execute para authenticated); plt_fn_modelo_forma3d

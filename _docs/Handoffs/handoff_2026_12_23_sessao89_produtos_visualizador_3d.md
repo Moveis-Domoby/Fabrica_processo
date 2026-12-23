@@ -58,9 +58,9 @@ Do dono (vigentes): [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis 
 ⏳ Provisórias (para o dono confirmar): [[D-721 - A forma 3D e guardada tambem a parte|D-721]] (a forma à parte; quem lê pela regra do armário) · [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] (inclui o caso "aprovada sem forma e rascunho com forma" → mostra o do rascunho com o selo) · [[D-723 - Quem ve o 3D quem tem ver modelos|D-723]] · [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]].
 
 ## 6. A ordem de ligar (para o publicador)
-**Nada no ar.** **Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova para a frente e rodar o portão de novo (lint, testes, build, `npm run test:banco`). Uma sessão por vez. **Ordem: banco → função da API → site → carga do 3D.**
+**Ligada pela fila em 23/12/2026 à tarde, fora da janela, com o OK do dono no chat ("pode publicar agora", por volta das 16:00).** **Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova para a frente e rodar o portão de novo (lint, testes, build, `npm run test:banco`). Uma sessão por vez. **Ordem: banco → função da API → site → carga do 3D.**
 
-**1 · Banco** — `--so 20261223100000_plt_89_forma3d.sql`. Só estrutura (coluna nova vazia, índices, guarda, funções, regra do armário); **nenhum dado gravado, mudado ou apagado**. Conferências **antes e depois** (só leitura — tudo igual, salvo o indicado):
+**1 · Banco** — ✅ ligado pela fila em 23/12/2026 16:26 (antes e depois iguais: 69 versões, 87 ligações, 627 produtos do Tiny, 0 chaves, cargos e usuários iguais; coluna nova vazia; guarda com a exceção; regra do armário criada). `--so 20261223100000_plt_89_forma3d.sql`. Só estrutura (coluna nova vazia, índices, guarda, funções, regra do armário); **nenhum dado gravado, mudado ou apagado**. Conferências **antes e depois** (só leitura — tudo igual, salvo o indicado):
 ```sql
 select count(*), md5(string_agg(id||':'||modelo_id||':'||codigo_recebido||':'||versao||':'||situacao||':'||origem||':'||impressao||':'||arquivo_caminho||':'||coalesce(foto_caminho,'')||':'||md5(resumo::text), ',' order by id)) from public.plt_modelo_versoes;
 select count(*), md5(string_agg(modelo_id||':'||produto_tiny_id, ',' order by modelo_id, produto_tiny_id)) from public.plt_modelo_produtos where desligado_em is null;  -- 87 em 23/12
@@ -71,7 +71,7 @@ select md5(string_agg(id::text||':'||array_to_string(permissoes_efetivas, ','), 
 ```
 Depois, também: `select count(*) from plt_modelo_versoes where forma3d_caminho is not null` = **0**; `select count(*) from plt_modelos` = 69 (igual); a guarda com a exceção: `select prosrc ~ 'carga_inicial' from pg_proc where proname = 'fn_modelo_versao_guarda'` = true; a regra: `select count(*) from pg_policies where schemaname='storage' and policyname='plt_modelos_forma3d_ler'` = 1; a varredura das funções de regra (E-391) em zero.
 
-**2 · Função da API** — publicar `api` (leva `../_shared/pacote-do-movel.ts` e o novo `../_shared/forma3d.ts`). Conferir: sem chave em `/functions/v1/api/modelos` → 401 (como antes). **Não criar chave nenhuma.**
+**2 · Função da API** — ✅ ligada pela fila em 23/12/2026 16:26 (sem chave: /api/modelos e /api/setores = 401; nenhuma chave criada). publicar `api` (leva `../_shared/pacote-do-movel.ts` e o novo `../_shared/forma3d.ts`). Conferir: sem chave em `/functions/v1/api/modelos` → 401 (como antes). **Não criar chave nenhuma.**
 
 **3 · Site** — por último entre as partes de código.
 

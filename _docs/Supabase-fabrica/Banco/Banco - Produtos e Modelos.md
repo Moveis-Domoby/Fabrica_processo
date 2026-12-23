@@ -59,7 +59,7 @@ Trava `plt_modelo_versoes_guarda`: o conteúdo nunca muda; não se apaga (vale p
 
 **Ensaio ×100** (7.000 modelos, 30.000 versões, 21.400 móveis do Tiny, banco local): as três tabelas crescem ~48 MB (~1,6 KB por versão com os índices) — no tamanho real, menos de 0,5 MB. Lista p50 18 ms; esperando 18 ms; busca 22 ms; detalhe 4 ms; produtos do Tiny 85 ms (1ª página com as contas) e 76 ms (busca sem modelo) — ↪️ review r1: a sugestão uma vez por nome da página (era 117 e 276 ms) — a tabela da integração não tem índice de nome (ver a dívida da 88 na [[PLT - Lei de Desempenho - Dividas e Andamento 4]]).
 
-## SESSAO-89 · a forma 3D num arquivo próprio (23/12/2026 — ⏳ escrita no ramo, esperando o publicador)
+## SESSAO-89 · a forma 3D num arquivo próprio (23/12/2026 — ✅ ligada pela fila em 23/12/2026 16:26)
 
 Atualização: `20261223100000_plt_89_forma3d.sql` (só estrutura; nenhuma linha que já existe muda — o caminho da forma das versões 0 dos 5 modelos entra depois pelo roteiro `scripts/produtos/carga-3d-inicial.mjs`, autorizado pelo dono em 23/12, 10:50).
 
