@@ -44,3 +44,9 @@ Camada 1 (CLAUDE.md + Regras de Ouro), o pedido duas vezes, os anexos (design 1�
 
 ## Ensaio (bloco, banco local; 60 mil pedidos e 30 mil pessoas de um vendedor direto no derivado)
 Pedidos em aberto p95 44,5 ms · sem comprar 22 ms · todos (3ª página) 21,7 ms · busca pelo nome 28,2 ms · janela 12,9 ms · resultados 37 ms. EXPLAIN: sem comprar e o período do vendedor pelos índices. **Falta** o ×100 com o EXPLAIN no banco real (a fila não toca o banco) — fica para o publicador.
+
+## Rodada 2 (revisão r1, 23/12/2026)
+- **O mês fechado comparava com o anterior cortado no tamanho do mês escolhido** (novembro × 1 a 30 de outubro): `v_ate_a` usava "os mesmos dias" também no mês fechado. Corrigido: no mês fechado, o "antes" é o mês anterior inteiro. A prova nova acha um mês de 30 dias depois de um de 31, grava um pedido no dia 31 e confere o período e os números de "antes" contra a consulta direta. Vitrine: "1 a 30 de novembro, comparado com 1 a 31 de outubro".
+- **A dívida de "Pedido em aberto"** (p95 44–77 ms no ensaio local; a regra do pedido vivo) registrada em [[PLT - Lei de Desempenho - Dividas e Andamento 4]]. A pergunta ao dono (subir com a dívida ou esperar) foi feita pelo chat da sala e ficou sem resposta; o handoff manda o publicador parar antes do site se passar de 50 ms no real.
+- Bateria inteira verde de novo (pedidos em aberto 57 ms nesta rodada).
+
