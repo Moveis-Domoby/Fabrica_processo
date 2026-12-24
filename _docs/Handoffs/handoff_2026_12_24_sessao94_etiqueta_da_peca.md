@@ -62,7 +62,7 @@ Do dono (vigentes): [[D-790 - A etiqueta da peca sai do sistema no desenho do Pa
 - [[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] — a aprovada; sem ela, a mais nova com peças, com aviso.
 - [[D-794 - Onde se imprime a etiqueta no card no quadro do setor e no modelo|D-794]] — card, quadro (vários) e modelo.
 - [[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] — o 3D para quem está logado (revê a D-723 só para o 3D). Desfazer: voltar a porta e a regra do armário a pedir "ver modelos".
-- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] — quem vê o card.
+- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] — quem vê o card **e tem a chave "Pode imprimir as etiquetas das peças"** (rodada 2: a chave no catálogo, nasce só no Admin completo e no dono; ver §9, a pergunta aberta).
 - [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] — sem código de barras até a 96; marca só com cor repetida na impressão.
 - [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] — um desenho só.
 - [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] — **escolha da sessão**: o marcar vários vale em todo setor de produção, não só na SECC (o quadro é um só e os setores se cadastram); tubo com etiqueta sem fita; A4 com 10 por folha.
@@ -73,8 +73,11 @@ Números D-790…D-799, E-500 e A-400 escolhidos com folga porque a 96 corre ao 
 
 Nada no ar: tudo no ramo. **Sobe só depois da 93 no ar** (a porta lê a tabela das peças dela).
 
-**Para o publicador (só entre 22h e 5h; fora disso, "fora da janela"):** trazer a main mais nova, rodar o portão; ordem **banco → site** (nenhuma função do servidor muda).
-- **Banco — `20261224140000_plt_94_etiquetas.sql`, só estrutura** (duas funções novas, uma recriada, uma regra do armário recriada). **Não grava, não muda e não apaga dado nenhum** — os registros na Auditoria nascem do uso. Não precisa de autorização de dado.
+**Para o publicador (só entre 22h e 5h; fora disso, "fora da janela"):** trazer a main mais nova, rodar o portão; ordem **banco 1 (o catálogo) → banco 2 (as etiquetas) → site** (nenhuma função do servidor muda).
+- **Banco 1 — `20261224135000_plt_94_catalogo.sql` (o catálogo das permissões, gerado):** acrescenta a chave "Pode imprimir as etiquetas das peças" e, como todo catálogo gerado (o da 88 fez igual), **recalcula a conta pronta das pessoas** (`plt_usuarios.permissoes_efetivas`, uma projeção do cargo): só o Admin completo e o dono ganham a chave; ninguém perde nada. É gravação em dado que já existe (a projeção) — o mesmo passo que todo catálogo novo já fez; **não mexe nos cargos**.
+  - Antes (só leitura): `select count(*) from plt_usuarios where 'producao.card.imprimir_etiquetas' = any (permissoes_efetivas)` → 0; guarde também `select count(*), md5(string_agg(id::text || ':' || array_to_string(array_remove(permissoes_efetivas, 'producao.card.imprimir_etiquetas'), ','), ';' order by id)) from plt_usuarios`.
+  - Aplicar: `npm run banco:aplicar -- --so 20261224135000_plt_94_catalogo.sql`. Depois: a primeira contagem = as pessoas ativas de cargo Admin completo + o dono; a segunda consulta igual à de antes (tirando a chave nova, ninguém mudou).
+- **Banco 2 — `20261224140000_plt_94_etiquetas.sql`, só estrutura** (duas funções novas, uma recriada, uma regra do armário recriada). **Não grava, não muda e não apaga dado nenhum** — os registros na Auditoria nascem do uso. Não precisa de autorização de dado.
   - Antes (só leitura): `select to_regclass('public.plt_modelo_pecas')` (tem de existir — a 93 no ar); `select pg_get_functiondef('public.plt_fn_modelo_forma3d(text,integer)'::regprocedure) like '%produtos.modelos.ver%'` → verdadeiro; `select qual from pg_policies where policyname = 'plt_modelos_forma3d_ler'` (cita `fn_pode`); `select count(*) from plt_modelo_pecas`, `select count(*) from plt_logs_atividade where acao = 'pecas_etiquetas_impressas'` (0).
   - Aplicar só a minha: `npm run banco:aplicar -- --so 20261224140000_plt_94_etiquetas.sql`.
   - Depois (só leitura): `select has_function_privilege('authenticated','public.plt_fn_etiquetas_pecas(bigint[],bigint)','execute'), has_function_privilege('anon','public.plt_fn_etiquetas_pecas(bigint[],bigint)','execute')` → verdadeiro, falso; a definição do 3D sem "produtos.modelos.ver" e a regra do armário com `fn_usuario_atual`; a contagem das peças igual à de antes; nenhum registro novo.
@@ -98,6 +101,7 @@ Resultado do verificador no reporte da fila. Notas: a demanda, a Ordem, este han
 - A bateria tem um ponto da 93 que depende da pasta de saída dela (sem a pasta, o bloco monta um pacote e espera duas ligações) — rodar com `SAIDA_93` apontada; está no reporte.
 
 ### Aguardando decisão do dono
+- **Rodada 2, a pergunta sem resposta (chat, 24/12, três esperas):** a chave de imprimir entra nos cargos que já veem o quadro (o galpão, os líderes, PCP e logística — muda o cadastro dos cargos ao subir; recomendado) ou fica só no Admin completo e no dono, liberada cargo a cargo no painel? **Sem a resposta, o ramo não escreve atualização de cargos:** depois de subir, o galpão só imprime quando o dono der a chave no painel (Configurações › Cargos › Produção › Dentro do card › "Pode imprimir as etiquetas das peças"). Com a opção 1, a próxima rodada escreve essa atualização (e o publicador aplica com a autorização registrada).
 As oito provisórias acima — principalmente: o marcar vários vale em todo setor ou só na SECC; o 3D aberto a todo logado; o topo sem o nome do cliente.
 
 ### Próximo passo sugerido

@@ -123,3 +123,5 @@ Atualização: `20261224140000_plt_94_etiquetas.sql` (só estrutura; nenhuma lin
 
 **Ensaio ×100** (7.000 modelos, 175.000 peças, 8.700 ligações, banco local): 1 card com 30 peças p50 11 ms (9 KB); 30 cards com 900 etiquetas p50 51 ms (257 KB); 100 cards com 3.000 etiquetas p50 141 ms (856 KB, o teto) — com a resposta em jsonb eram 202–275 ms (e 432 ms com a máquina ocupada); as peças pelo índice único da versão e o modelo do produto pelo índice da ligação.
 
+
+**Rodada 2 (review r1):** a porta pelos cards pergunta também a chave `producao.card.imprimir_etiquetas` (o catálogo da 94, `20261224135000_plt_94_catalogo.sql`, gerado; o recálculo da conta pronta dá a chave só ao Admin completo e ao dono — os cargos não mudam sem a resposta do dono).

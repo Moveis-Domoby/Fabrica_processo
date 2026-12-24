@@ -83,3 +83,13 @@ A conta do tablet vive presa ao `/tablet` (`CASA_DO_MODO.tablet.rotas` em `src/p
 ## Rastros
 
 Nenhum registro no banco de produção: toda a validação foi na vitrine (banco local, apagado quando o servidor parou). Os prints ficaram na pasta da mesa (fora dos commits) e os escolhidos em `Handoffs/imagens/sessao94/`.
+
+## Rodada 2 (review r1, 24/12 ~01h–02h)
+
+- **A chave no catálogo** (o ajuste da review): `producao.card.imprimir_etiquetas` em `src/permissoes/catalogo.ts` (Produção › Dentro do card, nível operador, `hoje` vazio como toda chave nova). O catálogo do banco foi gerado (`node scripts/permissoes/gerar.mjs`) num **arquivo novo**, `20261224135000_plt_94_catalogo.sql` (o da 88 já está ligado e não se reescreve; `ARQ_CATALOGO` aponta o novo). Ele traz, como todo catálogo gerado, o recálculo da conta pronta das pessoas (`permissoes_efetivas`): só o Admin completo e o dono ganham a chave.
+- A porta `plt_fn_etiquetas_pecas` pergunta `fn_pode('producao.card.imprimir_etiquetas')` no caminho pelos cards (antes da régua de quem vê o card); os botões ("Etiquetas das peças" na janela do card, "Etiquetas" no quadro) usam `pode(perfil, …)`.
+- Bateria: o bloco da 94 reaplica o catálogo da 94 (o bloco da 88 reaplica o dela fora da transação) e prova "sem a chave a porta recusa; com ela, passa" (os operadores recebem a chave como ajuste da pessoa). A matriz das permissões ganhou o caso da porta (`supabase/testes/permissoes/cenarios.mjs`).
+- **Pergunta ao dono** (chat, 3 esperas de 10 min sem resposta): pôr a chave nos cargos que já veem o quadro (muda o cadastro dos cargos ao subir — recomendado) ou deixar só no Admin completo e liberar cargo a cargo no painel. Sem resposta, **o ramo fica no caminho que não mexe em dado** (nenhuma atualização de cargos escrita).
+- Junção da rodada 2 da 93 (`aea3cd31`…`b532aa98`): nada na tabela das peças; o material na etiqueta continua "BRANCO TX" (a etiqueta não usa o `formatar.ts` dela).
+- Lição: [[Memoria - Git Shell e Windows 2#E-501|E-501]] (um `cd` de novo).
+

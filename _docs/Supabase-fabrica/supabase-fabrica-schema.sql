@@ -1418,3 +1418,6 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       modelo; plt_fn_modelo_forma3d recriada da 89 pedindo só cadastro ativo (não mais "ver modelos") e a regra do armário
 --       plt_modelos_forma3d_ler recriada sem o "ver modelos". Nenhum dado; o registro de cada impressão
 --       (pecas_etiquetas_impressas) nasce do uso, pela porta de registro que já existe.)
+-- 65a. 20261224135000_plt_94_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs: o catálogo com a chave nova
+--       producao.card.imprimir_etiquetas (Produção › Dentro do card, nível operador) e o recálculo de
+--       plt_usuarios.permissoes_efetivas (a projeção do cargo; só o Admin completo e o dono ganham a chave). Nenhum cargo muda.)

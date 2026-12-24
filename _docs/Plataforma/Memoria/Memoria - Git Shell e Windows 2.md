@@ -154,3 +154,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-24] **A-400** (Claude Code, SESSAO-94, fila) · **Provar o QR impresso lendo a imagem com um programa, não a olho.** A etiqueta pronta (a página de impressão de verdade, no navegador da mesa) com `document.body.style.zoom = '3'` (≈ 290 pontos por polegada, perto da impressora de 203) → print de cada etiqueta → `jsQR` + `pngjs` numa pasta de rascunho fora do repositório (nenhuma dependência nova no projeto) → o texto lido é comparado com o endereço esperado (modelo, versão, peça) e o endereço é aberto na vitrine para ver a peça marcada. Sem o zoom, a 1×, o QR de 26 mm tem ~2,6 px por módulo — perto do limite do leitor.
 
+### E-501
+
+- [2026-12-24] **E-501** (Claude Code, SESSAO-94 r2, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` (e um `cd` numa subshell) num comando que rodava a bateria em segundo plano.** Sem estrago (os caminhos eram absolutos e o app avisou que a pasta não mudou), mas a regra é nenhum `cd`. **Correção:** rodar `node <caminho absoluto>` direto — o roteiro acha a raiz pelo próprio arquivo, não pela pasta de onde foi chamado.
+
