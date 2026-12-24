@@ -50,7 +50,7 @@ A 1ª versão montava a resposta em jsonb; na bateria inteira, com a vitrine e o
 
 ### Bateria inteira
 
-1ª rodada (com a vitrine e o vitest rodando juntos na máquina): 3 falhas, nenhuma da 94 — SESSAO-68 (a janela de 30 s do código vencido, depende do relógio), SESSAO-79 (a lista "sem programação" a 349 ms com a máquina ocupada) e SESSAO-93 ("as versões 0 e as ligações ficam iguais": sem a pasta de saída da 93, o bloco monta **um** pacote e espera **duas** ligações). 2ª rodada com a máquina livre e `SAIDA_93` apontada: ver o handoff.
+1ª rodada (com a vitrine e o vitest rodando juntos na máquina): 3 falhas, nenhuma da 94 — SESSAO-68 (a janela de 30 s do código vencido, depende do relógio), SESSAO-79 (a lista "sem programação" a 349 ms com a máquina ocupada) e SESSAO-93 ("as versões 0 e as ligações ficam iguais": sem a pasta de saída da 93, o bloco monta **um** pacote e espera **duas** ligações). 2ª rodada interrompida (corria junto com a 1ª). **3ª rodada** (porta em json, `SAIDA_93` apontada, depois do 2º merge da 93): o bloco da 94 e o da 93 verdes (100 cards a 141 ms); **2 falhas fora desta sessão** — a lista "sem programação" da SESSAO-79 (624 ms; já caía antes, registrada pela 91 e pela 93, oscila com outras filas usando a máquina) e um ponto da SESSAO-38 ("o líder/admin vê o tempo não conta… no dia": a bateria rodou depois da meia-noite de 24/12 e o "dia" do teste ficou vazio). Nenhuma das duas lê funções ou tabelas que a 94 mudou. `tsc`, lint e 1.967 testes de tela verdes no estado final.
 
 ## Vitrine (`vitrine-s94/`, `vite.vitrine94.config.ts`, porta 5194)
 
