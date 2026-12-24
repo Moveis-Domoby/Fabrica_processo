@@ -51,7 +51,7 @@ Do dono (vigentes): [[D-750 - O sistema puxa os dados do FACTORY rodando o codig
 ⏳ Provisórias: [[D-752 - As versoes puxadas do FACTORY entram esperando aprovacao|D-752]] · [[D-753 - A colagem da peca entra no contrato como versao 1.1|D-753]] (+ o teto de 5.000 peças físicas) · [[D-754 - As pecas viram linhas no banco uma por peca fisica|D-754]] · [[D-755 - Aprovar os selecionados na lista de modelos|D-755]] · [[D-756 - Puxar de novo so cria versao quando o conteudo mudou|D-756]] · [[D-757 - As regras tecnicas do puxador do FACTORY|D-757]] (o número, o comprimento no sentido do veio, os tubos depois das chapas com a parede estimada, as medidas pela ficha da Carga).
 
 ## 6. A ordem de ligar (para o publicador)
-**Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova, rodar o portão (lint, testes, build, `npm run test:banco` com `SAIDA_93` apontando a saída). Uma sessão por vez. **Ordem: banco → função `api` → site → carga.**
+**Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova, rodar o portão (lint, testes, build, `npm run test:banco` com `SAIDA_93` apontando a saída). Uma sessão por vez. **Sobe depois da 89, da 90 e da 95** (todas já na main; a frente já traz a main de 24/12 com a 83, a 91 e a 95 dentro — a atualização do banco desta, `20261224130000`, vem depois da da 91, `20261223210000`). **Ordem: banco → função `api` → site → carga.**
 
 **1 · Banco** — `--so 20261224130000_plt_93_pecas_do_modelo.sql`. **Só estrutura** (nenhum dado gravado, mudado ou apagado). Antes e depois (só leitura — tudo igual):
 ```sql
@@ -76,7 +76,7 @@ Depois, também: `select count(*) from public.plt_modelo_pecas` = **0**; `select
 **Conferência no ar** (sem login): o site abre na tela de entrar, sem erro no console. **Para o dono conferir logado:** "Com 3D" com os novos · abrir 3 móveis em 3D · a lista de peças de um · aprovar os selecionados (item 3).
 
 ## 7. Como puxar de novo (quando o dono atualizar o FACTORY)
-O dono troca o código ou a biblioteca no PC e pede à fila: **"puxa de novo os móveis do FACTORY"**. A fila roda, na pasta principal:
+Quando o dono disser **"atualiza o FACTORY"** (ou "puxa de novo os móveis do FACTORY"), a fila segue a receita da SESSAO-95 ([[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]]): primeiro **atualiza pelo Drive** (`scripts/factory/atualizar-do-drive/atualizar.mjs`, com `--seco` e `--conferir`), depois **puxa**. Para puxar, a fila roda, na pasta principal:
 `node scripts/produtos/puxar-do-factory/puxar.mjs` (padrões: `--factory C:\FACTORY-dev`, `--saida _escritorio/handoffs/sessao-93-saida`) — o resumo diz quantos mudaram — e depois o publicador roda a carga (`--seco` e sem). Só os que mudaram viram versão nova, esperando aprovação.
 
 ## 8. Desempenho

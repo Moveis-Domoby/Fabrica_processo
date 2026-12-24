@@ -65,7 +65,9 @@ for (const a of migr.filter((f) => f >= DO_ESPIAO && (!ehCatalogo(f) || f === UL
 //  com a marca, o guarda e a limpeza, que o bloco 2 confere)
 //  SESSAO-88: os modelos do FACTORY, idem — as três entram na lista do espião;
 //  SESSAO-93: as peças do modelo, idem — entram na lista do espião, filhas da versão)
-const DE_OUTRAS_FRENTES = new Set(['plt_saidas_fechadas', 'plt_vagas', 'plt_vagas_fatos', 'plt_modelos', 'plt_modelo_versoes', 'plt_modelo_produtos', 'plt_modelo_pecas'])
+// SESSAO-83: o dado derivado do Painel do vendedor (só a maquinaria grava; nada de gente — sem a marca)
+const DE_OUTRAS_FRENTES = new Set(['plt_saidas_fechadas', 'plt_vagas', 'plt_vagas_fatos', 'plt_modelos', 'plt_modelo_versoes', 'plt_modelo_produtos',
+  'plt_modelo_pecas', 'plt_vendedor_vendas', 'plt_vendedor_clientes', 'plt_vendedor_dia', 'plt_vendedor_pendentes'])
 const tabelasDepois = (await linhas(TABELAS_SQL)).map((x) => x.relname).filter((x) => !DE_OUTRAS_FRENTES.has(x))
 
 titulo('1 · SEM TABELA NOVA')

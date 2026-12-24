@@ -137,3 +137,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-480
 
 - [2026-12-23] **E-480** (Claude Code, SESSAO-93, fila) · **Gerar migration com `String.replace` de JavaScript come metade dos `$$`.** Montei a atualização da 93 colando as funções vivas da 88/89 num molde com `molde.replace('--@MARCA@', textoDaFuncao)`: na substituição, `$$` vira `$` (é um padrão especial do `replace`), e o PGlite recusou o `$;` no fim da função. **Correção:** colar com função (`s.replace(marca, () => texto)`) ou `split(marca).join(texto)` — e conferir a contagem de `$$` do arquivo gerado antes de rodar a bateria.
+
+### E-490
+
+- [2026-12-23] **E-490** (Claude Code, SESSAO-95, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd` em quatro comandos de leitura** (na pasta do Drive para tirar a lista de arquivos, no FACTORY para contar os tipos, na própria mesa para rodar o roteiro e, por fim, no cofre: esse último fez o app adotar `_docs/` como pasta de trabalho). Sem estrago (só leitura; nada foi gravado fora da mesa e do FACTORY). E um `mk(){…}` em Bash com o texto das decisões entre aspas duplas morreu nas crases (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo), deixando três notas pela metade — refeitas pela ferramenta de escrita. **Correção:** `find "<pasta>" -printf` com o caminho inteiro (e `sed` para encurtar), `node <caminho absoluto>` e `git -C`; texto de nota com crase vai sempre pela ferramenta de escrita.
+
+### A-390
+
+- [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).

@@ -1,7 +1,7 @@
 ---
 titulo: Comercial — Dicionário de Métricas
 tipo: nota
-atualizado: 2026-09-17
+atualizado: 2026-12-23
 tags: [comercial, plataforma, metricas, definicoes, glossario]
 ---
 
@@ -137,6 +137,27 @@ Com `period='all'` (default) coincide com a vida. Ao trocar para "6 meses", um c
 Segmentos com mais de 15 compras no período são descartados — a soma das barras de faturamento por segmento pode não bater com o card Fat. Total.
 
 ---
+
+## ✅ Painel do vendedor — Meus clientes e Meus resultados (SESSAO-83, 23/12/2026)
+
+> [!warning] Regra diferente das telas de cima
+> As métricas do **Painel do vendedor** seguem a regra do dono de 14/12 e 23/12/2026: **não contam cancelados nem devolvidos**. As do Painel de Recompra e do Dashboard comercial (acima) **ainda contam** — os números **não batem** entre as duas telas, e isso é esperado. Banco: [[Banco - Comercial]] (bloco de 23/12/2026).
+
+| Termo | Definição |
+|---|---|
+| **Venda** | Pedido que existe no Tiny (o excluído não entra), não cancelado (a situação) e sem o marcador "Devolvido". Cancelado **e** devolvido conta uma vez, como cancelado. |
+| **Pessoa** | O CPF/CNPJ (só dígitos, 11+); sem documento, o telefone só com dígitos e **sem o 55** (8+); sem os dois, o cadastro do cliente. Uma pessoa pode ter vários cadastros. |
+| **Vendedor** | O código do vendedor no pedido do Tiny (`id_vendedor`), ligado à pessoa da equipe (`plt_usuarios.vendedor_tiny_id`). 0 ou vazio = sem vendedor / fábrica: não entra em vendedor nenhum. Empresa e varejo não se separam. |
+| **Cliente do vendedor** | Pessoa com pelo menos uma **venda** com ele. A janela mostra só os pedidos feitos com ele. |
+| **Faturamento / Vendas / Ticket** | Soma / número das vendas do vendedor no período (pela data do pedido); ticket = faturamento ÷ vendas. |
+| **Clientes** | Pessoas distintas com venda dele no período. |
+| **Novo** | A **primeira venda da vida** da pessoa, na loja inteira, caiu no período ([[D-730 - Novos e recompra no Painel do vendedor\|D-730]]). |
+| **Voltou a comprar (recompra)** | Venda com ele no período **7 dias ou mais** depois da primeira venda da vida da pessoa. Quem é novo e volta no mesmo período conta nos dois. |
+| **Sem comprar há N dias** | A **última venda na loja inteira** foi há N dias ou mais (quem comprou depois com outro vendedor sai). Ordem: o maior total com ele primeiro. "Todos": a compra mais recente **com o próprio vendedor** primeiro (e é ela que aparece — [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]], 23/12). |
+| **O período** | Mês atual: do dia 1 até **ontem**, contra os mesmos dias do mês anterior (mais curto: até o último dia dele). Mês fechado: inteiro × inteiro. No dia 1: "Ainda sem dias fechados". |
+| **Entregas no prazo** | Dos pedidos-venda dele **entregues na plataforma** no período, quantos até a data prevista que vale; sem data prevista não conta como no prazo. Antes de 19/10/2026: "Sem registro" ([[D-731 - Entregas no prazo do vendedor\|D-731]]). |
+| **Móveis que mais vendeu** | Os 5 itens das vendas do período cujo produto é **móvel** (`produtos.tipo_estoque_efetivo`), em unidades; empate, pelo valor. |
+| **Fora da conta** | Cancelados e devolvidos dos pedidos feitos no período, em número e valor. |
 
 ## 📏 Convenções de janela temporal (módulo de disparo)
 

@@ -29215,6 +29215,10 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-89 · a forma 3D num arquivo próprio: a porta, a guarda (a exceção da carga), a carga do 3D, a versão que vale, quem lê o armário e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-89-forma3d.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-83 · Painel do vendedor: Meus clientes e Meus resultados (a regra das vendas, os grupos, sem comprar, a janela, os resultados × a consulta direta, a prova A × B, o ensaio)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 

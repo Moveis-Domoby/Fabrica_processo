@@ -1396,8 +1396,22 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       (o endereço do 3D); plt_fn_modelo_carga3d_versao e _gravar (só a chave de serviço); receber, lista, detalhe e produtos
 --       recriadas da 88; a regra plt_modelos_forma3d_ler em storage.objects. Nenhum dado. O caminho da forma dos 5 entra depois
 --       pelo roteiro scripts/produtos/carga-3d-inicial.mjs — autorizado pelo dono em 23/12, 10:50.)
+-- SESSAO-83 (23/12/2026 — Painel do vendedor: Meus clientes e Meus resultados; ⏳ só no ramo, espera o publicador):
+-- 64. 20261223200000_plt_83_vendedor_clientes_resultados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem
+--       regra e acesso revogado: plt_vendedor_vendas (um por pedido: vendedor do Tiny, a pessoa, venda/cancelado/devolvido,
+--       itens sem frete, o dia da entrega, a 1ª venda da pessoa), plt_vendedor_clientes (vendedor × pessoa), plt_vendedor_dia
+--       (vendedor × dia) e plt_vendedor_pendentes; a maquinaria plt_privado.fn_vv_* (privada); GATILHOS NOVOS (nenhuma coluna
+--       muda) em pedidos (plt_pedidos_vendedor_ins_del, plt_pedidos_vendedor_upd), clientes (plt_clientes_vendedor),
+--       plt_pedidos_excluidos_tiny (plt_pedidos_excluidos_vendedor) e plt_cards (plt_cards_vendedor_entrega); as portas
+--       plt_fn_vendedor_clientes, plt_fn_vendedor_cliente e plt_fn_vendedor_resultados (authenticated, com a permissão do
+--       painel). DADO: só o preenchimento das tabelas novas (plt_privado.fn_vv_reconstruir no fim) — nada que existe muda.)
+-- SESSAO-91 (23/12/2026 — "Não avisar" só com motivo; ✅ no banco real em 24/12/2026 01:43, pela fila; roda depois da 64, a da 83):
+-- 65. 20261223210000_plt_91_nao_avisar_motivo.sql  (só estrutura: plt_programacoes + nao_avisar_motivo/_texto/_por/_em com o check
+--       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
+--       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
+--       desmarcando; fn_logar_programacao, plt_fn_aviso_entrega_preparar e fn_aviso_selo recriadas da 80. Nenhum dado muda.)
 -- SESSAO-93 (23/12/2026 — Fábrica › Produtos: o sistema puxa do FACTORY; 📦 no ramo):
--- 64. 20261224130000_plt_93_pecas_do_modelo.sql  (só estrutura: a origem puxada_factory na regra da versão (validada); a
+-- 66. 20261224130000_plt_93_pecas_do_modelo.sql  (só estrutura: a origem puxada_factory na regra da versão (validada); a
 --       tabela plt_modelo_pecas (uma linha por peça física, presa à versão, índice único versao_id+numero+copia) com a guarda
 --       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
 --       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram

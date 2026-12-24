@@ -74,10 +74,11 @@ function Legenda() {
  * nada de nenhum caminhão. Ao vivo: o banco avisa "o dia X mudou" (sem dado) e a
  * tela busca de novo o calendário e só aquele dia.
  */
-export function ProgramacaoDaRota() {
+export function ProgramacaoDaRota({ vendedor, aoMudarVendedor }: { vendedor: string | null; aoMudarVendedor: (id: string | null) => void }) {
   const clienteQuery = useQueryClient()
   const { pode } = usePermissao()
-  const [vendedor, setVendedor] = useState<string | null>(null)
+  // SESSAO-83: o "Ver como o vendedor" é comum às três abas (mora no Painel); aqui existe o "Todos"
+  const setVendedor = aoMudarVendedor
   const [diaAberto, setDiaAberto] = useState<string | null>(null)
   const [simulando, setSimulando] = useState<{ inicial?: SimulacaoInicial } | null>(null)
   // SESSAO-82b: "Meus pedidos de vaga" abre no toque (o aviso do sino abre direto: ?vagas=1)
