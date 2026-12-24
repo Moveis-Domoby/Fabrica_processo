@@ -100,7 +100,16 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
     await pessoa(VEN, 'Vendedor 94', 'vendedor', 'administrativo', 4)
     // a chave de imprimir: o Admin completo tem sozinho; o cargo do galpão recebe aqui (como ficaria com a opção 1 do dono —
     // pelo cargo, não pelo ajuste da pessoa: na bateria inteira uma regra antiga regrava o ajuste)
-    const darAoGalpao = (sim) => bd.exec(`update public.plt_cargos set permissoes = ${sim ? "array_append(array_remove(permissoes, 'producao.card.imprimir_etiquetas'), 'producao.card.imprimir_etiquetas')" : "array_remove(permissoes, 'producao.card.imprimir_etiquetas')"} where tipo = 'cargo' and chave = 'operador_producao'`)
+    // (na bateria inteira, a conversão antiga — só da bateria; o banco de verdade a apagou na SESSAO-81 — grava em
+    //  quem nasce no meio dela o que "hoje" não tinha como TIRADO, inclusive esta chave: os ajustes dos dois
+    //  operadores são zerados e a conta pronta recalculada pela conta do motor — o que se prova é a porta)
+    const darAoGalpao = async (sim) => {
+      await bd.exec(`update public.plt_cargos set permissoes = ${sim ? "array_append(array_remove(permissoes, 'producao.card.imprimir_etiquetas'), 'producao.card.imprimir_etiquetas')" : "array_remove(permissoes, 'producao.card.imprimir_etiquetas')"} where tipo = 'cargo' and chave = 'operador_producao'`)
+      await bd.exec(`set session_replication_role = replica`)
+      await bd.exec(`update public.plt_usuarios u set permissoes_extra = '{}', permissoes_tiradas = '{}', permissoes_efetivas = plt_privado.fn_permissoes_calcular(u.nivel, c.permissoes, '{}', '{}')
+                       from public.plt_cargos c where c.id = u.cargo_id and u.auth_user_id in ('${OPE}', '${OUT}')`)
+      await bd.exec(`set session_replication_role = origin`)
+    }
     await darAoGalpao(true)
     await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id)
                    select u.id, s.id from public.plt_usuarios u, public.plt_setores s
@@ -196,7 +205,8 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
 
     titulo('SESSAO-94 · quem vê o card imprime as etiquetas dele')
     const conta = await um(`select u.nivel, u.permissoes_extra, 'producao.card.imprimir_etiquetas' = any (u.permissoes_efetivas) as tem,
-                                  (select count(*)::int from plt_privado.fn_catalogo() k where k.codigo = 'producao.card.imprimir_etiquetas') as no_catalogo
+                                  (select count(*)::int from plt_privado.fn_catalogo() k where k.codigo = 'producao.card.imprimir_etiquetas') as no_catalogo,
+                                  u.permissoes_tiradas
                              from public.plt_usuarios u where u.auth_user_id = '${OPE}'`)
     conferir(conta.tem === true, 'o operador do galpão com a chave no cargo tem a chave na conta pronta', JSON.stringify(conta))
     const ope = (await logado(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[]) as r`)).r
