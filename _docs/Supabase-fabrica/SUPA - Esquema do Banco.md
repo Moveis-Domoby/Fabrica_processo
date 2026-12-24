@@ -36,13 +36,13 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
 - [[Banco - Plataforma - Visao Geral das Tabelas plt]] (8.0 KB)
-- [[Banco - Produtos e Modelos]] (8.8 KB)
+- [[Banco - Produtos e Modelos]] (11.9 KB)
 - [[Banco - Setores Etapas e Execucao]] (13.4 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (32.5 KB)
 
-## Tabela → nota (130 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (131 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -110,6 +110,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_medicoes_web` → [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas_eventos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
+- `plt_modelo_pecas` → [[Banco - Produtos e Modelos]]
 - `plt_modelo_produtos` → [[Banco - Produtos e Modelos]]
 - `plt_modelo_versoes` → [[Banco - Produtos e Modelos]]
 - `plt_modelos` → [[Banco - Produtos e Modelos]]

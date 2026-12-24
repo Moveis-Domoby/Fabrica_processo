@@ -1396,3 +1396,9 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       (o endereço do 3D); plt_fn_modelo_carga3d_versao e _gravar (só a chave de serviço); receber, lista, detalhe e produtos
 --       recriadas da 88; a regra plt_modelos_forma3d_ler em storage.objects. Nenhum dado. O caminho da forma dos 5 entra depois
 --       pelo roteiro scripts/produtos/carga-3d-inicial.mjs — autorizado pelo dono em 23/12, 10:50.)
+-- SESSAO-93 (23/12/2026 — Fábrica › Produtos: o sistema puxa do FACTORY; 📦 no ramo):
+-- 64. 20261224130000_plt_93_pecas_do_modelo.sql  (só estrutura: a origem puxada_factory na regra da versão (validada); a
+--       tabela plt_modelo_pecas (uma linha por peça física, presa à versão, índice único versao_id+numero+copia) com a guarda
+--       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
+--       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
+--       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
