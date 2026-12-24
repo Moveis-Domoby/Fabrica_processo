@@ -48,16 +48,6 @@ export function fitasDaPeca(lados, comprimento, largura) {
   return fitas
 }
 
-/** O rótulo das fitas para a tela ("2C + 1L", "4 lados", "sem fita"). */
-export function rotuloDasFitas(fitas) {
-  if (!fitas) return 'sem fita'
-  const c = (fitas.c1 ? 1 : 0) + (fitas.c2 ? 1 : 0)
-  const l = (fitas.l1 ? 1 : 0) + (fitas.l2 ? 1 : 0)
-  if (c + l === 0) return 'sem fita'
-  if (c + l === 4) return '4 lados'
-  return [c ? `${c}C` : null, l ? `${l}L` : null].filter(Boolean).join(' + ')
-}
-
 const ordenadas = (v) => [...v].map(Number).sort((a, b) => a - b)
 
 /**

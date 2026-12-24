@@ -29215,6 +29215,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-89 · a forma 3D num arquivo próprio: a porta, a guarda (a exceção da carga), a carga do 3D, a versão que vale, quem lê o armário e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-89-forma3d.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
