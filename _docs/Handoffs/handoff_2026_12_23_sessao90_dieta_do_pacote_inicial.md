@@ -60,7 +60,7 @@ Nada no ar: tudo só no ramo (commits `a86f910` e `46f31d1` + o do cofre). **Só
 **Para o publicador (só entre 22h e 5h; fora disso: "fora da janela"):**
 1. Antes: trazer a main mais nova para a frente do ramo (se a 89 ou outra sessão subiu, uma por vez). Se aparecer atualização do banco ou função no ramo, **parar e dizer**.
 2. `npm ci` (se preciso) e `npm run build` com as variáveis públicas: a linha "JS inicial" tem de ficar abaixo de 225 KB (hoje 208,6). Conferir também `npm run medir:inicial -- --dist dist`.
-3. Subir o site (o ramo na main). ✅ ligado pela fila em 23/12/2026 22:0x (só o site; antes: lint, montagem com JS inicial 208,6 KB, roteiro de medida 208,6 KB e 1.924 testes verdes).
+3. Subir o site (o ramo na main). ✅ ligado pela fila em 23/12/2026 por volta das 22h05 (só o site; antes: lint, montagem com JS inicial 208,6 KB, roteiro de medida 208,6 KB e 1.924 testes verdes).
 4. Conferência no ar, sem login: medir o JS inicial do site publicado pelo método novo (o `index.html` publicado → o script e os `modulepreload`, gzip 9 — deve dar ~208 KB); abrir o site deslogado: tela de entrar, console sem erro.
 5. **A troca de versão:** os nomes dos pedaços mudam nesta subida. Quem estiver com o site aberto recebe o aviso de versão nova (o arquivo de versão muda) e, se pedir um pedaço que não existe mais, a recarga de uma vez da SESSAO-48 entra (os pedaços novos usam o mesmo `import()` das telas). Os pedaços da casca são baixados logo depois da abertura, então quem abriu depois da publicação já os tem.
 6. **Para o dono conferir logado:** o chat com mídia, o sino, a bolinha de tarefa e o 3D de um modelo.
