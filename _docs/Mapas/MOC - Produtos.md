@@ -2,7 +2,7 @@
 titulo: "Mapa — Produtos"
 tipo: mapa
 area: produtos
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 tags: [mapa, moc, area/produtos]
 ---
 
@@ -12,17 +12,18 @@ tags: [mapa, moc, area/produtos]
 
 **No código:** `src/paginas/ProdutosModelos.tsx` · `src/produtos/` · `supabase/functions/_shared/pacote-do-movel.ts` (o validador único e o caminho da gravação) · `supabase/functions/api/` (a porta `/modelos` e o escopo) · `scripts/produtos/` (o exemplo do pacote, a carga inicial e a carga do 3D) · `src/produtos/visualizador3d/` (o 3D, WebGL puro) · `vitrine-s88/` e `vitrine-s89/` (as telas com o banco local)
 
-**Notas da área:** [[PLT - Pacote do Movel (contrato com o Factory)]] (o contrato, o que vai para o Parizot) · [[PLT - API Aberta]] (a porta) · [[Banco - Produtos e Modelos]] (as tabelas e as portas) · [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (a tabela de produtos do Tiny, que **não se altera**)
+**Notas da área:** [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]] ("atualiza o FACTORY": atualizar → puxar → conferir → carga) · [[PLT - Pacote do Movel (contrato com o Factory)]] (o contrato, o que vai para o Parizot) · [[PLT - API Aberta]] (a porta) · [[Banco - Produtos e Modelos]] (as tabelas e as portas) · [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (a tabela de produtos do Tiny, que **não se altera**)
 
 **Onde mais:** as peças e os insumos do modelo vão morar no [[MOC - Estoque]] (etapa 2); o caminhão em [[MOC - Logistica e ROTAS]] (etapa 4); a chave do FACTORY em [[MOC - Acesso e Usuarios]].
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] — o FACTORY do PC se atualiza pelo Drive do Parizot (`scripts/factory/atualizar-do-drive/`); a receita da fila: [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]]
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] — o visualizador 3D (`src/produtos/visualizador3d/`, `src/paginas/ProdutosModelo3D.tsx`), a forma à parte (`supabase/functions/_shared/forma3d.ts`) e a carga do 3D (`scripts/produtos/carga-3d-inicial.mjs`)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (10)
+## Decisões vigentes (11)
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
@@ -34,8 +35,9 @@ tags: [mapa, moc, area/produtos]
 - [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis de detalhe|D-719]] · O 3D mora em Fábrica › Produtos, com todos os níveis de detalhe do FACTORY
 - [[D-720 - Carregar ja o 3D dos 5 moveis que tem forma pronta|D-720]] · Carregar já o 3D dos 5 móveis que têm forma pronta, nos rascunhos, sem aprovar
 - [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação
+- [[D-770 - O FACTORY do PC se atualiza pela pasta do Google Drive|D-770]] · O FACTORY do PC se atualiza pela pasta do Google Drive onde o Parizot publica
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (17)
+## Provisórias ⏳ — valem até o dono dizer o contrário (20)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -54,6 +56,9 @@ tags: [mapa, moc, area/produtos]
 - [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio
 - [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço
 - [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]] · A exceção na guarda da versão: pôr a forma onde não havia, só na carga inicial
+- [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado
+- [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui
+- [[D-773 - Guardar as 3 ultimas copias de seguranca do FACTORY|D-773]] · Guardar as 3 últimas cópias de segurança do FACTORY e só avisar das mais velhas
 
 ## Onde mais ler (só o que a demanda tocar)
 

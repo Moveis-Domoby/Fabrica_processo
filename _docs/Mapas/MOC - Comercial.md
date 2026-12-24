@@ -20,6 +20,7 @@ tags: [mapa, moc, area/comercial]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **83** · [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · [[handoff_2026_12_23_sessao83_painel_do_vendedor_clientes_e_resultados|handoff]] — 📦 no ramo (23/12, fila): Meus clientes e Meus resultados do Painel do vendedor; venda sem cancelado nem devolvido (o Dashboard comercial segue contando)
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] — 📦 entregue no ramo (09/12)
 - **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12, fila; parte 1: o Painel do vendedor e a Programação da rota anônima; o pedido de vaga na 82b)
 - **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12, fila; o pedido de vaga, a reserva com prazo e a aba da logística)
@@ -32,7 +33,7 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (18)
+## Decisões vigentes (19)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -50,10 +51,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
 - [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
+- [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
 - [[D-736 - Marcar Nao avisar exige o motivo|D-736]] · Marcar "Não avisar" exige o motivo
 - [[D-737 - O motivo do Nao avisar e uma lista com Outro|D-737]] · O motivo do "Não avisar" é uma lista com "Outro"
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (34)
+## Provisórias ⏳ — valem até o dono dizer o contrário (39)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -89,6 +91,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
 - [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média
+- [[D-728 - O dado do Painel do vendedor mora em tabelas proprias|D-728]] · O dado do Painel do vendedor mora em quatro tabelas próprias, com gatilhos próprios
+- [[D-729 - A ordem dos grupos dos pedidos em aberto e a frase da situacao|D-729]] · A ordem dos testes dos grupos dos pedidos em aberto e a frase da situação
+- [[D-730 - Novos e recompra no Painel do vendedor|D-730]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira
+- [[D-731 - Entregas no prazo do vendedor|D-731]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que…
+- [[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes
 
 ## Onde mais ler (só o que a demanda tocar)
 
