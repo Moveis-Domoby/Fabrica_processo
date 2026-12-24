@@ -85,7 +85,8 @@ export const SeloAvisoEntrega = memo(function SeloAvisoEntrega({
   // mouse ou tocar); quem programa toca e troca o motivo (ou informa o que faltou) pela janelinha
   const doNaoAvisar = !!selo && (naoAvisar || aviso?.motivo === 'nao_avisar')
   const detalhe = doNaoAvisar ? detalheDoNaoAvisar(aviso) : ''
-  const trocaMotivo = doNaoAvisar && !!naoAvisar && podeMarcar && pode('rotas.programacao.programar')
+  // depois da rodada o motivo que foi junto fica como foi: trocar só antes (o aviso ainda não saiu)
+  const trocaMotivo = doNaoAvisar && !!naoAvisar && podeMarcar && aviso?.situacao === 'agendado' && pode('rotas.programacao.programar')
   const classeSelo = cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', selo && TOM[selo.tom])
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
