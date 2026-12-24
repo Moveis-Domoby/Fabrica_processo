@@ -1405,7 +1405,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_pedidos_excluidos_tiny (plt_pedidos_excluidos_vendedor) e plt_cards (plt_cards_vendedor_entrega); as portas
 --       plt_fn_vendedor_clientes, plt_fn_vendedor_cliente e plt_fn_vendedor_resultados (authenticated, com a permissão do
 --       painel). DADO: só o preenchimento das tabelas novas (plt_privado.fn_vv_reconstruir no fim) — nada que existe muda.)
--- SESSAO-91 (23/12/2026 — "Não avisar" só com motivo; 📦 no ramo; roda depois da 64, a da 83):
+-- SESSAO-91 (23/12/2026 — "Não avisar" só com motivo; ✅ no banco real em 24/12/2026 01:43, pela fila; roda depois da 64, a da 83):
 -- 65. 20261223210000_plt_91_nao_avisar_motivo.sql  (só estrutura: plt_programacoes + nao_avisar_motivo/_texto/_por/_em com o check
 --       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
 --       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
