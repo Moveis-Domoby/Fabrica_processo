@@ -18,6 +18,7 @@ tags: [mapa, moc, area/tiny-n8n]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] — o fluxo `domoby-factory-cortes.json` (o FACTORY do Drive para a porta, só leitura, sem guardar execução; o dono importa e ativa)
 - **50** · [[SESSAO-50 - Observacao do Item Cancelar e Ocultar no PCP e Editar Endereco da Parada]] · [[handoff_2026_11_12_sessao50_observacao_cancelar_ocultar_endereco|handoff]]
 - **47** · [[SESSAO-47 - Pedido Adiantado no Tiny Data Real da Entrega Comprovantes e Painel de Tempos]] · [[handoff_2026_11_09_sessao47_pedido_adiantado_entrega_comprovantes_tempos|handoff]]
 - **44** · [[SESSAO-44 - Entrega que Volta do Tiny e Itens Novos no PCP]] · [[handoff_2026_11_04_sessao44_entrega_tiny_itens_novos|handoff]]
@@ -57,7 +58,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · Tudo o que só liga e desliga vai para um lugar só: Configurações › Sistema › Integrações
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (12)
+## Provisórias ⏳ — valem até o dono dizer o contrário (13)
 
 - [[D-212 - Itens que o Tiny muda depois da liberacao|D-212]] · Itens que o Tiny muda depois da liberação
 - [[D-214 - A volta atras no Tiny|D-214]] · A volta atrás no Tiny
@@ -71,6 +72,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-380 - A pausa entre consultas a Geoapify e as consultas por endereco|D-380]] · A pausa entre consultas à Geoapify e as consultas por endereço
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h
 - [[D-668 - A situacao da mensagem da vespera mora em Integracoes|D-668]] · A situação da mensagem da véspera mora em Integrações; a configuração dela continua em…
+- [[D-806 - O n8n leva o projeto com a pasta compartilhada como leitor|D-806]] · O n8n leva o projeto, com a pasta compartilhada como leitor
 
 ## Revisadas por outra (3) — só para a história
 

@@ -153,3 +153,14 @@ saída de uma coluna assina os dois tipos.
   tela ROTAS da própria plataforma.
 - Marcar "entregue" na plataforma não atualiza o Tiny (a automação do
   ClickUp que faz isso continua intocada — ligar os dois é decisão futura).
+
+## ↪️ SESSAO-96 — a rota dos projetos de corte (o FACTORY)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/cortes` | recebe o `.factorypcp` **inteiro no corpo** (como está no Drive), com `X-Factory-Pasta` (a pasta da tela do FACTORY, em `encodeURIComponent`; vazio = nenhuma) e `X-Factory-Hora` (a hora do arquivo, ISO). 201 versão nova (`{codigo, situacao: "nova_versao", versao, tipo, chapas, pecas, ligados}`) · 200 `repetido` (mesmo conteúdo, nada muda) · 200 `fora_do_sistema` (guardou só o código e o nome) · 413 grande demais (> 4 MB) · 422 cortado/não é JSON/outro formato/peça que não existe (com o `campo`) · 429 envios demais (60 por minuto por chave, com `tente_em_segundos`) |
+
+- **Escopo novo `cortes`** ([[D-808 - O escopo cortes na chave da API fechado nos dois sentidos|D-808]] ⏳), fechado nos dois sentidos (`supabase/functions/api/escopo.ts`): só a chave `cortes` usa `/cortes`; a chave `cortes` recebe 403 em todas as outras rotas. Sem chave → 401. O dono cria a chave em Configurações › Integrações ("Só projetos de corte (FACTORY)").
+- **O caminho:** o mesmo leitor e a mesma gravação do roteiro do PC (`supabase/functions/_shared/projeto-factory.ts`): lê e valida → classifica (número de pedido no nome; Minimarcenaria pela pasta ou pelo nome; o "JP" fica fora com a sugestão) → confere → o desenho no armário `plt-cortes` → as linhas no banco; falhou a linha, apaga o que subiu. Tabelas: [[Banco - Cortes do FACTORY]].
+- **O registro** (`corte_api`): a chave, o método, o código, o status e o resultado — **nunca o nome do projeto nem o corpo** (o da Minimarcenaria pode ter nome de cliente).
+- Quem chama: o fluxo do n8n `domoby-factory-cortes.json` e o roteiro `scripts/factory/cortes/enviar-projetos.mjs`.

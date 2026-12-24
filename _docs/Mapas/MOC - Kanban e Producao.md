@@ -18,6 +18,7 @@ tags: [mapa, moc, area/kanban-producao]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] — o corte do FACTORY no card da SECC e da CNC (`src/kanban/corte/`), a tela "Chapas" e a "chapa cortada"; formato: [[PLT - FACTORY - Formato do Projeto de Corte]]; banco: [[Banco - Cortes do FACTORY]]
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] — o destaque no mouse e a faixa da capa que rola junto
 - **73** · [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · [[handoff_2026_12_08_sessao73_capa_dos_cards|handoff]] — a capa do card e o visualizador dos anexos
 - **51** · [[SESSAO-51 - Entrega Parcial Mantem a Producao e Mover Card para o PCP]] · [[handoff_2026_11_17_sessao51_entrega_parcial_mover_pcp|handoff]]
@@ -34,7 +35,7 @@ tags: [mapa, moc, area/kanban-producao]
 - **04** · [[SESSAO-04 - Kanban Nucleo]] · [[handoff_2026_08_27_sessao04_kanban|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (23)
+## Decisões vigentes (25)
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
@@ -59,8 +60,10 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-325 - Na entrega parcial o que ainda esta na fabrica CONTINUA|D-325]] · Na entrega parcial, o que ainda está na fábrica CONTINUA em produção; "Limpar da…
 - [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
+- [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
+- [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (26)
+## Provisórias ⏳ — valem até o dono dizer o contrário (34)
 
 - [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]] · O prazo e a PRIORIDADE do card de produção
 - [[D-151 - Quem muda a prioridade|D-151]] · Quem muda a prioridade
@@ -88,6 +91,14 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello
 - [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça
 - [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia
+- [[D-802 - O projeto liga sozinho ao pedido pelo numero no nome|D-802]] · O projeto liga sozinho ao pedido pelo número no nome
+- [[D-804 - Marcar a ultima chapa nao move o card|D-804]] · Marcar a última chapa não move o card
+- [[D-805 - A Minimarcenaria aparece so na tela Chapas e na ocupacao da maquina|D-805]] · A Minimarcenaria aparece só na tela Chapas e na ocupação da máquina
+- [[D-807 - Quem marca a chapa e quem liga projeto e pedido|D-807]] · Quem marca a chapa e quem liga projeto e pedido
+- [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário
+- [[D-810 - Versao nova nunca herda marca e Conferi o que falta tira o aviso|D-810]] · Versão nova nunca herda marca; "Conferi o que falta" tira o aviso
+- [[D-811 - Qual movel e qual card e escolha a mao por enquanto|D-811]] · Qual móvel é qual card: escolha à mão, por enquanto
+- [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b
 
 ## Revisadas por outra (10) — só para a história
 

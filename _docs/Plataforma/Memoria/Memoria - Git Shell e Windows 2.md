@@ -140,3 +140,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### A-390
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
+
+### E-510
+
+- [2026-12-24] **E-510** (Claude Code, SESSAO-96 · reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) · Para rodar o gerador das permissões (`scripts/permissoes/gerar.mjs`), abri o comando com `cd "<mesa>" 2>/dev/null;` — o roteiro já se acha pelo próprio caminho (`import.meta.url`); o `cd` não fazia falta nenhuma e é proibido (regra 20). Nada quebrou, mas a sessão podia ter adotado outra pasta. → **Correção:** os comandos seguintes todos por caminho absoluto (`node "<mesa>/scripts/…"`, `npm --prefix`, `git -C`). **Lição:** roteiro do repositório que monta o caminho por `import.meta.url` roda de qualquer pasta — nunca precisa de `cd`.

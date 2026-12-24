@@ -1,0 +1,61 @@
+---
+titulo: "SESSAO-96 — diário: o corte no card"
+tipo: execucao
+data: 2026-12-24
+atualizado: 2026-12-24
+tags: [execucao, sessao, factory, corte, area/kanban-producao, area/tablet-tv, area/produtos]
+---
+
+# SESSAO-96 — diário (fila do Escritório, 23–24/12/2026)
+
+Demanda: [[SESSAO-96 - Corte no Card]] · handoff: [[handoff_2026_12_24_sessao96_corte_no_card]] · formato: [[PLT - FACTORY - Formato do Projeto de Corte]] · banco: [[Banco - Cortes do FACTORY]].
+
+## Antes de codar
+- Mesa: worktree `sessao-96-corte-no-card`, nascida de `origin/main` (07a0739d, a 95). O número 96 estava livre (91, 93, 94, 95 em outras frentes).
+- **A 94 não estava na main** (o ramo dela também não tinha atualização do banco) → a frente 5 (a etiqueta do corte) **não foi feita**: fica como **96b** ([[D-812 - A etiqueta do corte fica para a 96b|D-812]]).
+- **A 93 também não estava na main** → a sugestão "qual móvel é qual card" pela comparação das peças com o modelo não foi feita; a escolha é à mão ([[D-811 - Qual movel e qual card e escolha a mao por enquanto|D-811]]).
+- Carimbo: `20261224100000` (catálogo) e `20261224110000` (cortes), depois da 91 (`20261223210000`); a 93 e a 94 ainda não têm atualização.
+- Bateria do banco **antes** de mexer: 1 falha de tempo que já existia (SESSAO-79, "a lista sem programação" 594 ms no banco de teste — PC carregado com outras mesas) e, por causa do `&&`, as provas de permissão não rodaram.
+
+## Leitura do formato (só leitura em `G:\Meu Drive\FACTORY\Projetos`)
+- 9 projetos com `.factorypcp` (de 19 pastas). As pastas da tela ficam em `factory_pcp_pastas.json` (Minimarcenaria = 0019, 0038).
+- 3 projetos (0006, 0058, 0070) têm peças sem o contorno no lugar (`_g.cont`). A conta do lugar foi tirada do próprio arquivo: lado B espelha na largura, gira `ang`, desloca `dx, dy` — **1.381 de 1.381** peças conferidas (A-410). Depois disso, os 9 leem sem falha.
+- `_num` numera por material (o 14218 tem duas "chapa 1"): a identidade da chapa é a `ordem` na máquina; o tempo por chapa casa por número + material + espessura.
+- A pasta do FACTORY foi comparada antes e depois (lista com hora completa): **igual**.
+
+## O que foi feito (arquivos)
+- `supabase/functions/_shared/projeto-factory.ts` — o leitor, a classificação, a impressão, o material na tela, a conta do lugar, o caminho da gravação (`receberProjeto`) e a porta de verdade (`portaDoCorteDoSupabase`).
+- `supabase/functions/api/index.ts` + `escopo.ts` — `POST /cortes`, escopo `cortes` fechado nos dois sentidos, limite 60/min, registro `corte_api` sem nome nem corpo.
+- `supabase/migrations/20261224100000_plt_96_catalogo.sql` (gerada; `scripts/permissoes/gerar.mjs` aponta para ela) e `20261224110000_plt_96_cortes.sql` (6 tabelas, travas, projeções, espião, portas, `fn_quadro_cards` recriada da viva com a chave `corte`, armário `plt-cortes` com a regra).
+- `scripts/factory/cortes/enviar-projetos.mjs` (o roteiro do PC: `--seco`, `--so-dentro`, `--so <código>`, `--direto`) e `scripts/factory/cortes/exemplos/` (os dois projetos dos anexos, sem nome de cliente).
+- `_docs/Fabrica n8n/domoby-factory-cortes.json` (gerado por um roteiro de rascunho, conferido pelo teste).
+- Tela: `src/kanban/corte/` (`corte.ts`, `api.ts`, `LinhaDoCorte`, `BotaoChapas` (pedaço próprio), `PainelChapas`, `DesenhoDaChapa`, `BlocoCorteDoCard`); ligações em `CartaoUnidade`, `QuadroKanban` (a máquina pelo setor), `QuadroSetor` e `TelaSetor` (o botão), `JanelaDoCard` (o bloco); `admin/api.ts` e `PainelOutrosProgramas.tsx` (a opção da chave "Só projetos de corte").
+- Testes: `src/kanban/corte/{projetoFactory,fluxoN8n,corte}.test.ts` (61), `supabase/testes/blocos/sessao-96-cortes.mjs` (62 provas), `espiao.mjs` (as 6 tabelas na lista das outras frentes).
+- Vitrine: `vite.vitrine96.config.ts` + `vitrine-s96/` (banco local PGlite, os projetos pela porta de verdade, PIN de mentira 11/22, o sinal ao vivo do banco perguntado pelo servidor local — só no teste).
+
+## Decisões técnicas
+- O corpo da porta é o **arquivo como está** (o n8n manda o binário; o roteiro também), com a pasta e a hora em cabeçalhos — nada de montar envelope.
+- O que entra decide o banco (`plt_fn_corte_conferir`): pedido existe? Minimarcenaria? já está dentro? aceito à mão? O de fora vira só código, nome, pasta e a sugestão do JP.
+- Sem chave estrangeira para `pedidos` (como a 88 com `produtos`).
+- A marca é projeção dos fatos; a chapa só aceita mudar a marca dentro do gatilho (`plt.corte_projetando`). Tirei a coluna `cortada_fato_id` (faria ciclo chapa ↔ fato e travaria a limpeza do espião).
+- A tela "Chapas" abre **por cima** do quadro/tablet (sem endereço novo): o tablet é preso em `/tablet` e o PIN já vive lá ([[D-810 - Versao nova nunca herda marca e Conferi o que falta tira o aviso|D-810]] traz o resto).
+- O sinal ao vivo é o **mesmo canal do setor** (`fn_avisar('setor_<id>')`): a marca avisa o setor da máquina; receber/ligar avisa as duas.
+- Quem liga: `podeAlguma('producao.chapas.ligar', 'pcp.pedido.liberar')` na tela e `fn_corte_pode_ligar()` no banco (o guarda dos botões pediu a pergunta na tela).
+
+## Erros e como foram resolvidos
+- `fn_espiao_limpando()` não existe → as travas usam `old.espiao is not null and plt.espiao_limpeza = on` (o jeito da 88).
+- Bloco da bateria: nome repetido (`P18` era o pedido e o arquivo) → renomeado; conta do armário errada no teste → compara com o tamanho de antes; o sinal ao vivo sai uma vez por transação e setor → o teste zera a marca antes de medir.
+- Lint: `maxX` reatribuído dentro do `useMemo` (react-hooks) → contas depois do `map`; `Date.now()` no render da vitrine → constante.
+- Guarda dos botões: a permissão nova precisava de pergunta na tela e o `PainelChapas` grava → `usePermissao().podeAlguma`.
+- **E-510:** abri um comando com `cd` (regra 20) para rodar o gerador; nada quebrou; os seguintes por caminho absoluto.
+- O desenho no tablet: os nomes passavam da peça → o nome corta pelo espaço da peça e a medida só aparece se couber.
+
+## Testes
+- `npx tsc -b`: limpo. `npm run lint`: limpo. `npm test`: ver o handoff (217 arquivos; os 2 do guarda dos botões consertados).
+- `npm run build`: verde. `npm run medir:inicial`: **208,7 KB** (a 90 deixou 208,6; a tela "Chapas" é pedaço próprio `PainelChapas-*.js`; a linha do card entra no pedaço do quadro).
+- `node supabase/testes/so-bloco.mjs sessao-96-cortes.mjs`: **62 provas verdes**. A bateria inteira: ver o handoff.
+- Ensaio ×100 (900 projetos, 5.400 chapas): lista p50 41 ms / p95 70 ms; detalhe 6,6 ms; quadro (10 cards com corte) 7,5 ms; fora 4,9 ms; sem varredura sequencial.
+- Roteiro do PC `--seco` na pasta de verdade: 9 projetos lidos, 0 falhas; com `--so-dentro`: 5 (0019, 0038, 0054 da Minimarcenaria; 0068, 0069 de pedido).
+
+## Validação na tela (vitrine, banco local)
+Prints em `Handoffs/imagens/sessao96/`: os cards da CNC com "CNC: 0 de 4 chapas · 58 min previstos"; no tablet (1024×768) a lista com a ocupação e o selo Minimarcenaria, o projeto 14214 com "+ 1 móvel de fora do pedido", o desenho da chapa 3 (36 peças, as viradas tracejadas com "B"), o PIN, a marca "Cortada por … às 00:25" e o "Desfazer"; numa **segunda aba** (outra pessoa, outro contexto) a tela mudou sozinha depois do desfazer; no celular (390×844) os pedidos e os móveis (PCP), "Fora do sistema" e o bloco "Corte" da janela. **O site de verdade não foi testado:** sem o banco ligado, a tela "Chapas" não tem o que mostrar.
