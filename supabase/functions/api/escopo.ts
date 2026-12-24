@@ -1,6 +1,6 @@
 // ============================================================================
 // O ESCOPO DA CHAVE, FECHADO NOS DOIS SENTIDOS (SESSAO-88 · D-705; SESSAO-96 ·
-// D-786) — puro, sem Deno: a função `api` e o `npm test` usam este arquivo.
+// D-808) — puro, sem Deno: a função `api` e o `npm test` usam este arquivo.
 //
 //   leitura  → só GET nas rotas antigas (setores, etapas, cards…)
 //   escrita  → tudo nas rotas antigas

@@ -144,7 +144,7 @@ export const CATALOGO: readonly Permissao[] = [
   ]),
   // SESSAO-96: as chapas do FACTORY na SECC e na CNC. Ver e marcar "chapa cortada" é de quem
   // está no setor (vem do quadro e do PIN); ligar o projeto ao pedido é de quem libera no PCP,
-  // dos admins e de quem recebe esta (D-785 ⏳).
+  // dos admins e de quem recebe esta (D-807 ⏳).
   ...tela('producao', 'producao', 'Chapas do corte', [
     ['producao.chapas.ligar', 'Pode ligar o projeto de corte ao pedido', 'Liga e desliga o projeto do FACTORY a um pedido, diz qual móvel do projeto é qual card e aceita o que ficou fora do sistema.', 'D', ''],
   ]),

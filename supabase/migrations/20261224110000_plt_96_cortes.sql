@@ -482,7 +482,7 @@ as $$
 $$;
 revoke all on function plt_privado.fn_corte_pode_ver(text) from public, anon, authenticated;
 
--- Quem liga o projeto ao pedido: quem libera no PCP, os admins e quem recebe a permissão (D-785 ⏳).
+-- Quem liga o projeto ao pedido: quem libera no PCP, os admins e quem recebe a permissão (D-807 ⏳).
 create or replace function plt_privado.fn_corte_pode_ligar()
 returns boolean
 language sql
@@ -770,7 +770,7 @@ begin
          coalesce((select array_agg(m) from jsonb_array_elements_text(coalesce(c -> 'moveis', '[]'::jsonb)) m), '{}'),
          nullif(left(c ->> 'sobra_texto', 80), '')
     from jsonb_array_elements(p -> 'chapas') c;
-  -- liga sozinho pelo número do nome (D-781 ⏳) — o pedido existe, a ligação nunca foi desfeita à mão
+  -- liga sozinho pelo número do nome (D-802 ⏳) — o pedido existe, a ligação nunca foi desfeita à mão
   if v_tipo = 'pedido' then
     for v_ped in
       select pe.id, pe.numero from public.pedidos pe where pe.numero = any (v_nums)
@@ -894,7 +894,7 @@ begin
            order by p.recebido_em desc, p.id desc
            offset v_n limit 1) x;
 
-  -- a ocupação: o que falta cortar na máquina (a soma inclui a Minimarcenaria — D-784 ⏳)
+  -- a ocupação: o que falta cortar na máquina (a soma inclui a Minimarcenaria — D-805 ⏳)
   if p_cursor_em is null then
     select jsonb_build_object(
              'chapas', count(*), 'tempo_s', round(coalesce(sum(c.tempo_s), 0)),
@@ -1009,7 +1009,7 @@ revoke all on function public.plt_fn_chapas_projeto(bigint, text) from public, a
 grant execute on function public.plt_fn_chapas_projeto(bigint, text) to authenticated;
 
 -- "Chapa cortada" e "Desfazer": quem está no setor da máquina (no tablet, a pessoa do PIN),
--- com nome e hora. Desfazer é um fato novo. Só na versão atual. Marcar NÃO move o card (D-783 ⏳).
+-- com nome e hora. Desfazer é um fato novo. Só na versão atual. Marcar NÃO move o card (D-804 ⏳).
 create or replace function public.plt_fn_chapa_marcar(p_chapa_id bigint, p_cortada boolean, p_operador_id uuid default null)
 returns jsonb
 language plpgsql

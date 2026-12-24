@@ -47,7 +47,7 @@ import { DesenhoDaChapa } from './DesenhoDaChapa'
  * - Ao vivo pelo MESMO canal do quadro (o do setor da máquina): outra tela marcou,
  *   esta relê. Nada de relógio.
  * - No tablet, quem marca é a pessoa do PIN (com nome e hora). Marcar não move o
- *   card (D-783 ⏳). Desfazer é um fato novo.
+ *   card (D-804 ⏳). Desfazer é um fato novo.
  * - O tempo é sempre PREVISTO (o FACTORY calcula; ninguém mede).
  */
 export interface PainelChapasProps {
@@ -103,7 +103,7 @@ export function PainelChapas({ maquina, setorId, modoTablet, aberto, aoFechar }:
   const primeira = lista.data?.pages[0]
   const projetos = useMemo(() => lista.data?.pages.flatMap((p) => p.projetos) ?? [], [lista.data])
   // quem liga projeto e pedido: quem libera no PCP, os admins e quem recebe a permissão
-  // (D-785 ⏳) — a tela pergunta, e o banco confere de novo em cada porta
+  // (D-807 ⏳) — a tela pergunta, e o banco confere de novo em cada porta
   const { podeAlguma } = usePermissao()
   const podeLigar = podeAlguma('producao.chapas.ligar', 'pcp.pedido.liberar') && primeira?.pode_ligar === true
 

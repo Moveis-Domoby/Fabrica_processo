@@ -6,7 +6,7 @@ import { linhaDoCorte, type Maquina } from './corte'
 /**
  * SESSAO-96 · a linha curta do corte no card da SECC e da CNC: "CNC: 2 de 4
  * chapas · 58 min previstos". Sem projeto, nada aparece. Tudo cortado: "todas as
- * chapas cortadas" (o card NÃO se move sozinho — D-783 ⏳).
+ * chapas cortadas" (o card NÃO se move sozinho — D-804 ⏳).
  */
 export function LinhaDoCorte({
   corte,
