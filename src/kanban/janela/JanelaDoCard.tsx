@@ -84,6 +84,7 @@ const ModalTrocarPeca = lazy(() =>
 )
 import { mostraTrocar } from '../troca'
 import { AnexosDoCard } from './AnexosDoCard'
+import { BlocoCorteDoCard } from '../corte/BlocoCorteDoCard'
 import { CopiarParaOTeste } from '@/espiao/CopiarParaOTeste'
 import { FaixaDaCapa } from './FaixaDaCapa'
 import { aceitaCapa } from '../anexos/previa'
@@ -1160,6 +1161,9 @@ function LadoDoCard({
           <p className="text-sm text-texto-fraco">Sem descrição.</p>
         )}
       </section>
+
+      {/* ---------- SESSAO-96: o corte do FACTORY (só no clique) ---------- */}
+      {card.tipo === 'unidade' && card.pedido_id !== null && <BlocoCorteDoCard cardId={card.id} />}
 
       {/* ---------- anexos (↪️ SESSAO-73: já vêm na abertura) ---------- */}
       <AnexosDoCard

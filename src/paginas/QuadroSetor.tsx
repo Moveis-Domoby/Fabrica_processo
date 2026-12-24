@@ -5,6 +5,7 @@ import { Flag, KeyRound, ListChecks, Play, Plus } from 'lucide-react'
 import { Botao, Campo, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { FiltroDoQuadro } from '@/kanban/componentes/FiltroDoQuadro'
+import { BotaoChapas } from '@/kanban/corte/BotaoChapas'
 import { BotaoOrdemFila } from '@/kanban/componentes/MarcasDoCard'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { setorPinConferir } from '@/autenticacao/api'
@@ -465,6 +466,8 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
             Novo card avulso
           </Botao>
         </Pode>
+        {/* SESSAO-96: as chapas do FACTORY (só na SECC e na CNC) */}
+        <BotaoChapas setor={setor} />
         <FiltroDoQuadro
           texto={filtroQuadro.texto}
           aoMudar={filtroQuadro.mudar}

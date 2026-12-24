@@ -9,7 +9,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
-import { Suspense, lazy, useCallback, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -44,6 +44,7 @@ import { useReguaTempo } from '../useReguaTempo'
 import type { TempoVivo } from '../tempoUtil'
 import { aceitaCapa } from '../anexos/previa'
 import type { Card, Etapa, ExecucaoAberta, MotivoCancelamento, PedidoDoCard, Setor } from '../tipos'
+import { maquinaDoSetor, type Maquina } from '../corte/corte'
 
 // SESSAO-73: o visualizador dos anexos — pedaço próprio, só baixa ao tocar numa capa.
 const VisualizadorDeAnexos = lazy(() => import('../anexos/VisualizadorDeAnexos'))
@@ -104,6 +105,8 @@ export interface ContextoExecucao {
    * — `tempos`). Em execução, o card mostra este tempo, não o relógio corrido.
    */
   temposPorCard?: Map<number, TempoVivo>
+  /** SESSAO-96: a máquina do corte do setor (a CNC ou a SECC); o quadro preenche pelo setor. */
+  maquinaDoCorte?: Maquina | null
 }
 
 /**
@@ -490,6 +493,8 @@ function Coluna({
                 tempoVivo: execucao.temposPorCard?.get(card.id),
                 // SESSAO-48: na coluna que cancela, em quantos dias a peça some dela
                 diasNaColuna: cancela?.dias,
+                // SESSAO-96: a linha das chapas do FACTORY (só na SECC e na CNC)
+                maquinaDoCorte: execucao.maquinaDoCorte ?? null,
               }
               if (lote && marcados) {
                 // SESSAO-42: no modo "Montar juntos", tocar no card marca (sem arrastar nem abrir).
@@ -728,6 +733,9 @@ export function QuadroKanban({
   const terminal = setor.papel_no_fluxo === 'terminal'
   const producao = setor.papel_no_fluxo === 'producao'
   const temFila = etapas.some((e) => e.eh_fila)
+  // SESSAO-96: a CNC e a SECC mostram a linha das chapas do FACTORY nos cards
+  const maquinaDoCorte = maquinaDoSetor(setor.codigo)
+  const execucaoDoQuadro = useMemo(() => ({ ...execucao, maquinaDoCorte }), [execucao, maquinaDoCorte])
   const inicioId = producao ? etapaDeInicio(etapas)?.id : undefined
   const nomeDoSetor = new Map(setores.map((s) => [s.id, s.nome]))
 
@@ -855,7 +863,7 @@ export function QuadroKanban({
                 terminal={terminal}
                 aoConcluir={aoAbrirConcluir}
                 arrastavel={etapas.length > 0}
-                execucao={execucao}
+                execucao={execucaoDoQuadro}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
                 aoAbrirCapa={abrirCapa}
@@ -890,7 +898,7 @@ export function QuadroKanban({
                 terminal={terminal}
                 aoConcluir={aoAbrirConcluir}
                 arrastavel
-                execucao={execucao}
+                execucao={execucaoDoQuadro}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
                 aoAbrirCapa={abrirCapa}
