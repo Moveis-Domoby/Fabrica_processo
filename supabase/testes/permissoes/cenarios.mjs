@@ -93,7 +93,7 @@ export async function montarCenario(bd, { um, linhas, como, login }) {
     p_setor_id: () => C.setor.montagem, p_setor_destino_id: () => C.setor.limpeza_embalagem, p_caminhao_id: () => C.caminhao,
     p_pedido_id: () => C.noPcp.pedido, p_data: () => hoje, p_dia: () => hoje, p_rota: (f, t) => (t === 'integer' ? 1 : null),
     p_limite: () => 10, p_deslocamento: () => 0, p_usuario_id: () => `'${C.id.opSecc}'`, p_usuario: () => `'${C.id.opSecc}'`,
-    p_etiqueta_id: () => C.etiqueta, p_todos: () => 'true', p_com_removidos: () => 'true', p_texto: () => `'texto da prova'`, p_motivo: () => `'motivo da prova'`,
+    p_etiqueta_id: () => C.etiqueta, p_todos: () => 'true', p_com_removidos: () => 'true', p_texto: () => `'texto da prova'`, p_motivo: (f) => (f === 'plt_fn_programacao_nao_avisar' ? `'outro'` : `'motivo da prova'`),
     p_filters: () => `'{}'`, p_peca_id: () => C.livre, p_numero: () => C.noPcp.numero,
     p_motivo_id: (f) => (/desfazer/.test(f) ? C.motivo.desfazer_entrega : null),
   }
