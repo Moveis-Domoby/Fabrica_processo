@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**663 decisões** · 243 vigentes · 360 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-736.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**670 decisões** · 245 vigentes · 365 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-743.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -135,7 +135,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (109) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (116) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -246,6 +246,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-683 - O aviso urgente vale para os tres casos da resposta do cliente|D-683]] · O aviso urgente vale para os três casos da resposta do cliente
 - [[D-685 - Remarcar sem poder programar os outros pedidos|D-685]] · Remarcar sem poder programar os outros pedidos ⏳
 - [[D-688 - Depois de remarcado o cartao mostra quem remarcou e para que dia|D-688]] · Depois de remarcado, o cartão mostra quem remarcou e para que dia, até o "Li" ⏳
+- [[D-736 - Marcar Nao avisar exige o motivo|D-736]] · Marcar "Não avisar" exige o motivo
+- [[D-737 - O motivo do Nao avisar e uma lista com Outro|D-737]] · O motivo do "Não avisar" é uma lista com "Outro"
+- [[D-738 - O texto do Outro tem de 5 a 300 letras|D-738]] · O texto do "Outro" tem de 5 a 300 letras ⏳
+- [[D-739 - Desmarcar nao pede motivo|D-739]] · Desmarcar ("Avisar o cliente") não pede motivo ⏳
+- [[D-740 - O motivo pode ser trocado pela mesma janelinha|D-740]] · O motivo pode ser trocado pela mesma janelinha ⏳
+- [[D-741 - Os ja marcados continuam marcados com motivo nao informado|D-741]] · Os já marcados continuam marcados, com "motivo não informado" ⏳
+- [[D-742 - O motivo vai junto para o Nao avisado da vespera|D-742]] · O motivo vai junto para o "Não avisado" da véspera ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 

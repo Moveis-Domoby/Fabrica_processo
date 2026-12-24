@@ -31,7 +31,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 2]] (29.1 KB)
-- [[Banco - Logistica ROTAS e Entregas 3]] (14.9 KB)
+- [[Banco - Logistica ROTAS e Entregas 3]] (17.0 KB)
 - [[Banco - PCP e Liberacao 1]] (13.8 KB)
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
@@ -165,7 +165,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_tiny_registros` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_tiny_registros_mes` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_usuario_setores` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
-- `plt_usuarios` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Comercial]], [[Banco - Plataforma - Visao Geral das Tabelas plt]] e mais 4
+- `plt_usuarios` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Comercial]], [[Banco - Logistica ROTAS e Entregas 3]] e mais 4
 - `plt_vagas` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_vagas_fatos` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_visualizacoes` → [[Banco - Plataforma - Visao Geral das Tabelas plt]] · também em [[Banco - Tempos e Paineis]], [[Banco - Usuarios Acesso e Logs]]

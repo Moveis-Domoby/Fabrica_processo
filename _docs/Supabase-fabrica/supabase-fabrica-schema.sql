@@ -1396,3 +1396,8 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       (o endereço do 3D); plt_fn_modelo_carga3d_versao e _gravar (só a chave de serviço); receber, lista, detalhe e produtos
 --       recriadas da 88; a regra plt_modelos_forma3d_ler em storage.objects. Nenhum dado. O caminho da forma dos 5 entra depois
 --       pelo roteiro scripts/produtos/carga-3d-inicial.mjs — autorizado pelo dono em 23/12, 10:50.)
+-- SESSAO-91 (23/12/2026 — "Não avisar" só com motivo; 📦 no ramo; a 64 fica para a 83):
+-- 65. 20261223210000_plt_91_nao_avisar_motivo.sql  (só estrutura: plt_programacoes + nao_avisar_motivo/_texto/_por/_em com o check
+--       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
+--       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
+--       desmarcando; fn_logar_programacao, plt_fn_aviso_entrega_preparar e fn_aviso_selo recriadas da 80. Nenhum dado muda.)

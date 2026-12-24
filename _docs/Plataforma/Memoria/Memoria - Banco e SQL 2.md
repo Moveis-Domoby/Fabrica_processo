@@ -173,3 +173,11 @@ tags: [memoria, aprendizado, tema/banco-sql]
 ### A-360
 
 - [2026-12-18] **A-360** (Claude Code, SESSAO-86, fila) · **Função que as atualizações antigas recriam não muda de forma — o dado novo vai numa função irmã.** O catálogo de avisos (`fn_avisos_catalogo`) é recriado inteiro por umas dez atualizações, e a bateria reaplica as antigas por cima ([[Memoria - Migrations Aplicador e Ensaio 1#E-81|E-81]]): uma coluna a mais no retorno faria cada `create or replace` antigo falhar ("cannot change return type"). A urgência do tipo ficou em `plt_privado.fn_aviso_urgente(tipo)`, ao lado do catálogo, e é copiada no aviso por gatilho ([[D-692 - A urgencia mora ao lado do catalogo de avisos e e copiada|D-692]]).
+
+### E-474
+
+- [2026-12-23] **E-474** (Claude Code, SESSAO-91, fila) · **O bloco novo da bateria copiou as pessoas de teste do bloco da 80 (`insert … (papel, modulos)`) e quebrou no banco montado só uma vez** ("column papel does not exist"): as colunas antigas da pessoa saíram na 81, e o bloco da 80 só passa porque roda na bateria inteira, depois de quem reaplica as antigas. → **Correção:** bloco novo monta as pessoas pelo cargo e pelo nível (`cargo_id`, `nivel`, como o da 86) e roda primeiro sozinho (`node supabase/testes/so-bloco.mjs <bloco>`), que é o banco de hoje sem as reaplicações.
+
+### A-375
+
+- [2026-12-23] **A-375** (Claude Code, SESSAO-91, fila) · **Porta que ganha parâmetro obrigatório: a nova SEM valor padrão, a antiga recriada só para o que ainda vale.** `plt_fn_programacao_nao_avisar(card, marcar)` virou `(card, marcar, motivo, texto)`; a de dois parâmetros ficou só para desmarcar (marcar por ela é recusado). Sem padrão nos novos parâmetros não há ambiguidade de sobrecarga (nem quando a bateria reaplica a atualização antiga, que recria a de dois), e o site antigo continua desmarcando entre a subida do banco e a do site. O motivo que precisa sobreviver à saída do pedido da rota vai copiado para o aviso no momento do fato (não lido depois da programação, que se apaga ao desprogramar).
