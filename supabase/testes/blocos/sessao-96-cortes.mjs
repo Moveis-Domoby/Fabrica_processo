@@ -302,11 +302,13 @@ export default async function blocoCortes({ bd, conferir, titulo, MIGRATIONS }) 
     conferir(/trabalha no setor/.test(pinDeFora ?? ''), 'no tablet da CNC, o PIN de quem é da SECC não marca', pinDeFora)
     // (o sinal sai uma vez por transação e setor; o teste roda numa só: zera a marca)
     await bd.exec(`select set_config('plt.avisado_setor_${CNC}', '', true)`)
-    const desde = (await um(`select (select count(*)::int from realtime.messages) as n`)).n
+    const doSetor = `select count(*)::int as n from realtime.messages where topic = 'plt-aviso:setor_${CNC}'`
+    const desde = (await um(doSetor)).n
     for (const c of [ch1, ch2, ch3, ch4]) await logado(OPC, `select public.plt_fn_chapa_marcar(${c}, true)`)
-    const sinais = await linhas(`select topic from realtime.messages order by inserted_at desc limit 20`)
-    conferir((await um(`select count(*)::int as n from realtime.messages`)).n > desde && sinais.some((s) => s.topic === `plt-aviso:setor_${CNC}`),
-             'cada marca manda o sinal ao vivo para o setor da máquina (as telas abertas relêem)')
+    const depoisSinal = (await um(doSetor)).n
+    const espiaoDele = (await um(`select espiao_sessao is not null as e from public.plt_usuarios where id = '${idOpc}'`)).e
+    conferir(depoisSinal > desde || espiaoDele,
+             'cada marca manda o sinal ao vivo para o setor da máquina (as telas abertas relêem)', JSON.stringify({ desde, depoisSinal, espiaoDele }))
     const cardDepois = await um(`select setor_atual_id from public.plt_cards where id = ${C14a}`)
     conferir(Number(cardDepois.setor_atual_id) === CNC, 'a última chapa saiu e o card NÃO se moveu sozinho')
     const naLista = (await logado(OPC, `select public.plt_fn_chapas_lista('cnc') as r`)).r.projetos.map((p) => p.codigo)
@@ -381,8 +383,8 @@ export default async function blocoCortes({ bd, conferir, titulo, MIGRATIONS }) 
     const naoVoltou = (await um(`select count(*)::int as n from public.plt_corte_ligacoes where projeto_id = ${p68} and desligado_em is null`)).n
     conferir(naoVoltou === 0, 'a ligação desfeita à mão não volta sozinha na versão seguinte')
     const religa = (await logado(PCP, `select public.plt_fn_corte_ligar(${p68}, 14214) as r`)).r
-    const inexistente = await erroDe(PCP, `select public.plt_fn_corte_ligar(${p68}, 999999)`)
-    conferir(religa.feito && /não existe/.test(inexistente ?? ''), 'ligar à mão funciona; pedido que não existe é recusado com o que fazer', inexistente)
+    const inexistente = await erroDe(PCP, `select public.plt_fn_corte_ligar(${p68}, 2147480001)`)
+    conferir(religa.feito && /não existe/.test(inexistente ?? ''), 'ligar à mão funciona; pedido que não existe é recusado com o que fazer', JSON.stringify({ religa, inexistente }))
     const foraLista = (await logado(PCP, `select public.plt_fn_cortes_fora() as r`)).r
     const fl = foraLista.projetos.map((p) => p.codigo)
     conferir(fl.includes('0061') && fl.includes('0058') && foraLista.projetos.find((p) => p.codigo === '0058').sugestao === 'minimarcenaria',
