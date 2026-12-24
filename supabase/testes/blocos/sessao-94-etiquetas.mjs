@@ -110,7 +110,6 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
                        from public.plt_cargos c where c.id = u.cargo_id and u.auth_user_id in ('${OPE}', '${OUT}')`)
       await bd.exec(`set session_replication_role = origin`)
     }
-    await darAoGalpao(true)
     await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id)
                    select u.id, s.id from public.plt_usuarios u, public.plt_setores s
                     where (u.usuario, s.codigo) in (('operadorsecc94', 'secc'), ('operadormontagem94', 'montagem'))`)
@@ -204,6 +203,8 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
              'sem etiqueta, com o motivo: sem peças (com o modelo, para o atalho), sem modelo, não é móvel, não existe', JSON.stringify(r.sem_etiqueta))
 
     titulo('SESSAO-94 · quem vê o card imprime as etiquetas dele')
+    // depois de ligar a pessoa ao setor (a conversão antiga da bateria roda de novo nesse gesto)
+    await darAoGalpao(true)
     const conta = await um(`select u.nivel, u.permissoes_extra, 'producao.card.imprimir_etiquetas' = any (u.permissoes_efetivas) as tem,
                                   (select count(*)::int from plt_privado.fn_catalogo() k where k.codigo = 'producao.card.imprimir_etiquetas') as no_catalogo,
                                   u.permissoes_tiradas
