@@ -665,8 +665,8 @@ function LadoDoCard({
                 Concluir
               </Botao>
             )}
-            {/* SESSAO-94: as etiquetas de todas as peças deste móvel (quem vê o card imprime) */}
-            {card.tipo === 'unidade' && (
+            {/* SESSAO-94: as etiquetas de todas as peças deste móvel (quem vê o card e tem a chave) */}
+            {card.tipo === 'unidade' && pode(perfil, 'producao.card.imprimir_etiquetas') && (
               <Botao
                 variante="secundaria"
                 tamanho={tablet ? 'lg' : 'sm'}

@@ -1,6 +1,8 @@
 -- ============================================================================
 -- SESSAO-94 · A ETIQUETA DA PEÇA (o desenho do Parizot, com o QR abrindo o 3D).
--- Vem depois da 93 (20261224130000 — a tabela das peças `plt_modelo_pecas`).
+-- Vem depois da 93 (20261224130000 — a tabela das peças `plt_modelo_pecas`) e do
+-- catálogo da 94 (20261224135000 — a chave de imprimir, que vem antes; a porta só pergunta ao motor
+-- na hora da chamada, então a ordem entre os dois arquivos não quebra nada).
 --
 -- Só ESTRUTURA (nenhuma linha que já existe muda; o registro de cada impressão
 -- nasce do uso, pela porta de registro que já existe):
@@ -10,9 +12,10 @@
 --   2 · a porta das etiquetas `plt_fn_etiquetas_pecas(cards[], modelo)` — UMA
 --       leitura por impressão: de todos os cards marcados (até 100), o pedido, o
 --       móvel, o modelo, a versão e as peças (cada versão uma vez só, mesmo com
---       vários cards do mesmo móvel) e a lista "sem etiqueta" com o motivo. Quem
---       vê o card imprime as etiquetas dele (a régua da janela do card); pelo
---       modelo, quem tem "ver modelos";
+--       vários cards do mesmo móvel) e a lista "sem etiqueta" com o motivo. Pelos
+--       cards: a chave producao.card.imprimir_etiquetas (o catálogo, 20261224135000)
+--       e, card a card, quem vê o card (a régua da janela do card); pelo modelo,
+--       quem tem "ver modelos";
 --   3 · o 3D pelo endereço abre para QUALQUER PESSOA LOGADA (o QR da etiqueta no
 --       galpão): `plt_fn_modelo_forma3d` (recriada da 89 — a versão viva) e a
 --       regra do armário das formas deixam de pedir "ver modelos". O detalhe do
@@ -103,6 +106,11 @@ begin
                     'movel', null, 'versao_id', v_versao));
     end if;
   else
+    -- pelos cards: a chave do catálogo (nasce no Admin completo e no dono; o dono liga e desliga
+    -- por cargo) e, card a card, a régua da janela do card (quem vê o card)
+    if not plt_privado.fn_pode('producao.card.imprimir_etiquetas') then
+      raise exception 'Você não tem a permissão de imprimir as etiquetas das peças.' using errcode = 'insufficient_privilege';
+    end if;
     if coalesce(array_length(p_card_ids, 1), 0) = 0 then
       raise exception 'Marque ao menos um card.' using errcode = '22023';
     end if;

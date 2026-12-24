@@ -489,7 +489,7 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
           </Botao>
         </Pode>
         {/* SESSAO-94: marcar vários cards e imprimir as etiquetas das peças de todos */}
-        {!terminal && !marcando && (
+        {!terminal && !marcando && pode(perfil, 'producao.card.imprimir_etiquetas') && (
           <Botao
             variante="secundaria"
             icone={<Printer />}

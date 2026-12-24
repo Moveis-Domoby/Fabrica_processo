@@ -21,9 +21,12 @@ import path from 'node:path'
 import { ESQUEMA_STORAGE } from './sessao-69-permissoes.mjs'
 
 const MINHA = '20261224140000_plt_94_etiquetas.sql'
+// a chave de imprimir (o bloco da 88 reaplica o catálogo dela; o da 94 volta a valer aqui)
+const CATALOGO = '20261224135000_plt_94_catalogo.sql'
 
 export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS }) {
   titulo('SESSAO-94 · a atualização reaplica por cima da 93, duas vezes (E-81)')
+  await bd.exec(await readFile(path.join(MIGRATIONS, CATALOGO), 'utf8'))
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
   conferir(true, 'roda duas vezes seguidas sem erro')
@@ -95,6 +98,8 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
     await pessoa(OPE, 'Operador SECC 94', 'operador_producao', 'operador', 2)
     await pessoa(OUT, 'Operador Montagem 94', 'operador_producao', 'operador', 3)
     await pessoa(VEN, 'Vendedor 94', 'vendedor', 'administrativo', 4)
+    // a chave de imprimir: o Admin completo tem sozinho; os dois operadores recebem (o cargo do galpão, quando o dono ligar)
+    await bd.exec(`update public.plt_usuarios set permissoes_extra = array['producao.card.imprimir_etiquetas'] where auth_user_id in ('${OPE}', '${OUT}')`)
     await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id)
                    select u.id, s.id from public.plt_usuarios u, public.plt_setores s
                     where (u.usuario, s.codigo) in (('operadorsecc94', 'secc'), ('operadormontagem94', 'montagem'))`)
@@ -193,6 +198,14 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
     conferir(ope.moveis.length === 1 && ope.versoes[0].pecas.length === 3, 'o operador da SECC imprime o card que está na SECC')
     conferir(out.moveis.length === 0 && out.versoes.length === 0 && out.sem_etiqueta[0]?.motivo === 'nao_ve' && out.sem_etiqueta[0].pedido_numero === null,
              'o operador de outro setor: "você não vê este card" (nem o número do pedido vaza)', JSON.stringify(out))
+    // sem a chave do catálogo, a porta recusa (mesmo vendo o card); com ela de volta, passa
+    await bd.exec(`update public.plt_usuarios set permissoes_extra = '{}' where auth_user_id = '${OPE}'`)
+    const semChave = await erroDe(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
+    await bd.exec(`update public.plt_usuarios set permissoes_extra = array['producao.card.imprimir_etiquetas'] where auth_user_id = '${OPE}'`)
+    const comChave = await erroDe(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
+    const chave = await um(`select count(*)::int as n from plt_privado.fn_catalogo() where codigo = 'producao.card.imprimir_etiquetas' and nivel = 'operador' and not explicita`)
+    conferir(/permissão de imprimir as etiquetas/.test(semChave ?? '') && comChave === null && chave.n === 1,
+             'a chave do catálogo: sem ela a porta recusa (mesmo vendo o card); com ela, passa', `${semChave} | ${comChave}`)
     const anon = await comoVisitante(`select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
     conferir(/permission denied/.test(anon ?? ''), 'o visitante não chama a porta das etiquetas', anon)
     const semNada = await erroDe(ADM, `select public.plt_fn_etiquetas_pecas(null, null)`)
