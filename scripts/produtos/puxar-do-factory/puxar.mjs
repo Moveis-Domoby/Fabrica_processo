@@ -52,6 +52,28 @@ export const CATALOGO_PADRAO = path.join(RAIZ, '_escritorio/handoffs/sessao-88-a
 const FOLGA_MM = FORMA.FOLGA_MEDIDAS_MM
 const TEMPO_POR_MOVEL_MS = 180_000
 
+/**
+ * SESSAO-93 (r2) · "MEDIDA A CONFERIR": o móvel cuja forma 3D passa da altura do modelo só por causa do
+ * tampo engrossado entra com o aviso, em vez de ficar de fora — por código, um a um, conferido aqui
+ * (a folga de 15 mm dos outros não muda). A regra confere a explicação antes de aceitar: só a altura
+ * passa; a ficha da Carga bate com o modelo; o tampo da lista é engrossado (colagem E) e a sobra não
+ * passa da altura do engrossado (duas espessuras do tampo + 1 mm). Qualquer outra diferença: de fora.
+ *   b0a9bb2c · Mesa de reunião com central de carregamento: a estrutura vai até 717 mm; as réguas do
+ *   engrossado (717–732,5) e o tampo (732,5–748) levam a mesa a 748 mm; o cadastro diz 718 (a central
+ *   de carregamento fica embaixo do tampo, 653–732,5 mm: não é ela).
+ */
+export const MEDIDA_A_CONFERIR = new Set(['b0a9bb2c'])
+
+function explicaPeloEngrossado(lido, forma, doModelo, ficha) {
+  const daForma = FORMA.medidasDaForma(forma)
+  const sobra = daForma.altura - doModelo.altura
+  const soAltura = ['largura', 'profundidade'].every((k) => Math.abs(daForma[k] - doModelo[k]) <= FOLGA_MM)
+  const fichaBate = ficha && Math.abs(ficha.altura - doModelo.altura) <= FOLGA_MM
+  const tampo = (lido.pecas ?? []).find((p) => /tampo/i.test(p.nome) && p.colagem?.tipo === 'E')
+  if (!soAltura || !fichaBate || !tampo || sobra <= 0 || sobra > 2 * tampo.esp + 1) return null
+  return `medida a conferir: a forma 3D tem ${Math.round(daForma.altura)} mm de altura e o modelo ${doModelo.altura} — a diferença (${Math.round(sobra)} mm) é o tampo engrossado (as réguas coladas por baixo + o tampo), não a central`
+}
+
 function argumento(nome, padrao) {
   const i = process.argv.indexOf(nome)
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : padrao
@@ -81,15 +103,14 @@ async function listarSkp(pasta) {
 }
 
 /**
- * A versão do FACTORY: o texto do `Pluginsgreencamersao.txt` (ex.: "versão 0.1.0 · montado em
+ * A versão do FACTORY: o texto do `Plugins/greencam/versao.txt` (ex.: "versão 0.1.0 · montado em
  * 23/12/2026 20:09 · 10e86b2" — distingue uma montagem da outra). Sem ele: a do carregador
  * (greencam.rb) e a data do plugin mais novo. Não entra na impressão do conteúdo
  * (`conteudoDoPacote` tira a versão do programa): trocar só o programa não cria versão nova.
  */
 async function versaoDoFactory(pluginDir) {
   try {
-    const txt = (await readFile(path.join(pluginDir, 'versao.txt'), 'utf8')).replace(/^﻿/, '').trim().split(/?
-/)[0].trim()
+    const txt = (await readFile(path.join(pluginDir, 'versao.txt'), 'utf8')).replace(/^\uFEFF/, '').trim().split(/\r?\n/)[0].trim()
     if (txt) return txt
   } catch {
     /* sem o versao.txt: o jeito antigo */
@@ -228,7 +249,11 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
           const fora = medidasBatem(medidas, doModelo)
           if (fora.length) throw new Error(`as medidas lidas (${medidas.largura} × ${medidas.altura} × ${medidas.profundidade} mm) não batem com as do modelo (${doModelo.largura} × ${doModelo.altura} × ${doModelo.profundidade} mm) em ${fora.join(', ')} (folga de ${FOLGA_MM} mm)`)
           const daForma = FORMA.conferirMedidas(forma, doModelo)
-          if (daForma) throw new Error(daForma)
+          if (daForma) {
+            const explicado = MEDIDA_A_CONFERIR.has(codigo) ? explicaPeloEngrossado(lido, forma, doModelo, f) : null
+            if (!explicado) throw new Error(daForma)
+            r.medida_a_conferir = explicado
+          }
         }
 
         // a versão: o que já está na saída decide (o mesmo conteúdo fica como estava)
@@ -263,7 +288,7 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
           medidas_mm: medidas,
           peso_kg: peso,
           bytes,
-          avisos,
+          avisos: r.medida_a_conferir ? [r.medida_a_conferir, ...avisos] : avisos,
         })
       } catch (e) {
         r.ok = false
@@ -294,6 +319,7 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
     mudaram: lidos.filter((r) => r.situacao === 'mudou').length,
     iguais: lidos.filter((r) => r.situacao === 'igual').length,
     soma_pecas: lidos.reduce((s, r) => s + r.pecas, 0),
+    medida_a_conferir: lidos.filter((r) => r.medida_a_conferir).map(({ codigo, nome, medida_a_conferir }) => ({ codigo, nome, aviso: medida_a_conferir })),
     tempo_total_s: Math.round((Date.now() - t0) / 100) / 10,
     falhas: resultados.filter((r) => !r.ok).map(({ codigo, nome, arquivo, motivo }) => ({ codigo, nome, arquivo, motivo })),
     moveis: resultados,
