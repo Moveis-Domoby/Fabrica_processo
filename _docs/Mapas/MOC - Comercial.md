@@ -33,7 +33,7 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (17)
+## Decisões vigentes (19)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -52,6 +52,8 @@ tags: [mapa, moc, area/comercial]
 - [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
+- [[D-736 - Marcar Nao avisar exige o motivo|D-736]] · Marcar "Não avisar" exige o motivo
+- [[D-737 - O motivo do Nao avisar e uma lista com Outro|D-737]] · O motivo do "Não avisar" é uma lista com "Outro"
 
 ## Provisórias ⏳ — valem até o dono dizer o contrário (39)
 

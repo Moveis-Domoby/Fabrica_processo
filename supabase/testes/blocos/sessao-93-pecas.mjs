@@ -247,7 +247,7 @@ export default async function blocoPecas({ bd, conferir, titulo, MIGRATIONS }) {
     const v0Depois = await impV0()
     const ligDepois = await impLig()
     const aprov = (await um(`select count(*)::int as n from public.plt_modelo_versoes where situacao = 'aprovada'`)).n
-    conferir(v0Depois.h === v0Antes.h && v0Depois.n === pacotes.length && ligDepois.h === ligAntes.h && ligDepois.n === 2 && aprov === 0,
+    conferir(v0Depois.h === v0Antes.h && v0Depois.n === pacotes.length && ligDepois.h === ligAntes.h && ligDepois.n === ligAntes.n && ligAntes.n === Math.min(2, pacotes.length) && aprov === 0,
              'as versões 0 e as ligações ficam iguais; nada aprovado')
 
     titulo('SESSAO-93 · a guarda: as peças nascem com a versão e não mudam')

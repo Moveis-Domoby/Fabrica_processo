@@ -243,3 +243,23 @@ describe('auditoria — rótulos', () => {
     expect(rotuloDoMotivo('manual')).toBe('Rodada pedida à mão')
   })
 })
+
+describe('auditoria — o motivo do "Não avisar" (SESSAO-91)', () => {
+  it('a linha diz o motivo; o detalhe mostra o motivo e o anterior, sem o código', () => {
+    expect(rotuloDaAcao('aviso_entrega_nao_avisar', { card_id: 1, motivo_texto: 'Cliente pediu para não receber mensagem' })).toBe(
+      'Marcou um pedido para não avisar o cliente · motivo: Cliente pediu para não receber mensagem',
+    )
+    expect(rotuloDaAcao('aviso_entrega_nao_avisar_motivo', { motivo_texto: 'Outro: Vai buscar na loja', motivo_antes: 'motivo não informado' })).toBe(
+      'Trocou o motivo de não avisar o cliente · motivo: Outro: Vai buscar na loja',
+    )
+    expect(rotuloDaAcao('aviso_entrega_nao_avisar', { card_id: 1 })).toBe('Marcou um pedido para não avisar o cliente')
+    expect(rotuloDaAcao('aviso_entrega_avisar', { motivo_antes: 'Número sem WhatsApp ou errado' })).toBe('Voltou a avisar o cliente de um pedido')
+    const d = detalhesDoContexto({ card_id: 1, data: '2026-12-24', nao_avisar_motivo: 'outro', motivo_texto: 'Outro: Vai buscar', motivo_antes: 'Cliente pediu para não receber mensagem' })
+    expect(d).toEqual([
+      { rotulo: 'Data', valor: '2026-12-24' },
+      { rotulo: 'Motivo', valor: 'Outro: Vai buscar' },
+      { rotulo: 'Motivo anterior', valor: 'Cliente pediu para não receber mensagem' },
+    ])
+    expect(grupoDaAcao('aviso_entrega_nao_avisar_motivo')).toBe('rotas')
+  })
+})
