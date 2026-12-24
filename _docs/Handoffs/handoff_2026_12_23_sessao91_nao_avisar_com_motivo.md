@@ -8,7 +8,7 @@ tags: [handoff, sessao, sessao-91, area/logistica-rotas]
 
 # 📋 Handoff — 23/12/2026 — SESSAO-91 · "Não avisar" só com motivo
 
-Demanda: [[SESSAO-91 - Nao Avisar So com Motivo]] · diário: [[SESSAO-91]] · mapa: [[MOC - Logistica e ROTAS]]. Feita pela fila no ramo `sessao-91-nao-avisar-com-motivo` (da main `55833fe`, com a 89 e a 90). **Nada aplicado, nada publicado, nenhuma mensagem enviada.**
+Demanda: [[SESSAO-91 - Nao Avisar So com Motivo]] · diário: [[SESSAO-91]] · mapa: [[MOC - Logistica e ROTAS]]. Feita pela fila no ramo `sessao-91-nao-avisar-com-motivo` (da main `55833fe`, com a 89 e a 90; na rodada 2, de 24/12, juntada à main `07a0739` — com a 83 no ar e a 95 — sem conflito pendente). **Nada aplicado, nada publicado, nenhuma mensagem enviada.**
 
 ## 1. O que o dono pediu
 
@@ -61,7 +61,7 @@ Provisórias (⏳): [[D-738 - O texto do Outro tem de 5 a 300 letras|D-738]] (5 
 
 **Só entre 22h e 5h** (fora disso: parar, "fora da janela"). **Nunca entre 18h e 18h40** (a véspera roda às 18h15). **Nunca** marcar, desmarcar ou trocar motivo de pedido real, nem rodar a véspera à mão.
 
-0. **Condições:** gerente aprovou; main trazida; lint, build, `npm test` e a bateria verdes. Se a 83 ainda não subiu, tudo bem (o carimbo desta é depois do dela; as duas não mexem nas mesmas coisas).
+0. **Condições:** gerente aprovou; main trazida; lint, build, `npm test` e a bateria verdes. A 83 já está no ar (banco ligado em 23/12, 22:53); o carimbo desta é depois do dela e as duas não mexem nas mesmas coisas. A main já está juntada neste ramo (rodada 2): se a main andar de novo, juntar e rodar a bateria antes.
 1. **Banco — só `20261223210000_plt_91_nao_avisar_motivo.sql`** (`--so`).
    - **Dados: nenhum muda.** Só estrutura (colunas novas vazias, uma regra, um índice, funções). Não precisa de autorização de dado.
    - **Antes (só leitura; diferente → parar):** o corpo vivo, com fim de linha normalizado, igual ao da origem — `plt_fn_programacao_nao_avisar(bigint,boolean)` ← `20261211370000`; `plt_fn_aviso_entrega_preparar(boolean,boolean)`, `plt_privado.fn_aviso_selo(bigint,date,boolean)` e `plt_privado.fn_logar_programacao()` ← `20261211100000`. Anotar: `select count(*) filter (where nao_avisar) as marcados, md5(string_agg(card_id||':'||nao_avisar, ',' order by card_id)) from plt_programacoes` e `select count(*) from plt_avisos_entrega`. Hoje deve dar 12 marcados (ou o número que estiver — anote).
@@ -82,6 +82,17 @@ Demanda, linha na Ordem, diário, 7 decisões, [[Memoria - Banco e SQL 2#E-474|E
 
 ## 9. Testes e verificador
 
+**Rodada 2 (24/12, com a main nova junto — a 83 no ar e a 95; a atualização da 91 roda depois da da 83):**
+- lint ✅ · build ✅ · testes ✅ **215 arquivos / 1.957 testes** · JS inicial **208,7 KB**.
+- Bateria do banco, os quatro roteiros um a um: permissões ✅ **207** (6.950 chamadas da matriz) · espião ✅ **109** · varredura de escrita do espião ✅ **38** · atualizações **3.761 ✔**, com o bloco da 83 e o da 91 (30, todos ✔; "Já programadas" ×100 em 50 ms) verdes.
+- **3 ✘, nenhum desta sessão:**
+  - a lista "sem programação" da 79 (tempo, a de sempre);
+  - a lista de pedidos de vaga da 82b (tempo: p95 50,9 ms × teto 50);
+  - o painel de tempos da 38 ("o líder vê o tempo que não conta, no dia"). Este depende do relógio: a prova pausa 30 min para trás e, rodada logo depois da meia-noite, a pausa cai no dia anterior. Passou em todas as rodadas de 23/12 com o mesmo código (a junção só acrescentou a linha do bloco da 83 na bateria), e a 91 não toca no tempo de produção.
+- Na primeira rodada de 24/12 caiu também o limite do código de gravação da 68 (janela de 30 s, relógio); na segunda passou.
+- Verificador do cofre: gerar e conferir → ✅ zero erro (24 avisos, todos de antes).
+
+**Rodada 1 (23/12, antes da junção):**
 - lint ✅ · tsc ✅ · testes ✅ **213 arquivos / 1.934 testes** · build ✅ · JS inicial **208,7 KB**.
 - **Bateria do banco**, os quatro roteiros um a um:
   - permissões ✅ **207 conferências** (6.848 chamadas da matriz);
