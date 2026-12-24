@@ -1411,3 +1411,10 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
 --       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
 --       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
+-- SESSAO-94 (24/12/2026 — a etiqueta da peça, com o QR abrindo o 3D; 📦 no ramo, sobe depois da 93):
+-- 65. 20261224140000_plt_94_etiquetas.sql  (só estrutura: plt_privado.fn_modelo_versao_das_pecas (a aprovada com peças;
+--       sem ela, a mais nova com peças); a porta plt_fn_etiquetas_pecas(p_card_ids bigint[], p_modelo_id bigint) —
+--       authenticated, uma leitura por impressão, até 100 cards, quem vê o card (fn_pode_ver_card) ou "ver modelos" pelo
+--       modelo; plt_fn_modelo_forma3d recriada da 89 pedindo só cadastro ativo (não mais "ver modelos") e a regra do armário
+--       plt_modelos_forma3d_ler recriada sem o "ver modelos". Nenhum dado; o registro de cada impressão
+--       (pecas_etiquetas_impressas) nasce do uso, pela porta de registro que já existe.)

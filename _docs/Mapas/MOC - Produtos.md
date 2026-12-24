@@ -18,13 +18,14 @@ tags: [mapa, moc, area/produtos]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] — a etiqueta da peça no desenho do Parizot (`src/produtos/etiquetas/`: os textos em `montar.ts`, o desenho em mm em `desenho.ts`, o QR em `qr.ts`, a página de impressão em `imprimir.ts`, a janela em `ModalEtiquetas.tsx`), a porta `plt_fn_etiquetas_pecas` e o 3D pelo endereço para qualquer pessoa logada; a vitrine `vitrine-s94/`
 - **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] — o puxador do FACTORY (`scripts/produtos/puxar-do-factory/`: roda o leitor do FACTORY no PC do dono, sobre uma cópia, com a trava de só leitura), o contrato 1.1 (a colagem), as peças no banco (`plt_modelo_pecas`), a carga dos móveis puxados (`scripts/produtos/carga-puxada-factory.mjs`), a lista de peças (`src/produtos/componentes/ListaDePecas.tsx`) e o "Aprovar os selecionados"
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] — o FACTORY do PC se atualiza pelo Drive do Parizot (`scripts/factory/atualizar-do-drive/`); a receita da fila: [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]]
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] — o visualizador 3D (`src/produtos/visualizador3d/`, `src/paginas/ProdutosModelo3D.tsx`), a forma à parte (`supabase/functions/_shared/forma3d.ts`) e a carga do 3D (`scripts/produtos/carga-3d-inicial.mjs`)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (13)
+## Decisões vigentes (15)
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
@@ -39,8 +40,10 @@ tags: [mapa, moc, area/produtos]
 - [[D-750 - O sistema puxa os dados do FACTORY rodando o codigo dele no PC do dono|D-750]] · O sistema puxa os dados do FACTORY rodando o código dele no PC do dono
 - [[D-751 - A fila roda o leitor do FACTORY no PC do dono para os 69 moveis DOMOBY|D-751]] · A fila roda o leitor do FACTORY no PC do dono para os 69 móveis DOMOBY
 - [[D-770 - O FACTORY do PC se atualiza pela pasta do Google Drive|D-770]] · O FACTORY do PC se atualiza pela pasta do Google Drive onde o Parizot publica
+- [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
+- [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (26)
+## Provisórias ⏳ — valem até o dono dizer o contrário (34)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -68,6 +71,14 @@ tags: [mapa, moc, area/produtos]
 - [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado
 - [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui
 - [[D-773 - Guardar as 3 ultimas copias de seguranca do FACTORY|D-773]] · Guardar as 3 últimas cópias de segurança do FACTORY e só avisar das mais velhas
+- [[D-792 - O topo da etiqueta e o pedido ou Reposicao sem o nome do cliente|D-792]] · O topo da etiqueta: o pedido ou "Reposição", sem o nome do cliente
+- [[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] · A etiqueta usa a versão aprovada; sem ela, a mais nova com peças, com aviso na tela
+- [[D-794 - Onde se imprime a etiqueta no card no quadro do setor e no modelo|D-794]] · Onde se imprime a etiqueta: no card, no quadro do setor (vários cards) e no modelo
+- [[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] · O 3D pelo endereço (o QR) abre para qualquer pessoa logada
+- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
+- [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem…
+- [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos
+- [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC)
 
 ## Onde mais ler (só o que a demanda tocar)
 

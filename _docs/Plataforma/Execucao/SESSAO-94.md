@@ -1,0 +1,85 @@
+---
+titulo: "Diário — SESSAO-94 (a etiqueta da peça)"
+tipo: execucao
+sessao: 94
+data: 2026-12-24
+tags: [execucao, area/produtos, area/kanban, etiqueta]
+---
+
+# 🛠️ SESSAO-94 — A etiqueta da peça (diário)
+
+Demanda: [[SESSAO-94 - Etiqueta da Peca]] · handoff: [[handoff_2026_12_24_sessao94_etiqueta_da_peca]] · mapas: [[MOC - Produtos]] · [[MOC - Kanban e Producao]] · banco: [[Banco - Produtos e Modelos]]
+
+Fila do Escritório, 23/12 23h10 → 24/12 ~01h. Ramo `sessao-94-etiqueta-da-peca`, nascido da main `db142cd3` (a da 83). O número 94 estava livre (a 93, a 95 e a 96 existiam; a 94 não estava na Ordem).
+
+## Leitura
+
+`CLAUDE.md`, Regras de Ouro, o pedido (2×), os anexos (`LEIA.md`, a foto do dono, as 6 etiquetas de 16/12, `etiquetas-do-factory.js` e `cor-e-marca-do-material.js` — só para o desenho: tamanhos, posições, o resumo da fita, o desenho dos lados e a numeração da colagem), o pedido da 93, a saída dela (`sessao-93-saida/`, as fitas vêm como `"19x045branco tx"`), [[Banco - Produtos e Modelos]], a migration da 89 (a porta do 3D e a regra do armário), `fn_pode_ver_card` viva (`20261211120000`), a janela do card, o quadro do setor, `telas.ts` e o guarda de rotas.
+
+## Frente 1 — a etiqueta, o QR, a impressão e os botões (commit `665dc479`)
+
+- `src/produtos/etiquetas/montar.ts`: os textos (a cor e a marca pelo fim do código; o conflito de cor **na impressão**; a fita: cor em minúsculas, "2C + 1L · C1 C2 L1", a medida para o rodapé, várias medidas com os lados; a colagem D1/E1 por móvel na ordem das peças; o endereço do QR; o topo "PEDIDO n"/"REPOSIÇÃO"/vazio; o rodapé "Pedido n · **peça N** de M · fita"). O tubo leva etiqueta sem o bloco da fita.
+- `desenho.ts`: as posições em mm do "Completa" (100 × 50, margem 3, topo 2,7 mm, traço, rodapé 2,5 mm, QR 26 mm, a coluna do meio com nome 6,2 / medidas 4,4 / material 3 / fita 9,5 que encolhe junto; a caixa preta da altura do nome + medidas; a caixa vazada da colagem). A largura do texto é medida num `canvas` com a mesma letra (Segoe UI/Arial); nos testes, pelo número de letras. A faixa do código de barras só ocupa lugar com `codigoDeBarras` (a 96 desenha as barras); máquina, chapa e código entram no rodapé quando vierem.
+- `qr.ts`: `qrcode-generator` 2.0.4 (MIT, ~11 KB comprimida, dependência nova pequena, autorizada no pedido), correção M, margem de 1 módulo, módulos seguidos viram um retângulo; o mesmo texto é guardado (30 cards do mesmo móvel não recalculam).
+- `imprimir.ts`: a página (rolo `@page 100mm 50mm` margem 0, uma por página; A4 em grade 2 × 5 com margem 4 mm, 10 por folha, tracejado), o aviso de cima; a janela abre **no toque** (aberta depois de esperar, o navegador bloqueia) e chama a impressão depois da letra pronta.
+- `ModalEtiquetas.tsx` (pedaço próprio com o QR, só no clique): uma leitura, o resumo, o aviso "Este modelo ainda não foi aprovado", "Sem etiqueta" com o motivo e o atalho para Modelos (só para quem vê modelos), a escolha do papel (lembrada no aparelho) e o registro `pecas_etiquetas_impressas` no toque em Imprimir.
+- Botões: "Etiquetas das peças" na janela do card `unidade` (`JanelaDoCard.tsx`); "Etiquetas" no quadro do setor de produção (`QuadroSetor.tsx`) com `MarcacaoDoQuadro` em `QuadroKanban.tsx` (todas as colunas; só o card do móvel; até 100; sai na ordem do quadro); "Etiquetas das peças" no detalhe do modelo.
+- O 3D: `telas.ts` deixa a rota do 3D `livre`; a tela esconde "Lista de modelos" de quem não vê modelos.
+- Auditoria: o rótulo "Imprimiu as etiquetas das peças" e os nomes das chaves do registro (`src/auditoria/rotulos.ts`).
+
+## A 93 (merge `6d5a2904`) e a main (merge `8891430f`)
+
+A 93 gravou as peças em commit às ~23h40 (frentes 2 e 3). Juntei o ramo dela: conflitos só no esquema, na bateria e nos índices do cofre — a 93 nasceu da main da 90 e eu da main da 83 ([[Memoria - Git Shell e Windows 2#E-500|E-500]]); fiquei com os dois lados e refiz os índices. As colunas de `plt_modelo_pecas` batem com as que a porta usa. Depois juntei a main nova (a 95): conflitos só de acréscimo (Ordem, mapas, lições, índices).
+
+## Frente 2 — o banco (`20261224140000_plt_94_etiquetas.sql`) e a bateria
+
+- `plt_privado.fn_modelo_versao_das_pecas`, `plt_fn_etiquetas_pecas` (laço pelos cards na ordem pedida; a régua da janela do card; cada versão uma vez; as peças num `jsonb_agg` só no fim), `plt_fn_modelo_forma3d` recriada da 89 (a versão viva — a 93 não a tocou) e a regra do armário recriada sem o "ver modelos".
+- Bloco `supabase/testes/blocos/sessao-94-etiquetas.mjs` (reaplica a minha duas vezes — o bloco da 89 reaplica a dela fora da transação, então a minha tem de voltar a valer). 26 conferências verdes no bloco sozinho (`node supabase/testes/so-bloco.mjs sessao-94-etiquetas.mjs`).
+- Erro no caminho: o card do pedido nasce sozinho com o pedido (gatilho) — inserir de novo bateu no `plt_cards_pedido_unico`; o teste passou a buscá-lo.
+- Primeiro ensaio: o modelo do produto saiu por varredura na ligação com 103 linhas (o planejador escolhe varrer tabela pequena); com as ligações ×100 (8.700) sai pelo índice.
+
+### Ensaio ×100 (banco local, PGlite)
+
+| Caso | jsonb (1ª versão) | json (a final) | resposta |
+|---|---|---|---|
+| 1 card, 30 peças | 11–12 ms | 11 ms | 9 KB |
+| 30 cards, 900 etiquetas | 58–67 ms | 51 ms | 257 KB |
+| 100 cards (o teto), 3.000 etiquetas | 202–275 ms (432 com a máquina ocupada) | 141 ms (máx 162) | 856 KB |
+
+A 1ª versão montava a resposta em jsonb; na bateria inteira, com a vitrine e outra bateria rodando juntas, os 100 cards passaram de 300 ms. Trocar para json (o jsonb ordena e confere as chaves de cada um dos 3.000 objetos; a tela só lê) baixou para 141 ms.
+
+### Bateria inteira
+
+1ª rodada (com a vitrine e o vitest rodando juntos na máquina): 3 falhas, nenhuma da 94 — SESSAO-68 (a janela de 30 s do código vencido, depende do relógio), SESSAO-79 (a lista "sem programação" a 349 ms com a máquina ocupada) e SESSAO-93 ("as versões 0 e as ligações ficam iguais": sem a pasta de saída da 93, o bloco monta **um** pacote e espera **duas** ligações). 2ª rodada com a máquina livre e `SAIDA_93` apontada: ver o handoff.
+
+## Vitrine (`vitrine-s94/`, `vite.vitrine94.config.ts`, porta 5194)
+
+O quadro da SECC, a janela do card, Modelos e o 3D de verdade com o banco local: a carga inicial (69), a carga puxada da 93 (68 móveis, 1.036 peças), o Aparador aprovado, cinco móveis do Tiny ligados (Aparador, Mesa executiva com colagem, Armário Multiuso com 3D, Mesa de reunião só com o rascunho, um sem modelo) num pedido 99401 na SECC e uma reposição. Pessoas: `?eu=adm` · `?eu=ope` (operador da SECC) · `?eu=ven` (vendedora).
+`ANEXOS_88=<…>/sessao-88-anexos SAIDA_93=<…>/sessao-93-saida npx vite --config vite.vitrine94.config.ts --port 5194`
+
+Conferido: 4 aberturas da janela = 4 chamadas da porta (uma leitura por impressão); 3 registros na Auditoria com quem, os cards ou o modelo, os pedidos, quantas, os sem etiqueta e o papel; a ordem do quadro (marquei de baixo para cima, saiu de cima para baixo); o 3D pelo endereço como operador e como vendedora (sem "ver modelos"), com a peça marcada; Modelos fechado para a vendedora.
+
+### O QR lido por programa ([[Memoria - Git Shell e Windows 2#A-400|A-400]])
+
+`jsQR` + `pngjs` numa pasta de rascunho fora do repositório, a etiqueta pronta com zoom 3:
+- Aparador, peça 1 → `…/fabrica/produtos/modelos/a4dba40c/3d?versao=1&peca=1`
+- Mesa executiva, peça 2 (E1) → `…/75213882/3d?versao=1&peca=2` — o 3D marca "Regua em pe 1.360 × 50 × 15,5", a mesma da etiqueta
+- Armário Multiuso, peça 6 → `…/8ed8c55b/3d?versao=1&peca=6` — o 3D marca "Painel horizontal"
+
+### Tempo até a janela de impressão (navegador da mesa, servidor de desenvolvimento, sem minificar)
+
+- 1 card (12 peças), do toque ao `print()`: **0,67 s** (inclui 0,3 s de espera proposital pela letra).
+- 1 card com 30 peças: 0,2 s para montar e desenhar a página.
+- 30 cards com 900 etiquetas (30 modelos diferentes, 900 QR diferentes): **3,4 s** na 1ª vez (2,7 s gerando os QR), **1,2 s** na 2ª (QR guardados). Mais a leitura do banco (~60 ms no ensaio).
+
+## Pacote
+
+JS inicial **208,8 KB** (`npm run medir:inicial`; a 90 deixou 208,6 — os +0,2 KB são a linha da rota do 3D na lista de telas, que fica na casca). O pedaço `ModalEtiquetas` (a janela, a etiqueta e o QR) tem **14,5 KB** comprimidos e só baixa no clique.
+
+## O modo tablet
+
+A conta do tablet vive presa ao `/tablet` (`CASA_DO_MODO.tablet.rotas` em `src/permissoes/telas.ts` só tem essa rota, por igualdade exata): ela **não abre** o endereço do QR — o guarda devolve para o `/tablet`. Recomendação: não abrir. O QR é lido pela câmera do celular de cada pessoa, que abre o navegador dela com o login dela; o tablet do setor continua sem navegação (D-06/D-28). Se o dono quiser o 3D no tablet, o caminho é um botão "Ver em 3D" dentro da janela do card do tablet (com volta para o quadro), não a rota solta.
+
+## Rastros
+
+Nenhum registro no banco de produção: toda a validação foi na vitrine (banco local, apagado quando o servidor parou). Os prints ficaram na pasta da mesa (fora dos commits) e os escolhidos em `Handoffs/imagens/sessao94/`.

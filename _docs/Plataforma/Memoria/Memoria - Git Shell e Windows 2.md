@@ -137,6 +137,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-480
 
 - [2026-12-23] **E-480** (Claude Code, SESSAO-93, fila) · **Gerar migration com `String.replace` de JavaScript come metade dos `$$`.** Montei a atualização da 93 colando as funções vivas da 88/89 num molde com `molde.replace('--@MARCA@', textoDaFuncao)`: na substituição, `$$` vira `$` (é um padrão especial do `replace`), e o PGlite recusou o `$;` no fim da função. **Correção:** colar com função (`s.replace(marca, () => texto)`) ou `split(marca).join(texto)` — e conferir a contagem de `$$` do arquivo gerado antes de rodar a bateria.
+
 ### E-490
 
 - [2026-12-23] **E-490** (Claude Code, SESSAO-95, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd` em quatro comandos de leitura** (na pasta do Drive para tirar a lista de arquivos, no FACTORY para contar os tipos, na própria mesa para rodar o roteiro e, por fim, no cofre: esse último fez o app adotar `_docs/` como pasta de trabalho). Sem estrago (só leitura; nada foi gravado fora da mesa e do FACTORY). E um `mk(){…}` em Bash com o texto das decisões entre aspas duplas morreu nas crases (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo), deixando três notas pela metade — refeitas pela ferramenta de escrita. **Correção:** `find "<pasta>" -printf` com o caminho inteiro (e `sed` para encurtar), `node <caminho absoluto>` e `git -C`; texto de nota com crase vai sempre pela ferramenta de escrita.
@@ -144,3 +145,12 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### A-390
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
+
+### E-500
+
+- [2026-12-24] **E-500** (Claude Code, SESSAO-94, fila) · **Juntar o ramo da sessão vizinha que nasceu de uma main mais velha dá conflito em arquivos que nenhuma das duas mexeu.** A 94 nasceu da main da 83 e a 93 da main da 90: o merge da 93 conflitou no esquema, na bateria do banco e nos índices do cofre (a 83 e a 93 escreveram no mesmo fim de arquivo). Não é erro de ninguém, mas parece. **Correção:** antes do merge, `git log --oneline <base>..<ramo>` e `git merge-base` para saber de onde ele veio; nos blocos que só acrescentam (o fim do esquema, a lista de blocos da bateria, a Ordem, os mapas), ficam os dois lados; os índices gerados se refazem com `verificar.mjs --gerar` depois de resolver.
+
+### A-400
+
+- [2026-12-24] **A-400** (Claude Code, SESSAO-94, fila) · **Provar o QR impresso lendo a imagem com um programa, não a olho.** A etiqueta pronta (a página de impressão de verdade, no navegador da mesa) com `document.body.style.zoom = '3'` (≈ 290 pontos por polegada, perto da impressora de 203) → print de cada etiqueta → `jsQR` + `pngjs` numa pasta de rascunho fora do repositório (nenhuma dependência nova no projeto) → o texto lido é comparado com o endereço esperado (modelo, versão, peça) e o endereço é aberto na vitrine para ver a peça marcada. Sem o zoom, a 1×, o QR de 26 mm tem ~2,6 px por módulo — perto do limite do leitor.
+

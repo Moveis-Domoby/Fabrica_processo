@@ -54,7 +54,7 @@ comment on function plt_privado.fn_modelo_versao_das_pecas(bigint) is
 --          sem_etiqueta: [{card_id, pedido_numero, movel, motivo, modelo}]}
 -- motivo: sem_modelo · sem_pecas · nao_e_movel · nao_ve · nao_existe
 create or replace function public.plt_fn_etiquetas_pecas(p_card_ids bigint[] default null, p_modelo_id bigint default null)
-returns jsonb
+returns json
 language plpgsql stable
 security definer
 set search_path = public, pg_temp
@@ -162,14 +162,16 @@ begin
     end loop;
   end if;
 
-  return jsonb_build_object(
+  -- a resposta em json (não jsonb): com 3.000 peças, montar json é várias vezes mais barato
+  -- (o jsonb ordena e confere as chaves de cada objeto); a tela só lê
+  return json_build_object(
     'moveis', v_moveis,
     'versoes', coalesce((
-      select jsonb_agg(jsonb_build_object(
+      select json_agg(json_build_object(
                'id', v.id, 'versao', v.versao, 'situacao', v.situacao,
-               'modelo', jsonb_build_object('id', m.id, 'codigo', m.codigo, 'nome', m.nome),
+               'modelo', json_build_object('id', m.id, 'codigo', m.codigo, 'nome', m.nome),
                'pecas', coalesce((
-                 select jsonb_agg(jsonb_build_object(
+                 select json_agg(json_build_object(
                           'numero', p.numero, 'copia', p.copia, 'nome', p.nome, 'tipo', p.tipo,
                           'comprimento_mm', p.comprimento_mm, 'largura_mm', p.largura_mm, 'espessura_mm', p.espessura_mm,
                           'perfil', p.perfil, 'parede_mm', p.parede_mm, 'material', p.material, 'veio', p.veio,
@@ -177,11 +179,11 @@ begin
                           'colagem_tipo', p.colagem_tipo, 'colagem_par', p.colagem_par)
                           order by p.numero, p.copia)
                    from public.plt_modelo_pecas p
-                  where p.versao_id = v.id and (p.espiao is null or p.espiao = v_espiao)), '[]'::jsonb))
+                  where p.versao_id = v.id and (p.espiao is null or p.espiao = v_espiao)), '[]'::json))
              order by array_position(v_versoes, v.id))
         from public.plt_modelo_versoes v
         join public.plt_modelos m on m.id = v.modelo_id
-       where v.id = any (v_versoes)), '[]'::jsonb),
+       where v.id = any (v_versoes)), '[]'::json),
     'sem_etiqueta', v_sem);
 end;
 $$;

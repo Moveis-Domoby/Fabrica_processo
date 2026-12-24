@@ -17,6 +17,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (publicada pela 76c)
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila)
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar
+- **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] · [[SESSAO-94|diário]] — 📦 no ramo (sobe depois da 93)
 - **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] · [[SESSAO-93|diário]] — 📦 no ramo
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] · [[SESSAO-95|diário]] — 📦 no ramo
 - **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] · [[SESSAO-90|diário]] — 📦 no ramo
