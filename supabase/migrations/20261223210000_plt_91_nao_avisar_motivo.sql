@@ -248,6 +248,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+-- RECRIADA DEPOIS DA TROCA (SESSAO-91): só desmarca; marcar exige o motivo, pela porta de quatro parâmetros (a mesma permissão)
 begin
   if plt_privado.fn_usuario_atual() is null or not plt_privado.fn_pode('rotas.programacao.programar') then
     raise exception 'Você não tem a permissão de programar um pedido.' using errcode = 'insufficient_privilege';
