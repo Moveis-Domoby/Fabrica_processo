@@ -194,6 +194,9 @@ export function CENARIOS(C) {
   const TIME = ['gestor', 'admin']
   const alvo = `'${C.id.opMontagem}'`
   return {
+    // SESSAO-96: ligar o projeto de corte ao pedido (a lista "Fora do sistema" é da mesma regra;
+    // quem libera no PCP também abre — D-807)
+    'producao.chapas.ligar': { porta: 'plt_fn_cortes_fora', sql: `select public.plt_fn_cortes_fora() is not null as v`, grupo: ['pcp.pedido.liberar'] },
     'producao.quadro.ver': { porta: 'plt_fn_quadro_setor', sql: `select public.plt_fn_quadro_setor(${S.montagem}, 10) is not null as v`, grupo: ['producao.quadro.ver_todos'] },
     'producao.quadro.ver_todos': { porta: 'plt_fn_quadro_setor', antes: foraDoSetor, sql: `select public.plt_fn_quadro_setor(${S.montagem}, 10) is not null as v`, grupo: ['producao.setor.qualquer'] },
     'producao.quadro.espiar_pin': servidor('espiar_pin'),

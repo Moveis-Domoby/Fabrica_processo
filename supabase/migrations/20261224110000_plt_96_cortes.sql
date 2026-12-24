@@ -1379,6 +1379,7 @@ CREATE OR REPLACE FUNCTION plt_privado.fn_quadro_cards(p_ids bigint[])
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+  -- RECRIADA DEPOIS DA TROCA (SESSAO-96: a chave `corte`; A-326 — a trava da 75 aceita)
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', c.id, 'espiao', c.espiao is not null, 'tipo', c.tipo, 'pedido_id', c.pedido_id, 'card_pai_id', c.card_pai_id,
            'item_seq', c.item_seq, 'item_codigo', c.item_codigo, 'item_descricao', c.item_descricao,
