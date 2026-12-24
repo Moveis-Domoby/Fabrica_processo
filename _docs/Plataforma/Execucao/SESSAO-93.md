@@ -47,3 +47,8 @@ Demanda: [[SESSAO-93 - Produtos - Puxar do Factory]] · handoff: [[handoff_2026_
 - `npm test`: ver o reporte (os novos: `src/produtos/puxarDoFactory.test.ts`).
 - Bateria do banco: bloco `supabase/testes/blocos/sessao-93-pecas.mjs` (30 provas) — com `SAIDA_93` apontando a saída, carrega os 68 pacotes de verdade. 1ª bateria inteira (com o puxador rodando junto) falhou num teto de tempo da SESSAO-79 (331 ms); a 2ª, com a máquina parada: ver o reporte.
 - Desempenho: peças da versão p50 5,7 ms / 5,0 ms (175 mil peças, pelo índice); lista com `pendente_id` 39,9 ms. Tela: 1 leitura por "Ver as peças" e por "Ver mais"; 1 por "Aprovar os selecionados"; nenhum relógio, nenhum `postgres_changes`.
+
+## Resultado final dos testes (24/12, ~00:30)
+- `tsc` e `npm run lint`: limpos · `npm test`: **213 arquivos, 1.932 testes** verdes · `npm run build`: verde; **JS inicial 208,7 KB** (a 90 entregou 208,6; +0,1 KB do texto novo da origem); o pedaço da tela de modelos 9,1 KB comprimido.
+- Bateria do banco: o bloco da 93 (30 provas) verde com os 68 pacotes de verdade; a única falha da bateria inteira foi o teto de tempo da lista "sem programação" da SESSAO-79 (610 ms; já caía antes, registrado pela 91 — oscila com outras filas usando a máquina: 26 processos do Node no PC). As provas de permissão: 1ª rodada caiu em 2 conferências da entrega do dia por virar a meia-noite no meio do teste; rodada de novo às 00:1x: **207 conferências verdes** (a main também verde na mesma hora). Espião: **109 verdes** (a prova "sem tabela nova" ganhou a tabela das peças na lista de outras frentes, como a 88 fez) · escrita do espião: 38 verdes.
+- Retrato final de `C:\FACTORY-dev` igual ao das 23:31 (depois da última atualização de terceiros); nenhum `%APPDATA%\GreenCAM` criado.
