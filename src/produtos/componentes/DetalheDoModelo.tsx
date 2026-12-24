@@ -21,6 +21,7 @@ import { quando } from '../formatar'
 import type { EstadoDoEndereco3d } from '@/paginas/ProdutosModelo3D'
 import { Miniatura, SituacaoDoModelo } from './comuns'
 import { LigarProdutos } from './LigarProdutos'
+import { ListaDePecas } from './ListaDePecas'
 import { UnirModelo } from './UnirModelo'
 
 const num = (n: number, casas = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas })
@@ -105,6 +106,8 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
     d ? { conhecido: { modelo: { id: d.modelo.id, codigo: d.modelo.codigo, nome: d.modelo.nome, foto: d.modelo.foto }, versao_existe: true, forma3d: f } } : undefined
   const titulo = d ? d.modelo.nome : 'Modelo'
   const diferencas = d?.pendente ? compararResumos(d.aprovada?.resumo ?? null, d.pendente.resumo) : []
+  // SESSAO-93: as peças da versão que está em jogo (a que espera; senão a que vale; senão a última)
+  const daLista = d ? [d.pendente, d.aprovada, d.ultima].find((v) => v && v.resumo.pecas.linhas > 0) ?? null : null
 
   return (
     <Modal aberto aoFechar={(aberto) => !aberto && aoFechar()} titulo={titulo} tamanho="tela">
@@ -218,6 +221,17 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                 </p>
               )}
             </section>
+          )}
+
+          {daLista && (
+            <ListaDePecas
+              key={daLista.id}
+              versaoId={daLista.id}
+              versao={daLista.versao}
+              codigo={d.modelo.codigo}
+              total={daLista.resumo.pecas.total}
+              com3d={Boolean(daLista.forma3d)}
+            />
           )}
 
           <section aria-label="Produtos do Tiny ligados" className="flex flex-col gap-2">
