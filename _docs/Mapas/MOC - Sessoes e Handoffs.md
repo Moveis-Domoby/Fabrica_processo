@@ -17,6 +17,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (publicada pela 76c)
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila)
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar
+- **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] · [[SESSAO-95|diário]] — 📦 no ramo
 - **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] · [[SESSAO-90|diário]] — 📦 no ramo
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] · [[SESSAO-89|diário]] — ✅ no ar (23/12)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — ✅ no ar (23/12)
@@ -100,13 +101,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - [[handoff_2026_09_30_ajuste_fotos_tiny_automaticas|30/09 · ajuste fotos tiny automaticas]]
 - [[handoff_2026_09_30_ajuste_fotos_tiny|30/09 · ajuste fotos tiny]]
 - [[handoff_2026_09_30_ajuste_estoque_2|30/09 · ajuste estoque 2]]
-- [[handoff_2026_09_28_ajuste_painel_pcp_como_o_quadro|28/09 · ajuste painel pcp como o quadro]]
-- [[handoff_2026_09_28_ajuste_gaveta_menu_celular|28/09 · ajuste gaveta menu celular]]
-- [[handoff_2026_09_28_ajuste_frete_fora_da_producao|28/09 · ajuste frete fora da producao]]
-- [[handoff_2026_09_28_ajuste_estoque_contagem_top20|28/09 · ajuste estoque contagem top20]]
-- [[handoff_2026_08_17_automacao_entregue|17/08 · automacao entregue]]
-- [[handoff_2026_08_13_migracao_n8n|13/08 · migracao n8n]]
-- [[continuidade_bloco_noturno|continuidade bloco noturno]]
+- de 13/08 a 28/09: [[Sessoes e Handoffs - ajustes de ago-set 2026]]
 
 ## Ver também
 
