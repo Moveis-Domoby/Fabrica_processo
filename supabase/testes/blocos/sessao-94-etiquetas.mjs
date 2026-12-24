@@ -98,8 +98,10 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
     await pessoa(OPE, 'Operador SECC 94', 'operador_producao', 'operador', 2)
     await pessoa(OUT, 'Operador Montagem 94', 'operador_producao', 'operador', 3)
     await pessoa(VEN, 'Vendedor 94', 'vendedor', 'administrativo', 4)
-    // a chave de imprimir: o Admin completo tem sozinho; os dois operadores recebem (o cargo do galpão, quando o dono ligar)
-    await bd.exec(`update public.plt_usuarios set permissoes_extra = array['producao.card.imprimir_etiquetas'] where auth_user_id in ('${OPE}', '${OUT}')`)
+    // a chave de imprimir: o Admin completo tem sozinho; o cargo do galpão recebe aqui (como ficaria com a opção 1 do dono —
+    // pelo cargo, não pelo ajuste da pessoa: na bateria inteira uma regra antiga regrava o ajuste)
+    const darAoGalpao = (sim) => bd.exec(`update public.plt_cargos set permissoes = ${sim ? "array_append(array_remove(permissoes, 'producao.card.imprimir_etiquetas'), 'producao.card.imprimir_etiquetas')" : "array_remove(permissoes, 'producao.card.imprimir_etiquetas')"} where tipo = 'cargo' and chave = 'operador_producao'`)
+    await darAoGalpao(true)
     await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id)
                    select u.id, s.id from public.plt_usuarios u, public.plt_setores s
                     where (u.usuario, s.codigo) in (('operadorsecc94', 'secc'), ('operadormontagem94', 'montagem'))`)
@@ -193,15 +195,19 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
              'sem etiqueta, com o motivo: sem peças (com o modelo, para o atalho), sem modelo, não é móvel, não existe', JSON.stringify(r.sem_etiqueta))
 
     titulo('SESSAO-94 · quem vê o card imprime as etiquetas dele')
+    const conta = await um(`select u.nivel, u.permissoes_extra, 'producao.card.imprimir_etiquetas' = any (u.permissoes_efetivas) as tem,
+                                  (select count(*)::int from plt_privado.fn_catalogo() k where k.codigo = 'producao.card.imprimir_etiquetas') as no_catalogo
+                             from public.plt_usuarios u where u.auth_user_id = '${OPE}'`)
+    conferir(conta.tem === true, 'o operador do galpão com a chave no cargo tem a chave na conta pronta', JSON.stringify(conta))
     const ope = (await logado(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[]) as r`)).r
     const out = (await logado(OUT, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[]) as r`)).r
     conferir(ope.moveis.length === 1 && ope.versoes[0].pecas.length === 3, 'o operador da SECC imprime o card que está na SECC')
     conferir(out.moveis.length === 0 && out.versoes.length === 0 && out.sem_etiqueta[0]?.motivo === 'nao_ve' && out.sem_etiqueta[0].pedido_numero === null,
              'o operador de outro setor: "você não vê este card" (nem o número do pedido vaza)', JSON.stringify(out))
     // sem a chave do catálogo, a porta recusa (mesmo vendo o card); com ela de volta, passa
-    await bd.exec(`update public.plt_usuarios set permissoes_extra = '{}' where auth_user_id = '${OPE}'`)
+    await darAoGalpao(false)
     const semChave = await erroDe(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
-    await bd.exec(`update public.plt_usuarios set permissoes_extra = array['producao.card.imprimir_etiquetas'] where auth_user_id = '${OPE}'`)
+    await darAoGalpao(true)
     const comChave = await erroDe(OPE, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
     const chave = await um(`select count(*)::int as n from plt_privado.fn_catalogo() where codigo = 'producao.card.imprimir_etiquetas' and nivel = 'operador' and not explicita`)
     conferir(/permissão de imprimir as etiquetas/.test(semChave ?? '') && comChave === null && chave.n === 1,
