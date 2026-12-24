@@ -18,8 +18,9 @@ tags: [decisao, area/produtos, provisoria, factory]
 2. **O comprimento é o sentido do veio** (regra 3 do contrato): quando o FACTORY diz que o veio corre na menor medida, as duas trocam. Assim as fitas "C" e "L" batem com o rótulo do próprio FACTORY (C = lados do comprimento).
 3. **As fitas** vão para c1/c2 ou l1/l2 pela medida de cada borda com fita, lida da geometria da chapa.
 4. **Os tubos** (não estão na forma 3D) ganham os números depois das chapas; a parede é a estimativa do próprio FACTORY (1,2 mm).
-5. **As medidas e o peso** saem da ficha da Carga do FACTORY; o móvel cuja medida (ou a da forma 3D) passa de 15 mm da do modelo fica de fora com o motivo.
+5. **As medidas e o peso** saem da ficha da Carga do FACTORY; o móvel cuja medida (ou a da forma 3D) passa de 15 mm da do modelo fica de fora com o motivo. **Exceção, um a um, por código (rodada 2):** a Mesa de reunião com central de carregamento entra com "medida a conferir" — a regra confere antes que a sobra é só na altura, a ficha bate e o tampo é engrossado (as réguas + o tampo); o pacote leva a altura montada (748). Perguntado ao dono no chat (24/12, 00:49), sem resposta: é reversível (nada se aprova; tirar o código da lista a deixa de fora de novo).
 6. **Ferragens:** o leitor não dá a lista; vão vazias. **Consumo:** os metros de fita por fita, somados das bordas.
 7. **A pasta do FACTORY nunca é tocada:** os dados e o plugin são copiados para uma pasta provisória (apagada no fim) e o leitor roda com um APPDATA só dele.
+8. **A versão do FACTORY** (o texto do `versao.txt`) vai no resumo e no pacote, fora da impressão do conteúdo.
 
 Demanda: [[SESSAO-93 - Produtos - Puxar do Factory]] · handoff: [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory]] · diário: [[SESSAO-93]] · mapa: [[MOC - Produtos]].

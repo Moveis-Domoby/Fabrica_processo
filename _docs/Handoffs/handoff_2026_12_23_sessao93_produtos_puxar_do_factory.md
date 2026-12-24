@@ -14,7 +14,7 @@ Demanda: [[SESSAO-93 - Produtos - Puxar do Factory]] · diário (o detalhe técn
 23/12, 22:25: "coloca na fila para etiquetar todas as peças da forma como ele fez e rodar as outras peças em 3D, só tem 5 por enquanto"; 22:35: "A fila roda o leitor no seu PC" e "de lá nós apenas vamos sugando os dados com o que eu for atualizando aqui no pc com o código dele". **Primeira de duas** (a 94 é a etiqueta).
 
 ## 2. O que foi feito
-- **O puxador** (`scripts/produtos/puxar-do-factory/`): roda o leitor do próprio FACTORY no PC do dono, sobre uma cópia provisória da pasta de dados e do plugin (o FACTORY nunca é tocado), com a trava de só leitura dele ligada, um processo por móvel. Tira de cada móvel a lista de peças (uma por peça física: medidas, material, veio, fitas, furos e rasgos, a colagem D/E com o par), a forma 3D, as medidas e o peso (a ficha da Carga do FACTORY), os tubos. **68 de 69 lidos** (1.036 peças) em 2 min 43 s. De fora: **Mesa de reunião com central de carregamento** (a forma 3D tem 748 mm de altura e o modelo 718).
+- **O puxador** (`scripts/produtos/puxar-do-factory/`): roda o leitor do próprio FACTORY no PC do dono, sobre uma cópia provisória da pasta de dados e do plugin (o FACTORY nunca é tocado), com a trava de só leitura dele ligada, um processo por móvel. Tira de cada móvel a lista de peças (uma por peça física: medidas, material, veio, fitas, furos e rasgos, a colagem D/E com o par), a forma 3D, as medidas e o peso (a ficha da Carga do FACTORY), os tubos. **Os 69 lidos** (1.054 peças) em menos de 3 min, com o FACTORY "versão 0.1.0 · montado em 23/12/2026 20:09 · 10e86b2" (gravado no resumo). A **Mesa de reunião com central de carregamento** entra com o aviso **"medida a conferir"**: a forma 3D tem 748 mm de altura e o cadastro 718 — conferido peça a peça, a diferença é o tampo engrossado (a estrutura vai a 717 mm, as réguas coladas por baixo e o tampo levam a 748), não a central de carregamento (que fica embaixo do tampo, de 653 a 732,5 mm). Só ela tem essa exceção; a folga de 15 mm dos outros não mudou.
 - **O número da peça** é o da forma 3D — o que vai na etiqueta e no QR; cada peça física tem o seu (as gavetas iguais também). **Provado nos 5 que já tinham 3D:** os 127 números batem com o 3D que já está no sistema.
 - **Rodar de novo não estraga nada:** o que não mudou fica igual (a carga responde "repetido"); o que mudou vira a próxima versão. Provado de verdade: a biblioteca do FACTORY foi atualizada no meio da sessão e só os 3 closets que mudaram viraram versão nova.
 - **O contrato 1.1:** a colagem (duplado/engrossado) opcional; o pacote da 1 continua aceito.
@@ -26,20 +26,20 @@ Demanda: [[SESSAO-93 - Produtos - Puxar do Factory]] · diário (o detalhe técn
 ![Peças com colagem](imagens/sessao93/05-detalhe-lista-de-pecas-colagem.png) ![Peça 6 no 3D](imagens/sessao93/06-3d-versao-nova-peca-6-marcada.png) ![Celular lista](imagens/sessao93/07-celular-390-esperando-com-selecao.png) ![Celular peças](imagens/sessao93/08-celular-390-pecas-do-closet.png)
 
 ## 3. Como testar, passo a passo (depois de ligado — item 6)
-1. **Fábrica › Produtos › Modelos:** aparece "68 modelos esperando aprovação". Toque **Com 3D**: 68 (os 5 de antes + os novos), cada um com o selo "3D".
+1. **Fábrica › Produtos › Modelos:** aparece "69 modelos esperando aprovação". Toque **Com 3D**: 69 (os 5 de antes + os novos), cada um com o selo "3D".
 2. Abra a **Mesa Executiva em L** → **Ver as peças**: 27 peças; as réguas e os tampos com **E1** e **E2** (engrossado, par 1 e 2); as fitas como "2L", "1C", "4 lados"; os tubos no fim.
 3. Toque **no 3D** na peça 6: abre o 3D com o **tampo de 1.360 × 600** marcado e o selo "Esperando aprovação · versão 1".
 4. Abra 2 outros móveis em 3D (um closet com gavetas: dois toques na gaveta abre).
 5. Na lista de versões do detalhe: "Versão 1 · Esperando aprovação · **Puxada do FACTORY**"; a "versão 0" continua lá, rascunho.
-6. Filtro **Esperando aprovação** → marque 2 modelos → **Aprovar os selecionados (2)** → **Aprovar**: aviso "2 modelos aprovados"; o contador cai para 66; no detalhe de cada um, "Aprovada" com o seu nome.
+6. Filtro **Esperando aprovação** → marque 2 modelos → **Aprovar os selecionados (2)** → **Aprovar**: aviso "2 modelos aprovados"; o contador cai para 67; no detalhe de cada um, "Aprovada" com o seu nome.
 7. No celular: as caixas de marcar e a lista de peças cabem na tela.
 
 ## 4. Critérios de aceite
-- ✅ O puxador roda nesta máquina e lê 68 de 69 (o que ficou de fora, com o motivo); o resumo traz as peças e o tempo de cada um (`_escritorio/handoffs/sessao-93-saida/resumo.json`).
+- ✅ O puxador roda nesta máquina e lê os 69 (a mesa de reunião com o aviso "medida a conferir"); o resumo traz as peças e o tempo de cada um (`_escritorio/handoffs/sessao-93-saida/resumo.json`).
 - ✅ Nos 5 com 3D, cada número da lista é a peça marcada no 3D (`conferir-numeros.mjs`; e o teste do montador).
 - ✅ Os pacotes passam pelo validador da porta; o 1.1 aceita a colagem e o pacote da 1 continua aceito (bateria + teste).
 - ✅ As peças viram linhas presas à versão, com índice; a guarda barra mudar, apagar e pôr peça depois; a versão continua imutável (bateria).
-- ✅ A carga no ensaio (os 68 pacotes de verdade) grava as versões "Esperando aprovação"; de novo, nada muda; as versões 0 e as ligações iguais (bateria).
+- ✅ A carga no ensaio (os 69 pacotes de verdade) grava as versões "Esperando aprovação"; de novo, nada muda; as versões 0 e as ligações iguais (bateria).
 - ✅ O detalhe mostra a lista de peças com fitas e colagem; o 3D dos novos abre com o selo (prints 05, 06, 08 — vitrine local).
 - ✅ "Aprovar os selecionados" com o mesmo registro do aprovar de um (bateria + prints 02–04).
 - ✅ Nada gravado em `C:\FACTORY-dev` nem no `%APPDATA%` do dono: retrato antes/depois das rodadas finais igual (`cmp`); as duas mudanças no FACTORY durante a sessão foram do Cowork e do roteiro do Drive, com cópia de segurança e LEIA lá (detalhe no diário).
@@ -68,9 +68,9 @@ Depois, também: `select count(*) from public.plt_modelo_pecas` = **0**; `select
 
 **3 · Site** — depois do banco e da função.
 
-**4 · Carga** — **dado autorizado pelo dono em 23/12/2026, 22:25 ("rodar as outras peças em 3D") e 22:35 ("A fila roda o leitor no seu PC")**: grava uma versão nova por móvel lido (68), "Esperando aprovação", com as peças e a forma 3D (+ os arquivos no armário privado e 68 linhas no registro). Não toca as versões 0, as ligações, nada aprovado. Na pasta principal, com as duas variáveis no ambiente (nunca à vista), **uma vez**:
-`node scripts/produtos/carga-puxada-factory.mjs --seco` (esperado: "Novos: 68 · já existiam: 0 · conflitos: 0 · recusados: 0 · peças a gravar: 1036") e depois sem `--seco` (esperado: "Novos: 68 … peças gravadas: 1036"). Conferir:
-`select count(*) from plt_modelo_versoes where origem = 'puxada_factory' and situacao = 'pendente'` = **68** · `select count(*) from plt_modelo_versoes where situacao = 'aprovada'` = 0 · o md5 das versões 0 (`... where versao = 0`) igual ao de antes · as 87 ligações com o mesmo md5 · `select count(distinct modelo_id) from plt_modelo_versoes where forma3d_caminho is not null` = **68** (o "Com 3D": os 5 de antes estão entre os 68) · `select count(*) from plt_modelo_pecas` = **1036** (a soma do resumo).
+**4 · Carga** — **dado autorizado pelo dono em 23/12/2026, 22:25 ("rodar as outras peças em 3D") e 22:35 ("A fila roda o leitor no seu PC")**: grava uma versão nova por móvel lido (69), "Esperando aprovação", com as peças e a forma 3D (+ os arquivos no armário privado e 69 linhas no registro). Não toca as versões 0, as ligações, nada aprovado. Na pasta principal, com as duas variáveis no ambiente (nunca à vista), **uma vez**:
+`node scripts/produtos/carga-puxada-factory.mjs --seco` (esperado: "Novos: 69 · já existiam: 0 · conflitos: 0 · recusados: 0 · peças a gravar: 1054") e depois sem `--seco` (esperado: "Novos: 69 … peças gravadas: 1054"). Conferir:
+`select count(*) from plt_modelo_versoes where origem = 'puxada_factory' and situacao = 'pendente'` = **69** · `select count(*) from plt_modelo_versoes where situacao = 'aprovada'` = 0 · o md5 das versões 0 (`... where versao = 0`) igual ao de antes · as ligações com o mesmo número e md5 de antes (87 em 23/12 à tarde; o dono ligou mais dois closets às 23:23 — vale o número anotado antes) · `select count(distinct modelo_id) from plt_modelo_versoes where forma3d_caminho is not null` = **69** (o "Com 3D": os 5 de antes estão entre os 69) · `select count(*) from plt_modelo_pecas` = **1054** (a soma do resumo).
 
 **Conferência no ar** (sem login): o site abre na tela de entrar, sem erro no console. **Para o dono conferir logado:** "Com 3D" com os novos · abrir 3 móveis em 3D · a lista de peças de um · aprovar os selecionados (item 3).
 
@@ -82,13 +82,15 @@ O dono troca o código ou a biblioteca no PC e pede à fila: **"puxa de novo os 
 "Ver as peças" e "Ver mais": 1 leitura por clique (50 por vez, teto 100 no banco); "Aprovar os selecionados": 1. Nada no JS inicial (a tela de modelos é um pedaço próprio). Ensaio ×100 (175 mil peças): peças da versão p50 5,7 ms pelo índice; lista 39,9 ms. Nenhum relógio, nenhum `postgres_changes`.
 
 ## 9. Ficou pendente
-- A **Mesa de reunião com central de carregamento**: a forma 3D passa 30 mm da altura do modelo — o dono (ou o Parizot) diz se a medida do modelo é que está velha.
+- A **Mesa de reunião com central de carregamento** entra com "medida a conferir" (altura 748 no pacote; o cadastro diz 718): o dono (ou o Parizot) confirma a altura. Perguntado no chat às 00:49 de 24/12, sem resposta até o fim.
+- **Os 3 closets que estão na CNC** (comparação biblioteca de antes × de depois das 23:05): ver o diário — os rasgos de fundo não mudaram (7 × 8 mm nos de fundo de 6,5 mm; 3,5 × 5 mm no de fundo de 3 mm).
+- **Tubos e o 3D:** os tubos têm número na lista (depois das chapas), mas não existem no 3D — o QR de um tubo, na etiqueta da 94, não tem peça para marcar no 3D.
 - **Ferragens**: o leitor não dá a lista; a versão vai sem elas (o consumo de fita vai).
 - **A parede dos tubos** é a estimativa do FACTORY (1,2 mm).
 - O **vídeo** no tablet e a conferência no ar, logado (só o dono).
 
 ### Aguardando decisão do dono
-As provisórias do item 5 — principalmente: entrar "Esperando aprovação", o aprovar em lote, e o que fazer com a mesa de reunião.
+As provisórias do item 5 — principalmente: entrar "Esperando aprovação", o aprovar em lote, e a altura da mesa de reunião.
 
 ### Próximo passo sugerido
-Ligar (item 6), aprovar os 68 conferindo alguns no 3D, e seguir para a etiqueta da peça (a 94), que lê estas peças.
+Ligar (item 6), aprovar os 69 conferindo alguns no 3D, e seguir para a etiqueta da peça (a 94), que lê estas peças.
