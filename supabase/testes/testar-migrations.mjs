@@ -29219,6 +29219,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-94 · a etiqueta da peça: a porta das etiquetas (a ordem, cada versão uma vez, o sem etiqueta, quem vê o card, pelo modelo), o 3D para quem está logado (a porta e o armário) e o ensaio ×100 de 1, 30 e 100 cards
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-94-etiquetas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
