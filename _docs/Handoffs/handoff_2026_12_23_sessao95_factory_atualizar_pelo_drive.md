@@ -54,6 +54,7 @@ Não há tela: é um comando da fila. Na pasta do repositório (caminhos absolut
 
 - **Banco, funções, site:** nada. O site sai igual.
 - **No PC do dono (autorizado pelas frases acima):** `C:\FACTORY-dev\Dados\GreenCAM` atualizada (46 arquivos), `C:\FACTORY-dev\atualizacao-do-drive.json` (a anotação) e a cópia `_antes-da-atualizacao-2026-12-23-230551\`. Nada no Drive, no `%APPDATA%` ou no SketchUp.
+- ✅ ligado pela fila em 23/12/2026, 23:35 — roteiro e cofre juntados à main (banco e funções: nada a ligar).
 - **Para o publicador:** só juntar o roteiro e o cofre à main, na janela das 22h às 5h, com a main mais nova e o portão de novo (a 93, se estiver esperando, vai primeiro). Conferência no ar, sem login: o site abre na tela de entrar, sem erro no console. Não há o que ligar no banco nem nas funções; o comando não grava dado de ninguém.
 
 ## 7. Desempenho
