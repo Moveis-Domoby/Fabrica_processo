@@ -24,6 +24,7 @@ Demanda: [[SESSAO-93 - Produtos - Puxar do Factory]] · diário (o detalhe técn
 
 ![Com 3D](imagens/sessao93/01-lista-filtro-com-3d.png) ![Selecionados](imagens/sessao93/02-esperando-dois-selecionados.png) ![Confirmar](imagens/sessao93/03-confirmar-aprovar-selecionados.png) ![Aprovados](imagens/sessao93/04-aprovados-em-lote.png)
 ![Peças com colagem](imagens/sessao93/05-detalhe-lista-de-pecas-colagem.png) ![Peça 6 no 3D](imagens/sessao93/06-3d-versao-nova-peca-6-marcada.png) ![Celular lista](imagens/sessao93/07-celular-390-esperando-com-selecao.png) ![Celular peças](imagens/sessao93/08-celular-390-pecas-do-closet.png)
+![Material legível](imagens/sessao93/10-r2-lista-de-pecas-material.png)
 
 ## 3. Como testar, passo a passo (depois de ligado — item 6)
 1. **Fábrica › Produtos › Modelos:** aparece "68 modelos esperando aprovação". Toque **Com 3D**: 68 (os 5 de antes + os novos), cada um com o selo "3D".
