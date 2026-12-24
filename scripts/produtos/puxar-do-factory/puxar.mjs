@@ -242,7 +242,7 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
         // as medidas e o peso: a ficha da Carga do FACTORY; conferidas com as do modelo (15 mm)
         const f = lido.ficha
         if (!f && !c) throw new Error(`sem as medidas: a ficha da Carga do FACTORY falhou (${lido.erro_ficha ?? 'sem motivo'}) e o móvel não está no catálogo`)
-        const medidas = f ? { largura: f.largura, altura: f.altura, profundidade: f.profundidade } : { largura: c.largura_mm, altura: c.altura_mm, profundidade: c.profundidade_mm }
+        let medidas = f ? { largura: f.largura, altura: f.altura, profundidade: f.profundidade } : { largura: c.largura_mm, altura: c.altura_mm, profundidade: c.profundidade_mm }
         const peso = f ? f.kg : c.peso_kg
         if (c) {
           const doModelo = { largura: c.largura_mm, altura: c.altura_mm, profundidade: c.profundidade_mm }
@@ -253,6 +253,8 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
             const explicado = MEDIDA_A_CONFERIR.has(codigo) ? explicaPeloEngrossado(lido, forma, doModelo, f) : null
             if (!explicado) throw new Error(daForma)
             r.medida_a_conferir = explicado
+            // a altura que vai no pacote é a do móvel montado (com o tampo engrossado), a da forma 3D
+            medidas = { ...medidas, altura: Math.round(FORMA.medidasDaForma(forma).altura) }
           }
         }
 
