@@ -158,3 +158,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-24] **E-501** (Claude Code, SESSAO-94 r2, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` (e um `cd` numa subshell) num comando que rodava a bateria em segundo plano.** Sem estrago (os caminhos eram absolutos e o app avisou que a pasta não mudou), mas a regra é nenhum `cd`. **Correção:** rodar `node <caminho absoluto>` direto — o roteiro acha a raiz pelo próprio arquivo, não pela pasta de onde foi chamado.
 
+### A-401
+
+- [2026-12-24] **A-401** (Claude Code, SESSAO-94 r2, fila) · **Permissão nova na bateria inteira: a pessoa criada no meio dela nasce com a chave como "tirada".** A conversão antiga (só da bateria; o banco de verdade a apagou na SESSAO-81) converte quem nasce no meio da bateria pelo retrato de "hoje" — e "hoje" não tem a chave nova. No bloco sozinho passa; na bateria inteira, a porta recusa. **Como fazer:** dar a chave pelo cargo e zerar os ajustes da pessoa de teste (`permissoes_extra`/`permissoes_tiradas`), recalculando a conta pronta com `plt_privado.fn_permissoes_calcular`. Antes de suspeitar do motor, imprima a conta da pessoa (extra, tirada, cargo) na falha.
+
