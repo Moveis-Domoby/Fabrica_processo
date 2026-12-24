@@ -96,11 +96,16 @@ export default async function blocoNaoAvisarComMotivo({ bd, conferir, titulo, MI
     const cargo = async (chave) => Number((await um(`select id from public.plt_cargos where tipo = 'cargo' and chave = '${chave}'`)).id)
     const cargoSoVer = Number((await um(`insert into public.plt_cargos (nome, nivel, area, permissoes)
                                           values ('Só vê a Programação 91', 'operador', 'rotas', array['rotas.programacao.ver']) returning id`)).id)
-    const pessoa = (auth, nome, usuario, cargoId, nivel, n) =>
-      bd.exec(`insert into public.plt_usuarios (nome, email, cpf, usuario, auth_user_id, cargo_id, nivel, senha_padrao)
+    // (o update depois do insert recalcula as permissões, como na prova da 86: na bateria inteira,
+    //  com as atualizações antigas reaplicadas, só o insert não basta)
+    const pessoa = async (auth, nome, usuario, cargoId, nivel, n, extra = []) => {
+      await bd.exec(`insert into public.plt_usuarios (nome, email, cpf, usuario, auth_user_id, cargo_id, nivel, senha_padrao)
                values ('${nome}', '${usuario}@s91.teste', '9199000000${n}', '${usuario}', '${auth}', ${cargoId}, '${nivel}', false)`)
+      await bd.exec(`update public.plt_usuarios set cargo_id = ${cargoId}, nivel = '${nivel}', permissoes_extra = array[${extra.map((x) => `'${x}'`).join(', ')}]::text[], permissoes_tiradas = '{}'
+                     where auth_user_id = '${auth}'`)
+    }
     await pessoa(ADM, 'Admin 91', 'admin91', await cargo('admin'), 'admin', 1)
-    await pessoa(LOG, 'Logística 91', 'logistica91', await cargo('adm_logistica'), 'administrativo', 2)
+    await pessoa(LOG, 'Logística 91', 'logistica91', await cargo('adm_logistica'), 'administrativo', 2, ['rotas.programacao.programar'])
     await pessoa(OPE, 'Operador 91', 'operador91', cargoSoVer, 'operador', 4)
     await bd.exec(`
       update public.plt_setores set qualidade_envio_tipos = '{}', qualidade_recebimento_tipos = '{}'

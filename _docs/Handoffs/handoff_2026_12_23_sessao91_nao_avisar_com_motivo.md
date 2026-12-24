@@ -82,7 +82,20 @@ Demanda, linha na Ordem, diário, 7 decisões, [[Memoria - Banco e SQL 2#E-474|E
 
 ## 9. Testes e verificador
 
-(preenchido no fim — ver abaixo)
+-  ✅ ·  ✅ · Unknown command: "test"
+
+
+Did you mean this?
+  npm test # Test a package
+To see a list of supported npm commands, run:
+  npm help ✅ **213 arquivos / 1.934 testes** ·  ✅ · JS inicial **208,7 KB**.
+- **Bateria do banco**, os quatro roteiros um a um:
+  - permissões ✅ **207 conferências** (6.848 chamadas da matriz);
+  - espião ✅ **109** (depois da marca "RECRIADA DEPOIS DA TROCA" na porta antiga — [[Memoria - Banco e SQL 2#E-475|E-475]]);
+  - varredura de escrita do espião ✅ **38** (a porta nova chamada de dentro de um teste, com os ids reais e motivo válido: nenhuma linha real mudou);
+  - atualizações: **3.677 ✔**; o bloco da 91 inteiro verde (30); **2 ✘ de TEMPO de outras sessões**, que oscilam com a máquina e já caíam sem esta mudança: a lista "sem programação" da 79 (~314 ms; caiu também na rodada de antes, sem a 91) e a lista de pedidos de vaga da 82b (p95 51,6 ms × teto 50; na mesma rodada, a outra medida dela deu 42,1 ms). Na rodada anterior, no lugar desta, caiu a do dia do vendedor da 82d (também tempo).
+  - **A/B no mesmo banco** (o selo de antes × o desta sessão, 3 vezes, 20 chamadas cada): 13,4 × 14,1 · 13,8 × 12,8 · 12,4 × 13,2 ms — **sem piora** ([[Memoria - Migrations Aplicador e Ensaio 2#A-242|A-242]]).
+- **Verificador do cofre:**  e depois a conferência → **✅ zero erro** (23 avisos, todos de antes).
 
 ## 10. Ficou pendente
 
