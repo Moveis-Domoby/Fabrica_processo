@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, KeyRound, ListChecks, Play, Plus } from 'lucide-react'
+import { Flag, KeyRound, ListChecks, Play, Plus, Printer, X } from 'lucide-react'
 import { Botao, Campo, useNotificacao } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { FiltroDoQuadro } from '@/kanban/componentes/FiltroDoQuadro'
@@ -29,8 +29,11 @@ import type { Card, Etapa } from '@/kanban/tipos'
 import { textoPecaConcluida } from '@/kanban/situacaoPlataforma'
 import { pode, podeComoGestor, podeNoSetor } from '@/permissoes/motor'
 import { Pode } from '@/permissoes/Pode'
+import { CARDS_POR_IMPRESSAO } from '@/produtos/etiquetas/api'
 
 // SESSAO-76c (A-034): o "Novo card avulso" é pedaço próprio — só baixa no clique (Lei §9).
+// SESSAO-94: as etiquetas das peças dos cards marcados — pedaço próprio (com o QR), só no clique.
+const ModalEtiquetas = lazy(() => import('@/produtos/etiquetas/ModalEtiquetas'))
 const ModalNovoCardAvulso = lazy(() =>
   import('@/kanban/lancamento/ModalNovoCardAvulso').then((m) => ({ default: m.ModalNovoCardAvulso })),
 )
@@ -71,6 +74,10 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   const podeMoverCard = pode(perfil, 'producao.card.mover') || pode(perfil, 'producao.pin.mover_logistica')
   // SESSAO-76c (A-034): o card avulso nasce no quadro do setor para quem pode criar
   const [criandoAvulso, setCriandoAvulso] = useState(false)
+  // SESSAO-94 (as etiquetas): marcar vários cards e imprimir as etiquetas de todos
+  // (nulo = fora do modo de marcar); `imprimindo` = os marcados, na ordem do quadro.
+  const [marcadosEtiqueta, setMarcadosEtiqueta] = useState<{ setorId: number; ids: Set<number> } | null>(null)
+  const [imprimindo, setImprimindo] = useState<number[] | null>(null)
   /** Não é do setor, mas pode abrir com o PIN de entrada dele. */
   const pedePin = !veOQuadro && pode(perfil, 'producao.quadro.espiar_pin')
   const [, marcarDestravado] = useState(0)
@@ -324,6 +331,22 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
   const podeGerirEtapas = podeComoGestor(perfil, vinculos, 'configuracoes.setores.etapas', setorId)
   const setorAtual = setor
 
+  // SESSAO-94: o modo de marcar cards para as etiquetas (só o card do móvel; até 100)
+  const marcando = marcadosEtiqueta?.setorId === setor.id ? marcadosEtiqueta.ids : null
+  const sairDasEtiquetas = () => setMarcadosEtiqueta(null)
+  const imprimirMarcados = () => {
+    if (!marcando || marcando.size === 0) return
+    // na ordem dos cards no quadro (as colunas da esquerda para a direita, de cima para baixo)
+    const naOrdem = [
+      ...(colunas.get('chegada')?.cards ?? []),
+      ...etapas.flatMap((e) => colunas.get(String(e.id))?.cards ?? []),
+    ]
+      .map((c) => c.id)
+      .filter((id) => marcando.has(id))
+    const fora = [...marcando].filter((id) => !naOrdem.includes(id))
+    setImprimindo([...naOrdem, ...fora])
+  }
+
   function aoSoltarNaEtapa(card: Card, etapaId: number | null, loteTodo: boolean | null = null) {
     // SESSAO-37 (D-147): o nível logística acompanha só olhando (o banco
     // recusa de todo jeito — aqui a tela poupa o gesto).
@@ -465,6 +488,16 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
             Novo card avulso
           </Botao>
         </Pode>
+        {/* SESSAO-94: marcar vários cards e imprimir as etiquetas das peças de todos */}
+        {!terminal && !marcando && (
+          <Botao
+            variante="secundaria"
+            icone={<Printer />}
+            onClick={() => setMarcadosEtiqueta({ setorId: setor.id, ids: new Set() })}
+          >
+            Etiquetas
+          </Botao>
+        )}
         <FiltroDoQuadro
           texto={filtroQuadro.texto}
           aoMudar={filtroQuadro.mudar}
@@ -473,7 +506,50 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
         <BotaoOrdemFila ordem={ordemFila} aoMudar={mudarOrdemFila} />
       </CabecalhoDaTela>
 
+      {marcando && (
+        <div
+          role="region"
+          aria-label="Marcar cards para as etiquetas"
+          className="flex flex-col gap-2 rounded-dm border border-acao bg-acao/10 p-3 sm:flex-row sm:items-center"
+        >
+          <p className="min-w-0 flex-1 text-sm text-texto" aria-live="polite">
+            {marcando.size === 0
+              ? 'Toque nos cards dos móveis para marcar. As etiquetas saem na ordem dos cards no quadro.'
+              : marcando.size >= CARDS_POR_IMPRESSAO
+                ? `${marcando.size} cards marcados — o máximo de uma vez. Imprima estes e depois marque os outros.`
+                : marcando.size === 1
+                  ? '1 card marcado.'
+                  : `${marcando.size} cards marcados.`}
+          </p>
+          <span className="flex flex-wrap gap-2">
+            <Botao icone={<Printer />} disabled={marcando.size === 0} onClick={imprimirMarcados}>
+              Imprimir as etiquetas
+            </Botao>
+            <Botao variante="fantasma" icone={<X />} onClick={sairDasEtiquetas}>
+              Cancelar
+            </Botao>
+          </span>
+        </div>
+      )}
+
       <QuadroKanban
+        marcacao={
+          marcando
+            ? {
+                marcados: marcando,
+                aoAlternar: (card) =>
+                  setMarcadosEtiqueta((atual) => {
+                    const ids = new Set(atual?.setorId === setor.id ? atual.ids : [])
+                    if (ids.has(card.id)) ids.delete(card.id)
+                    else if (ids.size < CARDS_POR_IMPRESSAO) ids.add(card.id)
+                    return { setorId: setor.id, ids }
+                  }),
+                podeMarcar: (card, marcado) =>
+                  card.tipo === 'unidade' && (marcado || marcando.size < CARDS_POR_IMPRESSAO),
+                rotulos: { marcado: 'Marcado para as etiquetas', desmarcado: 'Marcar para as etiquetas' },
+              }
+            : undefined
+        }
         setor={setor}
         etapas={etapas}
         colunas={colunas}
@@ -514,6 +590,21 @@ export function QuadroSetor({ setorId }: { setorId: number }) {
               }),
         }}
       />
+
+      {imprimindo && (
+        <Suspense fallback={null}>
+          <ModalEtiquetas
+            alvo={{ cards: imprimindo }}
+            descricao={
+              imprimindo.length === 1
+                ? 'As etiquetas de todas as peças do card marcado.'
+                : `As etiquetas de todas as peças dos ${imprimindo.length} cards marcados, na ordem do quadro.`
+            }
+            aoFechar={() => setImprimindo(null)}
+            aoImprimir={sairDasEtiquetas}
+          />
+        </Suspense>
+      )}
 
       {criandoAvulso && (
         <Suspense fallback={null}>

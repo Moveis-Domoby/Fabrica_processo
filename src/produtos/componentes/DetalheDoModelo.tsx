@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Box, Check, Combine, Link2, Unlink, X } from 'lucide-react'
+import { Box, Check, Combine, Link2, Printer, Unlink, X } from 'lucide-react'
 import { Botao, Modal, useNotificacao } from '@/componentes/ui'
 import { Pode } from '@/permissoes/Pode'
 import { compararResumos } from '../../../supabase/functions/_shared/pacote-do-movel.ts'
@@ -22,6 +22,9 @@ import type { EstadoDoEndereco3d } from '@/paginas/ProdutosModelo3D'
 import { Miniatura, SituacaoDoModelo } from './comuns'
 import { LigarProdutos } from './LigarProdutos'
 import { UnirModelo } from './UnirModelo'
+
+// SESSAO-94: as etiquetas das peças do modelo (conferir o desenho, peça de reposição) — só no clique.
+const ModalEtiquetas = lazy(() => import('@/produtos/etiquetas/ModalEtiquetas'))
 
 const num = (n: number, casas = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas })
 
@@ -59,6 +62,7 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
   const [desligando, setDesligando] = useState<ProdutoLigado | null>(null)
   const [ligando, setLigando] = useState(false)
   const [unindo, setUnindo] = useState(false)
+  const [etiquetando, setEtiquetando] = useState(false)
 
   const atualizar = () =>
     Promise.all([
@@ -139,6 +143,17 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                   <Box aria-hidden className="size-4" />
                   Ver em 3D
                 </Link>
+              )}
+              {/* SESSAO-94: as etiquetas das peças, quando alguma versão tem a lista de peças */}
+              {[d.aprovada, d.pendente, d.ultima].some((v) => (v?.resumo.pecas.linhas ?? 0) > 0) && (
+                <Botao
+                  variante="secundaria"
+                  icone={<Printer aria-hidden />}
+                  className="mt-3 ml-2"
+                  onClick={() => setEtiquetando(true)}
+                >
+                  Etiquetas das peças
+                </Botao>
               )}
             </div>
           </div>
@@ -366,6 +381,15 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
             “{desligando.descricao ?? desligando.tiny_id}” fica sem modelo. A ligação desfeita fica no histórico.
           </p>
         </Modal>
+      )}
+      {etiquetando && d && (
+        <Suspense fallback={null}>
+          <ModalEtiquetas
+            alvo={{ modelo: d.modelo.id }}
+            descricao={`As etiquetas de todas as peças de “${d.modelo.nome}”, sem pedido no topo (para conferir o desenho ou para peça de reposição).`}
+            aoFechar={() => setEtiquetando(false)}
+          />
+        </Suspense>
       )}
       {ligando && d && (
         <LigarProdutos modeloId={d.modelo.id} nomeModelo={d.modelo.nome} aoFechar={() => setLigando(false)} aoLigar={atualizar} />

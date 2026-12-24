@@ -247,6 +247,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   modelo_unido: 'Uniu um código novo a um modelo que já existe',
   // SESSAO-89: a carga do 3D dos rascunhos (o roteiro do publicador)
   modelo_forma3d_carregada: 'A forma 3D de um modelo foi carregada (o rascunho da carga inicial)',
+  // SESSAO-94: a etiqueta da peça (o card, os cards marcados ou o modelo)
+  pecas_etiquetas_impressas: 'Imprimiu as etiquetas das peças',
 }
 
 /** Código sem rótulo vira frase: "algo_novo" → "Algo novo". */
@@ -485,7 +487,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
         a.startsWith('tiny_') ||
         a.startsWith('interleads_') ||
         a.startsWith('mensagens_entrega_') ||
-        a.startsWith('modelo_'),
+        a.startsWith('modelo_') ||
+        a === 'pecas_etiquetas_impressas',
     ),
   },
   {
@@ -651,6 +654,14 @@ export const ORIGEM: Record<string, string> = {
   tiny_fabrica_token: 'Renovação da API nova da fábrica',
 }
 const CHAVES: Record<string, string> = {
+  // SESSAO-94: as etiquetas das peças
+  cards: 'Cards',
+  modelo_id: 'Modelo',
+  modelos: 'Modelos',
+  etiquetas: 'Etiquetas',
+  sem_etiqueta: 'Cards sem etiqueta',
+  nao_aprovados: 'Modelos ainda não aprovados',
+  papel: 'Papel',
   sku: 'SKU',
   quantidade: 'Quantidade',
   antes: 'Antes',
