@@ -68,7 +68,7 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]] · O Super admin deixa de ser grupo do menu e vira uma área de Configurações, só para o…
 - [[D-665 - Configuracoes primeiro os Dashboards depois|D-665]] · Configurações primeiro; os Dashboards depois
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (11)
+## Provisórias ⏳ — valem até o dono dizer o contrário (14)
 
 - [[D-289 - Detalhes da configuracao do painel|D-289]] · Detalhes da configuração do painel
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega
@@ -81,6 +81,9 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-670 - Os enderecos de Configuracoes continuam de dois niveis|D-670]] · Os endereços de Configurações continuam de dois níveis; a área não entra no endereço
 - [[D-671 - As areas que abrem e fecham valem so para Configuracoes|D-671]] · As áreas que abrem e fecham no menu valem só para Configurações
 - [[D-673 - Em Integracoes cada linha segue a permissao de ver e de mudar de hoje|D-673]] · Em Integrações, cada linha segue a permissão de ver e de mudar de hoje
+- [[D-733 - O aviso amarelo do JS inicial em 225 KB com o teto em 250|D-733]] · O aviso amarelo do JS inicial em 225 KB, com o teto em 250
+- [[D-734 - Um metodo so de medir o JS inicial o do index html|D-734]] · Um método só de medir o JS inicial: o do index.html, com gzip 9
+- [[D-735 - A casca leva so o que aparece na primeira tela ou roda desde a abertura|D-735]] · A casca leva só o que aparece na primeira tela ou roda desde a abertura
 
 ## Revisadas por outra (1) — só para a história
 

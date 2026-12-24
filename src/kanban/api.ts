@@ -45,19 +45,8 @@ function garantir<T>(dados: T | null, erro: { message: string } | null, contexto
 // Estrutura: setores e etapas
 // ---------------------------------------------------------------------------
 
-export async function buscarSetores(incluirInativos = false): Promise<Setor[]> {
-  let consulta = supabase
-    .from('plt_setores')
-    .select(
-      'id, codigo, nome, papel_no_fluxo, ordem, ativo, limite_execucoes_por_pessoa, modo_delegacao, ' +
-        'qualidade_envio_tipos, qualidade_recebimento_tipos',
-    )
-    .order('ordem')
-    .order('id')
-  if (!incluirInativos) consulta = consulta.eq('ativo', true)
-  const { data, error } = await consulta
-  return garantir(data as Setor[] | null, error, 'Não deu para carregar os setores')
-}
+// SESSAO-90: mora num arquivo pequeno (o menu da casca usa só ela); as telas seguem importando daqui.
+export { buscarSetores } from './setores'
 
 /** As colunas da etapa que o front lê — espelho do tipo Etapa. */
 const COLUNAS_ETAPA =

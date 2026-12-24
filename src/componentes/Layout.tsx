@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FaixaEspiao } from '@/espiao/FaixaEspiao'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
@@ -28,14 +28,13 @@ import { ROTA_CONFIGURACOES, ROTA_MODO_TV, telasDoMenu } from '@/permissoes/tela
 import type { GrupoMenuId } from '@/permissoes/telas'
 import { ouvirCanal, topicoDaPessoa } from '@/chat/canais'
 import { SinoNotificacoes } from '@/notificacoes/SinoNotificacoes'
-import { AlertaTrocaSenha } from '@/notificacoes/AlertaTrocaSenha'
-import { AlertaCardEsquecido } from '@/notificacoes/AlertaCardEsquecido'
+import { AlertaCardEsquecidoNaCasca, AlertaTrocaSenhaNaCasca } from '@/notificacoes/AlertasNaCasca'
 import { AvisosUrgentesNaCasca } from '@/notificacoes/AvisosUrgentesNaCasca'
-import { BolhaExecucao } from '@/afazeres/BolhaExecucao'
+import { BolhaExecucaoNaCasca } from '@/afazeres/BolhaExecucaoNaCasca'
 import { ProvedorChat } from '@/chat/ProvedorChat'
 import { BalaoChat } from '@/chat/BalaoChat'
 import { JanelaDoCardNaUrl } from '@/kanban/janela/JanelaDoCardNaUrl'
-import { buscarSetores } from '@/kanban/api'
+import { buscarSetores } from '@/kanban/setores'
 import { nomeNoMenu, rotaDoSetor, ROTA_INICIAL } from '@/navegacao/rotas'
 import { registrarAtividade } from '@/logs/registro'
 import { navegacaoJaRegistrada } from '@/autenticacao/abertura'
@@ -49,7 +48,8 @@ import { medirNaNavegacao } from '@/lib/medicao'
 import { BotaoBuscaGeral, BuscaGeralNaCasca } from '@/busca/BotaoBuscaGeral'
 import { MenuDoUsuario } from './MenuDoUsuario'
 import { VagaDoTitulo } from './vagaDoTitulo'
-import { BolhaSugestao } from '@/tech/BolhaSugestao'
+import { baixarQuandoParado } from '@/lib/pedacoDaCasca'
+import { PEDACOS_DA_CASCA_LOGADA, alertaTrocaSenha, bolhaSugestao } from './pedacosDaCasca'
 import { JanelaSugestaoNaUrl } from '@/tech/JanelaSugestaoNaUrl'
 
 interface FilhoMenu {
@@ -235,6 +235,15 @@ export function Layout({ children }: { children: ReactNode }) {
     if (!perfilId || navegacaoJaRegistrada(location.pathname)) return
     registrarAtividade('navegacao', location.pathname)
   }, [perfilId, location.pathname])
+
+  // SESSAO-90: o que saiu da casca (o painel do sino, as bolinhas, as janelas de
+  // aviso) o navegador pede quando fica parado, depois da abertura — o primeiro
+  // clique não espera e a abertura não paga por eles.
+  const adminDeSenha = pode(perfil, 'configuracoes.equipe.resetar_senha')
+  useEffect(() => {
+    if (!perfilId) return
+    return baixarQuandoParado(...PEDACOS_DA_CASCA_LOGADA, ...(adminDeSenha ? [alertaTrocaSenha] : []))
+  }, [perfilId, adminDeSenha])
 
   // ↩️ Ajuste do dono (06/11): permissão mudada pelo administrador (o Modo TV)
   // chega AO VIVO — o banco manda "perfil" no canal da pessoa e a casca relê o
@@ -764,20 +773,22 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {/* A bolinha do "em execução agora" percorre a plataforma inteira
           (pedido do dono, 23/09) — só aparece quando algo conta tempo. */}
-        {!modoFoco && !soEntregador && <BolhaExecucao />}
+        {!modoFoco && !soEntregador && <BolhaExecucaoNaCasca />}
         {/* O balão do chat (SESSAO-26): arrastável, ao lado da bolinha. */}
         {!modoFoco && !soEntregador && temChat && <BalaoChat />}
         {/* SESSAO-46 (D-265): a bolinha das sugestões — TODO usuário, toda tela (o /tablet
           nem chega aqui); arrastável, à esquerda do balão do chat. */}
-        <BolhaSugestao />
+        <Suspense fallback={null}>
+          <bolhaSugestao.Componente />
+        </Suspense>
         {/* SESSAO-31 (§3): a janela do card — qualquer tela abre pondo ?card= no endereço. */}
         {!soEntregador && <JanelaDoCardNaUrl />}
         {/* SESSAO-46: a ficha da sugestão — o aviso, a pendência e o quadro abrem com ?sugestao=. */}
         <JanelaSugestaoNaUrl />
         {/* SESSAO-41 (D-191): o pedido de troca de senha, urgente, na tela do administrador. */}
-        {pode(perfil, 'configuracoes.equipe.resetar_senha') && <AlertaTrocaSenha usuarioId={perfil.id} />}
+        {adminDeSenha && <AlertaTrocaSenhaNaCasca usuarioId={perfil.id} />}
         {/* SESSAO-41 · ajuste (D-198): "ainda tem alguém neste card?" — para quem está no card e os admins. */}
-        <AlertaCardEsquecido usuarioId={perfil.id} />
+        <AlertaCardEsquecidoNaCasca usuarioId={perfil.id} />
         {/* SESSAO-86: o aviso urgente de quem remarca a entrega — no canto de cima, em toda tela, até o "Li". */}
         <AvisosUrgentesNaCasca usuarioId={perfil.id} />
         {/* A janela da busca geral (Ctrl+K, a lupa do celular e o mini menu). */}

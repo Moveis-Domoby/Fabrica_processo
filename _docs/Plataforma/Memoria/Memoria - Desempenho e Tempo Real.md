@@ -2,7 +2,7 @@
 titulo: "Memória de aprendizado — Desempenho e Tempo Real"
 tipo: memoria-tema
 tema: desempenho
-atualizado: 2026-12-17
+atualizado: 2026-12-23
 tags: [memoria, aprendizado, tema/desempenho]
 ---
 
@@ -23,6 +23,10 @@ tags: [memoria, aprendizado, tema/desempenho]
 ### E-437
 
 - [2026-12-17] **E-437** (Claude Code, SESSAO-85, fila) · **A reprise do canal se repete em TODA reconexão:** o canal pessoal entrava pedindo "reprise desde a abertura da página" e o comentário dizia "usado uma vez". A biblioteca do Supabase (2.112.4) guarda o pedido de entrada e o **reenvia igual a cada reconexão** — cada queda de internet trazia até 25 avisos antigos, entre eles o "tocar" de ligações já encerradas (a janela fantasma de 15–16/12). **Correção:** a cada queda, `updateJoinPayload` troca o "desde" da próxima entrada pela hora (do servidor) do último aviso recebido, menos 5 s de folga, mantendo o resto do pedido; e cada ouvinte recebe a marca de reprise. **Lição: opção de entrada de canal vale para todas as entradas, não só a primeira — quem age sobre o "agora" precisa saber se o aviso é reprise.**
+
+### E-473
+
+- [2026-12-23] **E-473** (Claude Code, SESSAO-90, fila) · **O barril `@/componentes/ui` não era podado: a lista de seleção, as janelas e a tabela iam para o pacote inicial sem a casca usá-las.** Causa: o `package.json` não tinha `sideEffects`, então a montagem tratava todo módulo do site como "pode ter efeito colateral" e seguia as reexportações do barril como ligações de verdade. Todo componente que ALGUMA tela usa (Seleção, Modal, Tabela…) ficava preso ao pedaço de quem importava o barril — a casca, porque ela usa `Botao` e `useNotificacao` dele. Medida: 250,0 → 235,6 KB só com isso (a lista de seleção, o posicionamento flutuante e a coleção da Radix saíram). **Correção:** `"sideEffects": ["*.css", "./src/main.tsx", "./src/chat/chamadas/gravacao/registrar.ts"]` no `package.json` (o padrão de mercado; a montagem respeita) + a casca importando cada componente do seu arquivo + um teste (`src/lib/pacoteInicial.test.ts`) que reprova `import './x'` (só pelo efeito) para módulo fora da lista. **Ainda pega:** reexportar um módulo que também é pedido por `import()` o põe de volta na casca (o texto do aviso do chat voltou assim, 2 KB) — o arquivo pedido por `import()` não se reexporta de quem está na casca.
 
 ## 🟢 Acertos que viraram padrão (A-NN)
 
@@ -92,3 +96,7 @@ tags: [memoria, aprendizado, tema/desempenho]
 ### A-372
 
 - [2026-12-23] **A-372** (Claude Code, SESSAO-89, fila) · **"O JS inicial não cresceu" se prova com a main construída do mesmo jeito, lado a lado.** Uma cópia temporária da main (worktree descartável, `node_modules` por junção) construída SEM o `.env.local` deu 200 KB — o cliente da Supabase some do pacote quando falta o endereço — e parecia que a sessão tinha somado 50 KB. Com o mesmo ambiente: main 255.853 bytes × ramo 255.967 (+114 bytes); a soma é a do `index.html` (o script e os `modulepreload`). O pedaço do 3D: 13 KB compactado, fora do inicial. **Padrão:** medir antes e depois no mesmo ambiente e pelo mesmo método; nunca comparar com o número de outra sessão (o "241 KB" da 88 era outro método). Apagar a cópia e o `.env.local` dela no fim.
+
+### A-374
+
+- [2026-12-23] **A-374** (Claude Code, SESSAO-90, fila) · **O "antes e depois" do JS inicial é `npm run medir:inicial`**: monta numa pasta temporária com mapa de fonte e imprime o total pelo `index.html` (gzip 9, o mesmo número do portão da montagem), a lista por arquivo e o peso por pasta e por pacote (o mapa de fonte decodificado no próprio roteiro, sem dependência). Foi o mapa por pasta que achou o que sobrava na casca (a janela da tarefa, o painel do sino, a tela de entrar, `kanban/api` inteiro pelo menu). **Padrão de pedaço da casca:** o botão que aparece na primeira pintura fica; o que abre no clique ou "quando há o que mostrar" vira `pedacoDaCasca` (o `lazy` + `baixar()`), lido do MESMO cache (nenhum pedido a mais), montado com `useJaPrecisou` (fica montado depois) e pedido ao navegador parado (`baixarQuandoParado`). 250,0 → 208,6 KB sem mudar nada na tela.

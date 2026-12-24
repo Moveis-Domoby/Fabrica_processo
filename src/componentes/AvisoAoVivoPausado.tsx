@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, WifiOff } from 'lucide-react'
-import { Botao } from '@/componentes/ui'
+import { Botao } from '@/componentes/ui/Botao'
 import { aoVivoPausado, assinarPausa } from '@/chat/canais'
 
 /** Queda curta (a rede piscou, a aba acordou) não assusta ninguém. */

@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react'
-import { Botao } from '@/componentes/ui'
+import { Botao } from '@/componentes/ui/Botao'
 import { cn } from '@/lib/cn'
 import { recarregar } from '@/lib/recarga'
 

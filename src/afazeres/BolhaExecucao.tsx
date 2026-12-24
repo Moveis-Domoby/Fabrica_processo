@@ -2,13 +2,12 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Eye, Pause, Play } from 'lucide-react'
-import { useNotificacao } from '@/componentes/ui'
+import { useNotificacao } from '@/componentes/ui/notificacao-contexto'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { buscarSetores } from '@/kanban/api'
+import { buscarSetores } from '@/kanban/setores'
 import { formatarDuracao, formatarDuracaoMs, useAgora } from '@/kanban/tempo'
 import { rotaDoSetor } from '@/navegacao/rotas'
-import { useMeuTrabalhoAoVivo } from '@/lib/aoVivo'
 import {
   cardsPorIds,
   concluirTarefa,
@@ -45,7 +44,7 @@ export function BolhaExecucao() {
   // inventa consulta nova. SESSAO-32: chega na abertura do app e fica ao vivo
   // pelo canal da pessoa. SESSAO-55: tarefas e execuções vêm da MESMA resposta
   // (o trabalho da pessoa numa leitura) — o aviso relê uma vez, não duas.
-  useMeuTrabalhoAoVivo(perfil?.id)
+  // SESSAO-90: o canal ao vivo é ouvido pela casca (BolhaExecucaoNaCasca), que monta esta bolinha.
   const { data: trabalho } = useMeuTrabalho()
   const tarefas = trabalho?.tarefas ?? NENHUMA_TAREFA
   const execucoes = trabalho?.execucoes ?? NENHUMA_EXECUCAO

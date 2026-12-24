@@ -2,13 +2,12 @@ import { Suspense, lazy } from 'react'
 import type { ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { Layout } from '@/componentes/Layout'
-import { ProvedorNotificacao } from '@/componentes/ui'
+import { ProvedorNotificacao } from '@/componentes/ui/Notificacao'
 import { ProvedorSessao } from '@/autenticacao/ProvedorSessao'
 import { RotaProtegida } from '@/autenticacao/guardas'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { soAsMinhasEntregas } from '@/permissoes/telas'
 import { ROTAS_ANTIGAS_DE_CONFIGURACOES, destinoDoEnderecoAntigo } from '@/navegacao/enderecosAntigos'
-import { Entrar } from '@/paginas/Entrar'
 // SESSAO-63: as chamadas ficam na raiz, acima das rotas (a chamada segue navegando)
 import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
 
@@ -21,6 +20,10 @@ import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
 function pagina<M extends Record<string, unknown>>(carregar: () => Promise<M>, nome: keyof M) {
   return lazy(() => carregar().then((m) => ({ default: m[nome] as ComponentType })))
 }
+// SESSAO-90: a tela de entrar (com a recuperação de senha e o teclado do PIN) é pedaço
+// próprio — quem já está logado não paga por ela; quem não está, o main.tsx já pede
+// junto com a casca (sem sessão guardada no aparelho).
+const Entrar = pagina(() => import('@/paginas/Entrar'), 'Entrar')
 const MeuPainel = pagina(() => import('@/paginas/MeuPainel'), 'MeuPainel')
 const Convite = pagina(() => import('@/paginas/Convite'), 'Convite')
 const TrocarSenha = pagina(() => import('@/paginas/TrocarSenha'), 'TrocarSenha')

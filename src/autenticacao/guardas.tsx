@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { Loader2, ShieldAlert } from 'lucide-react'
-import { Botao } from '@/componentes/ui'
+import { Botao } from '@/componentes/ui/Botao'
 import { casaDaPessoa, podeAbrir } from '@/permissoes/telas'
 import { useSessao } from './sessao-contexto'
 

@@ -8,6 +8,11 @@ import { useSyncExternalStore } from 'react'
 let ativo = false
 const ouvintes = new Set<() => void>()
 
+/** SESSAO-90: algum áudio já tocou nesta aba? (o provedor só fecha o reprodutor se sim) */
+export function miniLigado(): boolean {
+  return ativo
+}
+
 export function ligarMini() {
   if (ativo) return
   ativo = true

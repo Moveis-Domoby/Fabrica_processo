@@ -12,7 +12,7 @@ import './estilos/global.css'
 
 import { App } from './App'
 import { aplicarTema, temaGuardado } from './perfil/tema'
-import { preCarregar } from './navegacao/pedacos'
+import { preCarregar, temSessaoGuardada } from './navegacao/pedacos'
 import { iniciarMedicao } from './lib/medicao'
 import { aplicarOpacidade, opacidadeGuardada } from './lib/opacidadeFlutuantes'
 import { aoPedacoSumido, contextoDaCarga } from './lib/recarga'
@@ -35,6 +35,9 @@ preCarregar(
     ? '/inicio/meu-painel'
     : window.location.pathname,
 )
+// SESSAO-90: a tela de entrar saiu da casca — sem sessão guardada (ou no /entrar),
+// o pedaço dela desce junto com a casca, sem esperar o React descobrir.
+if (window.location.pathname === '/entrar' || !temSessaoGuardada()) preCarregar('/entrar')
 
 // SESSAO-32 (D-137): a plataforma mede a própria velocidade em cada abertura.
 iniciarMedicao()

@@ -47,10 +47,8 @@ export function msTempoTarefa(t: Tarefa, agora: number): number {
   return acumulado + Math.max(0, fim - new Date(t.iniciada_em).getTime())
 }
 
-/** O timer da tarefa está contando agora? */
-export function tarefaRodando(t: Tarefa): boolean {
-  return t.iniciada_em !== null && t.situacao !== 'concluida'
-}
+// SESSAO-90: mora num arquivo pequeno (a casca usa só ela para saber se a bolinha aparece).
+export { tarefaRodando } from './rodando'
 
 /** Tarefa criada por mim, para mim (é a que pode ser privada). */
 export function ehTarefaPessoal(t: Tarefa): boolean {

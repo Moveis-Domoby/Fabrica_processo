@@ -36,9 +36,8 @@ import { ContextoChat, ponteChat } from './contexto'
 import { aplicarExclusao } from './grupos/exclusao'
 import type { EstadoChat } from './contexto'
 import { usePresenca } from './presenca'
-import { useMiniAtivo } from './midia/miniAtivo'
-import { fechar as fecharReprodutor } from './midia/reprodutor'
-import { avisoDaMensagem, comoAvisar, mostrarAvisoNavegador, tituloComContador, tocarSom } from './notificacoes/avisosNoApp'
+import { miniLigado, useMiniAtivo } from './midia/miniAtivo'
+import { comoAvisar, mostrarAvisoNavegador, tituloComContador, tocarSom } from './notificacoes/avisosNoApp'
 
 // SESSAO-61: o mini reprodutor de áudio só baixa depois que algum áudio tocou
 const MiniReprodutor = lazy(() => import('./midia/MiniReprodutor'))
@@ -160,7 +159,10 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
             })
             if (decisao.som) tocarSom()
             if (decisao.navegador) {
-              void mostrarAvisoNavegador(avisoDaMensagem(sinal, urlDaFoto), (url) => navegarRef.current(url))
+              // SESSAO-90: o texto do aviso (a prévia pelo tipo) é pedaço próprio — só com aviso de fato
+              void import('./notificacoes/avisoDaMensagem').then(({ avisoDaMensagem }) =>
+                mostrarAvisoNavegador(avisoDaMensagem(sinal, urlDaFoto), (url) => navegarRef.current(url)),
+              )
             }
           }
           const { cache, achada } = aplicarMensagemNova(atual, sinal, { eu, visivel: aVista })
@@ -299,7 +301,8 @@ export function ProvedorChat({ eu, children }: { eu: string; children: ReactNode
     () => () => {
       clienteQuery.removeQueries({ queryKey: ['chat', eu] })
       // SESSAO-67 (auditoria): o áudio que tocava não continua depois de sair da conta
-      fecharReprodutor()
+      // SESSAO-90: o reprodutor só existe se algum áudio tocou nesta aba (aí o pedaço já está baixado)
+      if (miniLigado()) void import('./midia/reprodutor').then((m) => m.fechar())
     },
     [eu, clienteQuery],
   )
