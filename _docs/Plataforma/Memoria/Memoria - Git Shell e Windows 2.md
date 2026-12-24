@@ -133,3 +133,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-470
 
 - [2026-12-22] **E-470** (Claude Code, SESSAO-88, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd "$W" &&` para rodar um `node -e` que importava um arquivo pelo caminho relativo** (montar o exemplo do pacote). Sem estrago (o shell era da própria mesa). E dois roteiros de troca com crases e `${…}` dentro de `node -e` entre aspas duplas no Bash morreram com "bad substitution" (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo). **Correção:** caminho absoluto no `import()` (`file:///…`) em vez de `cd`; troca com crase ou `${` vai pela ferramenta de editar ou por um roteiro num arquivo (heredoc com aspas simples), nunca dentro de `node -e "…"`.
+
+### E-480
+
+- [2026-12-23] **E-480** (Claude Code, SESSAO-93, fila) · **Gerar migration com `String.replace` de JavaScript come metade dos `$$`.** Montei a atualização da 93 colando as funções vivas da 88/89 num molde com `molde.replace('--@MARCA@', textoDaFuncao)`: na substituição, `$$` vira `$` (é um padrão especial do `replace`), e o PGlite recusou o `$;` no fim da função. **Correção:** colar com função (`s.replace(marca, () => texto)`) ou `split(marca).join(texto)` — e conferir a contagem de `$$` do arquivo gerado antes de rodar a bateria.
