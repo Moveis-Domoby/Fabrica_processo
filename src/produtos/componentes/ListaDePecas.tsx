@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Box, ListOrdered } from 'lucide-react'
 import { Botao } from '@/componentes/ui'
 import { enderecoDo3d, listarPecasDaVersao, type PecaDoModelo } from '../api'
-import { colagemCurta, colagemPorExtenso, rotuloDasFitas } from '../formatar'
+import { colagemCurta, colagemPorExtenso, materialLegivel, rotuloDasFitas } from '../formatar'
 
 const mm = (n: number | null) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
 
@@ -81,7 +81,7 @@ export function ListaDePecas({
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium break-words text-texto">{p.nome}</span>
                     <span className="block text-xs text-texto-suave tabular-nums">
-                      {medidas(p)} · {p.material}
+                      {medidas(p)} · {materialLegivel(p.material)}
                       {p.tipo === 'chapa' && (rotuloDasFitas(p.fitas) === 'sem fita' ? ' · sem fita' : ` · fita ${rotuloDasFitas(p.fitas)}`)}
                       {p.veio ? ' · com veio' : ''}
                     </span>

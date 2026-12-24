@@ -80,8 +80,20 @@ async function listarSkp(pasta) {
   return saida.sort()
 }
 
-/** A versão do FACTORY: a do carregador (greencam.rb) e a data do plugin mais novo. */
+/**
+ * A versão do FACTORY: o texto do `Pluginsgreencamersao.txt` (ex.: "versão 0.1.0 · montado em
+ * 23/12/2026 20:09 · 10e86b2" — distingue uma montagem da outra). Sem ele: a do carregador
+ * (greencam.rb) e a data do plugin mais novo. Não entra na impressão do conteúdo
+ * (`conteudoDoPacote` tira a versão do programa): trocar só o programa não cria versão nova.
+ */
 async function versaoDoFactory(pluginDir) {
+  try {
+    const txt = (await readFile(path.join(pluginDir, 'versao.txt'), 'utf8')).replace(/^﻿/, '').trim().split(/?
+/)[0].trim()
+    if (txt) return txt
+  } catch {
+    /* sem o versao.txt: o jeito antigo */
+  }
   let versao = '0.1.0'
   try {
     const txt = await readFile(path.join(path.dirname(pluginDir), 'greencam.rb'), 'utf8')
@@ -274,6 +286,7 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
     gerado_em: agoraComFuso(),
     factory: factory,
     leitor: versaoPrograma,
+    factory_versao: versaoPrograma,
     moveis_na_pasta: arquivos.length,
     lidos: lidos.length,
     falharam: resultados.length - lidos.length,

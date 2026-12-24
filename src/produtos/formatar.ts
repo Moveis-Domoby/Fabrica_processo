@@ -18,3 +18,6 @@ export function rotuloDasFitas(fitas: { c1: string | null; c2: string | null; l1
 export const colagemCurta = (c: { tipo: 'D' | 'E'; par: number } | null | undefined) => (c ? `${c.tipo}${c.par}` : '')
 export const colagemPorExtenso = (c: { tipo: 'D' | 'E'; par: number } | null | undefined) =>
   c ? `${c.tipo === 'D' ? 'duplado' : 'engrossado'}, par ${c.par}` : ''
+
+/** SESSAO-93: o material na tela como o 3D mostra ("BRANCO_TX" → "BRANCO TX"); o código fica guardado como veio. */
+export const materialLegivel = (codigo: string | null | undefined) => String(codigo ?? '').replace(/_/g, ' ').trim()

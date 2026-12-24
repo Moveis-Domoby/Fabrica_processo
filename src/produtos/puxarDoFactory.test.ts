@@ -9,7 +9,7 @@ import {
   pecaDeChapa,
 } from '../../scripts/produtos/puxar-do-factory/montar-pacote.mjs'
 import { pecasDaVersao, validarPacote } from '../../supabase/functions/_shared/pacote-do-movel.ts'
-import { colagemCurta, colagemPorExtenso, rotuloDasFitas } from './formatar'
+import { colagemCurta, colagemPorExtenso, materialLegivel, rotuloDasFitas } from './formatar'
 
 // SESSAO-93 · o puxador do FACTORY: as regras puras do pacote (sem o FACTORY, sem disco)
 
@@ -119,5 +119,9 @@ describe('a tela das peças (o texto)', () => {
     expect(colagemCurta({ tipo: 'D', par: 1 })).toBe('D1')
     expect(colagemPorExtenso({ tipo: 'E', par: 2 })).toBe('engrossado, par 2')
     expect(colagemCurta(null)).toBe('')
+  })
+  it('o material como o 3D mostra, sem o sublinhado', () => {
+    expect(materialLegivel('PINT_ESTRU_PRETO_FOSCO')).toBe('PINT ESTRU PRETO FOSCO')
+    expect(materialLegivel('BRANCO_TX')).toBe('BRANCO TX')
   })
 })
