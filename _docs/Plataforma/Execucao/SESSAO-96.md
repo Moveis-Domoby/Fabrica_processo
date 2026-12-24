@@ -53,7 +53,8 @@ Demanda: [[SESSAO-96 - Corte no Card]] · handoff: [[handoff_2026_12_24_sessao96
 ## Testes
 - `npx tsc -b`: limpo. `npm run lint`: limpo. `npm test`: ver o handoff (217 arquivos; os 2 do guarda dos botões consertados).
 - `npm run build`: verde. `npm run medir:inicial`: **208,7 KB** (a 90 deixou 208,6; a tela "Chapas" é pedaço próprio `PainelChapas-*.js`; a linha do card entra no pedaço do quadro).
-- `node supabase/testes/so-bloco.mjs sessao-96-cortes.mjs`: **62 provas verdes**. A bateria inteira: ver o handoff.
+- `node supabase/testes/so-bloco.mjs sessao-96-cortes.mjs`: **62 provas verdes**.
+- A bateria inteira, depois de dois ajustes: a matriz das permissões precisava de um cenário para `producao.chapas.ligar`, porque nenhuma porta pública traz o código no corpo (ele mora na função privada); entrou em `cenarios.mjs`, na lista "Fora do sistema". A prova do espião reaplica a atualização de 11/12 e a trava dela recusava o `fn_quadro_cards` recriado; o corpo ganhou a marca "RECRIADA DEPOIS DA TROCA" (A-326). Na rodada final: espião **109 verdes**, permissões **207 verdes / 6.958 chamadas**, escrita **38 verdes**, migrations e blocos verdes em tudo da 96 (o sinal ao vivo agora é contado pelo tópico do setor; o pedido "que não existe" é 2147480001, que bloco nenhum cria). Ficou **só a falha de tempo da SESSAO-79**, que já existia antes (306 ms).
 - Ensaio ×100 (900 projetos, 5.400 chapas): lista p50 41 ms / p95 70 ms; detalhe 6,6 ms; quadro (10 cards com corte) 7,5 ms; fora 4,9 ms; sem varredura sequencial.
 - Roteiro do PC `--seco` na pasta de verdade: 9 projetos lidos, 0 falhas; com `--so-dentro`: 5 (0019, 0038, 0054 da Minimarcenaria; 0068, 0069 de pedido).
 
