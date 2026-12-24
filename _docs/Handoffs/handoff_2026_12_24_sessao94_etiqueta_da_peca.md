@@ -25,7 +25,7 @@ Demanda: [[SESSAO-94 - Etiqueta da Peca]] · diário (o detalhe técnico): [[SES
 
 ## 3. Como testar, passo a passo
 
-Depois de subir (banco e site), logado:
+Depois de subir (banco e site), logado. **Antes:** quem não é Admin completo só imprime com a permissão "Pode imprimir as etiquetas das peças" no cargo (Configurações › Cargos › Produção › Dentro do card) — ou com a atualização dos cargos, se o dono escolher (§9).
 
 **Pelo card (impressora de rolo):** 1) Abra a SECC e toque num card de um móvel cujo produto tem modelo com peças (os 68 móveis puxados pela 93). 2) Toque em **"Etiquetas das peças"**: aparece "N etiquetas de 100 × 50 mm"; se o modelo não foi aprovado, o aviso amarelo. 3) Escolha **Rolo de etiquetas** e toque em **Imprimir**. 4) Abre uma página só com as etiquetas e a janela de impressão. Na impressora: papel do tamanho da etiqueta (100 × 50 mm), margens "nenhuma", escala 100%. Se a janela não abrir, Ctrl+P. 5) Confira uma etiqueta impressa contra a peça (número, medidas, fita).
 
