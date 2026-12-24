@@ -226,6 +226,8 @@ export const ROTULO_ACAO: Record<string, string> = {
   rota_sai_as: 'Mudou o horário de saída da rota',
   aviso_entrega_nao_avisar: 'Marcou um pedido para não avisar o cliente',
   aviso_entrega_avisar: 'Voltou a avisar o cliente de um pedido',
+  // SESSAO-91: o motivo do "Não avisar" (trocar, ou informar o que faltou)
+  aviso_entrega_nao_avisar_motivo: 'Trocou o motivo de não avisar o cliente',
   // SESSAO-43: o histórico do Trello, a conferência dele e a permissão Modo TV
   tempo_trello_carregado: 'Carregou o histórico de montagens do Trello',
   tempo_trello_nome_ligado: 'Ligou um nome do Trello a um modelo de móvel',
@@ -298,8 +300,14 @@ export function rotuloDaAcao(acao: string, contexto?: Record<string, unknown> | 
     const porque = porQueAbriu(contexto)
     return porque ? `Abriu a plataforma — ${porque}` : 'Abriu a plataforma'
   }
+  // SESSAO-91: o "Não avisar" diz o motivo na própria linha
+  if (contexto && ACOES_COM_MOTIVO.has(acao) && typeof contexto.motivo_texto === 'string')
+    return `${ROTULO_ACAO[acao]} · motivo: ${contexto.motivo_texto}`
   return ROTULO_ACAO[acao] ?? humanizar(acao)
 }
+
+/** SESSAO-91: as ações do "Não avisar" que levam o motivo (a frase dele vem do banco, pronta). */
+const ACOES_COM_MOTIVO = new Set(['aviso_entrega_nao_avisar', 'aviso_entrega_nao_avisar_motivo'])
 
 export type GrupoAcao =
   | 'entradas'
@@ -431,6 +439,8 @@ export const GRUPOS_ACAO: { valor: GrupoAcao; rotulo: string; acoes: string[] }[
           'rota_sai_as',
           'aviso_entrega_nao_avisar',
           'aviso_entrega_avisar',
+          // SESSAO-91: trocar o motivo do "Não avisar"
+          'aviso_entrega_nao_avisar_motivo',
           'entrega_reprogramada',
           'programacao_removida',
           'rota_ordem_salva',
@@ -656,6 +666,9 @@ const CHAVES: Record<string, string> = {
   antes: 'Antes',
   depois: 'Depois',
   data: 'Data',
+  // SESSAO-91: o motivo do "Não avisar" (o código fica fora: é da máquina)
+  motivo_texto: 'Motivo',
+  motivo_antes: 'Motivo anterior',
   data_antes: 'Data antes',
   data_depois: 'Data depois',
   nome: 'Nome',
@@ -737,6 +750,7 @@ function ehChaveDeMaquina(chave: string): boolean {
     chave.endsWith('_ids') ||
     chave === 'lancamento_id' ||
     chave === 'motivo' ||
+    chave === 'nao_avisar_motivo' ||
     chave === 'automacao_excluida'
   )
 }

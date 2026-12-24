@@ -1,13 +1,24 @@
-import { memo, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, BellOff, CheckCircle2, Clock, ExternalLink, MessageCircleWarning, Send, UserX } from 'lucide-react'
-import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
+import { Botao, Campo, EscolhaUnica, Modal, useNotificacao } from '@/componentes/ui'
 import { cn } from '@/lib/cn'
 import { linkDaConversa } from '@/comercial/lib/disparo/interleads'
 import { horaCurta } from '../../../supabase/functions/_shared/aviso-entrega-puro.ts'
-import { definirSaiAs, horaDe, marcarNaoAvisar, textoDoSelo } from './api'
-import type { RotaDoAviso, SeloDoAviso, TomDoSelo } from './api'
+import {
+  definirSaiAs,
+  detalheDoNaoAvisar,
+  faltaNoMotivo,
+  horaDe,
+  marcarNaoAvisar,
+  MOTIVOS_NAO_AVISAR,
+  textoDoSelo,
+  TEXTO_OUTRO_MAX,
+  TEXTO_OUTRO_MIN,
+} from './api'
+import type { MotivoNaoAvisar, RotaDoAviso, SeloDoAviso, TomDoSelo } from './api'
 import { Pode } from '@/permissoes/Pode'
+import { usePermissao } from '@/permissoes/usePermissao'
 
 /**
  * SESSAO-80 · a mensagem da véspera na rota programada (tudo vem na MESMA
@@ -56,8 +67,12 @@ export const SeloAvisoEntrega = memo(function SeloAvisoEntrega({
 }) {
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
-  const mudar = useMutation({
-    mutationFn: (v: boolean) => marcarNaoAvisar(cardId, v),
+  const { pode } = usePermissao()
+  // SESSAO-91: marcar (e trocar o motivo) abre a janelinha; desmarcar não pede motivo
+  const [janela, setJanela] = useState(false)
+  const [verDetalhe, setVerDetalhe] = useState(false)
+  const desmarcar = useMutation({
+    mutationFn: () => marcarNaoAvisar(cardId, false),
     onSuccess: () => void clienteQuery.invalidateQueries({ queryKey: ['programadas'] }),
     onError: (e) => notificar({ titulo: 'Não deu certo', descricao: e.message, tom: 'danificado' }),
   })
@@ -66,10 +81,29 @@ export const SeloAvisoEntrega = memo(function SeloAvisoEntrega({
   const podeMarcar = !!aviso && dia > hoje && (aviso.situacao === 'agendado' || aviso.situacao === 'pendente' || naoAvisar)
   if (!selo && !podeMarcar) return null
   const Icone = selo ? (naoAvisar ? BellOff : selo.tom === 'neutro' && aviso?.situacao !== 'enviado' ? Clock : ICONE[selo.tom]) : Clock
+  // SESSAO-91: o selo do "Não avisar" mostra o motivo inteiro, quem marcou e quando (ao passar o
+  // mouse ou tocar); quem programa toca e troca o motivo (ou informa o que faltou) pela janelinha
+  const doNaoAvisar = !!selo && (naoAvisar || aviso?.motivo === 'nao_avisar')
+  const detalhe = doNaoAvisar ? detalheDoNaoAvisar(aviso) : ''
+  const trocaMotivo = doNaoAvisar && !!naoAvisar && podeMarcar && pode('rotas.programacao.programar')
+  const classeSelo = cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', selo && TOM[selo.tom])
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {selo && (
-        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', TOM[selo.tom])}>
+      {selo && doNaoAvisar && (
+        <button
+          type="button"
+          title={detalhe}
+          aria-label={`${selo.texto}. ${detalhe}${trocaMotivo ? ' Toque para trocar o motivo.' : ''}`}
+          aria-expanded={trocaMotivo ? undefined : verDetalhe}
+          onClick={() => (trocaMotivo ? setJanela(true) : setVerDetalhe((v) => !v))}
+          className={cn(classeSelo, 'toque-seguro cursor-pointer text-left hover:underline')}
+        >
+          <Icone aria-hidden className="size-3.5 shrink-0" />
+          {selo.texto}
+        </button>
+      )}
+      {selo && !doNaoAvisar && (
+        <span className={classeSelo}>
           <Icone aria-hidden className="size-3.5 shrink-0" />
           {selo.texto}
           {aviso?.respondido_em && aviso.situacao === 'enviado' && aviso.resposta && (
@@ -85,16 +119,120 @@ export const SeloAvisoEntrega = memo(function SeloAvisoEntrega({
             variante="fantasma"
             tamanho="sm"
             icone={naoAvisar ? <Send /> : <BellOff />}
-            carregando={mudar.isPending}
-            onClick={() => mudar.mutate(!naoAvisar)}
+            carregando={desmarcar.isPending}
+            onClick={() => (naoAvisar ? desmarcar.mutate() : setJanela(true))}
           >
             {naoAvisar ? 'Avisar o cliente' : 'Não avisar'}
           </Botao>
         </Pode>
       )}
+      {verDetalhe && detalhe && <span className="w-full text-xs text-texto-suave">{detalhe}</span>}
+      {janela && (
+        <ModalNaoAvisar cardId={cardId} aviso={naoAvisar ? aviso : null} aoFechar={() => setJanela(false)} />
+      )}
     </span>
   )
 })
+
+/**
+ * SESSAO-91 · "Por que não avisar o cliente?" — a lista com "Outro" (o texto, de 5
+ * a 300 letras). Sem motivo, não confirma. Já marcado: abre preenchida, para
+ * trocar o motivo (ou informar o que faltou, nos marcados antes do motivo).
+ */
+export function ModalNaoAvisar({
+  cardId,
+  aviso,
+  aoFechar,
+}: {
+  cardId: number
+  /** O selo do pedido já marcado (trocar o motivo); nulo = marcar agora. */
+  aviso?: SeloDoAviso | null
+  aoFechar: () => void
+}) {
+  const notificar = useNotificacao()
+  const clienteQuery = useQueryClient()
+  const trocando = !!aviso
+  const [motivo, setMotivo] = useState<MotivoNaoAvisar | ''>(aviso?.nao_avisar_motivo ?? '')
+  const [texto, setTexto] = useState(aviso?.nao_avisar_texto ?? '')
+  const falta = faltaNoMotivo(motivo, texto)
+  const igual =
+    trocando && motivo === (aviso?.nao_avisar_motivo ?? '') && (motivo !== 'outro' || texto.trim() === (aviso?.nao_avisar_texto ?? ''))
+  const salvar = useMutation({
+    mutationFn: () => marcarNaoAvisar(cardId, true, motivo || null, texto),
+    onSuccess: () => {
+      void clienteQuery.invalidateQueries({ queryKey: ['programadas'] })
+      notificar({ titulo: trocando ? 'Motivo salvo' : 'O cliente não vai ser avisado', tom: 'perfeito' })
+      aoFechar()
+    },
+    onError: (e) => notificar({ titulo: 'Não deu para salvar', descricao: e.message, tom: 'danificado' }),
+  })
+  const idTexto = useId()
+  const contagem = texto.trim().length
+  const mostrarFalta = motivo === 'outro' && texto.length > 0 && !!falta
+  return (
+    <Modal
+      aberto
+      aoFechar={(a) => !a && !salvar.isPending && aoFechar()}
+      titulo="Por que não avisar o cliente?"
+      descricao={
+        trocando
+          ? 'A mensagem da véspera não sai para este pedido. Escolha o motivo para trocar.'
+          : 'A mensagem da véspera não vai sair para este pedido. O motivo é obrigatório.'
+      }
+      rodape={
+        <>
+          <Botao variante="secundaria" tamanho="lg" disabled={salvar.isPending} onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao tamanho="lg" carregando={salvar.isPending} disabled={!!falta || igual} onClick={() => salvar.mutate()}>
+            Confirmar
+          </Botao>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {trocando && (
+          <p className="rounded-dm border border-borda bg-superficie-sutil px-3 py-2 text-sm text-texto">
+            <span className="font-medium">Hoje: </span>
+            {detalheDoNaoAvisar(aviso)}
+          </p>
+        )}
+        <EscolhaUnica<MotivoNaoAvisar | ''>
+          rotulo="Motivo"
+          valor={motivo}
+          opcoes={MOTIVOS_NAO_AVISAR.map((m) => ({ valor: m.valor, titulo: m.titulo }))}
+          aoMudar={setMotivo}
+          ocupado={salvar.isPending}
+        />
+        {motivo === 'outro' && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={idTexto} className="text-sm font-medium text-texto">
+              Qual é o motivo?
+            </label>
+            <textarea
+              id={idTexto}
+              rows={3}
+              maxLength={TEXTO_OUTRO_MAX + 20}
+              autoFocus
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              aria-invalid={mostrarFalta || undefined}
+              aria-describedby={`${idTexto}-conta`}
+              className={cn(
+                'w-full resize-y rounded-dm border bg-superficie px-3 py-2 text-base text-texto',
+                mostrarFalta ? 'border-danificado-forte' : 'border-borda-forte',
+              )}
+            />
+            <span id={`${idTexto}-conta`} className={cn('text-xs tabular-nums', mostrarFalta ? 'text-danificado-texto' : 'text-texto-suave')}>
+              {mostrarFalta ? `${falta} ` : ''}
+              {contagem} de {TEXTO_OUTRO_MAX} letras (mínimo {TEXTO_OUTRO_MIN})
+            </span>
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
 
 /** O botão "Sai às 8h30" da rota (ao lado do "Equipe"). */
 export function BotaoSaiAs({
