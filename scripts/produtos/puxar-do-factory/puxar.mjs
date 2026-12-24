@@ -62,7 +62,9 @@ const TEMPO_POR_MOVEL_MS = 180_000
  *   engrossado (717–732,5) e o tampo (732,5–748) levam a mesa a 748 mm; o cadastro diz 718 (a central
  *   de carregamento fica embaixo do tampo, 653–732,5 mm: não é ela).
  */
-export const MEDIDA_A_CONFERIR = new Set(['b0a9bb2c'])
+// A mesa só entra quando o dono disser (perguntado no chat em 24/12, 00:49, sem resposta; o pedido manda deixar
+// entrar só se a sobra fosse a central — não é). Para ela entrar: pôr 'b0a9bb2c' aqui e puxar de novo.
+export const MEDIDA_A_CONFERIR = new Set([])
 
 function explicaPeloEngrossado(lido, forma, doModelo, ficha) {
   const daForma = FORMA.medidasDaForma(forma)
@@ -250,8 +252,9 @@ export async function puxar({ factory = FACTORY_PADRAO, saida = SAIDA_PADRAO, ca
           if (fora.length) throw new Error(`as medidas lidas (${medidas.largura} × ${medidas.altura} × ${medidas.profundidade} mm) não batem com as do modelo (${doModelo.largura} × ${doModelo.altura} × ${doModelo.profundidade} mm) em ${fora.join(', ')} (folga de ${FOLGA_MM} mm)`)
           const daForma = FORMA.conferirMedidas(forma, doModelo)
           if (daForma) {
-            const explicado = MEDIDA_A_CONFERIR.has(codigo) ? explicaPeloEngrossado(lido, forma, doModelo, f) : null
-            if (!explicado) throw new Error(daForma)
+            const explicacao = explicaPeloEngrossado(lido, forma, doModelo, f)
+            const explicado = MEDIDA_A_CONFERIR.has(codigo) ? explicacao : null
+            if (!explicado) throw new Error(explicacao ? `${daForma} Conferido: ${explicacao.replace(/^medida a conferir: /, '')}. Entra com "medida a conferir" quando o dono disser.` : daForma)
             r.medida_a_conferir = explicado
             // a altura que vai no pacote é a do móvel montado (com o tampo engrossado), a da forma 3D
             medidas = { ...medidas, altura: Math.round(FORMA.medidasDaForma(forma).altura) }
