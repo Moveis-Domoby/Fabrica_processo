@@ -17,9 +17,9 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**687 decisões** · 248 vigentes · 379 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-847.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**696 decisões** · 251 vigentes · 385 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-869.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (43) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -62,8 +62,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello ⏳
 - [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça ⏳
 - [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia ⏳
+- [[D-860 - Cada setor tem uma cor de referencia|D-860]] · Cada setor tem uma cor de referência
+- [[D-868 - Escolher a cor de outro setor troca as duas|D-868]] · Escolher a cor de outro setor troca as duas ⏳
 
-### PCP (33) — [[MOC - PCP]]
+### PCP (34) — [[MOC - PCP]]
 
 - [[D-063 - Frete nao vira peca de producao o resto nasce no PCP e o PCP|D-63]] · Frete não vira peça de produção; o resto nasce no PCP e o PCP escolhe o lugar; pedido sem nada a…
 - [[D-085 - Reposicao parada 2 dias uteis da FABRICA seg sex no PCP sai|D-85]] · Reposição parada 2 dias úteis da FÁBRICA (seg–sex) no PCP sai sozinha — o Sistema assina;…
@@ -98,6 +100,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-406 - Quem troca pecas entre pedidos a regua do Liberar peca|D-406]] · Quem troca peças entre pedidos: a mesma régua do Liberar peça (logística, PCP e admin) ⏳
 - [[D-407 - Duas pecas prontas nao trocam entre si|D-407]] · Duas peças prontas não trocam entre si ⏳
 - [[D-408 - Pedido programado nao fica com a peca menos adiantada|D-408]] · Pedido programado para a entrega não fica com a peça menos adiantada ⏳
+- [[D-864 - A peca nao liberada conta no PCP|D-864]] · A peça não liberada conta no PCP ⏳
 
 ### Estoque (21) — [[MOC - Estoque]]
 
@@ -135,7 +138,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-343 - Na devolucao a entrega com dia escolhido ou corrigido aparece|D-343]] · Na devolução a entrega com dia escolhido ou corrigido aparece só com o dia ⏳
 - [[D-410 - Na janela de liberar peca vem marcada a menos adiantada|D-410]] · Na janela de liberar peça, a oferta da troca vem com a peça menos adiantada marcada ⏳
 
-### Logística e ROTAS (116) — [[MOC - Logistica e ROTAS]]
+### Logística e ROTAS (121) — [[MOC - Logistica e ROTAS]]
 
 - [[D-093 - O endereco do cliente que o Tiny manda e o endereco|D-93]] · O endereço do cliente que o Tiny manda é o endereço de entrega das ROTAS
 - [[D-108 - A rota da Programacao e calculada PELAS RUAS parte da fabrica|D-108]] · A rota da Programação é calculada PELAS RUAS, parte da fábrica e VOLTA para ela; distância e…
@@ -253,6 +256,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-740 - O motivo pode ser trocado pela mesma janelinha|D-740]] · O motivo pode ser trocado pela mesma janelinha ⏳
 - [[D-741 - Os ja marcados continuam marcados com motivo nao informado|D-741]] · Os já marcados continuam marcados, com "motivo não informado" ⏳
 - [[D-742 - O motivo vai junto para o Nao avisado da vespera|D-742]] · O motivo vai junto para o "Não avisado" da véspera ⏳
+- [[D-861 - A bolinha mostra o setor e a etapa do pedido nos cards de entrega|D-861]] · A bolinha mostra o setor e a etapa do pedido nos cards de entrega
+- [[D-862 - Outra opcao no Nao entregue com o motivo escrito|D-862]] · "Outra opção" no "Não entregue", com o motivo escrito
+- [[D-863 - Uma bolinha por setor quando o pedido esta em mais de um|D-863]] · Uma bolinha por setor quando o pedido está em mais de um ⏳
+- [[D-865 - O entregador nao ve a bolinha|D-865]] · O entregador não vê a bolinha ⏳
+- [[D-867 - O motivo escrito tem de 3 a 200 letras|D-867]] · O motivo escrito tem de 3 a 200 letras ⏳
 
 ### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
 
@@ -622,7 +630,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-693 - Recolher a pilha de avisos urgentes numa pilula que continua no canto|D-693]] · "Recolher" a pilha de avisos urgentes numa pílula que continua no canto ⏳
 - [[D-694 - O aviso urgente nao se apaga pela tela e a trava pula|D-694]] · O aviso urgente não se apaga pela tela, e a trava pula calada ⏳
 
-### Interface e Navegação (17) — [[MOC - Interface e Navegacao]]
+### Interface e Navegação (18) — [[MOC - Interface e Navegacao]]
 
 - [[D-027 - Padroes de interface menu lateral modelo de sistema no cofre|D-27]] · Padrões de interface: menu lateral, modelo de sistema no cofre, microinterações, sem códigos…
 - [[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]] · Lei de navegação: hierarquia pai→filho, pai nunca navega, rota sempre /pai/filho
@@ -641,6 +649,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-670 - Os enderecos de Configuracoes continuam de dois niveis|D-670]] · Os endereços de Configurações continuam de dois níveis; a área não entra no endereço ⏳
 - [[D-671 - As areas que abrem e fecham valem so para Configuracoes|D-671]] · As áreas que abrem e fecham no menu valem só para Configurações ⏳
 - [[D-846 - Abrir a aba que veio de outra tela grava a navegacao com a aba|D-846]] · Abrir a aba que veio de outra tela grava a navegação com a aba ⏳
+- [[D-866 - A marca do caminhao em Ja programadas vira quadradinho|D-866]] · A marca do caminhão em Já programadas vira quadradinho ⏳
 
 ### Processo de Trabalho (15) — [[MOC - Processo de Trabalho]]
 
@@ -759,7 +768,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-769 · D-774…D-839 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-769 · D-774…D-839 · D-847…D-859 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

@@ -70,7 +70,7 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-665 - Configuracoes primeiro os Dashboards depois|D-665]] · Configurações primeiro; os Dashboards depois
 - [[D-840 - Os Dashboards ficam com tres telas|D-840]] · Os Dashboards ficam com três telas; o que servia nas outras virou aba
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (16)
+## Provisórias ⏳ — valem até o dono dizer o contrário (17)
 
 - [[D-289 - Detalhes da configuracao do painel|D-289]] · Detalhes da configuração do painel
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega
@@ -88,6 +88,7 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-735 - A casca leva so o que aparece na primeira tela ou roda desde a abertura|D-735]] · A casca leva só o que aparece na primeira tela ou roda desde a abertura
 - [[D-842 - Meu desempenho mora em Meus afazeres|D-842]] · "Meu desempenho" mora em Meus afazeres, como aba
 - [[D-846 - Abrir a aba que veio de outra tela grava a navegacao com a aba|D-846]] · Abrir a aba que veio de outra tela grava a navegação com a aba
+- [[D-866 - A marca do caminhao em Ja programadas vira quadradinho|D-866]] · A marca do caminhão em Já programadas vira quadradinho
 
 ## Revisadas por outra (1) — só para a história
 

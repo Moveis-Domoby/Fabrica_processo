@@ -34,7 +34,7 @@ tags: [mapa, moc, area/kanban-producao]
 - **04** · [[SESSAO-04 - Kanban Nucleo]] · [[handoff_2026_08_27_sessao04_kanban|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (23)
+## Decisões vigentes (24)
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
@@ -59,8 +59,9 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-325 - Na entrega parcial o que ainda esta na fabrica CONTINUA|D-325]] · Na entrega parcial, o que ainda está na fábrica CONTINUA em produção; "Limpar da…
 - [[D-490 - A troca de pecas tem botao proprio em todos os setores fora do Mover|D-490]] · A troca de peças tem botão próprio na janela do card, em todos os setores, fora do Mover
+- [[D-860 - Cada setor tem uma cor de referencia|D-860]] · Cada setor tem uma cor de referência
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (26)
+## Provisórias ⏳ — valem até o dono dizer o contrário (27)
 
 - [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]] · O prazo e a PRIORIDADE do card de produção
 - [[D-151 - Quem muda a prioridade|D-151]] · Quem muda a prioridade
@@ -88,6 +89,7 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello
 - [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça
 - [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia
+- [[D-868 - Escolher a cor de outro setor troca as duas|D-868]] · Escolher a cor de outro setor troca as duas
 
 ## Revisadas por outra (10) — só para a história
 

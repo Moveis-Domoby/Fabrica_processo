@@ -139,3 +139,10 @@ tags: [plataforma, design-system, modelo-de-sistema, design/logistica]
 - **O aviso de rua não achada** (`AvisoRuaNaoAchada`): aviso âmbar acima do mapa ("Não achei a rua no mapa — o pino está no bairro …"), com "Salvar assim mesmo" que só libera o botão; o Salvar fica travado até arrastar o pino.
 - **"N pedidos com o pino a conferir"** em Já programadas: botão âmbar que filtra as rotas inteiras; o cartão marcado à mão no centro da cidade ganha o aviso com "Ajustar o pino".
 
+
+## A bolinha do setor (SESSAO-100)
+
+- **Bolinha é setor, quadradinho é caminhão.** A bolinha (`BolinhaDoSetor`, 14 px, contorno `--dm-setor-contorno` = a cor do texto do tema, que garante 3:1; sem cor = vazada) fica logo depois de "Pedido N" nos cards de Programar, Já programadas, A entregar e Entregas do dia (logística). Uma por setor em que o pedido ainda tem peça (`BolinhasDoPedido`), com 12 px entre elas (a área de toque de 44 px de uma não cobre a vizinha).
+- **O balão** abre na hora com o mouse, com o toque e com o teclado (Tab/Enter), fecha no ESC e ao tocar fora; mora no corpo da página (não é cortado) e se ajusta à borda da tela em 375. Textos: "LIMPEZA E EMBALAGEM · A LIMPAR" · "FITAMENTO · A FITAR · 4 peças" · "LIMPEZA E EMBALAGEM · 2 em A LIMPAR, 1 em EXPEDIÇÃO" · "CNC · A USINAR · 1 de 2 peças" · "Expedição · pronta" · "PCP · ainda sem liberar". O nome acessível diz o mesmo. Tocar não marca o pedido nem arrasta.
+- **A tabela de cores** (`--dm-setor-<nome>` em `tokens.css`, claros / escuros): cinza `#858388`/`#a3a1a5` · marinho `#1e3a8a`/`#4f6bd6` · roxo `#6d28d9`/`#c4b5fd` · rosa `#be185d`/`#e0438f` · ciano `#06b6d4`/`#a5f3fc` · marrom `#78350f`/`#a0693d` · azul `#3b82f6`/`#60a5fa` · verde `#16a34a`/`#22c55e` · petróleo `#115e59`/`#2dd4bf` · grafite `#1c1b1e`/`#f7f7f8` · laranja `#ea580c`/`#fb923c` · oliva `#3f6212`/`#a3e635`. A cor sozinha não basta (M-12): o nome vai no balão e na legenda do "?" (`LegendaDosSetores`).
+- **"Outra opção"** no "Não entregue": o último botão da lista de motivos, fixo; o campo vira "Qual foi o motivo?" (obrigatório, cursor dentro, até 200) e o confirmar trava sem 3 letras ou números.

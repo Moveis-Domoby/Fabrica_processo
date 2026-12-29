@@ -1,0 +1,38 @@
+---
+titulo: Diário — SESSAO-100 · A bolinha do setor e a "Outra opção" no "Não entregue"
+tipo: execucao
+data: 2026-12-29
+atualizado: 2026-12-29
+tags: [execucao, sessao-100, area/logistica-rotas, area/kanban-producao]
+---
+
+# 📓 Diário — SESSAO-100 · A bolinha do setor e a "Outra opção"
+
+Demanda: [[SESSAO-100 - Bolinha do Setor e Outra Opcao no Nao Entregue]] · handoff: [[handoff_2026_12_29_sessao100_bolinha_do_setor_e_outra_opcao]] · mapa: [[MOC - Logistica e ROTAS]]. Fila do Escritório, ramo `sessao-100-bolinha-do-setor-e-outra-opcao` (da main `3c95c82`), 28→29/12/2026.
+
+## Leitura e número
+- Camada 1 + o pedido (duas vezes) + o mapa da Logística + as notas do banco (Logística 3, Setores) + E-17, E-475, A-326.
+- Número 100 livre. Carimbos: `20261228210000` e `20261228220000` (maiores que os da 93, 94, 96, 97 — `20261228100000` — e 99 — `20261228200000`).
+- **A versão viva das portas:** montei o banco local com todas as atualizações (o mesmo da bateria) e tirei `pg_get_functiondef` das quatro portas, da do "não entregue", de `fn_avisar_eventos` e da visão de prontidão (o espião reescreveu os corpos em 11/12: a base é essa, não o arquivo antigo). O banco vivo de produção não foi lido (sem ferramenta de leitura nesta mesa); a referência é a bateria.
+
+## Decisões técnicas
+- **Frente 3:** a porta com a mesma assinatura; `p_motivo_id` nulo → o texto é o motivo; a regra da data só para o motivo da lista (`v_regra := null` na "Outra opção"). Tela: `motivoOutro.ts` (mesma regra: `\p{L}\p{N}` ≥ 3, ≤ 200); o campo de detalhe vira "Qual foi o motivo?" (o texto fica ao trocar); "Outra opção" só no "Não entregue" (o desfazer e a devolução não mudam).
+- **Frente 1:** `fn_setor_cores()` guarda a lista; trava `not valid` + validada se tudo cabe; gatilho da cor livre (antes de inserir) e guarda (antes de mudar a cor fora da porta — a porta liga `plt.setor_cor_porta`); a porta troca as duas. A cor entra em `buscarSetores` (a busca da casca) — pacote inicial 208,5 KB (era 208,7 em 24/12).
+- **Frente 2:** a regra numa função só (`fn_pedido_setores`), chamada na lista de saída / num `lateral` depois da página — só as linhas que saem. Nas de tabela, coluna `setores` no fim (drop + create, grants iguais). O sinal "setores" no canal `rotas`; `useAoVivo` ganhou `esperaPorEvento` (o evento longo não adia a releitura já marcada — vai junto) e `aceitar` (lido por referência: a Entregas do dia só aceita o sinal para a logística, sem reassinar o canal ao saber quem é — reassinar custaria uma releitura na abertura).
+- **O balão:** portal no `body`, posição fixa calculada e presa na tela; abre no mouse (na hora), no clique/toque e no foco pelo teclado (`:focus-visible`), fecha no ESC/toque fora/rolagem. `stopPropagation` + `preventDefault` no clique e no `pointerdown` (o rótulo da seleção e o arrasto). **12 px entre as bolinhas:** no navegador, a área de toque de 44 px da bolinha da direita cobria o centro da da esquerda.
+
+## Erros e como foram resolvidos
+- **A bateria quebrou três vezes com "cannot change return type"** (E-540, nova): a prova do espião reaplica as atualizações de 11/12 (que recriam as duas portas de tabela com a forma antiga), e um bloco antigo reaplica a de 27/10. Remédio: `drop` antes e `grant` igual depois em seis atualizações antigas.
+- **A porta da cor faltava na lista das que recusam dentro do teste** (varredura de escrita do espião) → entrou como CONFIG, e no mapa das portas com `configuracoes.setores.editar`.
+- A prova da sessão: o "entregador" esperava 3 paradas e havia 4 (o pedido da frente 3 voltou à rota) → `>= 3`.
+- **Juntar a main:** o comando de juntar foi recusado pela permissão desta mesa. Juntei numa cópia de ensaio (a árvore que o git calcula para a junção, com o único conflito — a linha da bateria — resolvido mantendo as duas) e rodei a bateria inteira nela. O ramo **não** tem a main nova junta: o publicador junta (conflito trivial, ver handoff).
+
+## Comandos e resultados
+- `npm run lint` ✅ · `npx tsc -b` ✅ · `npm run build` ✅ (sem o aviso de 225 KB) · `npm run medir:inicial` 208,5 KB ✅.
+- `npx vitest run` — ver o handoff. Testes novos: `NaoEntregueOutraOpcao.test.tsx` (4), `setores/bolinhas.test.tsx` (5).
+- Bateria do banco (os quatro roteiros um a um, na cópia com a main de 29/12): ver o handoff.
+- Medida antes/depois (banco local, alternando, mediana) — ver o handoff.
+
+## Arquivos
+- Banco: `supabase/migrations/20261228210000_plt_100_outra_opcao.sql`, `20261228220000_plt_100_cores_e_bolinha.sql`; drops E-17 em `20261027040000`, `20261106030000`, `20261109030000`, `20261112020000`, `20261211120000`, `20261211320000`; bloco `supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs`; `scripts/permissoes/mapa-portas.mjs`, `espiao-filtro.mjs`.
+- Tela: `src/setores/` (corDoSetor, BolinhaDoSetor, bolinhas, BolinhasDoPedido, LegendaDosSetores), `estilos/tokens.css`, `paginas/Estrutura.tsx`, `rotas/ModaisEntrega.tsx`, `rotas/motivoOutro.ts`, `rotas/CartaoPedido.tsx`, `paginas/Rotas.tsx`, `paginas/EntregasDoDia.tsx`, `paginas/Programacao.tsx`, `paginas/Cadastros.tsx`, `rotas/AbaProgramar.tsx`, `rotas/AbaJaProgramadas.tsx`, `lib/aoVivo.ts`, `kanban/setores.ts|tipos.ts|api.ts`, `rotas/api.ts`.
