@@ -265,7 +265,7 @@ export async function desfazerEntrega(parametros: {
  */
 export async function marcarNaoEntregue(parametros: {
   cardId: number
-  motivoId: number
+  motivoId: number | null
   observacao?: string
   /** AAAA-MM-DD, de hoje em diante. */
   dataCombinada?: string | null

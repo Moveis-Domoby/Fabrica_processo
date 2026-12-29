@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PackageX, RotateCcw, Undo2 } from 'lucide-react'
 import { Botao, Campo, Modal, useNotificacao } from '@/componentes/ui'
@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn'
 import { desfazerEntrega, listarMotivos, marcarDevolvido, marcarNaoEntregue } from './api'
 import type { TipoMotivo } from './api'
 import { regraDataCombinada } from './dataCombinada'
+import { MOTIVO_OUTRO_MAX, motivoOutroValido } from './motivoOutro'
 import { diaCurto, hojeNaFabrica } from './diaDaEntrega'
 
 /** O pedido em que se está mexendo (o mínimo que os modais mostram). */
@@ -35,7 +36,7 @@ const TEXTOS: Record<
     botao: string
     feito: string
     erro: string
-    acao: typeof marcarNaoEntregue
+    acao: (parametros: { cardId: number; motivoId: number; observacao?: string }) => Promise<void>
   }
 > = {
   nao_entregue: {
@@ -115,6 +116,13 @@ export function ModalMotivoEntrega({
   const textos =
     reabrir && tipo === 'desfazer_entrega' ? { ...TEXTOS[tipo], ...TEXTOS_REABRIR } : TEXTOS[tipo]
   const [motivoId, setMotivoId] = useState<number | null>(null)
+  // SESSAO-100 (frente 3): "Outra opção" — só no "Não entregue"; o motivo é o texto escrito
+  const [outra, setOutra] = useState(false)
+  const temOutra = tipo === 'nao_entregue'
+  const campoRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (outra) campoRef.current?.focus()
+  }, [outra])
   const [observacao, setObservacao] = useState('')
   const [escolhidas, setEscolhidas] = useState<number[]>(() => (pecas ?? []).map((p) => p.id))
   // SESSAO-79: "Para quando ficou combinado?" (só no "Não entregue") e o "Já colocar na rota"
@@ -129,9 +137,17 @@ export function ModalMotivoEntrega({
     staleTime: 5 * 60_000,
   })
 
-  const motivoEscolhido = motivos.find((m) => m.id === motivoId) ?? null
+  const motivoEscolhido = outra ? null : (motivos.find((m) => m.id === motivoId) ?? null)
+  // A regra da data olha o BOTÃO, não o texto: na "Outra opção" a data é sempre opcional
   const regraData =
-    tipo === 'nao_entregue' && motivoEscolhido ? regraDataCombinada(motivoEscolhido.texto) : null
+    tipo === 'nao_entregue'
+      ? outra
+        ? 'opcional'
+        : motivoEscolhido
+          ? regraDataCombinada(motivoEscolhido.texto)
+          : null
+      : null
+  const temMotivo = outra ? motivoOutroValido(observacao) : motivoId !== null
   const dataValendo = regraData !== null && regraData !== 'escondida' && dataCombinada ? dataCombinada : null
   const dataNoPassado = dataValendo !== null && dataValendo < hoje
   const faltaData = regraData === 'obrigatoria' && !dataValendo
@@ -149,7 +165,7 @@ export function ModalMotivoEntrega({
         : tipo === 'nao_entregue'
           ? marcarNaoEntregue({
               cardId: pedido!.card_id,
-              motivoId: motivoId!,
+              motivoId: outra ? null : motivoId!,
               observacao,
               dataCombinada: dataValendo,
               colocarNaRota: vaiNaRota,
@@ -187,7 +203,7 @@ export function ModalMotivoEntrega({
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          if (motivoId !== null && (!pecas || escolhidas.length > 0) && !faltaData && !dataNoPassado)
+          if (temMotivo && (!pecas || escolhidas.length > 0) && !faltaData && !dataNoPassado)
             confirmar.mutate()
         }}
       >
@@ -223,11 +239,14 @@ export function ModalMotivoEntrega({
               <button
                 key={m.id}
                 type="button"
-                aria-pressed={motivoId === m.id}
-                onClick={() => setMotivoId(m.id)}
+                aria-pressed={!outra && motivoId === m.id}
+                onClick={() => {
+                  setMotivoId(m.id)
+                  setOutra(false)
+                }}
                 className={cn(
                   'min-h-12 rounded-dm border px-3 py-2 text-left text-sm transition-colors',
-                  motivoId === m.id
+                  !outra && motivoId === m.id
                     ? 'border-acao-ativa bg-acao/15 font-medium text-texto'
                     : 'border-borda bg-superficie text-texto hover:bg-superficie-sutil',
                 )}
@@ -235,6 +254,22 @@ export function ModalMotivoEntrega({
                 {m.texto}
               </button>
             ))}
+            {/* SESSAO-100: sempre o último, fixo na tela (não é linha de Configurações) */}
+            {temOutra && !isPending && (
+              <button
+                type="button"
+                aria-pressed={outra}
+                onClick={() => setOutra(true)}
+                className={cn(
+                  'min-h-12 rounded-dm border px-3 py-2 text-left text-sm transition-colors',
+                  outra
+                    ? 'border-acao-ativa bg-acao/15 font-medium text-texto'
+                    : 'border-borda bg-superficie text-texto hover:bg-superficie-sutil',
+                )}
+              >
+                Outra opção
+              </button>
+            )}
           </div>
         </fieldset>
         {regraData !== null && regraData !== 'escondida' && (
@@ -272,8 +307,12 @@ export function ModalMotivoEntrega({
           </div>
         )}
         <Campo
-          rotulo="Detalhe (opcional)"
-          placeholder="Ex.: volta amanhã depois das 10h"
+          ref={campoRef}
+          rotulo={outra ? 'Qual foi o motivo?' : 'Detalhe (opcional)'}
+          placeholder={outra ? 'Ex.: o portão estava fechado e ninguém atendeu' : 'Ex.: volta amanhã depois das 10h'}
+          required={outra}
+          maxLength={outra ? MOTIVO_OUTRO_MAX : undefined}
+          ajuda={outra ? 'Obrigatório — pelo menos 3 letras ou números.' : undefined}
           value={observacao}
           onChange={(e) => setObservacao(e.target.value)}
         />
@@ -290,7 +329,7 @@ export function ModalMotivoEntrega({
               )
             }
             disabled={
-              motivoId === null ||
+              !temMotivo ||
               (pecas !== undefined && escolhidas.length === 0) ||
               faltaData ||
               dataNoPassado

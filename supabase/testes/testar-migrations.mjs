@@ -29219,6 +29219,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-100 · a bolinha do setor nos cards de entrega e a 'Outra opção' no 'Não entregue': a porta, as cores, as bolinhas e o sinal ao vivo
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
