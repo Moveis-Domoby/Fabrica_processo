@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { faltaNoCache } from '@/lib/semear'
-import type { MetaPainel } from '@/metas/api'
 
 /**
  * Camada de dados dos dashboards (SESSAO-10 / D-32).
@@ -83,18 +82,6 @@ export async function dashTemposSetor(periodo: PeriodoDash): Promise<TempoSetor[
   return garantir(data as TempoSetor[] | null, error, 'Não deu para carregar os tempos por setor')
 }
 
-export interface TempoPessoa {
-  usuario_id: string
-  usuario_nome: string
-  matricula: string
-  /** SESSAO-36 (D-146): a foto do cadastro — a porta traz junto (Lei: 1 requisição). */
-  foto_caminho: string | null
-  execucoes: number
-  cards_atendidos: number
-  tempo_bruto: string
-  tempo_util: string
-}
-
 export interface TempoItem {
   item_codigo: string | null
   item_descricao: string | null
@@ -110,17 +97,6 @@ export async function dashTemposItem(periodo: PeriodoDash): Promise<TempoItem[]>
     p_ate: periodo.ate,
   })
   return garantir(data as TempoItem[] | null, error, 'Não deu para carregar os tempos por item')
-}
-
-export interface QualidadeSetor {
-  setor_id: number
-  setor_nome: string
-  entregues_perfeito: number
-  entregues_atencao: number
-  entregues_danificado: number
-  divergencias_contra: number
-  pareceres_dados: number
-  divergencias_apontadas: number
 }
 
 export interface ResumoEstoque {
@@ -266,14 +242,6 @@ export async function dashDanificadosDia(): Promise<DanificadoDia[]> {
     error,
     'Não deu para carregar os danificados do dia',
   )
-}
-
-export interface DanificadoAberto {
-  setor_id: number
-  setor_nome: string
-  item_descricao: string
-  quantidade: number
-  mais_antigo: string | null
 }
 
 export interface SemanaTendencia {
@@ -597,17 +565,16 @@ export interface PedidoDoPainel {
 export const chaveVisualizacoes = (usuarioId: string | undefined) =>
   ['visualizacoes', usuarioId] as const
 
-/** As metas da tela Pessoas (10 por página — o Meu Painel mostra 20 e tem a chave dele). */
-export const chaveMetasPessoas = (pagina: number) => ['metas', 'painel-pessoas', pagina] as const
-
-const acertarMetas = (metas: MetaPainel[]): MetaPainel[] =>
-  metas.map((m) => ({ ...m, alvo: Number(m.alvo), progresso: Number(m.progresso) }))
-
+/**
+ * ↪️ SESSAO-98: a abertura da antiga tela Pessoas serve à aba Execuções de Tempos
+ * de produção — a mesma porta (nada mudou no banco), sem pedir as metas (o cockpit
+ * saiu da tela: as metas estão no Meu painel). O ranking que a porta ainda devolve
+ * não é usado (o quadro "Peças atendidas por pessoa" saiu).
+ */
 export interface AberturaPessoas {
   /** O período que o banco usou — as páginas seguintes das execuções usam o mesmo. */
   periodo: PeriodoDash
   setorId: number | null
-  pessoas: TempoPessoa[]
   /** A 1ª página das execuções. */
   execucoes: ExecucaoDetalhada[]
 }
@@ -616,7 +583,6 @@ export async function abrirPessoas(
   clienteQuery: QueryClient,
   usuarioId: string,
   pedido: PedidoDoPainel,
-  metasPorPagina: number,
 ): Promise<AberturaPessoas> {
   const { data, error } = await supabase.rpc('plt_fn_dash_pessoas_abertura', {
     p_dias: pedido.dias,
@@ -624,64 +590,25 @@ export async function abrirPessoas(
     p_setor_dito: pedido.setorDito,
     p_v: pedido.v,
     p_visualizacoes: faltaNoCache(clienteQuery, chaveVisualizacoes(usuarioId), Infinity),
-    p_metas: faltaNoCache(clienteQuery, chaveMetasPessoas(1)),
-    p_metas_limite: metasPorPagina,
+    p_metas: false,
+    p_metas_limite: 10,
   })
   const r = garantir(
     data as {
       de: string
       ate: string
       setor_id: number | null
-      pessoas: TempoPessoa[]
       execucoes: ExecucaoDetalhada[]
-      metas?: MetaPainel[]
       visualizacoes?: VisualizacaoSalva[]
     } | null,
     error,
     'Não deu para carregar as pessoas',
   )
   if (r.visualizacoes) clienteQuery.setQueryData(chaveVisualizacoes(usuarioId), r.visualizacoes)
-  if (r.metas) clienteQuery.setQueryData(chaveMetasPessoas(1), acertarMetas(r.metas))
   return {
     periodo: { de: r.de, ate: r.ate },
     setorId: r.setor_id,
-    pessoas: r.pessoas,
     execucoes: r.execucoes,
-  }
-}
-
-export interface AberturaQualidade {
-  qualidade: QualidadeSetor[]
-  /** O período imediatamente anterior, do mesmo tamanho — o "vs" do herói. */
-  qualidadeAnterior: QualidadeSetor[]
-  danificadosAbertos: DanificadoAberto[]
-}
-
-export async function abrirQualidade(
-  clienteQuery: QueryClient,
-  usuarioId: string,
-  pedido: Pick<PedidoDoPainel, 'dias' | 'v'>,
-): Promise<AberturaQualidade> {
-  const { data, error } = await supabase.rpc('plt_fn_dash_qualidade_abertura', {
-    p_dias: pedido.dias,
-    p_v: pedido.v,
-    p_visualizacoes: faltaNoCache(clienteQuery, chaveVisualizacoes(usuarioId), Infinity),
-  })
-  const r = garantir(
-    data as {
-      qualidade: QualidadeSetor[]
-      qualidade_anterior: QualidadeSetor[]
-      danificados_abertos: DanificadoAberto[]
-      visualizacoes?: VisualizacaoSalva[]
-    } | null,
-    error,
-    'Não deu para carregar a qualidade',
-  )
-  if (r.visualizacoes) clienteQuery.setQueryData(chaveVisualizacoes(usuarioId), r.visualizacoes)
-  return {
-    qualidade: r.qualidade,
-    qualidadeAnterior: r.qualidade_anterior,
-    danificadosAbertos: r.danificados_abertos,
   }
 }
 

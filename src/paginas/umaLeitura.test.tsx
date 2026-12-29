@@ -8,9 +8,10 @@ import { chaveMeuTrabalho, reiniciarMeuTrabalhoParaTeste } from '@/afazeres/meuT
 import { BolhaExecucao } from '@/afazeres/BolhaExecucao'
 import { MeuPainel } from './MeuPainel'
 import { Afazeres } from './Afazeres'
-import { Pessoas } from './dashboards/Pessoas'
-import { Qualidade } from './dashboards/Qualidade'
-import { MeuDesempenho } from './dashboards/MeuDesempenho'
+// ↪️ SESSAO-98: Pessoas virou a aba Execuções de Tempos de produção; Meu desempenho,
+// a aba de Meus afazeres; Qualidade saiu (a parte dela está em Motivos)
+import { AbaExecucoes } from './dashboards/tempos/AbaExecucoes'
+import { AbaMeuDesempenho } from './afazeres/AbaMeuDesempenho'
 import { Equipe } from './Equipe'
 import { PainelOutrosProgramas } from '@/integracoes/PainelOutrosProgramas'
 import { Caminhoes } from './Caminhoes'
@@ -28,12 +29,19 @@ import { DesligarTempo } from './controleTempo/DesligarTempo'
 const servidor = vi.hoisted(() => ({
   rpc: [] as { porta: string; args: Record<string, unknown> | undefined }[],
   tabelas: [] as string[],
+  registros: [] as string[],
   respostas: {} as Record<string, unknown>,
 }))
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: vi.fn(async (porta: string, args?: Record<string, unknown>) => {
+      // SESSAO-98: o registro da navegação (abrir uma aba que veio de outra tela) é
+      // escrita fogo-e-esquece, não leitura da tela — fica de fora da conta
+      if (porta === 'plt_fn_registrar_log') {
+        servidor.registros.push(String(args?.p_rota))
+        return { data: null, error: null }
+      }
       servidor.rpc.push({ porta, args })
       const resposta = servidor.respostas[porta]
       return {
@@ -121,6 +129,7 @@ function trabalho(args: { p_tela?: string; p_abrir?: boolean } | undefined) {
 beforeEach(() => {
   servidor.rpc.length = 0
   servidor.tabelas.length = 0
+  servidor.registros.length = 0
   reiniciarMeuTrabalhoParaTeste()
   servidor.respostas = {
     plt_fn_meu_trabalho: trabalho,
@@ -141,28 +150,29 @@ beforeEach(() => {
           tempo_util: '01:30:00',
         },
       ],
-      execucoes: [],
-      metas: [],
-      visualizacoes: [],
-    },
-    plt_fn_dash_qualidade_abertura: {
-      de: SEMANA,
-      ate: AGORA,
-      dias: 7,
-      qualidade: [
+      execucoes: [
         {
+          evento_inicio_id: 501,
+          card_id: 9,
+          pedido_numero: 13800,
+          item_codigo: 'MESA',
+          item_descricao: 'Mesa de canto',
+          indice_unidade: 1,
+          total_unidades: 1,
           setor_id: 6,
           setor_nome: 'MONTAGEM',
-          entregues_perfeito: 9,
-          entregues_atencao: 1,
-          entregues_danificado: 0,
-          divergencias_contra: 0,
-          pareceres_dados: 2,
-          divergencias_apontadas: 0,
+          etapa_nome: null,
+          executor_nome: 'Ana Operadora',
+          finalizador_nome: 'Ana Operadora',
+          iniciou_em: SEMANA,
+          finalizou_em: AGORA,
+          em_andamento: false,
+          encerramento: 'concluido',
+          duracao_bruta: '02:00:00',
+          duracao_util: '01:30:00',
+          contagem_total: 1,
         },
       ],
-      qualidade_anterior: [],
-      danificados_abertos: [],
       visualizacoes: [],
     },
     plt_fn_meu_desempenho_abertura: {
@@ -311,27 +321,29 @@ async function soUmaPorta(porta: string) {
 }
 
 describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura dela)', () => {
-  it('Dashboards → Pessoas: o ranking, as execuções, as metas e as visualizações numa leitura', async () => {
-    abrir(<Pessoas />, undefined, '/dashboards/pessoas?dias=30&setor=6')
-    expect(await screen.findByText('Ana Operadora')).toBeInTheDocument()
+  it('Tempos de produção › Execuções: a 1ª página das execuções e as visualizações numa leitura (sem as metas)', async () => {
+    abrir(<AbaExecucoes />, undefined, '/dashboards/tempos-de-producao?aba=execucoes&dias=30&setor=6')
+    expect((await screen.findAllByText('Ana Operadora')).length).toBeGreaterThan(0)
     await soUmaPorta('plt_fn_dash_pessoas_abertura')
-    // a tela manda só o que o endereço diz; pede junto o que ainda não tem guardado
+    // a aba manda só o que o endereço diz; pede junto o que ainda não tem guardado — as
+    // metas não (o cockpit saiu da tela: está no Meu painel)
     expect(servidor.rpc[0].args).toEqual({
       p_dias: 30,
       p_setor_id: 6,
       p_setor_dito: true,
       p_v: null,
       p_visualizacoes: true,
-      p_metas: true,
+      p_metas: false,
       p_metas_limite: 10,
     })
+    // o quadro "Peças atendidas por pessoa" saiu
+    expect(screen.queryByText('Peças atendidas por pessoa')).toBeNull()
   })
 
-  it('Dashboards → Pessoas com as visualizações e as metas já guardadas: a porta não as traz de novo', async () => {
+  it('Tempos de produção › Execuções com as visualizações já guardadas: a porta não as traz de novo', async () => {
     const clienteQuery = appAberto()
     clienteQuery.setQueryData(['visualizacoes', 'u-dono'], [])
-    clienteQuery.setQueryData(['metas', 'painel-pessoas', 1], [])
-    abrir(<Pessoas />, clienteQuery, '/dashboards/pessoas')
+    abrir(<AbaExecucoes />, clienteQuery, '/dashboards/tempos-de-producao?aba=execucoes')
     await soUmaPorta('plt_fn_dash_pessoas_abertura')
     expect(servidor.rpc[0].args).toMatchObject({
       p_dias: null,
@@ -341,16 +353,8 @@ describe('SESSAO-55 · cada tela abre com uma requisição (a porta de abertura 
     })
   })
 
-  it('Dashboards → Qualidade: o período, o período anterior e os danificados numa leitura', async () => {
-    abrir(<Qualidade />, undefined, '/dashboards/qualidade?v=12')
-    await soUmaPorta('plt_fn_dash_qualidade_abertura')
-    // a visualização salva do endereço vai para o banco resolver (antes: em cascata)
-    expect(servidor.rpc[0].args).toEqual({ p_dias: null, p_v: 12, p_visualizacoes: true })
-    expect((await screen.findAllByText(/MONTAGEM/)).length).toBeGreaterThan(0)
-  })
-
-  it('Dashboards → Meu desempenho: os números, o tempo por dia e por tarefa numa leitura', async () => {
-    abrir(<MeuDesempenho />)
+  it('Meus afazeres › Meu desempenho: os números, o tempo por dia e por tarefa numa leitura', async () => {
+    abrir(<AbaMeuDesempenho />)
     await soUmaPorta('plt_fn_meu_desempenho_abertura')
     expect(servidor.rpc[0].args).toEqual({ p_dias: 7, p_limite: 10 })
   })
@@ -482,6 +486,27 @@ describe('SESSAO-55 · o trabalho da pessoa numa leitura (o aviso relê uma vez)
     expect(servidor.rpc[0].args).toEqual({ p_tela: 'afazeres', p_abrir: false })
     expect(await screen.findByText('Pedido 13900')).toBeInTheDocument()
     expect(screen.getByText('1/3')).toBeInTheDocument()
+  })
+
+  it('SESSAO-98 · Meus afazeres aberto na aba Meu desempenho: só a leitura dela (nada dos afazeres)', async () => {
+    abrir(<Afazeres />, comABolinha(), '/inicio/afazeres?aba=meu-desempenho')
+    await soUmaPorta('plt_fn_meu_desempenho_abertura')
+    expect(screen.getByRole('tab', { name: /Meu desempenho/ })).toHaveAttribute('aria-selected', 'true')
+    // a Auditoria passa a mostrar a aba (o nome novo)
+    expect(servidor.registros).toEqual(['/inicio/afazeres?aba=meu-desempenho'])
+  })
+
+  it('SESSAO-98 · Meus afazeres sem a permissão do desempenho: sem abas, e o endereço da aba abre os afazeres', async () => {
+    const antes = sessao.perfil
+    sessao.perfil = { ...antes, nivel: 'operador', permissoes: [] }
+    try {
+      abrir(<Afazeres />, comABolinha(), '/inicio/afazeres?aba=meu-desempenho')
+      await soUmaPorta('plt_fn_meu_trabalho')
+      expect(screen.queryByRole('tab')).toBeNull()
+      expect(servidor.registros).toEqual([])
+    } finally {
+      sessao.perfil = antes
+    }
   })
 
   it('fora das telas pessoais, o aviso relê só o que a bolinha mostra', async () => {
