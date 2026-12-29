@@ -13,6 +13,10 @@
  *   5. pelo modelo: só com "ver modelos"; o topo sem pedido; o teto de 100 cards;
  *   6. o 3D pelo endereço: qualquer pessoa logada (até sem "ver modelos") abre a porta e
  *      o arquivo da forma; o visitante continua sem nada; o pacote inteiro, nunca;
+ *   4b. os cargos: todo cargo que vê o quadro ganha a chave de imprimir (o operador do
+ *      galpão imprime sem ajuste nenhum); o vendedor e o tablet não; nenhuma outra
+ *      permissão muda; quem teve a chave tirada à mão continua sem; a trilha do cargo;
+ *      a segunda rodada não muda nada;
  *   7. o ensaio ×100: 1 card com 30 peças, 30 cards com 900 etiquetas e 100 cards, com
  *      7.000 modelos e 175.000 peças por baixo; as peças pelo índice da versão.
  */
@@ -23,6 +27,8 @@ import { ESQUEMA_STORAGE } from './sessao-69-permissoes.mjs'
 const MINHA = '20261224140000_plt_94_etiquetas.sql'
 // a chave de imprimir (o bloco da 88 reaplica o catálogo dela; o da 94 volta a valer aqui)
 const CATALOGO = '20261224135000_plt_94_catalogo.sql'
+// a chave nos cargos que veem o quadro (muda dado: autorizado pelo dono em 28/12/2026, 21:32 — D-796)
+const CARGOS = '20261224150000_plt_94_cargos.sql'
 
 export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS }) {
   titulo('SESSAO-94 · a atualização reaplica por cima da 93, duas vezes (E-81)')
@@ -202,9 +208,71 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
              && r.sem_etiqueta.find((s) => s.card_id === cC).modelo?.codigo === 's94ccccc',
              'sem etiqueta, com o motivo: sem peças (com o modelo, para o atalho), sem modelo, não é móvel, não existe', JSON.stringify(r.sem_etiqueta))
 
+    titulo('SESSAO-94 · os cargos: quem vê o quadro dos setores ganha a chave de imprimir (o dono, 28/12, 21:32)')
+    // o retrato de antes: a chave em cargo nenhum (a bateria já aplicou o arquivo lá no começo)
+    await bd.exec(`update public.plt_cargos set permissoes = array_remove(permissoes, 'producao.card.imprimir_etiquetas')
+                    where tipo = 'cargo' and 'producao.card.imprimir_etiquetas' = any (permissoes) and not ('*' = any (permissoes))`)
+    // quem teve a chave tirada à mão (uma pessoa nova do galpão, ligada à SECC)
+    const TIR = '00000000-0000-0000-0000-0000000940e0'
+    await pessoa(TIR, 'Operador Tirada 94', 'operador_producao', 'operador', 5)
+    await bd.exec(`insert into public.plt_usuario_setores (usuario_id, setor_id)
+                   select u.id, ${SECC} from public.plt_usuarios u where u.auth_user_id = '${TIR}'`)
+    // os operadores sem ajuste nenhum, e o "tirado à mão" só com a chave tirada (depois de ligar ao setor: a
+    // conversão antiga — só da bateria, o banco de verdade a apagou na SESSAO-81 — roda nesse gesto)
+    await bd.exec(`set session_replication_role = replica`)
+    await bd.exec(`update public.plt_usuarios u
+                      set permissoes_extra = '{}',
+                          permissoes_tiradas = case when u.auth_user_id = '${TIR}' then array['producao.card.imprimir_etiquetas'] else '{}' end,
+                          permissoes_efetivas = plt_privado.fn_permissoes_calcular(u.nivel, c.permissoes, '{}',
+                            case when u.auth_user_id = '${TIR}' then array['producao.card.imprimir_etiquetas'] else '{}' end)
+                     from public.plt_cargos c where c.id = u.cargo_id and u.auth_user_id in ('${OPE}', '${OUT}', '${TIR}')`)
+    await bd.exec(`set session_replication_role = origin`)
+    const cargosAgora = async () => linhas(`select id, chave, modo, arquivado_em is not null as arquivado, permissoes
+                                              from public.plt_cargos where tipo = 'cargo' order by id`)
+    const ajustesAgora = async () => JSON.stringify(await linhas(`select id, permissoes_extra, permissoes_tiradas from public.plt_usuarios order by id`))
+    const logsCargo = async () => Number((await um(`select count(*)::int as n from public.plt_logs_atividade where acao = 'cargo_editado'`)).n)
+    const K = 'producao.card.imprimir_etiquetas'
+    const antes = await cargosAgora()
+    const ajustesAntes = await ajustesAgora()
+    const logsAntes = await logsCargo()
+    await bd.exec(await readFile(path.join(MIGRATIONS, CARGOS), 'utf8'))
+    const depois = await cargosAgora()
+    const porId = Object.fromEntries(antes.map((c) => [c.id, c]))
+    const veQuadro = (c) => c.permissoes.includes('producao.quadro.ver') || c.permissoes.includes('producao.quadro.ver_todos')
+    const esperado = antes.filter((c) => veQuadro(c) && !c.modo && !c.arquivado && !c.permissoes.includes('*')).map((c) => c.chave).sort()
+    const ganharam = depois.filter((c) => c.permissoes.includes(K) && !porId[c.id].permissoes.includes(K)).map((c) => c.chave).sort()
+    conferir(esperado.length >= 3 && JSON.stringify(ganharam) === JSON.stringify(esperado) && ganharam.includes('operador_producao'),
+             'todo cargo que vê o quadro dos setores ganhou a chave de imprimir (e só eles)', JSON.stringify({ esperado, ganharam }))
+    const ven = depois.find((c) => c.chave === 'vendedor')
+    const tab = depois.find((c) => c.chave === 'tablet')
+    conferir(ven && !veQuadro(ven) && !ven.permissoes.includes(K) && tab && !tab.permissoes.includes(K),
+             'o vendedor (não vê o quadro) não ganhou; o tablet (conta de uma tela só) também não', JSON.stringify({ ven: ven?.permissoes, tab: tab?.permissoes }))
+    const outras = depois.filter((c) => {
+      const a = [...porId[c.id].permissoes].sort()
+      const d = c.permissoes.filter((x) => x !== K || porId[c.id].permissoes.includes(K)).sort()
+      return JSON.stringify(a) !== JSON.stringify(d)
+    }).map((c) => c.chave)
+    conferir(outras.length === 0 && depois.length === antes.length, 'nenhuma outra permissão mudou em cargo nenhum (ninguém perdeu nada)', JSON.stringify(outras))
+    conferir((await ajustesAgora()) === ajustesAntes, 'nenhum ajuste de pessoa (extras e tiradas) foi tocado')
+    const trilha = await linhas(`select contexto from public.plt_logs_atividade where acao = 'cargo_editado' order by id desc limit ${ganharam.length}`)
+    conferir((await logsCargo()) === logsAntes + ganharam.length
+             && trilha.every((t) => !t.contexto.antes.permissoes.includes(K) && t.contexto.depois.permissoes.includes(K) && /28\/12\/2026/.test(t.contexto.motivo)),
+             'cada cargo mudado ficou na trilha dos cargos ("cargo editado", com o antes, o depois e o motivo)', JSON.stringify(trilha.map((t) => t.contexto.nome)))
+    const contas = await linhas(`select u.auth_user_id::text as a, '${K}' = any (u.permissoes_efetivas) as tem, u.permissoes_extra, u.permissoes_tiradas
+                                   from public.plt_usuarios u where u.auth_user_id in ('${OPE}', '${TIR}', '${VEN}')`)
+    const c_ = Object.fromEntries(contas.map((c) => [c.a, c]))
+    conferir(c_[OPE].tem && c_[OPE].permissoes_extra.length === 0 && c_[OPE].permissoes_tiradas.length === 0 && !c_[TIR].tem && !c_[VEN].tem,
+             'a conta pronta acompanha: o operador do galpão tem a chave sem ajuste nenhum; quem teve a chave tirada à mão e o vendedor, não', JSON.stringify(contas))
+    const tirou = await erroDe(TIR, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
+    const vendeu = await erroDe(VEN, `select public.plt_fn_etiquetas_pecas(array[${cA}]::bigint[])`)
+    conferir(/permissão de imprimir as etiquetas/.test(tirou ?? '') && /permissão de imprimir as etiquetas/.test(vendeu ?? ''),
+             'a porta recusa quem teve a chave tirada à mão e o vendedor', `${tirou} | ${vendeu}`)
+    await bd.exec(await readFile(path.join(MIGRATIONS, CARGOS), 'utf8'))
+    conferir(JSON.stringify(await cargosAgora()) === JSON.stringify(depois) && (await logsCargo()) === logsAntes + ganharam.length
+             && (await ajustesAgora()) === ajustesAntes,
+             'a segunda rodada não muda nada (nem cargo, nem trilha, nem ajuste)')
+
     titulo('SESSAO-94 · quem vê o card imprime as etiquetas dele')
-    // depois de ligar a pessoa ao setor (a conversão antiga da bateria roda de novo nesse gesto)
-    await darAoGalpao(true)
     const conta = await um(`select u.nivel, u.permissoes_extra, 'producao.card.imprimir_etiquetas' = any (u.permissoes_efetivas) as tem,
                                   (select count(*)::int from plt_privado.fn_catalogo() k where k.codigo = 'producao.card.imprimir_etiquetas') as no_catalogo,
                                   u.permissoes_tiradas
