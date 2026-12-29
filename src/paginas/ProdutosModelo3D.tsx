@@ -7,6 +7,8 @@ import { buscarForma3dDoModelo, type Forma3dDoEndereco } from '@/produtos/api'
 import { Miniatura, SituacaoDoModelo } from '@/produtos/componentes/comuns'
 import { FormaQuebrada, lerForma3d } from '@/produtos/visualizador3d/arquivo'
 import { Visualizador3D } from '@/produtos/visualizador3d/Visualizador3D'
+import { useSessao } from '@/autenticacao/sessao-contexto'
+import { pode } from '@/permissoes/motor'
 
 /**
  * SESSAO-89 · Fábrica › Produtos › Modelos › 3D — o endereço próprio do 3D de um
@@ -40,6 +42,9 @@ function Aviso({ foto, nome, texto, filho }: { foto: string | null; nome: string
 
 export function ProdutosModelo3D() {
   const { codigo = '' } = useParams()
+  // SESSAO-94: o 3D abre para qualquer pessoa logada (o QR da etiqueta); a lista de modelos, só com "ver modelos"
+  const { perfil } = useSessao()
+  const veModelos = pode(perfil, 'produtos.modelos.ver')
   const [parametros] = useSearchParams()
   const local = useLocation()
   const numero = (k: string) => {
@@ -151,13 +156,15 @@ export function ProdutosModelo3D() {
           </>
         }
       >
-        <Link
-          to="/fabrica/produtos/modelos"
-          className="inline-flex min-h-toque-md items-center gap-2 rounded-dm border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
-        >
-          <List aria-hidden className="size-4" />
-          Lista de modelos
-        </Link>
+        {veModelos && (
+          <Link
+            to="/fabrica/produtos/modelos"
+            className="inline-flex min-h-toque-md items-center gap-2 rounded-dm border border-borda-forte bg-superficie px-3 text-sm font-medium text-texto hover:bg-superficie-sutil"
+          >
+            <List aria-hidden className="size-4" />
+            Lista de modelos
+          </Link>
+        )}
       </CabecalhoDaTela>
       {corpo}
     </div>

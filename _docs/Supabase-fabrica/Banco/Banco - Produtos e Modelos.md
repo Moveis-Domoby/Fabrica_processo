@@ -104,3 +104,26 @@ Atualização: `20261224130000_plt_93_pecas_do_modelo.sql` (só estrutura; nenhu
 **Portas novas da tela (`authenticated`, nunca o visitante):** `plt_fn_modelo_pecas(versao_id, depois_numero, depois_copia, limite)` — por cursor, 50 (teto 100), com "ver modelos", o espião filtra · `plt_fn_modelos_aprovar(versao_ids[])` — "Aprovar os selecionados": até 100, cada uma pela `plt_fn_modelo_aprovar` (a mesma permissão e o mesmo registro `modelo_aprovado`); devolve `{aprovadas, ja_aprovadas, falhas[{versao_id, erro}]}`.
 
 **Ensaio ×100** (7.000 versões × 25 peças = 175.000 peças, banco local): peças da versão p50 5,7 ms (1ª página) e 5,0 ms (seguinte), pelo índice; a lista com `pendente_id` 39,9 ms. Crescimento real: ~1.040 linhas na carga (~0,3 MB com o índice).
+
+## SESSAO-94 · a etiqueta da peça e o 3D para quem está logado (24/12/2026 — 📦 no ramo, sobe depois da 93)
+
+Atualização: `20261224140000_plt_94_etiquetas.sql` (só estrutura; nenhuma linha que já existe muda; o registro de cada impressão nasce do uso).
+
+**`plt_privado.fn_modelo_versao_das_pecas(modelo_id)`** (privada): a versão cujas peças vão na etiqueta — a **aprovada** com peças; sem ela, a **mais nova** (`recebida_em desc, id desc`) com peças. O espião filtra versões e peças. A mesma régua da [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] ([[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] ⏳).
+
+**`plt_fn_etiquetas_pecas(p_card_ids bigint[] default null, p_modelo_id bigint default null)`** → **json** (não jsonb: montar 3.000 objetos em json custa uma fração; a tela só lê) (`authenticated`, nunca o visitante; `stable`, uma leitura por impressão): ou os cards (até **100**, na ordem pedida; repetido não duplica) ou um modelo.
+- `moveis[]`: `{card_id, pedido_numero, reposicao, movel, versao_id}` — o produto do card é `coalesce(plt_cards.produto_tiny_id, plt_privado.fn_produto_do_item(item_codigo, item_descricao))` (a régua do estoque); o modelo é o da ligação viva em `plt_modelo_produtos` seguindo a união (`fn_modelo_do_codigo`); `movel` = `item_descricao` (ou a descrição do produto); `reposicao` = card sem pedido.
+- `versoes[]`: cada versão **uma vez só** `{id, versao, situacao, modelo {id, codigo, nome}, pecas[]}`, as peças em ordem de `numero, copia` com todas as colunas de `plt_modelo_pecas` que a etiqueta usa (medidas, perfil, material, veio, as 4 fitas, a colagem).
+- `sem_etiqueta[]`: `{card_id, pedido_numero, movel, motivo, modelo}` — `sem_modelo` · `sem_pecas` (com o modelo, para o atalho) · `nao_e_movel` (o card não é `unidade`) · `nao_ve` (`plt_privado.fn_pode_ver_card` falso; o número do pedido não vaza) · `nao_existe`.
+- Pelo modelo: só com `produtos.modelos.ver`; `card_id` e `pedido_numero` nulos (o topo sai sem pedido).
+
+**Recriadas da 89 (a versão viva):** `plt_fn_modelo_forma3d` pede só **cadastro ativo** (`fn_usuario_atual() is not null`, não mais "ver modelos") e a regra do armário `plt_modelos_forma3d_ler` (`storage.objects`, SELECT, `TO authenticated`) troca `fn_pode('produtos.modelos.ver')` por `(select fn_usuario_atual()) is not null` — o resto igual (só a pasta `formas`, só o arquivo de uma versão que a pessoa enxerga). O detalhe, a lista, as peças, aprovar e ligar continuam com a permissão ([[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] ⏳).
+
+**O registro:** `pecas_etiquetas_impressas` em `plt_logs_atividade` pela porta `plt_fn_registrar_log` (o toque em "Imprimir"): cards ou `modelo_id`, pedidos, modelos, etiquetas, sem_etiqueta, nao_aprovados, papel.
+
+**Ensaio ×100** (7.000 modelos, 175.000 peças, 8.700 ligações, banco local): 1 card com 30 peças p50 11 ms (9 KB); 30 cards com 900 etiquetas p50 51 ms (257 KB); 100 cards com 3.000 etiquetas p50 141 ms (856 KB, o teto) — com a resposta em jsonb eram 202–275 ms (e 432 ms com a máquina ocupada); as peças pelo índice único da versão e o modelo do produto pelo índice da ligação.
+
+
+**Rodada 2 (review r1):** a porta pelos cards pergunta também a chave `producao.card.imprimir_etiquetas` (o catálogo da 94, `20261224135000_plt_94_catalogo.sql`, gerado; o recálculo da conta pronta dá a chave só ao Admin completo e ao dono — os cargos não mudam sem a resposta do dono).
+
+**Os cargos (28/12/2026, SESSAO-94 continuação):** `20261224150000_plt_94_cargos.sql` — **muda dado**, autorizado pelo dono em 28/12/2026, 21:32 ("Sim, pode seguir"): `producao.card.imprimir_etiquetas` entra em `plt_cargos.permissoes` de todo cargo (`tipo = 'cargo'`, `arquivado_em is null`, `modo is null`, sem `'*'`) que tem `producao.quadro.ver` ou `producao.quadro.ver_todos` — a escolha pela permissão, nunca por nome. Só acrescenta; o gatilho `plt_cargos_mudou` refaz `plt_usuarios.permissoes_efetivas` (extras e tiradas intactos: quem teve a chave tirada à mão continua sem); um `cargo_editado` (sem autor, com `motivo`, `antes` e `depois`) por cargo mudado em `plt_logs_atividade`. Idempotente. [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] ✅ vigente.

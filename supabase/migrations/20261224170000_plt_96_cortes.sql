@@ -1,8 +1,10 @@
 -- ============================================================================
 -- SESSAO-96 · O CORTE NO CARD: AS CHAPAS DO FACTORY NA SECC E NA CNC, E A
 -- "CHAPA CORTADA" NO TABLET.
--- Vem depois da 89 (20261223100000), da 83 (20261223200000) e da 91
--- (20261223210000). O catálogo da 96 (20261224100000) vem antes desta.
+-- Vem depois da 89 (20261223100000), da 83 (20261223200000), da 91
+-- (20261223210000), da 93 (20261224130000) e da 94 (20261224135000…150000).
+-- O catálogo da 96 (20261224160000) vem antes desta. (SESSAO-96 mais-1: carimbos
+-- trocados de 20261224100000/110000 para depois da 93 e da 94.)
 --
 -- Só ESTRUTURA (nenhuma linha que já existe muda; os projetos entram depois pela
 -- porta da API ou pelo roteiro do PC — a carga autorizada pelo dono em 23/12, 23:18):
@@ -205,7 +207,8 @@ begin
 end $$;
 
 -- ------------------------------------------------- 3 · o modo espião
--- Recriada da versão viva (20261222110000, a da 88) com SEIS linhas a mais.
+-- Recriada da versão da 93 (20261224130000: a da 88 + a tabela das peças) com SEIS linhas a mais.
+-- (SESSAO-96 mais-1: antes partia da 88 e apagaria a linha das peças da 93.)
 create or replace function plt_privado.fn_espiao_tabelas()
 returns table (tabela text, coluna_pai text, tabela_pai text)
 language sql immutable set search_path = '' as $$
@@ -248,6 +251,8 @@ language sql immutable set search_path = '' as $$
     ('plt_modelos', null, null),
     ('plt_modelo_versoes', 'modelo_id', 'plt_modelos'),
     ('plt_modelo_produtos', 'modelo_id', 'plt_modelos'),
+    -- SESSAO-93: as peças da versão (uma linha por peça física)
+    ('plt_modelo_pecas', 'versao_id', 'plt_modelo_versoes'),
     -- SESSAO-96: os projetos de corte do FACTORY, as chapas, os fatos e as ligações
     ('plt_corte_projetos', null, null),
     ('plt_corte_versoes', 'projeto_id', 'plt_corte_projetos'),

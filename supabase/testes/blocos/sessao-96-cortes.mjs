@@ -29,7 +29,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ESQUEMA_STORAGE } from './sessao-69-permissoes.mjs'
 
-const MINHA = '20261224110000_plt_96_cortes.sql'
+const MINHA = '20261224170000_plt_96_cortes.sql'
 
 export default async function blocoCortes({ bd, conferir, titulo, MIGRATIONS }) {
   const RAIZ = path.resolve(MIGRATIONS, '../..')

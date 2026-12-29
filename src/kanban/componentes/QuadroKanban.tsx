@@ -123,6 +123,18 @@ interface SelecaoDoLote {
   pendente: boolean
 }
 
+/**
+ * SESSAO-94 (as etiquetas das peças): o modo de marcar cards em TODAS as colunas
+ * — tocar no card marca/desmarca; quem chama decide o que fazer com os marcados.
+ */
+export interface MarcacaoDoQuadro {
+  marcados: Set<number>
+  aoAlternar: (card: Card) => void
+  /** o card pode ser marcado agora (ex.: só o card do móvel; o teto de cards) */
+  podeMarcar: (card: Card, marcado: boolean) => boolean
+  rotulos: { marcado: string; desmarcado: string }
+}
+
 interface ColunaProps {
   id: string
   titulo: string
@@ -157,6 +169,8 @@ interface ColunaProps {
   filtrando?: boolean
   /** SESSAO-42: a coluna da FILA no setor que monta em lote — o "Montar juntos". */
   lote?: SelecaoDoLote
+  /** SESSAO-94: marcar cards em todas as colunas (as etiquetas). */
+  marcacao?: MarcacaoDoQuadro
   /**
    * SESSAO-79: a etapa foi desativada em Configurações, mas ainda tem peça — a
    * coluna aparece com o aviso e não recebe card (o banco também recusa).
@@ -174,18 +188,20 @@ function CardSelecionavel({
   bloqueado,
   aoAlternar,
   children,
+  rotulos = { marcado: 'Marcado para montar junto', desmarcado: 'Marcar para montar junto' },
 }: {
   marcado: boolean
   bloqueado: boolean
   aoAlternar: () => void
   children: ReactNode
+  rotulos?: { marcado: string; desmarcado: string }
 }) {
   return (
     <div
       role="checkbox"
       aria-checked={marcado}
       aria-disabled={bloqueado}
-      aria-label={marcado ? 'Marcado para montar junto' : 'Marcar para montar junto'}
+      aria-label={marcado ? rotulos.marcado : rotulos.desmarcado}
       tabIndex={0}
       onClick={() => !bloqueado && aoAlternar()}
       onKeyDown={(e) => {
@@ -237,6 +253,7 @@ function Coluna({
   aoAbrirCapa,
   filtrando = false,
   lote,
+  marcacao,
   desativada = false,
 }: ColunaProps) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: desativada })
@@ -496,6 +513,21 @@ function Coluna({
                 // SESSAO-96: a linha das chapas do FACTORY (só na SECC e na CNC)
                 maquinaDoCorte: execucao.maquinaDoCorte ?? null,
               }
+              if (marcacao) {
+                // SESSAO-94: no modo das etiquetas, tocar no card marca (sem arrastar nem abrir).
+                const marcado = marcacao.marcados.has(card.id)
+                return (
+                  <CardSelecionavel
+                    key={card.id}
+                    marcado={marcado}
+                    bloqueado={!marcacao.podeMarcar(card, marcado)}
+                    aoAlternar={() => marcacao.aoAlternar(card)}
+                    rotulos={marcacao.rotulos}
+                  >
+                    <CartaoUnidade {...comuns} aoAbrir={undefined} aoAbrirCapa={undefined} />
+                  </CardSelecionavel>
+                )
+              }
               if (lote && marcados) {
                 // SESSAO-42: no modo "Montar juntos", tocar no card marca (sem arrastar nem abrir).
                 const marcado = marcados.has(card.id)
@@ -681,6 +713,8 @@ export interface QuadroKanbanProps {
    */
   aoMontarJuntos?: (cards: Card[]) => void
   montandoJuntos?: boolean
+  /** SESSAO-94: marcar cards em todas as colunas (as etiquetas das peças). */
+  marcacao?: MarcacaoDoQuadro
 }
 
 /**
@@ -717,6 +751,7 @@ export function QuadroKanban({
   filtrando = false,
   aoMontarJuntos,
   montandoJuntos = false,
+  marcacao,
 }: QuadroKanbanProps) {
   const sensores = useSensors(
     // Só o botão esquerdo pega o card — o do meio é da mãozinha (arrastarQuadro).
@@ -869,6 +904,7 @@ export function QuadroKanban({
                 aoAbrirCapa={abrirCapa}
                 tamanho={tamanho}
                 filtrando={filtrando}
+                marcacao={marcacao}
               />
             )}
             {etapas.map((etapa) => (
@@ -890,7 +926,8 @@ export function QuadroKanban({
                     ? { motivo: etapa.cancela_motivo ?? 'cancelada', dias: etapa.cancela_dias ?? 7 }
                     : undefined
                 }
-                lote={loteDaFila(etapa)}
+                lote={marcacao ? undefined : loteDaFila(etapa)}
+                marcacao={marcacao}
                 desativada={etapa.ativa === false}
                 dados={dadosDe(String(etapa.id))}
                 pedidosPorId={pedidosPorId}

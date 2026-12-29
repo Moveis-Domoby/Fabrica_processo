@@ -146,6 +146,22 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
 
+### E-500
+
+- [2026-12-24] **E-500** (Claude Code, SESSAO-94, fila) · **Juntar o ramo da sessão vizinha que nasceu de uma main mais velha dá conflito em arquivos que nenhuma das duas mexeu.** A 94 nasceu da main da 83 e a 93 da main da 90: o merge da 93 conflitou no esquema, na bateria do banco e nos índices do cofre (a 83 e a 93 escreveram no mesmo fim de arquivo). Não é erro de ninguém, mas parece. **Correção:** antes do merge, `git log --oneline <base>..<ramo>` e `git merge-base` para saber de onde ele veio; nos blocos que só acrescentam (o fim do esquema, a lista de blocos da bateria, a Ordem, os mapas), ficam os dois lados; os índices gerados se refazem com `verificar.mjs --gerar` depois de resolver.
+
+### A-400
+
+- [2026-12-24] **A-400** (Claude Code, SESSAO-94, fila) · **Provar o QR impresso lendo a imagem com um programa, não a olho.** A etiqueta pronta (a página de impressão de verdade, no navegador da mesa) com `document.body.style.zoom = '3'` (≈ 290 pontos por polegada, perto da impressora de 203) → print de cada etiqueta → `jsQR` + `pngjs` numa pasta de rascunho fora do repositório (nenhuma dependência nova no projeto) → o texto lido é comparado com o endereço esperado (modelo, versão, peça) e o endereço é aberto na vitrine para ver a peça marcada. Sem o zoom, a 1×, o QR de 26 mm tem ~2,6 px por módulo — perto do limite do leitor.
+
+### E-501
+
+- [2026-12-24] **E-501** (Claude Code, SESSAO-94 r2, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` (e um `cd` numa subshell) num comando que rodava a bateria em segundo plano.** Sem estrago (os caminhos eram absolutos e o app avisou que a pasta não mudou), mas a regra é nenhum `cd`. **Correção:** rodar `node <caminho absoluto>` direto — o roteiro acha a raiz pelo próprio arquivo, não pela pasta de onde foi chamado.
+
+### A-401
+
+- [2026-12-24] **A-401** (Claude Code, SESSAO-94 r2, fila) · **Permissão nova na bateria inteira: a pessoa criada no meio dela nasce com a chave como "tirada".** A conversão antiga (só da bateria; o banco de verdade a apagou na SESSAO-81) converte quem nasce no meio da bateria pelo retrato de "hoje" — e "hoje" não tem a chave nova. No bloco sozinho passa; na bateria inteira, a porta recusa. **Como fazer:** dar a chave pelo cargo **depois** de ligar a pessoa ao setor (o gesto roda a conversão de novo) e zerar os ajustes da pessoa de teste (`permissoes_extra`/`permissoes_tiradas`), recalculando a conta pronta com `plt_privado.fn_permissoes_calcular`. Antes de suspeitar do motor, imprima a conta da pessoa (extra, tirada, cargo) na falha.
+
 ### E-510
 
 - [2026-12-24] **E-510** (Claude Code, SESSAO-96 · reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) · Para rodar o gerador das permissões (`scripts/permissoes/gerar.mjs`), abri o comando com `cd "<mesa>" 2>/dev/null;` — o roteiro já se acha pelo próprio caminho (`import.meta.url`); o `cd` não fazia falta nenhuma e é proibido (regra 20). Nada quebrou, mas a sessão podia ter adotado outra pasta. → **Correção:** os comandos seguintes todos por caminho absoluto (`node "<mesa>/scripts/…"`, `npm --prefix`, `git -C`). **Lição:** roteiro do repositório que monta o caminho por `import.meta.url` roda de qualquer pasta — nunca precisa de `cd`.
