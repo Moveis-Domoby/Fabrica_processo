@@ -99,7 +99,9 @@ export function usePainelDash(tela: TelaDash, opcoes?: { comPorta?: boolean }) {
   /** Aplicar uma visualização leva à TELA dela, com os filtros dela. */
   function aplicarVisualizacao(id: string) {
     if (!id) {
-      definirParametros(new URLSearchParams(), { replace: true })
+      // SESSAO-98: a aba fica (a lista de Execuções mora numa aba de Tempos de produção)
+      const aba = parametros.get('aba')
+      definirParametros(new URLSearchParams(aba ? { aba } : {}), { replace: true })
       return
     }
     const alvo = visualizacoes.find((v) => String(v.id) === id)
@@ -111,6 +113,16 @@ export function usePainelDash(tela: TelaDash, opcoes?: { comPorta?: boolean }) {
       const p = new URLSearchParams({ aba: 'periodo', p: [7, 30, 90].includes(cfg.periodoDias) ? String(cfg.periodoDias) : '7' })
       if (cfg.setorId !== null) p.set('setor', String(cfg.setorId))
       navigate(`/dashboards/tempos-de-producao?${p.toString()}`)
+      return
+    }
+    // ↪️ SESSAO-98: Pessoas virou a aba Execuções de Tempos de produção e Qualidade
+    // saiu (o que ela mostrava está na parte "Onde a peça sai com problema" de Motivos)
+    if (cfg.tela === 'pessoas') {
+      navigate(`/dashboards/tempos-de-producao?aba=execucoes&v=${id}`)
+      return
+    }
+    if (cfg.tela === 'qualidade') {
+      navigate(`/dashboards/motivos?dias=${cfg.periodoDias}#qualidade`)
       return
     }
     navigate(`/dashboards/${cfg.tela}?v=${id}`)

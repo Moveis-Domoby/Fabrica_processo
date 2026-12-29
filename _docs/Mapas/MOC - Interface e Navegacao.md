@@ -18,7 +18,7 @@ tags: [mapa, moc, area/interface]
 
 ## 🧭 O mapa das telas (↪️ SESSAO-87, 18/12/2026)
 
-**O menu principal:** Início · Fábrica · Comercial · Dashboards · Tech (Sugestão de melhoria) · Configurações. O grupo **Super admin saiu** do menu: as telas dele são uma área de Configurações ([[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]]). A Fábrica segue com as seções de hoje.
+**O menu principal:** Início · Fábrica · Comercial · Dashboards · Tech (Sugestão de melhoria) · Configurações. ↪️ **SESSAO-98 (28/12):** Dashboards com três telas — Visão do dia · Tempos de produção (abas Dia, Período, Móveis, Montadores, **Presença**, **Execuções**, Conferir) · Motivos; Meus afazeres ganhou a aba **Meu desempenho**. Endereços antigos: `/dashboards/tempos-por-pessoa` → `?aba=presenca` · `/dashboards/pessoas` → `?aba=execucoes` · `/dashboards/meu-desempenho` → `/inicio/afazeres?aba=meu-desempenho` · `/dashboards/qualidade` → `/dashboards/motivos#qualidade` ([[MOC - Tempos e Paineis]]). O grupo **Super admin saiu** do menu: as telas dele são uma área de Configurações ([[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]]). A Fábrica segue com as seções de hoje.
 
 **Configurações:** `/configuracoes` é a página principal, a exceção à lei do pai ([[D-660 - Configuracoes tem pagina principal por area e o menu segue as areas|D-660]]); o menu abre com "Ver tudo" e só a área atual aberta.
 
@@ -37,6 +37,7 @@ tags: [mapa, moc, area/interface]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] — 📦 no ramo (28/12)
 - **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] — 📦 no ramo (18/12)
 - **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] — ✅ no ar (25/11)
 - **52** · [[SESSAO-52 - Datas e Textos Certos na Busca Devolucao Pedidos e Auditoria]] · [[handoff_2026_11_18_sessao52_datas_e_textos_certos|handoff]] — ✅ no ar (25/11)
@@ -50,7 +51,7 @@ tags: [mapa, moc, area/interface]
 O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fabrica/produtos/modelos`; a aba "Produtos do Tiny" vai no endereço, `?aba=tiny`), na permissão "ver os modelos" ([[D-711 - Modelos em Fabrica Produtos|D-711]]). A seção aparece sozinha (o menu monta as seções pela lista de telas). Mapa da área: [[MOC - Produtos]].
 
 <!-- gerado:inicio -->
-## Decisões vigentes (15)
+## Decisões vigentes (16)
 
 - [[D-027 - Padroes de interface menu lateral modelo de sistema no cofre|D-27]] · Padrões de interface: menu lateral, modelo de sistema no cofre, microinterações, sem…
 - [[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]] · Lei de navegação: hierarquia pai→filho, pai nunca navega, rota sempre /pai/filho
@@ -67,8 +68,9 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-663 - O Tech continua no menu com a Sugestao de melhoria dentro|D-663]] · O Tech continua no menu, com a Sugestão de melhoria dentro
 - [[D-664 - O Super admin deixa de ser grupo do menu e vira area de Configuracoes|D-664]] · O Super admin deixa de ser grupo do menu e vira uma área de Configurações, só para o…
 - [[D-665 - Configuracoes primeiro os Dashboards depois|D-665]] · Configurações primeiro; os Dashboards depois
+- [[D-840 - Os Dashboards ficam com tres telas|D-840]] · Os Dashboards ficam com três telas; o que servia nas outras virou aba
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (14)
+## Provisórias ⏳ — valem até o dono dizer o contrário (16)
 
 - [[D-289 - Detalhes da configuracao do painel|D-289]] · Detalhes da configuração do painel
 - [[D-344 - A busca geral diz Entregue em pelo dia real da entrega|D-344]] · A busca geral diz Entregue em pelo dia real da entrega
@@ -84,6 +86,8 @@ O grupo **Fábrica** ganha a seção **Produtos**, com a tela **Modelos** (`/fab
 - [[D-733 - O aviso amarelo do JS inicial em 225 KB com o teto em 250|D-733]] · O aviso amarelo do JS inicial em 225 KB, com o teto em 250
 - [[D-734 - Um metodo so de medir o JS inicial o do index html|D-734]] · Um método só de medir o JS inicial: o do index.html, com gzip 9
 - [[D-735 - A casca leva so o que aparece na primeira tela ou roda desde a abertura|D-735]] · A casca leva só o que aparece na primeira tela ou roda desde a abertura
+- [[D-842 - Meu desempenho mora em Meus afazeres|D-842]] · "Meu desempenho" mora em Meus afazeres, como aba
+- [[D-846 - Abrir a aba que veio de outra tela grava a navegacao com a aba|D-846]] · Abrir a aba que veio de outra tela grava a navegação com a aba
 
 ## Revisadas por outra (1) — só para a história
 

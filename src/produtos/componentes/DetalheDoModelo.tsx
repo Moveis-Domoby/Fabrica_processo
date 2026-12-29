@@ -17,10 +17,11 @@ import {
   type ProdutoLigado,
   type Resumo,
 } from '../api'
-import { quando } from '../formatar'
+import { materialLegivel, quando } from '../formatar'
 import type { EstadoDoEndereco3d } from '@/paginas/ProdutosModelo3D'
 import { Miniatura, SituacaoDoModelo } from './comuns'
 import { LigarProdutos } from './LigarProdutos'
+import { ListaDePecas } from './ListaDePecas'
 import { UnirModelo } from './UnirModelo'
 
 const num = (n: number, casas = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas })
@@ -30,8 +31,8 @@ function QuadroDoResumo({ resumo }: { resumo: Resumo }) {
     ['Medidas (L × A × P)', `${num(resumo.medidas_mm.largura, 0)} × ${num(resumo.medidas_mm.altura, 0)} × ${num(resumo.medidas_mm.profundidade, 0)} mm`],
     ['Peso', `${num(resumo.peso_kg)} kg`],
     ['Peças', resumo.pecas.linhas ? `${resumo.pecas.total} (${resumo.pecas.chapas} de chapa, ${resumo.pecas.tubos} de tubo)` : 'ainda sem peças'],
-    ...resumo.chapas_m2.map((g): [string, string] => [`Chapa ${g.material} ${num(g.espessura_mm)} mm`, `${num(g.m2, 3)} m²`]),
-    ...resumo.tubos_m.map((g): [string, string] => [`Tubo ${g.perfil} ${g.material}`, `${num(g.m, 3)} m`]),
+    ...resumo.chapas_m2.map((g): [string, string] => [`Chapa ${materialLegivel(g.material)} ${num(g.espessura_mm)} mm`, `${num(g.m2, 3)} m²`]),
+    ...resumo.tubos_m.map((g): [string, string] => [`Tubo ${g.perfil} ${materialLegivel(g.material)}`, `${num(g.m, 3)} m`]),
     ['Ferragens', `${num(resumo.ferragens.total)} (${resumo.ferragens.linhas} tipos)`],
     ['Forma 3D', resumo.tem_forma3d ? 'tem' : 'não tem'],
     ['Ficha de transporte', resumo.tem_ficha_transporte ? 'tem' : 'não tem'],
@@ -105,6 +106,8 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
     d ? { conhecido: { modelo: { id: d.modelo.id, codigo: d.modelo.codigo, nome: d.modelo.nome, foto: d.modelo.foto }, versao_existe: true, forma3d: f } } : undefined
   const titulo = d ? d.modelo.nome : 'Modelo'
   const diferencas = d?.pendente ? compararResumos(d.aprovada?.resumo ?? null, d.pendente.resumo) : []
+  // SESSAO-93: as peças da versão que está em jogo (a que espera; senão a que vale; senão a última)
+  const daLista = d ? [d.pendente, d.aprovada, d.ultima].find((v) => v && v.resumo.pecas.linhas > 0) ?? null : null
 
   return (
     <Modal aberto aoFechar={(aberto) => !aberto && aoFechar()} titulo={titulo} tamanho="tela">
@@ -166,7 +169,7 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                       <tbody>
                         {diferencas.map((x) => (
                           <tr key={x.campo} className="border-t border-borda">
-                            <td className="py-1 pr-3">{x.campo}</td>
+                            <td className="py-1 pr-3">{materialLegivel(x.campo)}</td>
                             <td className="py-1 pr-3 tabular-nums">{x.antes}</td>
                             <td className="py-1 font-semibold tabular-nums">{x.depois}</td>
                           </tr>
@@ -218,6 +221,17 @@ export function DetalheDoModelo({ modeloId, aoFechar }: { modeloId: number; aoFe
                 </p>
               )}
             </section>
+          )}
+
+          {daLista && (
+            <ListaDePecas
+              key={daLista.id}
+              versaoId={daLista.id}
+              versao={daLista.versao}
+              codigo={d.modelo.codigo}
+              total={daLista.resumo.pecas.total}
+              com3d={Boolean(daLista.forma3d)}
+            />
           )}
 
           <section aria-label="Produtos do Tiny ligados" className="flex flex-col gap-2">

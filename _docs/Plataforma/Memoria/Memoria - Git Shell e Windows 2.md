@@ -133,6 +133,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-470
 
 - [2026-12-22] **E-470** (Claude Code, SESSAO-88, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd "$W" &&` para rodar um `node -e` que importava um arquivo pelo caminho relativo** (montar o exemplo do pacote). Sem estrago (o shell era da própria mesa). E dois roteiros de troca com crases e `${…}` dentro de `node -e` entre aspas duplas no Bash morreram com "bad substitution" (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo). **Correção:** caminho absoluto no `import()` (`file:///…`) em vez de `cd`; troca com crase ou `${` vai pela ferramenta de editar ou por um roteiro num arquivo (heredoc com aspas simples), nunca dentro de `node -e "…"`.
+
+### E-480
+
+- [2026-12-23] **E-480** (Claude Code, SESSAO-93, fila) · **Gerar migration com `String.replace` de JavaScript come metade dos `$$`.** Montei a atualização da 93 colando as funções vivas da 88/89 num molde com `molde.replace('--@MARCA@', textoDaFuncao)`: na substituição, `$$` vira `$` (é um padrão especial do `replace`), e o PGlite recusou o `$;` no fim da função. **Correção:** colar com função (`s.replace(marca, () => texto)`) ou `split(marca).join(texto)` — e conferir a contagem de `$$` do arquivo gerado antes de rodar a bateria.
+
 ### E-490
 
 - [2026-12-23] **E-490** (Claude Code, SESSAO-95, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd` em quatro comandos de leitura** (na pasta do Drive para tirar a lista de arquivos, no FACTORY para contar os tipos, na própria mesa para rodar o roteiro e, por fim, no cofre: esse último fez o app adotar `_docs/` como pasta de trabalho). Sem estrago (só leitura; nada foi gravado fora da mesa e do FACTORY). E um `mk(){…}` em Bash com o texto das decisões entre aspas duplas morreu nas crases (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo), deixando três notas pela metade — refeitas pela ferramenta de escrita. **Correção:** `find "<pasta>" -printf` com o caminho inteiro (e `sed` para encurtar), `node <caminho absoluto>` e `git -C`; texto de nota com crase vai sempre pela ferramenta de escrita.

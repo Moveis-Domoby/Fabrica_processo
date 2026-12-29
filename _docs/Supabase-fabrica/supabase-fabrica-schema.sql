@@ -1410,8 +1410,14 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
 --       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
 --       desmarcando; fn_logar_programacao, plt_fn_aviso_entrega_preparar e fn_aviso_selo recriadas da 80. Nenhum dado muda.)
--- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ⏳ só no ramo, espera o publicador; roda depois da 65):
--- 66. 20261228200000_plt_99_menos_comprados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem regra e acesso
+-- SESSAO-93 (23/12/2026 — Fábrica › Produtos: o sistema puxa do FACTORY; 📦 no ramo):
+-- 66. 20261224130000_plt_93_pecas_do_modelo.sql  (só estrutura: a origem puxada_factory na regra da versão (validada); a
+--       tabela plt_modelo_pecas (uma linha por peça física, presa à versão, índice único versao_id+numero+copia) com a guarda
+--       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
+--       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
+--       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
+-- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ⏳ só no ramo, espera o publicador; roda depois da 66):
+-- 67. 20261228200000_plt_99_menos_comprados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem regra e acesso
 --       revogado: plt_comercial_itens_venda (um item de venda por linha, com o código do pedido), plt_comercial_itens_catalogo
 --       (vezes e última venda por mês, código e nome; mes = 'tudo' = o período inteiro), plt_comercial_itens_codigo (por mês e
 --       código, sem personalizado) e plt_comercial_itens_cat_pendentes; a maquinaria plt_privado.fn_comercial_cat_* e
