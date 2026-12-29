@@ -806,6 +806,8 @@ begin
 end;
 $function$;
 
+-- SESSAO-100 (E-17): a porta ganhou a coluna "setores" depois — ao rodar tudo de novo (na bateria), apaga e cria, com quem executa igual.
+drop function if exists public.plt_fn_rotas(text, text, integer, integer);
 CREATE OR REPLACE FUNCTION public.plt_fn_rotas(p_situacao text DEFAULT NULL::text, p_busca text DEFAULT NULL::text, p_limite integer DEFAULT 20, p_deslocamento integer DEFAULT 0)
  RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, telefone text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, obs text, data_prevista date, total_unidades integer, unidades_em_rotas integer, situacao_entrega text, entregue_em timestamp with time zone, entregue_por text, lancado_em timestamp with time zone, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, caminhao_foto text, estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint)
  LANGUAGE sql
@@ -895,6 +897,8 @@ AS $function$
    limit least(greatest(coalesce(p_limite, 20), 1), 100)
   offset greatest(coalesce(p_deslocamento, 0), 0);
 $function$;
+revoke all on function public.plt_fn_rotas(text, text, integer, integer) from public, anon;
+grant execute on function public.plt_fn_rotas(text, text, integer, integer) to authenticated;
 
 CREATE OR REPLACE FUNCTION public.plt_fn_rotas_calendario(p_de date, p_ate date, p_por_dia integer DEFAULT 30, p_deslocamento integer DEFAULT 0)
  RETURNS jsonb

@@ -16,8 +16,9 @@ import type { BolinhaDoPedido } from './bolinhas'
  */
 export function BolinhasDoPedido({ setores }: { setores?: BolinhaDoPedido[] | null }) {
   if (!setores || setores.length === 0) return null
+  // gap-3: os centros a 32 px — a área de toque de 44 px de uma não cobre o centro da vizinha
   return (
-    <span className="inline-flex items-center" role="list" aria-label="Onde estão as peças">
+    <span className="inline-flex items-center gap-3" role="list" aria-label="Onde estão as peças">
       {setores.map((b) => (
         <Bolinha key={b.setor_id} bolinha={b} todas={setores} />
       ))}
