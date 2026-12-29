@@ -125,3 +125,5 @@ Atualização: `20261224140000_plt_94_etiquetas.sql` (só estrutura; nenhuma lin
 
 
 **Rodada 2 (review r1):** a porta pelos cards pergunta também a chave `producao.card.imprimir_etiquetas` (o catálogo da 94, `20261224135000_plt_94_catalogo.sql`, gerado; o recálculo da conta pronta dá a chave só ao Admin completo e ao dono — os cargos não mudam sem a resposta do dono).
+
+**Os cargos (28/12/2026, SESSAO-94 continuação):** `20261224150000_plt_94_cargos.sql` — **muda dado**, autorizado pelo dono em 28/12/2026, 21:32 ("Sim, pode seguir"): `producao.card.imprimir_etiquetas` entra em `plt_cargos.permissoes` de todo cargo (`tipo = 'cargo'`, `arquivado_em is null`, `modo is null`, sem `'*'`) que tem `producao.quadro.ver` ou `producao.quadro.ver_todos` — a escolha pela permissão, nunca por nome. Só acrescenta; o gatilho `plt_cargos_mudou` refaz `plt_usuarios.permissoes_efetivas` (extras e tiradas intactos: quem teve a chave tirada à mão continua sem); um `cargo_editado` (sem autor, com `motivo`, `antes` e `depois`) por cargo mudado em `plt_logs_atividade`. Idempotente. [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] ✅ vigente.

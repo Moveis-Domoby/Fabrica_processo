@@ -1426,3 +1426,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 -- 67. 20261224135000_plt_94_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs: o catálogo com a chave nova
 --       producao.card.imprimir_etiquetas (Produção › Dentro do card, nível operador) e o recálculo de
 --       plt_usuarios.permissoes_efetivas (a projeção do cargo; só o Admin completo e o dono ganham a chave). Nenhum cargo muda.)
+-- 69. 20261224150000_plt_94_cargos.sql  (DADO, autorizado pelo dono 28/12/2026 21:32 — "Sim, pode seguir": a chave
+--       producao.card.imprimir_etiquetas em todo plt_cargos (tipo cargo, não arquivado, sem modo, sem '*') que tem
+--       producao.quadro.ver ou producao.quadro.ver_todos; só acrescenta; o gatilho do cargo refaz permissoes_efetivas
+--       (extras e tiradas intactos); um cargo_editado por cargo mudado em plt_logs_atividade. Idempotente.)
