@@ -75,7 +75,7 @@ Atualização: `20261223100000_plt_89_forma3d.sql` (só estrutura; nenhuma linha
 
 **Ensaio ×100** (7.000 modelos, 14.000 versões, 1 em 13 com 3D, banco local): lista p50 10,7 ms; filtro "Com 3D" 12,3 ms; detalhe 5,4 ms; endereço do 3D 2,9 ms; a regra acha o caminho pelo índice. Crescimento: uma coluna de ~60 bytes nas versões com 3D.
 
-## SESSAO-93 · as peças do modelo e a origem "puxada do FACTORY" (23/12/2026 — 📦 no ramo, esperando o publicador)
+## SESSAO-93 · as peças do modelo e a origem "puxada do FACTORY" (23/12/2026 — ✅ no ar: ligada pela fila em 29/12/2026 01:53)
 
 Atualização: `20261224130000_plt_93_pecas_do_modelo.sql` (só estrutura; nenhuma linha que já existe muda — as versões novas dos 68 móveis entram depois pelo roteiro `scripts/produtos/carga-puxada-factory.mjs`, autorizado pelo dono em 23/12, 22:25 e 22:35).
 

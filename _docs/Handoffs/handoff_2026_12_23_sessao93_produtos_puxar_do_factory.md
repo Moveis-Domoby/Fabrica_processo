@@ -53,7 +53,7 @@ Do dono (vigentes): [[D-750 - O sistema puxa os dados do FACTORY rodando o codig
 ## 6. A ordem de ligar (para o publicador)
 **Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova, rodar o portão (lint, testes, build, `npm run test:banco` com `SAIDA_93` apontando a saída). Uma sessão por vez. **Sobe depois da 89, da 90 e da 95** (todas já na main; a frente já traz a main de 24/12 com a 83, a 91 e a 95 dentro — a atualização do banco desta, `20261224130000`, vem depois da da 91, `20261223210000`). **Ordem: banco → função `api` → site → carga.**
 
-**1 · Banco** — `--so 20261224130000_plt_93_pecas_do_modelo.sql`. **Só estrutura** (nenhum dado gravado, mudado ou apagado). Antes e depois (só leitura — tudo igual):
+**1 · Banco** — ✅ ligado pela fila em 29/12/2026 01:53 (antes e depois iguais: 69 modelos, 69 versões com a mesma impressão, 5 com 3D, 89 ligações ativas, 627 produtos do Tiny, 0 chaves, cargos iguais; peças = 0; a origem nova no lugar). `--so 20261224130000_plt_93_pecas_do_modelo.sql`. **Só estrutura** (nenhum dado gravado, mudado ou apagado). Antes e depois (só leitura — tudo igual):
 ```sql
 select count(*), md5(string_agg(id||':'||modelo_id||':'||codigo_recebido||':'||versao||':'||situacao||':'||origem||':'||impressao||':'||coalesce(forma3d_caminho,''), ',' order by id)) from public.plt_modelo_versoes;
 select count(*) from public.plt_modelos;  -- 69
@@ -65,7 +65,7 @@ select md5(string_agg(id::text||':'||array_to_string(permissoes, ','), ';' order
 ```
 Depois, também: `select count(*) from public.plt_modelo_pecas` = **0**; `select pg_get_constraintdef(oid) ~ 'puxada_factory' from pg_constraint where conname = 'plt_modelo_versoes_origem_ck'` = true; as portas `plt_fn_modelo_pecas` e `plt_fn_modelos_aprovar` com execute para `authenticated` e não para `anon`; a varredura das funções de regra (E-391) em zero.
 
-**2 · Função `api`** — publicar (o validador do pacote mudou: o contrato 1.1 e as peças). Sem chave, `/functions/v1/api/modelos` continua **401**. **Não criar chave.**
+**2 · Função `api`** — ✅ ligada pela fila em 29/12/2026 01:58 (sem chave, `/api/modelos` = 401). publicar (o validador do pacote mudou: o contrato 1.1 e as peças). Sem chave, `/functions/v1/api/modelos` continua **401**. **Não criar chave.**
 
 **3 · Site** — depois do banco e da função.
 
