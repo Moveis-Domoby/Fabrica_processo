@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Handshake, Play } from 'lucide-react'
 import { AvatarPessoa, Modal } from '@/componentes/ui'
-import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { useAoVivo } from '@/lib/aoVivo'
@@ -53,13 +52,18 @@ function PilulaEstado({
 }
 
 /**
+ * ↪️ SESSAO-98 (o dono, 28/12): a tela "Tempos por pessoa" virou a aba PRESENÇA de
+ * Tempos de produção — o mesmo conteúdo, os mesmos filtros e a mesma porta, pedida
+ * só quando a aba abre (Lei §3/§4). O período, que ficava na linha do título, desceu
+ * para a linha da aba. O endereço antigo leva aqui (enderecosAntigos.ts).
+ *
  * SESSAO-36 (D-146 resposta 12) — Dashboards → Tempos por pessoa: um scorecard
  * por pessoa com os tempos do período (produção · ausente · fora de setor),
  * derivados dos fatos de presença e execução (agregado diário no banco — a
  * tela nunca varre eventos). Líder e admin veem todo mundo; o funcionário só o
  * próprio (o gate é da porta). Ao vivo pelo canal privado da dashboard.
  */
-export function TemposPessoas() {
+export function AbaPresenca() {
   const { perfil, carregando } = useSessao()
   const [dias, setDias] = useState(7)
   const [detalheDe, setDetalheDe] = useState<PessoaTempos | null>(null)
@@ -90,24 +94,19 @@ export function TemposPessoas() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Ajuste de 06/11 (cabeçalhos compactos): a explicação foi para o ? e o
-          período subiu para a linha do título. */}
-      <CabecalhoDaTela
-        titulo="Tempos por pessoa"
-        rotuloAjuda="O que esta tela mostra"
-        ajuda={
-          souSoEu
-            ? 'Os seus tempos: em produção, ausente e fora de setor — tudo derivado dos fatos (entrada, pausa, saída).'
-            : 'Quem está trabalhando, ausente ou fora de setor — e quanto tempo cada um passou em cada estado no período.'
-        }
-      >
+      <div className="flex flex-col gap-2 rounded-dm-lg border border-borda bg-superficie p-3 sm:p-4">
         <FiltroPill
           rotulo="Período"
           opcoes={OPCOES_PERIODO}
           valor={String(dias) as (typeof OPCOES_PERIODO)[number]['valor']}
           aoMudar={(v) => setDias(Number(v))}
         />
-      </CabecalhoDaTela>
+        <p className="text-sm text-texto-suave">
+          {souSoEu
+            ? 'Os seus tempos: em produção, ausente e fora de setor — tudo derivado dos fatos (entrada, pausa, saída).'
+            : 'Quem está trabalhando, ausente ou fora de setor — e quanto tempo cada um passou em cada estado no período.'}
+        </p>
+      </div>
 
       {isPending ? (
         <p className="text-sm text-texto-suave">Carregando…</p>

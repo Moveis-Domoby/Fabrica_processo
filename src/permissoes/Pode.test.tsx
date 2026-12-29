@@ -49,8 +49,12 @@ describe('<Pode>', () => {
 describe('o menu sai das permissões', () => {
   const rotulos = (p: Perfil) => telasDoMenu(p).map((t) => t.menu?.rotulo)
   it('o operador vê as telas dele; o grupo sem tela some', () => {
-    const r = rotulos(perfilDeTeste({ permissoes: ['chat.conversar', 'dashboards.meu_desempenho.ver', 'inicio.sugestoes.enviar'] }))
-    expect(r).toContain('Meu desempenho')
+    const p = perfilDeTeste({ permissoes: ['chat.conversar', 'dashboards.meu_desempenho.ver', 'inicio.sugestoes.enviar'] })
+    const r = rotulos(p)
+    // SESSAO-98: "Meu desempenho" virou aba de Meus afazeres — o grupo Dashboards some
+    expect(r).toContain('Meus afazeres')
+    expect(r).not.toContain('Meu desempenho')
+    expect(telasDoMenu(p).some((t) => t.menu?.grupo === 'dashboards')).toBe(false)
     expect(r).not.toContain('Expedição')
     expect(r).not.toContain('Equipe')
     expect(telasDoMenu(perfilDeTeste()).some((t) => t.menu?.grupo === 'configuracoes')).toBe(false)
@@ -67,5 +71,21 @@ describe('o menu sai das permissões', () => {
   it('as Entregas do dia viram item próprio só para quem não tem Rotas', () => {
     expect(rotulos(perfilDeTeste({ permissoes: ['rotas.entregas_do_dia.ver_minhas'] }))).toContain('Entregas do dia')
     expect(rotulos(perfilDeTeste({ permissoes: ['rotas.entregas_do_dia.ver', 'rotas.entregas.ver'] }))).not.toContain('Entregas do dia')
+  })
+})
+
+describe('SESSAO-98 · os Dashboards com três telas', () => {
+  const dashboards = (p: Perfil) => telasDoMenu(p).filter((t) => t.menu?.grupo === 'dashboards').map((t) => t.menu?.rotulo)
+  it('o admin vê só Visão do dia, Tempos de produção e Motivos, nessa ordem', () => {
+    expect(dashboards(perfilDeTeste({ nivel: 'super_admin' }))).toEqual(['Visão do dia', 'Tempos de produção', 'Motivos'])
+  })
+  it('quem só via "Tempos por pessoa" (os operadores) continua chegando em Tempos de produção', () => {
+    expect(dashboards(perfilDeTeste({ permissoes: ['dashboards.tempos_pessoas.ver'] }))).toEqual(['Tempos de produção'])
+  })
+  it('quem só via "Pessoas" continua chegando nas execuções', () => {
+    expect(dashboards(perfilDeTeste({ permissoes: ['dashboards.pessoas.ver'] }))).toEqual(['Tempos de produção'])
+  })
+  it('a permissão de Qualidade sozinha não abre tela nenhuma (fica parada, esperando o dono)', () => {
+    expect(dashboards(perfilDeTeste({ permissoes: ['dashboards.qualidade.ver'] }))).toEqual([])
   })
 })
