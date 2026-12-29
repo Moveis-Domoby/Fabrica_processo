@@ -6,8 +6,12 @@ import { ProvedorNotificacao } from '@/componentes/ui/Notificacao'
 import { ProvedorSessao } from '@/autenticacao/ProvedorSessao'
 import { RotaProtegida } from '@/autenticacao/guardas'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { soAsMinhasEntregas } from '@/permissoes/telas'
-import { ROTAS_ANTIGAS_DE_CONFIGURACOES, destinoDoEnderecoAntigo } from '@/navegacao/enderecosAntigos'
+import { casaDaPessoa, soAsMinhasEntregas, telasDoMenu } from '@/permissoes/telas'
+import {
+  ROTAS_ANTIGAS_DE_CONFIGURACOES,
+  ROTAS_ANTIGAS_DE_DASHBOARDS,
+  destinoDoEnderecoAntigo,
+} from '@/navegacao/enderecosAntigos'
 // SESSAO-63: as chamadas ficam na raiz, acima das rotas (a chamada segue navegando)
 import { ProvedorChamadas } from '@/chat/chamadas/ProvedorChamadas'
 
@@ -31,14 +35,10 @@ const Equipe = pagina(() => import('@/paginas/Equipe'), 'Equipe')
 const TelaSetor = pagina(() => import('@/paginas/TelaSetor'), 'TelaSetor')
 const ControleTempo = pagina(() => import('@/paginas/ControleTempo'), 'ControleTempo')
 const VisaoDoDia = pagina(() => import('@/paginas/dashboards/VisaoDoDia'), 'VisaoDoDia')
-const MeuDesempenho = pagina(() => import('@/paginas/dashboards/MeuDesempenho'), 'MeuDesempenho')
-const TemposPessoas = pagina(() => import('@/paginas/dashboards/TemposPessoas'), 'TemposPessoas')
 const Avisos = pagina(() => import('@/paginas/Avisos'), 'Avisos')
 // SESSAO-43: a tela Tempos de produção (absorveu "Tempo por setor") e o Modo TV
 const TemposProducao = pagina(() => import('@/paginas/dashboards/TemposProducao'), 'TemposProducao')
 const ModoTv = pagina(() => import('@/paginas/dashboards/ModoTv'), 'ModoTv')
-const Pessoas = pagina(() => import('@/paginas/dashboards/Pessoas'), 'Pessoas')
-const Qualidade = pagina(() => import('@/paginas/dashboards/Qualidade'), 'Qualidade')
 // SESSAO-39 (D-176): o painel de motivos
 const Motivos = pagina(() => import('@/paginas/dashboards/Motivos'), 'Motivos')
 const Expedicao = pagina(() => import('@/paginas/Expedicao'), 'Expedicao')
@@ -145,6 +145,18 @@ function TempoPorSetorAntigo() {
   const parametros = new URLSearchParams(search)
   parametros.set('aba', 'periodo')
   return <Navigate to={`/dashboards/tempos-de-producao?${parametros.toString()}`} replace />
+}
+
+/**
+ * SESSAO-98: o pai Dashboards leva à primeira tela de Dashboards que a pessoa abre
+ * (antes era Meu desempenho, que todo papel abria e virou aba de Meus afazeres).
+ * Sem nenhuma, a casa da pessoa.
+ */
+function PrimeiraDosDashboards() {
+  const { perfil, carregando } = useSessao()
+  if (carregando) return null
+  const primeira = telasDoMenu(perfil).find((t) => t.menu?.grupo === 'dashboards')
+  return <Navigate to={primeira?.rota ?? casaDaPessoa(perfil)} replace />
 }
 
 /** SESSAO-87: endereço antigo de Configurações e do Super admin → o lugar novo, com a aba. */
@@ -259,12 +271,9 @@ export function App() {
                     }
                   />
 
-                {/* Dashboards → Meu desempenho (SESSAO-23): o painel PRIVADO de
-                  cada um — qualquer papel logado; o banco só devolve o próprio */}
-                  <Route path="/dashboards/meu-desempenho" element={<MeuDesempenho />} />
-                  {/* SESSAO-36 (D-146 resp. 12): todos veem a tela; o banco devolve
-                    todo mundo ao líder/admin e só o próprio ao funcionário */}
-                  <Route path="/dashboards/tempos-por-pessoa" element={<TemposPessoas />} />
+                {/* ↪️ SESSAO-98: "Meu desempenho" virou aba de Meus afazeres e "Tempos por
+                  pessoa" a aba Presença de Tempos de produção (os endereços antigos
+                  redirecionam, na lista de baixo). */}
                   {/* SESSAO-43: todos da fábrica abrem; o banco devolve tudo ao
                     líder do setor/admin e só o próprio ao funcionário */}
                   <Route path="/dashboards/tempos-de-producao" element={<TemposProducao />} />
@@ -281,11 +290,10 @@ export function App() {
                   <Route path="/comercial/listas" element={<ListasDisparoIndice />} />
                   <Route path="/comercial/listas/:id" element={<ListaDetalhe />} />
 
-                {/* Dashboards (SESSAO-16/D-42): 4 telas-filhas; o pai continua
-                  em /dashboards (Q-66) e o gate de dados vive no banco (D-32) */}
+                {/* Dashboards (SESSAO-16/D-42) — ↪️ SESSAO-98: três telas (Visão do dia,
+                  Tempos de produção, Motivos); o gate de dados vive no banco (D-32).
+                  Pessoas virou a aba Execuções; Qualidade, a parte dela em Motivos. */}
                   <Route path="/dashboards/visao-do-dia" element={<VisaoDoDia />} />
-                  <Route path="/dashboards/pessoas" element={<Pessoas />} />
-                  <Route path="/dashboards/qualidade" element={<Qualidade />} />
                   <Route path="/dashboards/motivos" element={<Motivos />} />
                 {/* SESSAO-27 (D-100): o antigo "Painel admin" virou CONFIGURAÇÕES.
                   ↪️ SESSAO-87 (o dono, 17/12): a página principal mostra as telas por área —
@@ -341,11 +349,8 @@ export function App() {
                 element={<Navigate to="/fabrica/rotas/entregas" replace />}
               />
               <Route path="/comercial" element={<Navigate to="/comercial/recompra" replace />} />
-              {/* o 1º filho que TODO papel pode abrir (SESSAO-23) */}
-              <Route
-                path="/dashboards"
-                element={<Navigate to="/dashboards/meu-desempenho" replace />}
-              />
+              {/* SESSAO-98: o 1º filho que a pessoa abre */}
+              <Route path="/dashboards" element={<PrimeiraDosDashboards />} />
               {/* a tela única da S10 virou as 4 filhas — bookmark antigo não quebra */}
               <Route
                 path="/dashboards/geral"
@@ -353,6 +358,10 @@ export function App() {
               />
               {/* SESSAO-87: todo endereço antigo de Configurações e do Super admin leva ao novo, com a aba */}
               {ROTAS_ANTIGAS_DE_CONFIGURACOES.map((rota) => (
+                <Route key={rota} path={rota} element={<RedirecionarAntigo />} />
+              ))}
+              {/* SESSAO-98: as telas de Dashboards que viraram aba levam à aba certa */}
+              {ROTAS_ANTIGAS_DE_DASHBOARDS.map((rota) => (
                 <Route key={rota} path={rota} element={<RedirecionarAntigo />} />
               ))}
               <Route path="/entregas" element={<Navigate to="/entregas/do-dia" replace />} />

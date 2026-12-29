@@ -35,6 +35,15 @@ describe('auditoria — rótulos', () => {
   it('o endereço vira o nome da tela; o quadro do setor usa o nome do setor', () => {
     const setores = [{ codigo: 'secc', nome: 'SECC' }, { codigo: 'pcp', nome: 'PCP' }]
     expect(nomeDaTela('/inicio/meu-painel')).toBe('Meu painel')
+    // SESSAO-98: os nomes antigos seguem; as abas novas têm nome próprio
+    expect(nomeDaTela('/dashboards/tempos-por-pessoa')).toBe('Dashboards · Tempos por pessoa')
+    expect(nomeDaTela('/dashboards/pessoas')).toBe('Dashboards · Pessoas')
+    expect(nomeDaTela('/dashboards/qualidade')).toBe('Dashboards · Qualidade')
+    expect(nomeDaTela('/dashboards/meu-desempenho')).toBe('Dashboards · Meu desempenho')
+    expect(nomeDaTela('/dashboards/tempos-de-producao?aba=presenca')).toBe('Dashboards · Tempos de produção › Presença')
+    expect(nomeDaTela('/dashboards/tempos-de-producao?aba=execucoes')).toBe('Dashboards · Tempos de produção › Execuções')
+    expect(nomeDaTela('/inicio/afazeres?aba=meu-desempenho')).toBe('Meus afazeres › Meu desempenho')
+    expect(nomeDaTela('/dashboards/tempos-de-producao?aba=dia')).toBe('Dashboards · Tempos de produção')
     expect(nomeDaTela('/fabrica/producao/secc', setores)).toBe('Produção · SECC')
     expect(nomeDaTela('/fabrica/producao/furacao')).toBe('Produção · FURACAO')
     // SESSAO-27 (D-100): a auditoria foi para o Super admin; o endereço antigo

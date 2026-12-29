@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   ArrowRightLeft,
@@ -28,6 +28,7 @@ import { Visualizacoes } from '@/dashboards/componentes/Visualizacoes'
 import { FiltroPill, FiltroSetor } from '@/dashboards/componentes/Filtros'
 import { OPCOES_PERIODO } from '@/dashboards/opcoes'
 import { pode } from '@/permissoes/motor'
+import { PARTE_DA_QUALIDADE } from '@/navegacao/enderecosAntigos'
 
 // Tempo de parada: em minutos inteiros (menos de 1 min = "0min" — o "45s" não diz nada aqui).
 const tempo = (segundos: number | null | undefined) =>
@@ -79,6 +80,15 @@ export function Motivos() {
     enabled: perfil !== null,
   })
   const dados = consulta.data
+
+  // SESSAO-98: a tela Qualidade saiu do menu — o endereço antigo chega aqui com
+  // `#qualidade` e a tela rola até a parte "Onde a peça sai com problema" quando ela aparece.
+  const { hash } = useLocation()
+  const temQualidade = dados?.qualidade != null
+  useEffect(() => {
+    if (hash !== `#${PARTE_DA_QUALIDADE}` || !temQualidade) return
+    document.getElementById(PARTE_DA_QUALIDADE)?.scrollIntoView?.({ block: 'start' })
+  }, [hash, temQualidade])
 
   if (carregando) return null
   if (!perfil) return null
@@ -382,6 +392,7 @@ export function Motivos() {
           {/* ---------- QUALIDADE ---------- */}
           {qual && (
             <Secao
+              id={PARTE_DA_QUALIDADE}
               icone={<CircleX aria-hidden className="size-5" />}
               titulo="Onde a peça sai com problema"
               explica="As peças que saíram de cada setor marcadas com atenção ou danificadas, e as divergências (quem recebeu discordou). Toque num setor para ver cada peça."
@@ -446,18 +457,23 @@ function somaVezes(lista: MotivoContado[]): number {
 }
 
 function Secao({
+  id,
   icone,
   titulo,
   explica,
   children,
 }: {
+  id?: string
   icone: ReactNode
   titulo: string
   explica: string
   children: ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-dm-lg border border-borda bg-superficie p-4 sm:p-5">
+    <section
+      id={id}
+      className="flex scroll-mt-24 flex-col gap-4 rounded-dm-lg border border-borda bg-superficie p-4 sm:p-5"
+    >
       <header>
         <h2 className="flex items-center gap-2 text-base">
           <span className="text-texto-suave">{icone}</span>

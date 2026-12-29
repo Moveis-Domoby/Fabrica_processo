@@ -1,8 +1,17 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ClipboardList, Eye, EyeOff, ListChecks, Plus, Timer } from 'lucide-react'
-import { Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
+import {
+  ChartColumn,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  ListChecks,
+  Plus,
+  Timer,
+} from 'lucide-react'
+import { Abas, Botao, Campo, Modal, Selecao, useNotificacao, type Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
@@ -25,6 +34,7 @@ import { useMeuTrabalhoAoVivo } from '@/lib/aoVivo'
 import { sugestaoDaTarefa } from '@/tech/regras'
 import { useAbrirSugestao } from '@/tech/abrirSugestao'
 import { pode } from '@/permissoes/motor'
+import { useRegistrarAba } from '@/navegacao/registrarAba'
 
 /**
  * Meus afazeres (SESSAO-12/D-34 · SESSAO-23): cards COMPACTOS — clicar na
@@ -35,7 +45,90 @@ import { pode } from '@/permissoes/motor'
 const NENHUM_CARD: Card[] = []
 const NENHUMA_TAREFA: Tarefa[] = []
 
+// ↪️ SESSAO-98 (o dono, 28/12): a tela Dashboards › Meu desempenho virou a aba
+// "Meu desempenho" daqui — um pedaço próprio, baixado (e lido) só quando a aba abre.
+const AbaMeuDesempenho = lazy(() =>
+  import('./afazeres/AbaMeuDesempenho').then((m) => ({ default: m.AbaMeuDesempenho })),
+)
+type AbaAfazeres = 'afazeres' | 'meu-desempenho'
+const ABA_MEU_DESEMPENHO: AbaAfazeres = 'meu-desempenho'
+
+/**
+ * SESSAO-98: Meus afazeres em duas abas — "Afazeres" (a de sempre, a que abre) e
+ * "Meu desempenho" (só para quem tem a permissão dele; quem não tem nem vê a aba).
+ * A aba vai no endereço (`?aba=meu-desempenho`); cada uma faz só a leitura dela.
+ */
 export function Afazeres() {
+  const { perfil } = useSessao()
+  const [parametros, setParametros] = useSearchParams()
+  const [modalNova, setModalNova] = useState(false)
+  const veDesempenho = pode(perfil, 'dashboards.meu_desempenho.ver')
+  const aba: AbaAfazeres =
+    veDesempenho && parametros.get('aba') === ABA_MEU_DESEMPENHO ? ABA_MEU_DESEMPENHO : 'afazeres'
+  useRegistrarAba('/inicio/afazeres', aba === ABA_MEU_DESEMPENHO ? aba : null)
+
+  if (!perfil) return null
+
+  const abas: Aba<AbaAfazeres>[] = [
+    { valor: 'afazeres', rotulo: 'Afazeres', icone: <ListChecks aria-hidden /> },
+    { valor: ABA_MEU_DESEMPENHO, rotulo: 'Meu desempenho', icone: <ChartColumn aria-hidden /> },
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <CabecalhoDaTela
+        titulo="Meus afazeres"
+        rotuloAjuda="Como funcionam os afazeres"
+        ajuda={
+          <>
+            O que está sob a sua responsabilidade. Toque numa demanda para ver e agir — tempo,
+            subtarefas, edição e conclusão, tudo no mesmo lugar.
+            {veDesempenho && ' Na aba "Meu desempenho", os seus números — só você vê.'}
+          </>
+        }
+      >
+        {aba === 'afazeres' && (
+          <Botao icone={<Plus />} onClick={() => setModalNova(true)}>
+            Nova tarefa
+          </Botao>
+        )}
+      </CabecalhoDaTela>
+
+      {veDesempenho && (
+        <Abas
+          rotulo="Partes de Meus afazeres"
+          idBase="afazeres"
+          abas={abas}
+          valor={aba}
+          aoMudar={(valor) => {
+            const novos = new URLSearchParams(parametros)
+            if (valor === 'afazeres') novos.delete('aba')
+            else novos.set('aba', valor)
+            setParametros(novos, { replace: true })
+          }}
+        />
+      )}
+
+      <div
+        role={veDesempenho ? 'tabpanel' : undefined}
+        id={veDesempenho ? 'afazeres-painel' : undefined}
+        aria-labelledby={veDesempenho ? `afazeres-aba-${aba}` : undefined}
+        className="flex flex-col gap-4"
+      >
+        {aba === ABA_MEU_DESEMPENHO ? (
+          <Suspense fallback={<p className="text-sm text-texto-suave">Carregando…</p>}>
+            <AbaMeuDesempenho />
+          </Suspense>
+        ) : (
+          <ListaDeAfazeres modalNova={modalNova} aoFecharNova={() => setModalNova(false)} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** A aba "Afazeres": os cards e as tarefas sob a responsabilidade da pessoa (a de sempre). */
+function ListaDeAfazeres({ modalNova, aoFecharNova }: { modalNova: boolean; aoFecharNova: () => void }) {
   const { perfil, vinculos } = useSessao()
   const notificar = useNotificacao()
   const clienteQuery = useQueryClient()
@@ -93,7 +186,6 @@ export function Afazeres() {
   // ----- nova tarefa (modal — botão no topo da tela) -----
   // Aqui a tarefa é sempre PARA MIM (pedido do dono, 23/09): delegar mora na
   // tela "Afazeres do time".
-  const [modalNova, setModalNova] = useState(false)
   const [novoTitulo, setNovoTitulo] = useState('')
   const [novoSetor, setNovoSetor] = useState('')
   const [novaVisivel, setNovaVisivel] = useState(false)
@@ -115,7 +207,7 @@ export function Afazeres() {
       }),
     onSuccess: async () => {
       notificar({ titulo: 'Tarefa criada', tom: 'perfeito' })
-      setModalNova(false)
+      aoFecharNova()
       setNovoTitulo('')
       setNovoSetor('')
       setNovaVisivel(false)
@@ -134,22 +226,7 @@ export function Afazeres() {
   const totalMeus = cards.length + tarefas.length
 
   return (
-    <div className="flex flex-col gap-4">
-      <CabecalhoDaTela
-        titulo="Meus afazeres"
-        rotuloAjuda="Como funcionam os afazeres"
-        ajuda={
-          <>
-            O que está sob a sua responsabilidade. Toque numa demanda para ver e agir — tempo,
-            subtarefas, edição e conclusão, tudo no mesmo lugar.
-          </>
-        }
-      >
-        <Botao icone={<Plus />} onClick={() => setModalNova(true)}>
-          Nova tarefa
-        </Botao>
-      </CabecalhoDaTela>
-
+    <>
       {totalMeus === 0 && (
         <p className="rounded-dm border border-borda bg-superficie p-4 text-sm text-texto-suave">
           Nada sob sua responsabilidade agora.
@@ -268,12 +345,12 @@ export function Afazeres() {
       <Modal
         aberto={modalNova}
         aoFechar={(aberto) => {
-          if (!aberto) setModalNova(false)
+          if (!aberto) aoFecharNova()
         }}
         titulo="Nova tarefa"
         rodape={
           <>
-            <Botao variante="secundaria" onClick={() => setModalNova(false)}>
+            <Botao variante="secundaria" onClick={() => aoFecharNova()}>
               Cancelar
             </Botao>
             <Botao
@@ -317,6 +394,6 @@ export function Afazeres() {
           </label>
         </div>
       </Modal>
-    </div>
+    </>
   )
 }

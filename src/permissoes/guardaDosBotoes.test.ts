@@ -42,6 +42,10 @@ const SEM_TELA =
 
 /** As ações sem pergunta na tela, cada uma com o motivo. Só diminui. */
 export const EXCECOES: Record<string, string> = {
+  // SESSAO-98 (o dono, 28/12): a tela Qualidade saiu do menu (o que ela mostrava está em
+  // Motivos, na parte "Onde a peça sai com problema"); a permissão não sai do catálogo
+  // sem a autorização do dono — fica parada até ele decidir se tira.
+  'dashboards.qualidade.ver': 'sem tela desde a SESSAO-98: a Qualidade saiu do menu e a permissão espera o dono decidir se sai do catálogo',
   'modos.tablet.so': MODO,
   'modos.tv.so': MODO,
   'modos.entregador.so': MODO,

@@ -16,8 +16,22 @@ tags: [mapa, moc, area/tempos-paineis]
 
 **Perguntas em aberto:** nenhuma registrada para a área — [[PLT - Perguntas em Aberto]]
 
+## 🧭 Os Dashboards em três telas (↪️ SESSAO-98, 28/12/2026)
+
+O grupo **Dashboards** do menu: **Visão do dia · Tempos de produção · Motivos**, nessa ordem ([[D-840 - Os Dashboards ficam com tres telas|D-840]]). O Modo TV (`/dashboards/modo-tv`) e o Comercial › Dashboard não mudaram.
+
+| Antes (tela) | Agora | Permissão |
+|---|---|---|
+| Tempos por pessoa | Tempos de produção › aba **Presença** (`?aba=presenca`) | a própria presença ou a de todos |
+| Pessoas (a lista "Execuções detalhadas") | Tempos de produção › aba **Execuções** (`?aba=execucoes`); o ranking e as metas saíram | o painel de pessoas |
+| Meu desempenho | Meus afazeres › aba **Meu desempenho** (`/inicio/afazeres?aba=meu-desempenho`) | o próprio desempenho |
+| Qualidade | fora do menu; o endereço leva a Motivos › "Onde a peça sai com problema" (`#qualidade`) | a permissão ficou, sem tela ([[D-843 - Qualidade fora do menu com a permissao parada|D-843]]) |
+
+Tempos de produção abre com a permissão de qualquer parte; cada aba some sem a dela; quem só tem a presença abre direto nela ([[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]]). Cada aba nova é um pedaço próprio e faz uma leitura só ao abrir. Os endereços antigos redirecionam (`src/navegacao/enderecosAntigos.ts`, `ROTAS_ANTIGAS_DE_DASHBOARDS`). O pai `/dashboards` leva à primeira tela de Dashboards da pessoa.
+
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] — 📦 no ramo (28/12)
 - **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] — ✅ no ar (25/11)
 - **52** · [[SESSAO-52 - Datas e Textos Certos na Busca Devolucao Pedidos e Auditoria]] · [[handoff_2026_11_18_sessao52_datas_e_textos_certos|handoff]] — ✅ no ar (25/11)
 - **47** · [[SESSAO-47 - Pedido Adiantado no Tiny Data Real da Entrega Comprovantes e Painel de Tempos]] · [[handoff_2026_11_09_sessao47_pedido_adiantado_entrega_comprovantes_tempos|handoff]]
@@ -31,7 +45,7 @@ tags: [mapa, moc, area/tempos-paineis]
 - **05** · [[SESSAO-05 - Timers e Eventos de Tempo]] · [[handoff_2026_08_27_sessao05_timers|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (11)
+## Decisões vigentes (12)
 
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
 - [[D-029 - Controle de tempo pelo admin horario de funcionamento pausas|D-29]] · Controle de tempo pelo admin: horário de funcionamento, pausas manuais e correção…
@@ -44,8 +58,9 @@ tags: [mapa, moc, area/tempos-paineis]
 - [[D-203 - O TEMPO CERTO o calendario da fabrica a pausa sozinha no fim|D-203]] · O TEMPO CERTO: o calendário da fábrica, a pausa sozinha no fim do expediente, as regras…
 - [[D-268 - A Visao do dia conta o que o QUADRO mostra a fila e a coluna|D-268]] · A Visão do dia conta o que o QUADRO mostra: a fila é a coluna da fila (com o card…
 - [[D-284 - Configurar painel em Tempos de producao uma configuracao|D-284]] · "Configurar painel" em Tempos de produção: uma configuração só, do admin, que vale para…
+- [[D-840 - Os Dashboards ficam com tres telas|D-840]] · Os Dashboards ficam com três telas; o que servia nas outras virou aba
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (31)
+## Provisórias ⏳ — valem até o dono dizer o contrário (36)
 
 - [[D-165 - O que nao contar o tempo quer dizer com precisao|D-165]] · O que "não contar o tempo" quer dizer, com precisão
 - [[D-166 - O tempo do CARD nao muda com a pausa especial|D-166]] · O tempo do CARD não muda com a pausa especial
@@ -78,6 +93,11 @@ tags: [mapa, moc, area/tempos-paineis]
 - [[D-360 - O guardado dos paineis vale 30 segundos pelo endereco|D-360]] · O guardado dos painéis vale 30 segundos pelo endereço
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado
+- [[D-841 - O nome Presenca para a aba que era Tempos por pessoa|D-841]] · O nome "Presença" para a aba que era "Tempos por pessoa"
+- [[D-842 - Meu desempenho mora em Meus afazeres|D-842]] · "Meu desempenho" mora em Meus afazeres, como aba
+- [[D-843 - Qualidade fora do menu com a permissao parada|D-843]] · Qualidade fora do menu, com a permissão parada esperando o dono
+- [[D-844 - O ranking Pecas atendidas por pessoa sai|D-844]] · O ranking "Peças atendidas por pessoa" sai
+- [[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]] · Tempos de produção abre com a permissão de qualquer parte, e cada aba segue a dela
 
 ## Revisadas por outra (4) — só para a história
 
