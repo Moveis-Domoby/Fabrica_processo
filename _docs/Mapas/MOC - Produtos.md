@@ -25,7 +25,7 @@ tags: [mapa, moc, area/produtos]
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (15)
+## Decisões vigentes (16)
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
@@ -42,8 +42,9 @@ tags: [mapa, moc, area/produtos]
 - [[D-770 - O FACTORY do PC se atualiza pela pasta do Google Drive|D-770]] · O FACTORY do PC se atualiza pela pasta do Google Drive onde o Parizot publica
 - [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
 - [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
+- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (34)
+## Provisórias ⏳ — valem até o dono dizer o contrário (33)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -75,7 +76,6 @@ tags: [mapa, moc, area/produtos]
 - [[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] · A etiqueta usa a versão aprovada; sem ela, a mais nova com peças, com aviso na tela
 - [[D-794 - Onde se imprime a etiqueta no card no quadro do setor e no modelo|D-794]] · Onde se imprime a etiqueta: no card, no quadro do setor (vários cards) e no modelo
 - [[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] · O 3D pelo endereço (o QR) abre para qualquer pessoa logada
-- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
 - [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem…
 - [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos
 - [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC)
