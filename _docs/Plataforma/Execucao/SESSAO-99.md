@@ -43,4 +43,4 @@ O PGlite é várias vezes mais lento que o Postgres (a leitura de 1.200 produtos
 - O teste do inativo/apagado esperava "fora"; pela regra 5 eles entram (vendidos há pouco) — o teste é que estava errado.
 
 ## Comandos
-`node supabase/testes/so-bloco.mjs sessao-99-menos-comprados.mjs` (verde) · `npm run test:banco` · `npx vitest run` (215 arquivos, 1.957 testes verdes) · `npm run lint` (limpo) · `npm run build` (JS inicial 208,7 KB; pedaço do Dashboard comercial 17,4 KB comprimido).
+`node supabase/testes/so-bloco.mjs sessao-99-menos-comprados.mjs` (verde) · `npm run test:banco` — 1ª rodada: 1 falha de tempo num bloco antigo (a lista "sem programação", 324 ms contra o teto de 300, com vitest, build e o navegador rodando junto) e, nas provas, o espião reprovou as 4 tabelas novas ("sem tabela nova") → entraram na lista "de outra frente" da prova, como as da 83; 2ª rodada **verde** (3820 conferências; a mesma lista em 295 ms; permissões 207, espião 109, escrita 38) · `npx vitest run` (215 arquivos, 1.957 testes verdes) · `npm run lint` (limpo) · `npm run build` (JS inicial 208,7 KB; pedaço do Dashboard comercial 17,4 KB comprimido).
