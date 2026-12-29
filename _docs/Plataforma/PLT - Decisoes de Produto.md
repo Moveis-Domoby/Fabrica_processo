@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**680 decisões** · 247 vigentes · 373 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-774.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**687 decisões** · 248 vigentes · 379 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-847.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -284,7 +284,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-230 - A permissao Modo TV|D-230]] · A permissão Modo TV ⏳
 - [[D-231 - O modo TV|D-231]] · O Modo TV ⏳
 
-### Tempos e Painéis (40) — [[MOC - Tempos e Paineis]]
+### Tempos e Painéis (46) — [[MOC - Tempos e Paineis]]
 
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
 - [[D-029 - Controle de tempo pelo admin horario de funcionamento pausas|D-29]] · Controle de tempo pelo admin: horário de funcionamento, pausas manuais e correção retroativa
@@ -326,6 +326,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-360 - O guardado dos paineis vale 30 segundos pelo endereco|D-360]] · O guardado dos painéis vale 30 segundos pelo endereço ⏳
 - [[D-364 - As metas de Pessoas ganham guardado proprio|D-364]] · As metas de Pessoas ganham guardado próprio ⏳
 - [[D-409 - Os tempos ficam com a peca fisica na troca|D-409]] · Na troca, os tempos ficam com a peça física e nada é recalculado ⏳
+- [[D-840 - Os Dashboards ficam com tres telas|D-840]] · Os Dashboards ficam com três telas; o que servia nas outras virou aba
+- [[D-841 - O nome Presenca para a aba que era Tempos por pessoa|D-841]] · O nome "Presença" para a aba que era "Tempos por pessoa" ⏳
+- [[D-842 - Meu desempenho mora em Meus afazeres|D-842]] · "Meu desempenho" mora em Meus afazeres, como aba ⏳
+- [[D-843 - Qualidade fora do menu com a permissao parada|D-843]] · Qualidade fora do menu, com a permissão parada esperando o dono ⏳
+- [[D-844 - O ranking Pecas atendidas por pessoa sai|D-844]] · O ranking "Peças atendidas por pessoa" sai ⏳
+- [[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]] · Tempos de produção abre com a permissão de qualquer parte, e cada aba segue a dela ⏳
 
 ### Comercial (43) — [[MOC - Comercial]]
 
@@ -616,7 +622,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-693 - Recolher a pilha de avisos urgentes numa pilula que continua no canto|D-693]] · "Recolher" a pilha de avisos urgentes numa pílula que continua no canto ⏳
 - [[D-694 - O aviso urgente nao se apaga pela tela e a trava pula|D-694]] · O aviso urgente não se apaga pela tela, e a trava pula calada ⏳
 
-### Interface e Navegação (16) — [[MOC - Interface e Navegacao]]
+### Interface e Navegação (17) — [[MOC - Interface e Navegacao]]
 
 - [[D-027 - Padroes de interface menu lateral modelo de sistema no cofre|D-27]] · Padrões de interface: menu lateral, modelo de sistema no cofre, microinterações, sem códigos…
 - [[D-036 - Lei de navegacao hierarquia pai filho pai nunca navega rota|D-36]] · Lei de navegação: hierarquia pai→filho, pai nunca navega, rota sempre /pai/filho
@@ -634,6 +640,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-667 - Gestao da equipe vira Equipe e Utilitarios vira Motivos e Etiquetas e campos|D-667]] · "Gestão da equipe" vira "Equipe"; "Utilitários" vira Motivos e Etiquetas e campos ⏳
 - [[D-670 - Os enderecos de Configuracoes continuam de dois niveis|D-670]] · Os endereços de Configurações continuam de dois níveis; a área não entra no endereço ⏳
 - [[D-671 - As areas que abrem e fecham valem so para Configuracoes|D-671]] · As áreas que abrem e fecham no menu valem só para Configurações ⏳
+- [[D-846 - Abrir a aba que veio de outra tela grava a navegacao com a aba|D-846]] · Abrir a aba que veio de outra tela grava a navegação com a aba ⏳
 
 ### Processo de Trabalho (15) — [[MOC - Processo de Trabalho]]
 
@@ -752,7 +759,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-769 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-769 · D-774…D-839 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
