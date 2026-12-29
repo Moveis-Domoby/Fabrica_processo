@@ -24,7 +24,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Chat 2.0]] (32.9 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (29.7 KB)
 - [[Banco - Comercial]] (24.5 KB)
-- [[Banco - Cortes do FACTORY]] (6.7 KB)
+- [[Banco - Cortes do FACTORY]] (7.9 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
@@ -117,7 +117,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_medicoes_web` → [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Logistica ROTAS e Entregas 1]], [[Banco - Usuarios Acesso e Logs]]
 - `plt_metas_eventos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]]
-- `plt_modelo_pecas` → [[Banco - Produtos e Modelos]]
+- `plt_modelo_pecas` → [[Banco - Produtos e Modelos]] · também em [[Banco - Cortes do FACTORY]]
 - `plt_modelo_produtos` → [[Banco - Produtos e Modelos]]
 - `plt_modelo_versoes` → [[Banco - Produtos e Modelos]]
 - `plt_modelos` → [[Banco - Produtos e Modelos]]
@@ -173,7 +173,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_tiny_registros` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_tiny_registros_mes` → [[Banco - Filas e Integracoes Tiny e n8n 2]]
 - `plt_usuario_setores` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
-- `plt_usuarios` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Comercial]], [[Banco - Logistica ROTAS e Entregas 3]] e mais 5
+- `plt_usuarios` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Comercial]], [[Banco - Logistica ROTAS e Entregas 3]] e mais 6
 - `plt_vagas` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_vagas_fatos` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_vendedor_clientes` → [[Banco - Comercial]]

@@ -13,7 +13,7 @@ tags: [banco, supabase, area/kanban-producao, area/produtos, factory, corte]
 
 ## SESSAO-96 · o corte no card (24/12/2026 — ⏳ só no ramo, esperando o gerente e o publicador)
 
-Atualizações: `20261224100000_plt_96_catalogo.sql` (GERADA: o catálogo com `producao.chapas.ligar`, Produção › Chapas do corte, nível administrativo; nenhum cargo existente muda) e `20261224110000_plt_96_cortes.sql` (só estrutura; nenhuma linha que já existe muda).
+Atualizações: `20261224160000_plt_96_catalogo.sql` (era 100000 — ver o bloco de 29/12; GERADA: o catálogo com `producao.chapas.ligar`, Produção › Chapas do corte, nível administrativo; nenhum cargo existente muda) e `20261224170000_plt_96_cortes.sql` (era 110000; só estrutura; nenhuma linha que já existe muda).
 
 **`plt_chaves_api.escopo`**: a regra `plt_chaves_api_escopo_ck` passa a aceitar `cortes` (`leitura`, `escrita`, `modelos`, `cortes`), validada. As chaves que existem não mudam.
 
@@ -39,3 +39,11 @@ Todas com RLS ligada e **nenhum grant** (só as portas leem), no modo espião (`
 **O armário `plt-cortes`** (privado, 4 MB): a regra `plt_cortes_ler` em `storage.objects` (SELECT, `TO authenticated`): pasta `projetos` e `(select plt_privado.fn_corte_pode_ler(name))` — o arquivo é de uma versão de projeto de dentro e a pessoa vê alguma máquina ou liga. **Execute para `authenticated`** ([[Memoria - Acesso Seguranca e Credenciais#E-391|E-391]]). Gravar e apagar: só a chave de serviço.
 
 **Ensaio ×100** (900 projetos, 5.400 chapas, 600 ligações, banco local): lista da CNC p50 41 ms (p95 70); detalhe 6,6 ms; a página do quadro com 10 cards com corte 7,5 ms (sem corte 3,3); fora 4,9 ms. As chapas da versão e o projeto do pedido do card saem pelo índice. Crescimento real: ~1 KB por chapa com os índices; o pesado fica no armário (2 a 16 KB por versão).
+
+## SESSAO-96 mais-1 · os carimbos depois da 93 e da 94 (29/12/2026 — ⏳ só no ramo)
+
+A fila ficou **93 → 94 → 96**. Os dois arquivos da 96 ganharam carimbos novos, depois dos da 94: **`20261224160000_plt_96_catalogo.sql`** e **`20261224170000_plt_96_cortes.sql`**.
+- **A lista do modo espião** (`plt_privado.fn_espiao_tabelas`) é recriada **da versão da 93** (a da 88 + `plt_modelo_pecas`) com as seis do corte. Partindo da 88, a 96 apagaria a linha das peças.
+- **O catálogo** é gerado de novo por cima do da 94: tem `producao.card.imprimir_etiquetas` (94) e `producao.chapas.ligar` (96). O recálculo de `plt_usuarios.permissoes_efetivas` é **dado autorizado pelo dono em 28/12/2026, 21:32** ("Sim, pode seguir"): só os administradores ganham a chave nova.
+- **As outras funções** que a 96 recria: `plt_privado.fn_quadro_cards` (a mais nova continua sendo a `20261211320000`; nem a main, nem a 93, nem a 94 a recriam). Nenhuma das funções da 93 ou da 94 é recriada aqui.
+- **A prova na bateria** (`testar-migrations.mjs`, "nada se perde entre sessões"): depois de **cada** atualização, o retrato da lista do espião e do catálogo; acusa qualquer item que existia e sumiu.

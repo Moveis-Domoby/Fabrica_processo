@@ -165,3 +165,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-510
 
 - [2026-12-24] **E-510** (Claude Code, SESSAO-96 · reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) · Para rodar o gerador das permissões (`scripts/permissoes/gerar.mjs`), abri o comando com `cd "<mesa>" 2>/dev/null;` — o roteiro já se acha pelo próprio caminho (`import.meta.url`); o `cd` não fazia falta nenhuma e é proibido (regra 20). Nada quebrou, mas a sessão podia ter adotado outra pasta. → **Correção:** os comandos seguintes todos por caminho absoluto (`node "<mesa>/scripts/…"`, `npm --prefix`, `git -C`). **Lição:** roteiro do repositório que monta o caminho por `import.meta.url` roda de qualquer pasta — nunca precisa de `cd`.
+
+### E-541
+
+- [2026-12-29] **E-541** (Claude Code, SESSAO-96 mais-1, fila · reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] e da [[Memoria - Git Shell e Windows 2#E-510|E-510]]) · Dois `cd` de novo (regra 20): um `cd /tmp` antes de gravar o resolvedor de conflitos e um `cd "<mesa>"` num comando de conferência. Sem estrago (os caminhos eram absolutos e o app devolveu a pasta). **Correção:** os comandos seguintes por caminho absoluto; o resolvedor grava direto em `/tmp/…` sem trocar de pasta (`cat > /tmp/x.py <<EOF`).
