@@ -210,14 +210,23 @@ export default async function blocoSessao100({ bd, conferir, titulo, MIGRATIONS 
     // de volta (para as bolinhas abaixo)
     await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'roxo') as r`)
     await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.secc}, 'marinho') as r`)
-    // setor novo: nasce com a primeira cor livre (oliva); sem cor livre, sem cor
+    // setor novo: nasce com a primeira cor livre; sem cor livre, sem cor (na bateria inteira, outros
+    // blocos podem ter deixado setores de teste — a cor livre esperada é lida na hora)
+    const livreAgora = async () => (await um(`select c from unnest(plt_privado.fn_setor_cores()) with ordinality t(c, i)
+                                              where not exists (select 1 from public.plt_setores s where s.cor = t.c) order by i limit 1`))?.c ?? null
+    const esperada = await livreAgora()
     await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100a', 'TESTE 100 A', 'producao', 65)`)
     const novo = await um(`select cor from public.plt_setores where codigo = 'teste100a'`)
-    conferir(novo.cor === 'oliva', 'setor novo nasce com a primeira cor livre', novo.cor)
+    conferir(esperada !== null && novo.cor === esperada, 'setor novo nasce com a primeira cor livre', `${novo.cor} (esperada ${esperada})`)
+    let k = 0
+    while ((await livreAgora()) !== null && k < 13) {
+      await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100c${k}', 'TESTE 100 C${k}', 'producao', 67)`)
+      k++
+    }
     await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100b', 'TESTE 100 B', 'producao', 66)`)
     const semCor = await um(`select cor from public.plt_setores where codigo = 'teste100b'`)
     conferir(semCor.cor === null, 'sem cor livre, o setor novo fica sem cor (a bolinha vazada)')
-    await bd.exec(`delete from public.plt_setores where codigo in ('teste100a', 'teste100b')`)
+    await bd.exec(`delete from public.plt_setores where codigo like 'teste100%'`)
 
     // ---------------------------------------------------------------- frente 2
     titulo('SESSAO-100 · frente 2: as bolinhas nas quatro portas')
