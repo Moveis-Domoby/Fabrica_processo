@@ -29219,6 +29219,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-96 · o corte no card: a porta dos projetos do FACTORY (o mesmo caminho da função e do roteiro do PC), as travas, a tela "Chapas", marcar e desfazer, a versão nova, o quadro numa leitura, o armário e o ensaio ×100
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96-cortes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 

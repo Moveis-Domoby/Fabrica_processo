@@ -2,7 +2,7 @@
 titulo: "Banco - Produtos e Modelos"
 tipo: banco
 area: [produtos]
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 tags: [banco, supabase, area/produtos, factory]
 ---
 
@@ -74,3 +74,33 @@ Atualização: `20261223100000_plt_89_forma3d.sql` (só estrutura; nenhuma linha
 **A regra do armário** `plt_modelos_forma3d_ler` em `storage.objects` (SELECT, `TO authenticated`): `bucket_id = 'plt-modelos'` e a pasta `formas` e `(select fn_pode('produtos.modelos.ver'))` e `fn_forma3d_pode_ler(name)`. O pacote inteiro (`pacotes/…`) continua sem regra (só a chave de serviço). Visitante: nenhuma regra.
 
 **Ensaio ×100** (7.000 modelos, 14.000 versões, 1 em 13 com 3D, banco local): lista p50 10,7 ms; filtro "Com 3D" 12,3 ms; detalhe 5,4 ms; endereço do 3D 2,9 ms; a regra acha o caminho pelo índice. Crescimento: uma coluna de ~60 bytes nas versões com 3D.
+
+## SESSAO-93 · as peças do modelo e a origem "puxada do FACTORY" (23/12/2026 — 📦 no ramo, esperando o publicador)
+
+Atualização: `20261224130000_plt_93_pecas_do_modelo.sql` (só estrutura; nenhuma linha que já existe muda — as versões novas dos 68 móveis entram depois pelo roteiro `scripts/produtos/carga-puxada-factory.mjs`, autorizado pelo dono em 23/12, 22:25 e 22:35).
+
+**`plt_modelo_versoes.origem`**: a regra `plt_modelo_versoes_origem_ck` troca (validada) e aceita `puxada_factory` (o puxador que roda o leitor do FACTORY no PC do dono).
+
+**`plt_modelo_pecas`** (nova — [[D-754 - As pecas viram linhas no banco uma por peca fisica|D-754]], D-47 conferida; RLS ligada, nenhum grant: só as portas) — uma linha por peça física:
+
+| Coluna | O quê |
+|---|---|
+| `id` bigint identity | |
+| `versao_id` → `plt_modelo_versoes` | a versão (as peças nascem com ela) |
+| `numero`, `copia` | o número da peça (o da forma 3D, da etiqueta e do QR) e a cópia (1…N quando a linha do pacote tinha quantidade; o puxador manda sempre 1). Único juntos com a versão: **`plt_modelo_pecas_versao_numero_uq`** (`versao_id, numero, copia`) — o índice pela versão |
+| `nome`, `tipo` (`chapa`/`tubo`) | |
+| `comprimento_mm`, `largura_mm`, `espessura_mm` | numeric(·,1); o comprimento é o sentido do veio |
+| `perfil`, `parede_mm` | só tubo |
+| `material`, `veio` | |
+| `fita_c1`, `fita_c2`, `fita_l1`, `fita_l2` | o material da fita de cada lado (nulo = sem fita) |
+| `colagem_tipo` (`D`/`E`), `colagem_par` | duplado ou engrossado e o par (os dois ou nenhum) |
+| `usinagens` int | só a contagem (as usinagens ficam no pacote guardado) |
+| `criada_em`, `espiao` | |
+
+**A guarda** `plt_modelo_pecas_guarda` (`plt_privado.fn_modelo_peca_guarda`, vale até para a chave de serviço — M-14): só entra peça com a marca `plt.modelo_pecas_versao` = a versão e na versão gravada na mesma transação (`recebida_em = now()`); mudar ou apagar → barrado (só a limpeza do espião apaga o que é de teste). **Espião:** `fn_espiao_tabelas()` recriada da 88 + `('plt_modelo_pecas', 'versao_id', 'plt_modelo_versoes')` (a marca herdada da versão).
+
+**Recriadas da 89** (a versão viva): `plt_fn_modelo_receber` (grava as peças de `p.pecas[]` — `pecasDaVersao` em `pacote-do-movel.ts` — e o registro `modelo_recebido` diz quantas) e `plt_fn_modelos_lista` (`pendente_id` por linha).
+
+**Portas novas da tela (`authenticated`, nunca o visitante):** `plt_fn_modelo_pecas(versao_id, depois_numero, depois_copia, limite)` — por cursor, 50 (teto 100), com "ver modelos", o espião filtra · `plt_fn_modelos_aprovar(versao_ids[])` — "Aprovar os selecionados": até 100, cada uma pela `plt_fn_modelo_aprovar` (a mesma permissão e o mesmo registro `modelo_aprovado`); devolve `{aprovadas, ja_aprovadas, falhas[{versao_id, erro}]}`.
+
+**Ensaio ×100** (7.000 versões × 25 peças = 175.000 peças, banco local): peças da versão p50 5,7 ms (1ª página) e 5,0 ms (seguinte), pelo índice; a lista com `pendente_id` 39,9 ms. Crescimento real: ~1.040 linhas na carga (~0,3 MB com o índice).

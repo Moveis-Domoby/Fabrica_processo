@@ -10,7 +10,7 @@ tags: [mapa, moc, area/produtos]
 
 > **Fábrica › Produtos**: os modelos dos móveis que o **FACTORY** (o programa do Parizot, no SketchUp) desenha e manda para o sistema. O FACTORY modela e exporta; o sistema calcula o corte, o preço, a carga e o 3D. Cada envio é uma **versão** que só vale depois de **aprovada** por uma pessoa; cada modelo se **liga** aos produtos do Tiny que ele representa (as cores). O código do modelo é a identidade permanente. Seis etapas: catálogo (SESSAO-88) → 3D (SESSAO-89) → peças por modelo (no Estoque) → preço → caminhão (em Rotas) → corte (PCP e SECC).
 
-**No código:** `src/paginas/ProdutosModelos.tsx` · `src/produtos/` · `supabase/functions/_shared/pacote-do-movel.ts` (o validador único e o caminho da gravação) · `supabase/functions/api/` (a porta `/modelos` e o escopo) · `scripts/produtos/` (o exemplo do pacote, a carga inicial e a carga do 3D) · `src/produtos/visualizador3d/` (o 3D, WebGL puro) · `vitrine-s88/` e `vitrine-s89/` (as telas com o banco local)
+**No código:** `src/paginas/ProdutosModelos.tsx` · `src/produtos/` · `supabase/functions/_shared/pacote-do-movel.ts` (o validador único e o caminho da gravação) · `supabase/functions/api/` (a porta `/modelos` e o escopo) · `scripts/produtos/` (o exemplo do pacote, a carga inicial e a carga do 3D) · `src/produtos/visualizador3d/` (o 3D, WebGL puro) · `vitrine-s88/`, `vitrine-s89/` e `vitrine-s93/` (as telas com o banco local) · `scripts/produtos/puxar-do-factory/` (o puxador: o FACTORY vira fonte)
 
 **Notas da área:** [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]] ("atualiza o FACTORY": atualizar → puxar → conferir → carga) · [[PLT - Pacote do Movel (contrato com o Factory)]] (o contrato, o que vai para o Parizot) · [[PLT - API Aberta]] (a porta) · [[Banco - Produtos e Modelos]] (as tabelas e as portas) · [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (a tabela de produtos do Tiny, que **não se altera**)
 
@@ -20,6 +20,7 @@ tags: [mapa, moc, area/produtos]
 
 - **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] — a porta `/cortes` (escopo `cortes`) e o leitor do `.factorypcp` (`supabase/functions/_shared/projeto-factory.ts`); o formato: [[PLT - FACTORY - Formato do Projeto de Corte]]; a etiqueta do corte ficou para a 96b
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] — o FACTORY do PC se atualiza pelo Drive do Parizot (`scripts/factory/atualizar-do-drive/`); a receita da fila: [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]]
+- **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] — o puxador do FACTORY (`scripts/produtos/puxar-do-factory/`: roda o leitor do FACTORY no PC do dono, sobre uma cópia, com a trava de só leitura), o contrato 1.1 (a colagem), as peças no banco (`plt_modelo_pecas`), a carga dos móveis puxados (`scripts/produtos/carga-puxada-factory.mjs`), a lista de peças (`src/produtos/componentes/ListaDePecas.tsx`) e o "Aprovar os selecionados"
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] — o visualizador 3D (`src/produtos/visualizador3d/`, `src/paginas/ProdutosModelo3D.tsx`), a forma à parte (`supabase/functions/_shared/forma3d.ts`) e a carga do 3D (`scripts/produtos/carga-3d-inicial.mjs`)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
@@ -36,6 +37,8 @@ tags: [mapa, moc, area/produtos]
 - [[D-719 - O 3D mora em Fabrica Produtos com todos os niveis de detalhe|D-719]] · O 3D mora em Fábrica › Produtos, com todos os níveis de detalhe do FACTORY
 - [[D-720 - Carregar ja o 3D dos 5 moveis que tem forma pronta|D-720]] · Carregar já o 3D dos 5 móveis que têm forma pronta, nos rascunhos, sem aprovar
 - [[D-722 - Qual 3D aparece a aprovada sem ela a mais nova com 3D|D-722]] · Qual 3D aparece: o da aprovada; sem ela, o da mais nova com 3D, com o selo da situação
+- [[D-750 - O sistema puxa os dados do FACTORY rodando o codigo dele no PC do dono|D-750]] · O sistema puxa os dados do FACTORY rodando o código dele no PC do dono
+- [[D-751 - A fila roda o leitor do FACTORY no PC do dono para os 69 moveis DOMOBY|D-751]] · A fila roda o leitor do FACTORY no PC do dono para os 69 móveis DOMOBY
 - [[D-770 - O FACTORY do PC se atualiza pela pasta do Google Drive|D-770]] · O FACTORY do PC se atualiza pela pasta do Google Drive onde o Parizot publica
 - [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
 - [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
@@ -59,6 +62,12 @@ tags: [mapa, moc, area/produtos]
 - [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio
 - [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço
 - [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]] · A exceção na guarda da versão: pôr a forma onde não havia, só na carga inicial
+- [[D-752 - As versoes puxadas do FACTORY entram esperando aprovacao|D-752]] · As versões puxadas do FACTORY entram "Esperando aprovação"
+- [[D-753 - A colagem da peca entra no contrato como versao 1.1|D-753]] · A colagem da peça entra no contrato como versão 1.1
+- [[D-754 - As pecas viram linhas no banco uma por peca fisica|D-754]] · As peças viram linhas no banco, uma por peça física (tabela nova)
+- [[D-755 - Aprovar os selecionados na lista de modelos|D-755]] · "Aprovar os selecionados" na lista de modelos
+- [[D-756 - Puxar de novo so cria versao quando o conteudo mudou|D-756]] · Puxar de novo só cria versão quando o conteúdo mudou
+- [[D-757 - As regras tecnicas do puxador do FACTORY|D-757]] · As regras técnicas do puxador do FACTORY (número, medidas, fitas, tubos)
 - [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado
 - [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui
 - [[D-773 - Guardar as 3 ultimas copias de seguranca do FACTORY|D-773]] · Guardar as 3 últimas cópias de segurança do FACTORY e só avisar das mais velhas
