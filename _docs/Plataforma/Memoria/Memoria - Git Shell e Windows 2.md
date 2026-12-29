@@ -145,3 +145,9 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### A-390
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
+### E-530
+
+- [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.
+### E-531
+
+- [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.

@@ -23,7 +23,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
 - [[Banco - Chat 2.0]] (32.9 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (29.7 KB)
-- [[Banco - Comercial]] (24.5 KB)
+- [[Banco - Comercial]] (28.0 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (21.6 KB)
@@ -42,7 +42,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (32.5 KB)
 
-## Tabela → nota (135 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (139 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -94,7 +94,11 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_votos` → [[Banco - Chat 2.0]]
 - `plt_chaves_api` → [[Banco - Produtos e Modelos]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Filas e Integracoes Tiny e n8n 1]]
 - `plt_comercial_clientes` → [[Banco - Comercial]]
+- `plt_comercial_itens_cat_pendentes` → [[Banco - Comercial]]
+- `plt_comercial_itens_catalogo` → [[Banco - Comercial]]
+- `plt_comercial_itens_codigo` → [[Banco - Comercial]]
 - `plt_comercial_itens_mes` → [[Banco - Comercial]]
+- `plt_comercial_itens_venda` → [[Banco - Comercial]]
 - `plt_comercial_mes` → [[Banco - Comercial]]
 - `plt_comercial_pendentes` → [[Banco - Comercial]]
 - `plt_comercial_vendas` → [[Banco - Comercial]]

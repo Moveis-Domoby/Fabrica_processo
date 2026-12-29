@@ -1416,9 +1416,17 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
 --       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
 --       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
+-- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ✅ no banco real em 29/12/2026 17:33, pela fila; roda depois da 66):
+-- 67. 20261228200000_plt_99_menos_comprados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem regra e acesso
+--       revogado: plt_comercial_itens_venda (um item de venda por linha, com o código do pedido), plt_comercial_itens_catalogo
+--       (vezes e última venda por mês, código e nome; mes = 'tudo' = o período inteiro), plt_comercial_itens_codigo (por mês e
+--       código, sem personalizado) e plt_comercial_itens_cat_pendentes; a maquinaria plt_privado.fn_comercial_cat_* e
+--       fn_comercial_nome_norm (privada); GATILHO NOVO plt_comercial_vendas_catalogo em plt_comercial_vendas (nenhuma coluna
+--       muda); a porta plt_fn_comercial_menos_comprados (authenticated, com a permissão do Dashboard comercial). DADO: só o
+--       preenchimento das tabelas novas (plt_privado.fn_comercial_cat_reconstruir no fim) — nada que existe muda.)
 -- SESSAO-97 (28/12/2026 — o saldo que não chegava ao Tiny, "Campo quantidade inválido"; ⏳ só no ramo, espera o publicador;
 --       o número na lista sai na publicação: 93, 94 e 96 também esperam com carimbos de 24/12):
--- 67. 20261228100000_plt_97_saldo_tiny_entrada.sql  (plt_fn_tiny_estoque_leitura recriada da 76, mesma assinatura e permissões:
+-- 68. 20261228100000_plt_97_saldo_tiny_entrada.sql  (plt_fn_tiny_estoque_leitura recriada da 76, mesma assinatura e permissões:
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →
 --       "Estoque de peças - troca de etapa" (só o nome). Nada mais muda.)
