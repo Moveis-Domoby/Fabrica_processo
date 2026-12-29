@@ -1416,7 +1416,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
 --       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
 --       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
--- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ⏳ só no ramo, espera o publicador; roda depois da 66):
+-- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ✅ no banco real em 29/12/2026 17:33, pela fila; roda depois da 66):
 -- 67. 20261228200000_plt_99_menos_comprados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem regra e acesso
 --       revogado: plt_comercial_itens_venda (um item de venda por linha, com o código do pedido), plt_comercial_itens_catalogo
 --       (vezes e última venda por mês, código e nome; mes = 'tudo' = o período inteiro), plt_comercial_itens_codigo (por mês e

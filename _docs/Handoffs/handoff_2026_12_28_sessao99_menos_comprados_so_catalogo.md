@@ -51,11 +51,11 @@ Demanda: [[SESSAO-99 - Menos Comprados So com o Catalogo]] · diário: [[SESSAO-
 Do dono: [[D-830 - Menos comprados mostra so o que e do catalogo|D-830]]. ⏳ Provisórias, para o dono: [[D-831 - Catalogo e o movel ativo achado pelo codigo ou pelo nome igual|D-831]] (catálogo pelo código ou nome igual) · [[D-832 - Codigo fora do cadastro entra se vendeu nos ultimos 90 dias|D-832]] (código fora do cadastro com venda nos 90 dias — **inclui o inativo e o apagado no Tiny vendidos há pouco**) · [[D-833 - Sob medida servico insumo e fora de linha ficam com os personalizados|D-833]] · [[D-834 - Nao vendeu nada e uma opcao a parte|D-834]] · [[D-835 - Mais comprados fica sem o filtro|D-835]] · [[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora|D-836]] (técnica).
 
 ## 6. O que está no ar e o que não está — a ordem de ligar (publicador)
-**Nada no ar.** Só entre 22h e 5h; antes, traga a main mais nova para o ramo e rode o portão de novo. **Ordem: banco → site.** Nenhuma função do servidor. O site antigo continua funcionando com o banco novo (só acrescenta).
+**✅ Banco ligado pela fila em 29/12/2026 às 17:33** (de dia, com a liberação do dono de 29/12 17:01); o site sobe logo depois. Antes: antes, traga a main mais nova para o ramo e rode o portão de novo. **Ordem: banco → site.** Nenhuma função do servidor. O site antigo continua funcionando com o banco novo (só acrescenta).
 
 **Autorização de dado:** a atualização só **cria** tabelas novas e as **preenche a partir das vendas** (dado derivado). Nenhum dado existente é gravado, mudado ou apagado. Isso está autorizado no próprio pedido do dono ("Carga inicial da tabela nova a partir dos pedidos. É dado derivado; nenhum dado existente muda."; "O que o banco pode fazer: criar a tabela pronta, a porta e a manutenção dela, e carregar a tabela nova").
 
-**Passo 1 — antes (só leitura), guarde o resultado:**
+**Passo 1 — antes (só leitura), guarde o resultado:** ✅ feito pela fila em 29/12 17:20 (top_tudo 6a0f0e83…, top_dez 8363effb…, top_nov a3088170…, itens ac90aaed…, itens_mes b9ef1933…)
 ```sql
 select md5(coalesce((select string_agg(item_name||':'||quantidade,'|') from public.fn_dashboard_top_items_overall(null,null)),'')) top_tudo,
        md5(coalesce((select string_agg(item_name||':'||quantidade,'|') from public.fn_dashboard_top_items_overall('2026-12-01T00:00:00-03:00','2026-12-31T23:59:59-03:00')),'')) top_dez,
@@ -63,9 +63,9 @@ select md5(coalesce((select string_agg(item_name||':'||quantidade,'|') from publ
        md5(coalesce((select string_agg(t::text,'|') from public.fn_dashboard_items(null,null) t),'')) itens,
        md5(coalesce((select string_agg(mes||':'||item_nome||':'||quantidade,'|' order by mes,item_nome) from public.plt_comercial_itens_mes),'')) itens_mes;
 ```
-**Passo 2 — banco:** aplicar só `20261228200000_plt_99_menos_comprados.sql` (`--so`). Dura o tempo da carga (todas as vendas).
+**Passo 2 — banco:** ✅ ligado pela fila em 29/12/2026 17:33 (só esta atualização; integração do Tiny intacta). Aplicar só `20261228200000_plt_99_menos_comprados.sql` (`--so`). Dura o tempo da carga (todas as vendas).
 
-**Passo 3 — depois (só leitura):**
+**Passo 3 — depois (só leitura):** ✅ conferido pela fila em 29/12 17:35 — as cinco impressões iguais às de antes; conferência da conta 0/0/0 e pendentes 0; visitante não executa; Catálogo + Fora = total antigo nos três períodos (dez 95 móveis / 296 + 26 = 322; nov 105 / 322 + 48 = 370, igual à referência; período inteiro 197 / 8.252 + 937 = 9.189); "Não vendeu nada" dez 84, nov 78, período inteiro 4; 30 móveis sem código. Tempo no banco real (quente): Só catálogo dez ≈ 18 ms, período inteiro 22–97 ms; Não vendeu nada dez ≈ 37 ms; Personalizados e avulsos dez ≈ 15 ms, período inteiro 22–67 ms (a 1ª chamada fria chegou a 329 ms). Códigos vendidos nos últimos 90 dias fora do cadastro ativo: 8 (454, 032, 876, 877, 409, 530, 271, 231).
 - A mesma consulta do passo 1: **as cinco impressões iguais**.
 - `select * from plt_privado.fn_comercial_cat_conferir();` → três linhas com **0** e `pendentes` 0.
 - Catálogo + Fora = total antigo (troque as datas para novembro e para `null, null`):
