@@ -26,7 +26,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Comercial]] (24.5 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
-- [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
+- [[Banco - Filas e Integracoes Tiny e n8n 1]] (21.6 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 2]] (18.3 KB)
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)

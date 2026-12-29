@@ -48,11 +48,12 @@ tags: [mapa, moc, area/estoque]
 - [[D-138 - SESSAO-32 o OK dos indices e os insumos separados dos moveis|D-138]] · SESSAO-32: o OK dos índices e os insumos separados dos móveis no estoque
 - [[D-186 - Lancar qualquer movel para producao a qualquer momento|D-186]] · LANÇAR QUALQUER MÓVEL PARA PRODUÇÃO, A QUALQUER MOMENTO — o mesmo ícone da fábrica em…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (3)
+## Provisórias ⏳ — valem até o dono dizer o contrário (4)
 
 - [[D-220 - O PCP e o Estoque falam das mesmas pecas com as mesmas|D-220]] · O PCP e o Estoque falam das mesmas peças com as mesmas palavras
 - [[D-669 - O Top X e o pedido fora do comum vao para a aba Minimos e reposicao do Estoque|D-669]] · O Top X e o pedido fora do comum vão para a aba do Estoque, renomeada "Mínimos e…
 - [[D-672 - Quem so configura o estoque alcanca o Top X pela aba do Estoque|D-672]] · Quem só configura o estoque alcança o Top X pela aba do Estoque
+- [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] · Alvo zero no ajuste do saldo do Tiny vai por entrada ou saída, não por balanço a zero
 
 ## Revisadas por outra (12) — só para a história
 
