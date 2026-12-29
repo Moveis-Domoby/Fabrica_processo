@@ -50,3 +50,13 @@ Os ramos 1 (ponto de partida) e 3 (ler) e a escolha do depósito/observações: 
 ## Erros e como foram resolvidos
 - `node -e` com `/tmp/...` no Git Bash: o Node do Windows não enxerga o `/tmp` do Git Bash → arquivo temporário dentro da mesa, apagado depois.
 - A primeira versão do bloco de teste apagava uma linha de `eventos` com `.catch()` dentro da transação — apagar evento é proibido (append-only) e o erro abortaria a transação; tirado (o caso só da fábrica não precisa: sem o depósito "Fábrica" da loja, a conta já cai no Geral).
+
+## Rodada 2 (28/12/2026, review r1: juntar a main nova)
+- A review pediu juntar `origin/main` (`3c95c82f`, a publicação da SESSAO-98 — só site e cofre, **nenhuma migration nova**) e resolver os conflitos do cofre.
+- **Não feito nesta mesa:** `git merge --no-edit origin/main` foi **recusado pela permissão da ferramenta** (duas tentativas, a regra da fila proíbe merge). Não contornei por outro caminho.
+- Prévia por `git merge-tree --write-tree --name-only origin/main HEAD` — conflito só em 4 notas do cofre. A receita para quem juntar:
+  1. `_docs/Plataforma/Demandas/000 - ORDEM DAS SESSOES.md`: manter as duas linhas, **97º antes da 98º** (depois da 95º);
+  2. `_docs/Mapas/MOC - Sessoes e Handoffs.md`: manter as duas, **98 no topo, 97 logo abaixo** (a mais nova primeiro);
+  3. `_docs/Plataforma/PLT - Decisoes de Produto.md` e `PLT - Memoria de Aprendizado.md`: aceitar qualquer lado e rodar `node scripts/cofre/verificar.mjs --gerar` e `node scripts/cofre/verificar.mjs` (zero erro) — são índices gerados;
+  4. depois: `npm run lint`, `npm run build`, `npm test`. A bateria do banco não precisa rodar de novo (a main não trouxe migration).
+- Números não colidem (a 98 usou D-840…D-846 e A-420; esta, D-820 e E-520).
