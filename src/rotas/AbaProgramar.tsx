@@ -219,7 +219,8 @@ export function AbaProgramar({
   const listaCompletaSemFiltro =
     !filtrando && !isPlaceholderData && dados !== undefined && dados.total <= dados.itens.length
   // SESSAO-30 (Lei §4): pedido lançado/programado/"não entregue" → AO VIVO, sem relógio.
-  useAoVivo('rotas', [['programacao']], ativa)
+  // SESSAO-100: + o sinal próprio da bolinha do setor (a peça andou no galpão), juntado em ~2 s
+  useAoVivo('rotas', [['programacao']], { eventos: ['mudou', 'setores'], esperaPorEvento: { setores: 2000 }, ligado: ativa })
   const { data: caminhoes = [] } = useQuery({
     queryKey: ['caminhoes', false],
     queryFn: () => listarCaminhoes(false),

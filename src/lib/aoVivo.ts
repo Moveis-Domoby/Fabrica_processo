@@ -42,6 +42,18 @@ export interface OpcoesAoVivo {
    * tela espera mais um sorteio de 0 a N ms: a mesma releitura, espalhada.
    */
   espalharMs?: number
+  /**
+   * SESSAO-100: o evento que espera MAIS e junta a rajada (ex.: { setores: 2000 } — a
+   * bolinha do setor: em dia de trabalho a peça anda dezenas de vezes). O primeiro
+   * aviso marca a releitura; os que chegam antes dela vão junto. Um aviso comum
+   * ('mudou') no meio antecipa a releitura, como sempre.
+   */
+  esperaPorEvento?: Record<string, number>
+  /**
+   * SESSAO-100: decide na hora, a cada aviso, se ele relê (lido por referência: mudar
+   * a regra não reassina o canal — reassinar na abertura custaria uma releitura).
+   */
+  aceitar?: (evento: string) => boolean
 }
 
 const ESPERA_MS = 400
@@ -81,14 +93,19 @@ export function useAoVivo(
     eventos = ['mudou'],
     esperaMs = ESPERA_MS,
     espalharMs = 0,
+    esperaPorEvento,
+    aceitar,
   } = typeof opcoes === 'boolean' ? { ligado: opcoes } : opcoes
   const clienteQuery = useQueryClient()
   const chavesRef = useRef(chaves)
+  const aceitarRef = useRef(aceitar)
   useEffect(() => {
     chavesRef.current = chaves
+    aceitarRef.current = aceitar
   })
   const lista = (Array.isArray(areas) ? areas : [areas]).join(',')
   const listaEventos = eventos.join(',')
+  const esperas = esperaPorEvento ? JSON.stringify(esperaPorEvento) : ''
 
   useEffect(() => {
     if (!ligado) return
@@ -144,6 +161,19 @@ export function useAoVivo(
         esperaMs + Math.random() * espalharMs,
       )
     }
+    const esperaDe: Record<string, number> = esperas ? (JSON.parse(esperas) as Record<string, number>) : {}
+    // SESSAO-100: o evento de espera longa não adia a releitura já marcada — vai junto
+    const relerJunto = (ms: number) => {
+      if (espera) return
+      espera = setTimeout(
+        () => {
+          espera = null
+          for (const queryKey of chavesRef.current)
+            void clienteQuery.invalidateQueries({ queryKey })
+        },
+        ms + Math.random() * espalharMs,
+      )
+    }
     const queremos = new Set(listaEventos.split(','))
     const aoStatus = (status: string) => {
       if (status === 'SUBSCRIBED') {
@@ -156,13 +186,22 @@ export function useAoVivo(
       }
     }
     const paradas = topicos.map((topico) =>
-      ouvirCanal(topico, (evento) => queremos.has(evento) && reler(), aoStatus),
+      ouvirCanal(
+        topico,
+        (evento) => {
+          if (!queremos.has(evento)) return
+          if (aceitarRef.current && !aceitarRef.current(evento)) return
+          if (esperaDe[evento] !== undefined) relerJunto(esperaDe[evento])
+          else reler()
+        },
+        aoStatus,
+      ),
     )
     return () => {
       if (espera) clearTimeout(espera)
       for (const parar of paradas) parar()
     }
-  }, [lista, listaEventos, esperaMs, espalharMs, ligado, clienteQuery])
+  }, [lista, listaEventos, esperas, esperaMs, espalharMs, ligado, clienteQuery])
 }
 
 /**

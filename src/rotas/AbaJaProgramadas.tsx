@@ -274,7 +274,8 @@ export function AbaJaProgramadas({
   })
   // SESSAO-30 (Lei §4): programação/entrega mudou → AO VIVO, sem relógio (o histórico não muda).
   // SESSAO-41 (D-196): o banco avisa a mesma área em todo gesto das paradas avulsas.
-  useAoVivo('rotas', [['programadas', false], ['paradas-avulsas']], ativa && !entregues)
+  // SESSAO-100: + o sinal próprio da bolinha do setor (a peça andou no galpão), juntado em ~2 s
+  useAoVivo('rotas', [['programadas', false], ['paradas-avulsas']], { eventos: ['mudou', 'setores'], esperaPorEvento: { setores: 2000 }, ligado: ativa && !entregues })
   const { data: caminhoes = [] } = useQuery({
     queryKey: ['caminhoes', false],
     queryFn: () => listarCaminhoes(false),
@@ -1027,9 +1028,10 @@ export function AbaJaProgramadas({
                           vez de espremer o texto numa tira. */}
                       <span className="flex min-w-0 flex-1 basis-72 flex-col">
                         <span className="flex flex-wrap items-center gap-x-2 font-semibold text-texto">
+                          {/* SESSAO-100: bolinha é setor, quadradinho é caminhão (como no calendário) */}
                           <span
                             aria-hidden
-                            className="inline-block size-3 shrink-0 rounded-full"
+                            className="inline-block size-3 shrink-0"
                             style={{ backgroundColor: g.cor }}
                           />
                           {g.caminhaoNome}

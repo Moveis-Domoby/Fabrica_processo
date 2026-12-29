@@ -32,6 +32,8 @@ import { ModalEntregaParcial } from '@/rotas/ModalEntregaParcial'
 import { ConfirmarEntrega } from '@/rotas/ConfirmarEntrega'
 import { diaPorExtenso } from '@/rotas/diaDaEntrega'
 import { SeloEstado } from '@/rotas/SeloEstado'
+import { BolinhasDoPedido } from '@/setores/BolinhasDoPedido'
+import { LegendaDosSetores } from '@/setores/LegendaDosSetores'
 import {
   fraseEntregaIncompleta,
   pedeConfirmacaoDeEntrega,
@@ -131,7 +133,8 @@ export function Rotas() {
     enabled: listaAberta,
   })
   // SESSAO-30 (Lei §4): entrega/programação mudou → AO VIVO, sem o relógio de 30 s.
-  useAoVivo('rotas', [['rotas']], listaAberta)
+  // SESSAO-100: + o sinal próprio da bolinha do setor (a peça andou no galpão), juntado em ~2 s
+  useAoVivo('rotas', [['rotas']], { eventos: ['mudou', 'setores'], esperaPorEvento: { setores: 2000 }, ligado: listaAberta })
   const total = Number(entregas[0]?.contagem_total ?? 0)
 
   const entregarMutacao = useMutation({
@@ -187,6 +190,7 @@ export function Rotas() {
               </Link>
               . Entregue, o pedido sai daqui e fica no PCP → Todos os pedidos, com tudo dele. Com o
               "Entregue vai ao Tiny" ligado, a entrega registrada aqui vai também para o Tiny.
+              <LegendaDosSetores />
             </>
           ) : aba === 'parciais' ? (
             <>
@@ -196,6 +200,7 @@ export function Rotas() {
             <>
               O caminhão de cada dia, parada por parada na ordem da rota — a mesma tela que o
               entregador abre no celular.
+              <LegendaDosSetores />
             </>
           )
         }
@@ -275,6 +280,8 @@ export function Rotas() {
                       <span className="text-lg font-semibold text-texto tabular-nums">
                         Pedido {entrega.numero}
                       </span>
+                      {/* SESSAO-100: em que setor e etapa estão as peças */}
+                      <BolinhasDoPedido setores={entrega.setores} />
                       {entrega.estado ? (
                         <SeloEstado
                           estado={entrega.estado}

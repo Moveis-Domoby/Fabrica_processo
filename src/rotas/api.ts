@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import type { BolinhaDoPedido } from '@/setores/bolinhas'
 import type { RotaDoAviso, SeloDoAviso } from './avisoEntrega/api'
 import { supabase } from '@/lib/supabase'
 import type { SituacaoCalendario } from './calendario'
@@ -24,6 +25,12 @@ export interface Prontidao {
   estado?: EstadoPedido | null
   unidades_prontas?: number
   unidades_liberadas?: number
+  /**
+   * SESSAO-100: as bolinhas do setor — onde estão as peças que faltam entregar (uma por
+   * setor, na ordem do galpão). Ausente/nulo = nenhuma (só frete, tudo entregue, ou o
+   * entregador, que não vê).
+   */
+  setores?: BolinhaDoPedido[] | null
 }
 
 export interface Entrega extends Prontidao {
@@ -910,6 +917,8 @@ export interface ComentarioEntrega {
 }
 
 export interface EntregaDoDia {
+  /** SESSAO-100: as bolinhas do setor (só para quem vê como logística). */
+  setores?: BolinhaDoPedido[] | null
   posicao: number
   /**
    * SESSAO-39 (D-174): a ordem salva da rota (nula = vale a sugestão). Com ela a
