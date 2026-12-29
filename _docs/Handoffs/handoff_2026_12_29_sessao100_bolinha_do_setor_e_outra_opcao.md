@@ -74,6 +74,11 @@ Do dono: [[D-860 - Cada setor tem uma cor de referencia|D-860]] · [[D-861 - A b
 - Abertura: nenhuma requisição nova (a cor vem na busca dos setores que a casca já faz; a legenda usa o cache; o sinal próprio entra no canal `rotas` que as telas já ouvem). JS inicial **208,5 KB** (era 208,7 em 24/12).
 - Portas: as bolinhas só para as linhas da página (na lista de saída ou num `lateral` depois do limite), pelo índice das peças por pedido; nenhum índice novo. Medida local antes/depois: ver o reporte. As quatro portas já passam de 50 ms no banco real (120–190 ms) — **dívida já anotada, não segura a publicação**.
 - Ao vivo: sem relógio; o sinal "setores" junta a rajada em ~2 s.
+- **Medida local antes/depois** (banco de teste com 60 pedidos inventados, as versões de antes e de depois trocadas 4 vezes, alternando, mediana de 8 chamadas; a máquina estava carregada com a bateria, então o ruído é grande): Programar 245 → 227 ms · Já programadas 512 → 447 · A entregar 12,4 s → 7,1 s (o banco de teste é lento nessa porta, antes e depois) · Entregas do dia 510 → 341. **Nenhuma piora acima do ruído.** A medida no banco real fica para depois de subir.
+
+## 7b. Testes
+- `npm run lint` ✅ · `tsc` ✅ · `npm run build` ✅ · `npx vitest run` **218 arquivos, 1986 testes verdes** (9 novos).
+- Bateria do banco, os quatro roteiros um a um, numa cópia do ramo **com a main de 29/12 junta**: permissões ✅ (207 conferências) · espião ✅ (109) · varredura de escrita ✅ (38) · atualizações: tudo verde menos a **prova de tempo da lista "sem programação" (a da 79)**: 321,8 ms contra o teto de 300 — já caía sem esta sessão (na rodada só com a "Outra opção", que não toca essa porta: 457,8 ms, máquina carregada; o pedido registra 310–330 ms na main). Não segura a entrega.
 
 ## 8. O cofre
 Demanda, a linha na Ordem, o diário, este handoff, D-860…D-868, a lição E-540, os blocos no fim das notas do banco (Logística 3 e Setores) e a seção "A bolinha do setor" no design da Logística. Verificador: ver o reporte.
