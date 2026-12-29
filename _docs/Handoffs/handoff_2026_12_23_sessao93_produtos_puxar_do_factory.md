@@ -53,7 +53,7 @@ Do dono (vigentes): [[D-750 - O sistema puxa os dados do FACTORY rodando o codig
 ## 6. A ordem de ligar (para o publicador)
 **Só entre 22h e 5h** (fora disso: "fora da janela"). Antes: trazer a main mais nova, rodar o portão (lint, testes, build, `npm run test:banco` com `SAIDA_93` apontando a saída). Uma sessão por vez. **Sobe depois da 89, da 90 e da 95** (todas já na main; a frente já traz a main de 24/12 com a 83, a 91 e a 95 dentro — a atualização do banco desta, `20261224130000`, vem depois da da 91, `20261223210000`). **Ordem: banco → função `api` → site → carga.**
 
-**1 · Banco** — `--so 20261224130000_plt_93_pecas_do_modelo.sql`. **Só estrutura** (nenhum dado gravado, mudado ou apagado). Antes e depois (só leitura — tudo igual):
+**1 · Banco** — ✅ ligado pela fila em 29/12/2026 01:53 (antes e depois iguais: 69 modelos, 69 versões com a mesma impressão, 5 com 3D, 89 ligações ativas, 627 produtos do Tiny, 0 chaves, cargos iguais; peças = 0; a origem nova no lugar). `--so 20261224130000_plt_93_pecas_do_modelo.sql`. **Só estrutura** (nenhum dado gravado, mudado ou apagado). Antes e depois (só leitura — tudo igual):
 ```sql
 select count(*), md5(string_agg(id||':'||modelo_id||':'||codigo_recebido||':'||versao||':'||situacao||':'||origem||':'||impressao||':'||coalesce(forma3d_caminho,''), ',' order by id)) from public.plt_modelo_versoes;
 select count(*) from public.plt_modelos;  -- 69
@@ -65,11 +65,11 @@ select md5(string_agg(id::text||':'||array_to_string(permissoes, ','), ';' order
 ```
 Depois, também: `select count(*) from public.plt_modelo_pecas` = **0**; `select pg_get_constraintdef(oid) ~ 'puxada_factory' from pg_constraint where conname = 'plt_modelo_versoes_origem_ck'` = true; as portas `plt_fn_modelo_pecas` e `plt_fn_modelos_aprovar` com execute para `authenticated` e não para `anon`; a varredura das funções de regra (E-391) em zero.
 
-**2 · Função `api`** — publicar (o validador do pacote mudou: o contrato 1.1 e as peças). Sem chave, `/functions/v1/api/modelos` continua **401**. **Não criar chave.**
+**2 · Função `api`** — ✅ ligada pela fila em 29/12/2026 01:53 (sem chave, `/api/modelos` = 401). publicar (o validador do pacote mudou: o contrato 1.1 e as peças). Sem chave, `/functions/v1/api/modelos` continua **401**. **Não criar chave.**
 
-**3 · Site** — depois do banco e da função.
+**3 · Site** — ✅ ligado pela fila em 29/12/2026 01:54 (a tela de entrar abre sem erro no console). depois do banco e da função.
 
-**4 · Carga** — **dado autorizado pelo dono em 23/12/2026, 22:25 ("rodar as outras peças em 3D") e 22:35 ("A fila roda o leitor no seu PC")**: grava uma versão nova por móvel lido (68), "Esperando aprovação", com as peças e a forma 3D (+ os arquivos no armário privado e 68 linhas no registro). Não toca as versões 0, as ligações, nada aprovado. Na pasta principal, com as duas variáveis no ambiente (nunca à vista), **uma vez**:
+**4 · Carga** — ✅ rodada pela fila em 29/12/2026 01:54 (seco: 68 novos, 1.036 peças; gravada: "Novos: 68 · peças gravadas: 1036"; depois: 68 esperando aprovação, 0 aprovadas, "Com 3D" = 68, peças = 1.036, versões 0 e as 89 ligações com a mesma impressão de antes). **dado autorizado pelo dono em 23/12/2026, 22:25 ("rodar as outras peças em 3D") e 22:35 ("A fila roda o leitor no seu PC")**: grava uma versão nova por móvel lido (68), "Esperando aprovação", com as peças e a forma 3D (+ os arquivos no armário privado e 68 linhas no registro). Não toca as versões 0, as ligações, nada aprovado. Na pasta principal, com as duas variáveis no ambiente (nunca à vista), **uma vez**:
 `node scripts/produtos/carga-puxada-factory.mjs --seco` (esperado: "Novos: 68 · já existiam: 0 · conflitos: 0 · recusados: 0 · peças a gravar: 1036") e depois sem `--seco` (esperado: "Novos: 68 … peças gravadas: 1036"). Conferir:
 `select count(*) from plt_modelo_versoes where origem = 'puxada_factory' and situacao = 'pendente'` = **68** · `select count(*) from plt_modelo_versoes where situacao = 'aprovada'` = 0 · o md5 das versões 0 (`... where versao = 0`) igual ao de antes · as ligações com o mesmo número e md5 de antes (87 em 23/12 à tarde; o dono ligou mais dois closets às 23:23 — vale o número anotado antes) · `select count(distinct modelo_id) from plt_modelo_versoes where forma3d_caminho is not null` = **68** (o "Com 3D": os 5 de antes estão entre os 68) · `select count(*) from plt_modelo_pecas` = **1036** (a soma do resumo).
 
