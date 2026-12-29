@@ -133,6 +133,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-470
 
 - [2026-12-22] **E-470** (Claude Code, SESSAO-88, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd "$W" &&` para rodar um `node -e` que importava um arquivo pelo caminho relativo** (montar o exemplo do pacote). Sem estrago (o shell era da própria mesa). E dois roteiros de troca com crases e `${…}` dentro de `node -e` entre aspas duplas no Bash morreram com "bad substitution" (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo). **Correção:** caminho absoluto no `import()` (`file:///…`) em vez de `cd`; troca com crase ou `${` vai pela ferramenta de editar ou por um roteiro num arquivo (heredoc com aspas simples), nunca dentro de `node -e "…"`.
+
+### E-480
+
+- [2026-12-23] **E-480** (Claude Code, SESSAO-93, fila) · **Gerar migration com `String.replace` de JavaScript come metade dos `$$`.** Montei a atualização da 93 colando as funções vivas da 88/89 num molde com `molde.replace('--@MARCA@', textoDaFuncao)`: na substituição, `$$` vira `$` (é um padrão especial do `replace`), e o PGlite recusou o `$;` no fim da função. **Correção:** colar com função (`s.replace(marca, () => texto)`) ou `split(marca).join(texto)` — e conferir a contagem de `$$` do arquivo gerado antes de rodar a bateria.
+
 ### E-490
 
 - [2026-12-23] **E-490** (Claude Code, SESSAO-95, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd` em quatro comandos de leitura** (na pasta do Drive para tirar a lista de arquivos, no FACTORY para contar os tipos, na própria mesa para rodar o roteiro e, por fim, no cofre: esse último fez o app adotar `_docs/` como pasta de trabalho). Sem estrago (só leitura; nada foi gravado fora da mesa e do FACTORY). E um `mk(){…}` em Bash com o texto das decisões entre aspas duplas morreu nas crases (a [[Memoria - Git Shell e Windows 2#E-436|E-436]] de novo), deixando três notas pela metade — refeitas pela ferramenta de escrita. **Correção:** `find "<pasta>" -printf` com o caminho inteiro (e `sed` para encurtar), `node <caminho absoluto>` e `git -C`; texto de nota com crase vai sempre pela ferramenta de escrita.
@@ -140,3 +145,9 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### A-390
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
+### E-530
+
+- [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.
+### E-531
+
+- [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.

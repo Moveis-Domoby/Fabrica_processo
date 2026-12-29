@@ -15,6 +15,12 @@
 // (forma3d.ts) e vai TAMBÉM para um arquivo próprio no armário (formas/…), para a
 // tela do 3D nunca baixar o pacote inteiro. A carga do 3D dos rascunhos
 // (`carregarForma3d`) usa o mesmo validador e o mesmo armário.
+//
+// SESSAO-93: o contrato 1.1 (o que veio na 1 continua valendo): `versao_formato`
+// pode ser 1 ou 1.1 e a peça de chapa pode trazer `colagem` ({ tipo: "D" duplado
+// ou "E" engrossado, par }). As peças viram linhas no banco, uma por peça física
+// (`pecasDaVersao`), gravadas junto com a versão. A origem nova "puxada do
+// FACTORY" (o puxador que roda o leitor do FACTORY no PC do dono).
 // ============================================================================
 
 import { caminhoDaForma, conferirMedidas, validarForma3d, type Forma3d } from './forma3d.ts'
@@ -28,13 +34,20 @@ export const LIMITES = {
   usinagensPorPeca: 500,
   ferragens: 500,
   consumos: 500,
+  /** SESSAO-93: a soma das quantidades (as peças físicas, uma linha cada no banco). */
+  pecasFisicas: 5000,
 } as const
 
 export const UNIDADES = ['un', 'm', 'kg', 'ml'] as const
 
 /** Situação de uma versão (a mesma lista do banco). */
 export type SituacaoVersao = 'rascunho' | 'pendente' | 'aprovada' | 'recusada' | 'substituida'
-export type OrigemVersao = 'factory' | 'carga_inicial' | 'teste'
+export type OrigemVersao = 'factory' | 'carga_inicial' | 'teste' | 'puxada_factory'
+
+/** As versões do contrato aceitas (SESSAO-93: a 1.1 acrescenta a colagem; a 1 continua valendo). */
+export const VERSOES_DO_FORMATO = [1, 1.1] as const
+/** A colagem da peça (os termos do Parizot: duplado e engrossado — nunca "chapeado"). */
+export const TIPOS_DE_COLAGEM = ['D', 'E'] as const
 
 export interface FalhaPacote {
   /** 413 (grande demais) ou 422 (fora do contrato). */
@@ -74,7 +87,7 @@ function recusar(campo: string, erro: string, status: 413 | 422 = 422): never {
 function soChaves(o: Obj, campo: string, permitidas: readonly string[]) {
   for (const k of Object.keys(o)) {
     if (!permitidas.includes(k)) {
-      recusar(campo ? `${campo}.${k}` : k, `O campo "${campo ? `${campo}.${k}` : k}" não existe no contrato (versão 1). Tire-o do pacote.`)
+      recusar(campo ? `${campo}.${k}` : k, `O campo "${campo ? `${campo}.${k}` : k}" não existe no contrato (versão 1.1). Tire-o do pacote.`)
     }
   }
 }
@@ -130,7 +143,7 @@ function validarPeca(p: unknown, i: number, refs: Set<number>): void {
   numero(p.qtd, `${campo}.qtd`, 1, 10_000, { inteiro: true, minInclusivo: true })
   texto(p.material, `${campo}.material`, 60)
   if (p.tipo === 'chapa') {
-    soChaves(p, campo, ['ref', 'nome', 'qtd', 'tipo', 'comprimento_mm', 'largura_mm', 'espessura_mm', 'material', 'veio', 'fitas', 'usinagens'])
+    soChaves(p, campo, ['ref', 'nome', 'qtd', 'tipo', 'comprimento_mm', 'largura_mm', 'espessura_mm', 'material', 'veio', 'fitas', 'usinagens', 'colagem'])
     numero(p.comprimento_mm, `${campo}.comprimento_mm`, 0, 6000)
     numero(p.largura_mm, `${campo}.largura_mm`, 0, 6000)
     numero(p.espessura_mm, `${campo}.espessura_mm`, 0, 100)
@@ -140,6 +153,16 @@ function validarPeca(p: unknown, i: number, refs: Set<number>): void {
     for (const lado of ['c1', 'c2', 'l1', 'l2']) {
       if (!(lado in p.fitas)) recusar(`${campo}.fitas.${lado}`, `Falta "${campo}.fitas.${lado}" (null = sem fita).`)
       texto(p.fitas[lado], `${campo}.fitas.${lado}`, 60, false)
+    }
+    // SESSAO-93 (contrato 1.1): a colagem — opcional; D = duplado, E = engrossado; o par
+    // junta as peças coladas umas nas outras (as do mesmo número)
+    if (p.colagem !== undefined && p.colagem !== null) {
+      const c = `${campo}.colagem`
+      if (!ehObj(p.colagem)) recusar(c, `"${c}" tem que ser um objeto com tipo ("D" duplado ou "E" engrossado) e par.`)
+      soChaves(p.colagem, c, ['tipo', 'par'])
+      if (!TIPOS_DE_COLAGEM.includes(p.colagem.tipo as (typeof TIPOS_DE_COLAGEM)[number]))
+        recusar(`${c}.tipo`, `"${c}.tipo" tem que ser "D" (duplado) ou "E" (engrossado).`)
+      numero(p.colagem.par, `${c}.par`, 1, 10_000, { inteiro: true, minInclusivo: true })
     }
   } else if (p.tipo === 'tubo') {
     soChaves(p, campo, ['ref', 'nome', 'qtd', 'tipo', 'perfil', 'parede_mm', 'comprimento_mm', 'material', 'usinagens'])
@@ -173,7 +196,7 @@ function validarItens(v: unknown, campo: 'ferragens' | 'consumos', max: number):
 
 export interface Pacote {
   formato: 'domoby-movel'
-  versao_formato: 1
+  versao_formato: 1 | 1.1
   origem: { programa: string; versao_programa: string; instalacao: string }
   modelo: { codigo: string; nome: string; linha?: string | null; versao: number; alterado_em: string }
   medidas_mm: { largura: number; altura: number; profundidade: number }
@@ -201,7 +224,8 @@ export function validarPacote(p: unknown, opcoes: OpcoesValidacao = {}): FalhaPa
     soChaves(p, '', ['formato', 'versao_formato', 'origem', 'modelo', 'medidas_mm', 'peso_kg', 'pecas', 'ferragens',
       'consumos', 'forma3d', 'ficha_transporte', 'foto_png_base64'])
     if (p.formato !== 'domoby-movel') recusar('formato', '"formato" tem que ser "domoby-movel".')
-    if (p.versao_formato !== 1) recusar('versao_formato', '"versao_formato" tem que ser 1 (esta é a versão 1 do contrato).')
+    if (!VERSOES_DO_FORMATO.includes(p.versao_formato as (typeof VERSOES_DO_FORMATO)[number]))
+      recusar('versao_formato', '"versao_formato" tem que ser 1 ou 1.1 (as versões aceitas do contrato).')
 
     if (!ehObj(p.origem)) recusar('origem', 'Falta "origem" (programa, versao_programa e instalacao).')
     soChaves(p.origem, 'origem', ['programa', 'versao_programa', 'instalacao'])
@@ -228,6 +252,9 @@ export function validarPacote(p: unknown, opcoes: OpcoesValidacao = {}): FalhaPa
     if (p.pecas.length > LIMITES.pecas) recusar('pecas', `"pecas" passa de ${LIMITES.pecas} linhas: junte as peças iguais numa linha só, com qtd.`)
     const refs = new Set<number>()
     p.pecas.forEach((peca, i) => validarPeca(peca, i, refs))
+    const fisicas = p.pecas.reduce((s: number, peca) => s + Number((peca as Obj).qtd), 0)
+    if (fisicas > LIMITES.pecasFisicas)
+      recusar('pecas', `O móvel passa de ${LIMITES.pecasFisicas.toLocaleString('pt-BR')} peças físicas (a soma das quantidades).`)
 
     validarItens(p.ferragens, 'ferragens', LIMITES.ferragens)
     if (p.consumos !== undefined && p.consumos !== null) validarItens(p.consumos, 'consumos', LIMITES.consumos)
@@ -366,6 +393,66 @@ export function resumirPacote(p: Pacote): Resumo {
     tem_ficha_transporte: p.ficha_transporte != null,
     tem_foto: p.foto_png_base64 != null,
   }
+}
+
+// ------------------------------------------------------------ as peças no banco (SESSAO-93)
+
+/** Uma peça física como vai para o banco (plt_modelo_pecas): uma linha por peça. */
+export interface PecaDaVersao {
+  numero: number
+  copia: number
+  nome: string
+  tipo: 'chapa' | 'tubo'
+  comprimento_mm: number
+  largura_mm: number | null
+  espessura_mm: number | null
+  perfil: string | null
+  parede_mm: number | null
+  material: string
+  veio: boolean | null
+  fita_c1: string | null
+  fita_c2: string | null
+  fita_l1: string | null
+  fita_l2: string | null
+  colagem_tipo: 'D' | 'E' | null
+  colagem_par: number | null
+  usinagens: number
+}
+
+/**
+ * As peças do pacote, uma por peça FÍSICA: a linha com quantidade N vira N linhas
+ * (cópias 1…N, o mesmo número); a do puxador já vem uma por peça (cópia 1). As
+ * usinagens ficam no pacote guardado — aqui só a contagem.
+ */
+export function pecasDaVersao(p: Pacote): PecaDaVersao[] {
+  const saida: PecaDaVersao[] = []
+  for (const peca of p.pecas) {
+    const chapa = peca.tipo === 'chapa'
+    const fitas = (chapa && ehObj(peca.fitas) ? peca.fitas : {}) as Record<string, string | null>
+    const colagem = chapa && ehObj(peca.colagem) ? (peca.colagem as { tipo: 'D' | 'E'; par: number }) : null
+    const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+    const base = {
+      numero: Number(peca.ref),
+      nome: String(peca.nome).trim(),
+      tipo: (chapa ? 'chapa' : 'tubo') as 'chapa' | 'tubo',
+      comprimento_mm: Number(peca.comprimento_mm),
+      largura_mm: chapa ? Number(peca.largura_mm) : null,
+      espessura_mm: chapa ? Number(peca.espessura_mm) : null,
+      perfil: chapa ? null : txt(peca.perfil),
+      parede_mm: chapa ? null : Number(peca.parede_mm),
+      material: String(peca.material).trim(),
+      veio: chapa ? Boolean(peca.veio) : null,
+      fita_c1: txt(fitas.c1),
+      fita_c2: txt(fitas.c2),
+      fita_l1: txt(fitas.l1),
+      fita_l2: txt(fitas.l2),
+      colagem_tipo: colagem?.tipo ?? null,
+      colagem_par: colagem?.par ?? null,
+      usinagens: Array.isArray(peca.usinagens) ? peca.usinagens.length : 0,
+    }
+    for (let copia = 1; copia <= Number(peca.qtd); copia += 1) saida.push({ ...base, copia })
+  }
+  return saida
 }
 
 // ------------------------------------------------------------ o caminho da gravação
@@ -524,6 +611,8 @@ export async function receberPacote(
       forma3d_caminho: forma,
       resumo: resumirPacote(pacote),
       chave_id: contexto.chaveId,
+      // SESSAO-93: as peças nascem com a versão (uma linha por peça física)
+      pecas: pecasDaVersao(pacote),
     })
     return gravado.repetido
       ? { status: 200, corpo: { codigo, versao, situacao: gravado.situacao, repetido: true } }

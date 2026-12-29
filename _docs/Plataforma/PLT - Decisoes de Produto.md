@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**696 decisões** · 251 vigentes · 385 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-869.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**712 decisões** · 254 vigentes · 398 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-869.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (43) — [[MOC - Kanban e Producao]]
 
@@ -262,7 +262,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-865 - O entregador nao ve a bolinha|D-865]] · O entregador não vê a bolinha ⏳
 - [[D-867 - O motivo escrito tem de 3 a 200 letras|D-867]] · O motivo escrito tem de 3 a 200 letras ⏳
 
-### Tiny e n8n (19) — [[MOC - Tiny e n8n]]
+### Tiny e n8n (20) — [[MOC - Tiny e n8n]]
 
 - [[D-031 - Entrada de pedidos a plataforma le o proprio banco sem tocar|D-31]] · Entrada de pedidos: a plataforma lê o próprio banco, sem tocar o n8n
 - [[D-050 - Integracao Tiny banco edicao no Tiny edita aqui apagar|D-50]] · Integração Tiny → banco: edição no Tiny edita aqui, apagar no Tiny NÃO apaga aqui (só…
@@ -283,6 +283,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-320 - Salvar na plataforma e no Tiny fica desligado por enquanto|D-320]] · "Salvar na plataforma e no Tiny" fica desligado por enquanto, com o porquê ⏳
 - [[D-365 - API e integracoes rele as tres listas numa chamada so|D-365]] · API e integrações relê as três listas numa chamada só ⏳
+- [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] · Alvo zero no ajuste do saldo do Tiny vai por entrada ou saída, não por balanço a zero ⏳
 
 ### Tablet e TV (5) — [[MOC - Tablet e TV]]
 
@@ -341,7 +342,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-844 - O ranking Pecas atendidas por pessoa sai|D-844]] · O ranking "Peças atendidas por pessoa" sai ⏳
 - [[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]] · Tempos de produção abre com a permissão de qualquer parte, e cada aba segue a dela ⏳
 
-### Comercial (43) — [[MOC - Comercial]]
+### Comercial (50) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -386,6 +387,13 @@ tags: [plataforma, decisoes, produto]
 - [[D-730 - Novos e recompra no Painel do vendedor|D-730]] · Novos e quem voltou a comprar: pela primeira venda da pessoa na loja inteira ⏳
 - [[D-731 - Entregas no prazo do vendedor|D-731]] · Entregas no prazo: a entrega da plataforma, desde 19/10/2026, contra a data prevista que vale ⏳
 - [[D-732 - Os detalhes de Meus resultados e o ao vivo de Meus clientes|D-732]] · Os detalhes de Meus resultados e o ao vivo de Meus clientes ⏳
+- [[D-830 - Menos comprados mostra so o que e do catalogo|D-830]] · "Menos comprados" mostra só o que é do catálogo; personalizado não entra
+- [[D-831 - Catalogo e o movel ativo achado pelo codigo ou pelo nome igual|D-831]] · Catálogo é o móvel ativo no cadastro, achado pelo código ou pelo nome igual ⏳
+- [[D-832 - Codigo fora do cadastro entra se vendeu nos ultimos 90 dias|D-832]] · Código fora do cadastro entra no catálogo se vendeu nos últimos 90 dias ⏳
+- [[D-833 - Sob medida servico insumo e fora de linha ficam com os personalizados|D-833]] · Sob medida, serviço, insumo e móvel fora de linha ficam junto dos personalizados ⏳
+- [[D-834 - Nao vendeu nada e uma opcao a parte|D-834]] · "Não vendeu nada" é uma opção à parte, dentro de "Só catálogo" ⏳
+- [[D-835 - Mais comprados fica sem o filtro|D-835]] · "Mais comprados" fica sem o filtro ⏳
+- [[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora|D-836]] · A conta do "Menos comprados" nasce na venda pronta, e a regra do catálogo é lida na hora ⏳
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
@@ -669,7 +677,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-### Produtos (31) — [[MOC - Produtos]]
+### Produtos (39) — [[MOC - Produtos]]
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
@@ -698,6 +706,14 @@ tags: [plataforma, decisoes, produto]
 - [[D-724 - O visualizador do sistema e reescrito em WebGL puro|D-724]] · O visualizador do sistema é reescrito em WebGL puro, num pedaço próprio ⏳
 - [[D-725 - O endereco proprio do 3D com a peca marcada pelo endereco|D-725]] · O endereço próprio do 3D, com a versão e a peça pelo endereço ⏳
 - [[D-726 - A excecao na guarda da versao por a forma onde nao havia|D-726]] · A exceção na guarda da versão: pôr a forma onde não havia, só na carga inicial ⏳
+- [[D-750 - O sistema puxa os dados do FACTORY rodando o codigo dele no PC do dono|D-750]] · O sistema puxa os dados do FACTORY rodando o código dele no PC do dono
+- [[D-751 - A fila roda o leitor do FACTORY no PC do dono para os 69 moveis DOMOBY|D-751]] · A fila roda o leitor do FACTORY no PC do dono para os 69 móveis DOMOBY
+- [[D-752 - As versoes puxadas do FACTORY entram esperando aprovacao|D-752]] · As versões puxadas do FACTORY entram "Esperando aprovação" ⏳
+- [[D-753 - A colagem da peca entra no contrato como versao 1.1|D-753]] · A colagem da peça entra no contrato como versão 1.1 ⏳
+- [[D-754 - As pecas viram linhas no banco uma por peca fisica|D-754]] · As peças viram linhas no banco, uma por peça física (tabela nova) ⏳
+- [[D-755 - Aprovar os selecionados na lista de modelos|D-755]] · "Aprovar os selecionados" na lista de modelos ⏳
+- [[D-756 - Puxar de novo so cria versao quando o conteudo mudou|D-756]] · Puxar de novo só cria versão quando o conteúdo mudou ⏳
+- [[D-757 - As regras tecnicas do puxador do FACTORY|D-757]] · As regras técnicas do puxador do FACTORY (número, medidas, fitas, tubos) ⏳
 - [[D-770 - O FACTORY do PC se atualiza pela pasta do Google Drive|D-770]] · O FACTORY do PC se atualiza pela pasta do Google Drive onde o Parizot publica
 - [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado ⏳
 - [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui ⏳
@@ -768,7 +784,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-769 · D-774…D-839 · D-847…D-859 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-859 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

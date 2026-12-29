@@ -29219,6 +29219,12 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-97 · o saldo do Tiny sem "quantidade inválida": os 6 casos de 28/12 viram entrada, balanço e saída iguais a antes, a varredura de combinações, o nome do aviso
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-100 · a bolinha do setor nos cards de entrega e a 'Outra opção' no 'Não entregue': a porta, as cores, as bolinhas e o sinal ao vivo
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
