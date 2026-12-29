@@ -33,6 +33,8 @@ export const ROTULO_ORIGEM: Record<string, string> = {
   factory: 'FACTORY',
   carga_inicial: 'Carga inicial',
   teste: 'Teste',
+  // SESSAO-93: o puxador que roda o leitor do FACTORY no PC do dono
+  puxada_factory: 'Puxada do FACTORY',
 }
 
 export const POR_PAGINA_MODELOS = 50
@@ -51,6 +53,8 @@ export interface ModeloDaLista {
   chegou_em: string
   /** SESSAO-89: alguma versão tem a forma 3D (o selo "3D") */
   tem_3d: boolean
+  /** SESSAO-93: a versão que espera aprovação (o "Aprovar os selecionados") */
+  pendente_id: number | null
 }
 
 export interface PaginaModelos {
@@ -175,6 +179,55 @@ async function acao(nome: string, args: Record<string, unknown>): Promise<Record
 }
 
 export const aprovarVersao = (versaoId: number) => acao('plt_fn_modelo_aprovar', { p_versao_id: versaoId })
+
+/** SESSAO-93: "Aprovar os selecionados" — a mesma porta do aprovar de um, uma vez por versão (até 100). */
+export interface ResultadoDoLote {
+  aprovadas: number
+  ja_aprovadas: number
+  falhas: { versao_id: number; erro: string }[]
+}
+export async function aprovarVersoes(versaoIds: number[]): Promise<ResultadoDoLote> {
+  const { data, error } = await supabase.rpc('plt_fn_modelos_aprovar', { p_versao_ids: versaoIds })
+  if (error) throw new Error(error.message)
+  return data as ResultadoDoLote
+}
+
+/** SESSAO-93: uma peça física da versão (o número é o da forma 3D, da etiqueta e do QR). */
+export interface PecaDoModelo {
+  numero: number
+  copia: number
+  nome: string
+  tipo: 'chapa' | 'tubo'
+  comprimento_mm: number
+  largura_mm: number | null
+  espessura_mm: number | null
+  perfil: string | null
+  parede_mm: number | null
+  material: string
+  veio: boolean | null
+  fitas: { c1: string | null; c2: string | null; l1: string | null; l2: string | null }
+  colagem: { tipo: 'D' | 'E'; par: number } | null
+  usinagens: number
+}
+
+export interface PaginaPecas {
+  itens: PecaDoModelo[]
+  proximo: { numero: number; copia: number } | null
+}
+
+export const POR_PAGINA_PECAS = 50
+
+/** As peças de uma versão, por cursor (50 por vez) — só quando a pessoa pede para ver. */
+export async function listarPecasDaVersao(versaoId: number, cursor: { numero: number; copia: number } | null): Promise<PaginaPecas> {
+  const { data, error } = await supabase.rpc('plt_fn_modelo_pecas', {
+    p_versao_id: versaoId,
+    p_depois_numero: cursor?.numero ?? null,
+    p_depois_copia: cursor?.copia ?? null,
+    p_limite: POR_PAGINA_PECAS,
+  })
+  if (error) throw new Error(`Não deu para carregar as peças: ${error.message}`)
+  return data as PaginaPecas
+}
 export const recusarVersao = (versaoId: number, motivo: string) =>
   acao('plt_fn_modelo_recusar', { p_versao_id: versaoId, p_motivo: motivo })
 export const ligarProdutos = (modeloId: number, tinyIds: number[], pelaSugestao = false) =>

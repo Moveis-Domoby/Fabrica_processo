@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
-import { TemposPessoas } from './TemposPessoas'
+import { AbaPresenca } from './AbaPresenca'
 import { tempoPessoaDetalhe } from '@/dashboards/api'
 
 /**
@@ -141,13 +141,13 @@ function desenhar() {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={cliente}>
-        <TemposPessoas />
+        <AbaPresenca />
       </QueryClientProvider>
     </MemoryRouter>,
   )
 }
 
-describe('Dashboards → Tempos por pessoa (SESSAO-36)', () => {
+describe('Tempos de produção › Presença (era Tempos por pessoa — SESSAO-36, SESSAO-98)', () => {
   it('desenha um scorecard por pessoa, com o estado e os três tempos', async () => {
     desenhar()
     expect(await screen.findByText('Ana Operadora')).toBeInTheDocument()

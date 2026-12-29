@@ -24,7 +24,8 @@ describe('o catálogo das permissões', () => {
   it('toda rota do App.tsx está na lista de telas (rota nova sem permissão reprova)', () => {
     const app = textoDo(path.join(RAIZ, 'src/App.tsx'))
     const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{(?!<Navigate|<RedirecionarComPrefixo)/g)].map((m) => m[1])
-    const fora = rotas.filter((r) => !['/entrar', '/convite/:token', '/producao/:codigo'].includes(r) && !TELAS.some((t) => t.rota === r))
+    // SESSAO-98: o pai /dashboards só redireciona (à primeira tela de Dashboards da pessoa)
+    const fora = rotas.filter((r) => !['/entrar', '/convite/:token', '/producao/:codigo', '/dashboards'].includes(r) && !TELAS.some((t) => t.rota === r))
     expect(fora).toEqual([])
     expect(rotas.length).toBeGreaterThan(40)
   })

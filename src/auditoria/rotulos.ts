@@ -598,7 +598,8 @@ const TELAS: Record<string, string> = {
   '/entregas': 'Entregas do dia',
   '/afazeres': 'Meus afazeres',
   '/comercial': 'Comercial · Painel de Recompra',
-  '/dashboards': 'Dashboards · Meu desempenho',
+  // SESSAO-98: o pai leva à primeira tela de Dashboards da pessoa (até 28/12, ao Meu desempenho)
+  '/dashboards': 'Dashboards',
   '/dashboards/geral': 'Dashboards · Visão do dia',
   // SESSAO-87: o pai virou a página principal (antes, levava à Equipe)
   '/configuracoes': 'Configurações',
@@ -611,9 +612,24 @@ const TELAS: Record<string, string> = {
   '/super-admin': 'Super admin · Automações',
 }
 
+/**
+ * ↪️ SESSAO-98: as telas que viraram aba gravam a navegação com a aba no endereço
+ * (`useRegistrarAba`). Os nomes antigos (acima) continuam para o que já está na trilha.
+ */
+const ABAS_DAS_TELAS: Record<string, string> = {
+  '/dashboards/tempos-de-producao?aba=presenca': 'Dashboards · Tempos de produção › Presença',
+  '/dashboards/tempos-de-producao?aba=execucoes': 'Dashboards · Tempos de produção › Execuções',
+  '/inicio/afazeres?aba=meu-desempenho': 'Meus afazeres › Meu desempenho',
+}
+
 /** O nome da tela a partir do endereço — o quadro de cada setor pelo nome do setor. */
 export function nomeDaTela(rota: string, setores: { codigo: string; nome: string }[] = []): string {
-  const caminho = rota.split('?')[0].replace(/\/+$/, '') || '/'
+  const [semBusca, busca] = rota.split('?')
+  const caminho = semBusca.replace(/\/+$/, '') || '/'
+  // SESSAO-98: a aba que veio de uma tela antiga tem o nome dela
+  const aba = new URLSearchParams(busca ?? '').get('aba')
+  const daAba = aba ? ABAS_DAS_TELAS[`${caminho}?aba=${aba}`] : undefined
+  if (daAba) return daAba
   if (TELAS[caminho]) return TELAS[caminho]
   const producao = caminho.match(/^\/fabrica\/producao\/([^/]+)$/)
   if (producao) {

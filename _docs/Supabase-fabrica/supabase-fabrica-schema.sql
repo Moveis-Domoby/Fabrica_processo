@@ -1410,9 +1410,15 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
 --       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
 --       desmarcando; fn_logar_programacao, plt_fn_aviso_entrega_preparar e fn_aviso_selo recriadas da 80. Nenhum dado muda.)
+-- SESSAO-93 (23/12/2026 — Fábrica › Produtos: o sistema puxa do FACTORY; 📦 no ramo):
+-- 66. 20261224130000_plt_93_pecas_do_modelo.sql  (só estrutura: a origem puxada_factory na regra da versão (validada); a
+--       tabela plt_modelo_pecas (uma linha por peça física, presa à versão, índice único versao_id+numero+copia) com a guarda
+--       e o espião; receber (grava as peças) e lista (pendente_id) recriadas da 89; plt_fn_modelo_pecas (por cursor) e
+--       plt_fn_modelos_aprovar (o aprovar em lote, pela porta do aprovar de um). Nenhum dado. As versões dos 68 móveis entram
+--       depois pelo roteiro scripts/produtos/carga-puxada-factory.mjs — autorizado pelo dono em 23/12, 22:25 e 22:35.)
 -- SESSAO-97 (28/12/2026 — o saldo que não chegava ao Tiny, "Campo quantidade inválido"; ⏳ só no ramo, espera o publicador;
 --       o número na lista sai na publicação: 93, 94 e 96 também esperam com carimbos de 24/12):
--- 66. 20261228100000_plt_97_saldo_tiny_entrada.sql  (plt_fn_tiny_estoque_leitura recriada da 76, mesma assinatura e permissões:
+-- 67. 20261228100000_plt_97_saldo_tiny_entrada.sql  (plt_fn_tiny_estoque_leitura recriada da 76, mesma assinatura e permissões:
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →
 --       "Estoque de peças - troca de etapa" (só o nome). Nada mais muda.)

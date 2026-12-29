@@ -11,7 +11,6 @@ import {
   YAxis,
 } from 'recharts'
 import { Paginacao } from '@/componentes/ui'
-import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { cn } from '@/lib/cn'
 import { useSessao } from '@/autenticacao/sessao-contexto'
 import { formatarDuracaoMs } from '@/kanban/tempo'
@@ -28,6 +27,11 @@ const NENHUM_DIA: MeuTempoDia[] = []
 const NENHUMA_TAREFA: MeuTempoTarefa[] = []
 
 /**
+ * ↪️ SESSAO-98 (o dono, 28/12): a tela Dashboards › Meu desempenho virou a aba
+ * MEU DESEMPENHO de Meus afazeres — o mesmo conteúdo e a mesma porta, pedida só
+ * quando a aba abre (Lei §3/§4). O cadeado e o período, que ficavam na linha do
+ * título, desceram para a linha da aba. O endereço antigo leva aqui.
+ *
  * Meu desempenho (SESSAO-23) — o painel PRIVADO de cada um: o tempo em
  * afazeres (por dia e por tarefa) e os KPIs pessoais, para a própria pessoa
  * entender onde melhorar. O banco só devolve o dado de quem chama — nem
@@ -35,7 +39,7 @@ const NENHUMA_TAREFA: MeuTempoTarefa[] = []
  * dono na demanda). Cores: tokens de série da casa; o âmbar da qualidade
  * jamais vira série (A-08).
  */
-export function MeuDesempenho() {
+export function AbaMeuDesempenho() {
   const { perfil, carregando } = useSessao()
   const [dias, setDias] = useState(7)
   const [paginaTarefas, setPaginaTarefas] = useState(1)
@@ -86,19 +90,7 @@ export function MeuDesempenho() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Ajuste de 06/11 (cabeçalhos compactos): a explicação foi para o ?, o
-          cadeado fica ao lado do título e o período sobe para a linha dele. */}
-      <CabecalhoDaTela
-        titulo="Meu desempenho"
-        selo={
-          <span title="Só você vê esta página" className="inline-flex text-texto-suave">
-            <Lock aria-hidden className="size-4 shrink-0" />
-            <span className="sr-only">Só você vê esta página</span>
-          </span>
-        }
-        rotuloAjuda="Quem vê esta página"
-        ajuda="Só você vê esta página: os números são seus, e o tempo dos seus afazeres pessoais não aparece para mais ninguém — nem para a liderança."
-      >
+      <div className="flex flex-col gap-2 rounded-dm-lg border border-borda bg-superficie p-3 sm:p-4">
         <FiltroPill
           rotulo="Período"
           opcoes={OPCOES_PERIODO}
@@ -108,7 +100,12 @@ export function MeuDesempenho() {
             setPaginaTarefas(1)
           }}
         />
-      </CabecalhoDaTela>
+        <p className="flex items-start gap-2 text-sm text-texto-suave">
+          <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Só você vê esta aba: os números são seus, e o tempo dos seus afazeres pessoais não
+          aparece para mais ninguém — nem para a liderança.
+        </p>
+      </div>
 
       {/* ---------- KPIs pessoais ---------- */}
       <section

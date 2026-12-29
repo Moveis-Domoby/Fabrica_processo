@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] · [[SESSAO-98|diário]] — 📦 no ramo
 - **97** · [[SESSAO-97 - Saldo do Tiny Quantidade Invalida]] · [[handoff_2026_12_28_sessao97_saldo_do_tiny_quantidade_invalida|handoff]] · [[SESSAO-97|diário]] — 📦 no ramo
 - **91** · [[SESSAO-91 - Nao Avisar So com Motivo]] · [[handoff_2026_12_23_sessao91_nao_avisar_com_motivo|handoff]] · [[SESSAO-91|diário]] — 📦 no ramo
 - **86** · [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[handoff_2026_12_18_sessao86_aviso_urgente|handoff]] · [[SESSAO-86|diário]] — ✅ no ar (22/12)
@@ -20,6 +21,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila)
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] · [[SESSAO-95|diário]] — 📦 no ramo
+- **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] · [[SESSAO-93|diário]] — 📦 no ramo
 - **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] · [[SESSAO-90|diário]] — 📦 no ramo
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] · [[SESSAO-89|diário]] — ✅ no ar (23/12)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — ✅ no ar (23/12)
@@ -31,14 +33,14 @@ tags: [mapa, moc, sessoes, handoffs]
 - **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12)
 - **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] · [[SESSAO-80|diário]] — 📦 no ramo, espera publicar (a mensagem da véspera)
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] · [[SESSAO-78|diário]] — 📦 no ramo, espera publicar (variáveis do pedido e nomes)
-- **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] · [[SESSAO-70|diário]] — 📦 no ramo, espera publicar depois da 69 (contato e evento no clipe do chat)
+- **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] · [[SESSAO-70|diário]] — 📦 no ramo, publicar depois da 69
 - **cofre em dia (25/11)** · só documentação: o cofre passa a dizer o que está no ar depois da subida de 25/11 · [[handoff_2026_11_25_cofre_em_dia|handoff]] · [[COFRE-2026-11-25|diário]]
 - **subida de 25/11** · ✅ ligada em 25/11 (a 49 e as 52–55; substitui a de 24/11) · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]
 - **planejamento de 25/11** · o ponto do Google na busca de endereços (nada codado) · [[handoff_2026_11_25_planejamento_ponto_do_google|handoff]]
-- **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]] — 📦 no ramo, espera publicar (o login honesto, o termômetro, o vigia no n8n)
+- **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]] — 📦 no ramo, espera publicar
 - **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — ✅ no ar (01/12) (trocar o pedido dono de duas peças iguais, sem voltar ao PCP)
 - **59b** · continuação da 59 · [[handoff_2026_12_02_sessao59b_troca_em_todos_os_setores|handoff]] · [[SESSAO-59#SESSAO-59b|diário]] — ✅ no ar (02/12 ~05:10, banco e site pela fila)
-- **57** · [[SESSAO-57 - O Pino Certo]] · [[handoff_2026_11_24_sessao57_pino_certo|handoff]] · [[SESSAO-57|diário]] — ✅ no ar (24/11) — com os ajustes de 24/11 (a aba Programar avisa o ponto aproximado) e 25/11 (o CEP pelo navegador)
+- **57** · [[SESSAO-57 - O Pino Certo]] · [[handoff_2026_11_24_sessao57_pino_certo|handoff]] · [[SESSAO-57|diário]] — ✅ no ar (24/11, com os ajustes de 24 e 25/11)
 - **subida de 24/11** · ⛔ substituída pela de 25/11 (não subir) · juntou a 49 e as 52–56 num ramo só · [[handoff_2026_11_24_subida_juntar_entregas|handoff]]
 - **56** · [[SESSAO-56 - Busca de Endereco pela Geoapify e Tela que Avisa]] · [[handoff_2026_11_23_sessao56_busca_geoapify_ordem_da_rota|handoff]] · [[SESSAO-56|diário]] — ✅ no ar (24/11)
 - **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] · [[SESSAO-55|diário]] — ✅ no ar (25/11)

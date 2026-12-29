@@ -2,7 +2,7 @@
 titulo: "Pacote do móvel — o contrato com o FACTORY (versão 1)"
 tipo: referencia
 data: 2026-12-22
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 tags: [plataforma, api, factory, produtos, contrato, area/produtos]
 ---
 
@@ -158,3 +158,12 @@ Mandar o mesmo pacote duas vezes é seguro: o sistema reconhece pelo conteúdo e
 ## O que a SESSAO-89 acrescentou (23/12/2026)
 - **A forma 3D também é guardada à parte** ([[D-721 - A forma 3D e guardada tambem a parte|D-721]] ⏳): ao receber um pacote com `forma3d`, o sistema grava um arquivo só com a forma (`formas/<código>/v<versão>-<impressão da forma>.json.gz`, no armário privado) e a versão guarda onde está. O pacote inteiro continua guardado como chegou. Nada muda para o FACTORY.
 - **A forma passa a ser conferida no formato que o visualizador lê** (`supabase/functions/_shared/forma3d.ts`, o mesmo validador da porta e da tela): cada índice dentro da lista dele (forma, peça, cor, ponto), cada número de verdade, a cor com 3 ou 4 números, o movimento com "c" (gaveta) ou "g" (porta). Campo a mais **continua aceito**. Forma quebrada → 422 com o campo (ex.: `forma3d.itens[0][0]`). As 5 formas do FACTORY de 14/12 e o exemplo passam.
+
+## Versão 1.1 — o que a SESSAO-93 acrescentou (23/12/2026 · ⏳ [[D-753 - A colagem da peca entra no contrato como versao 1.1|D-753]])
+O que veio na versão 1 **continua valendo**: um pacote com `"versao_formato": 1` segue aceito do mesmo jeito.
+- **`versao_formato`** aceita `1` ou `1.1`.
+- **`pecas[].colagem`** (opcional, só na peça de chapa): `{ "tipo": "D" | "E", "par": n }`. **D = duplado** (duas chapas da mesma cor coladas face com face), **E = engrossado** (chapa com régua colada por baixo, rente à borda) — os termos do Parizot; "chapeado" não se usa. `par` (inteiro ≥ 1) junta as peças coladas umas nas outras: as de mesmo número. Exemplo: `"colagem": { "tipo": "E", "par": 1 }`. Colagem com outro tipo, sem o par, com campo a mais ou numa peça de tubo → 422 com o campo.
+- **Teto novo:** a soma das quantidades (as peças físicas) até **5.000** por móvel → 422 em `pecas`.
+- **Uma linha por peça física** (qtd 1, cada uma com a sua `ref`) é aceito e é o que o puxador manda: a `ref` é o número da peça na forma 3D — o mesmo da etiqueta e do QR. A regra 4 ("peças iguais numa linha só") continua valendo para quem manda pela porta; no banco, cada linha com quantidade N vira N peças (cópias 1…N, o mesmo número).
+
+**A origem nova "Puxada do FACTORY"** ([[D-750 - O sistema puxa os dados do FACTORY rodando o codigo dele no PC do dono|D-750]]): o sistema também recebe os pacotes do **puxador** (`scripts/produtos/puxar-do-factory/`), que roda o leitor do FACTORY no PC do dono e passa cada pacote pelo mesmo validador da porta. A porta continua existindo; deixou de ser o caminho principal. As peças de cada versão viram linhas no banco ([[D-754 - As pecas viram linhas no banco uma por peca fisica|D-754]]).
