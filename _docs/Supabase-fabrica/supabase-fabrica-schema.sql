@@ -1410,3 +1410,11 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_programacoes_nao_avisar_motivo_ck e o índice de nao_avisar_por; plt_avisos_entrega + nao_avisar_motivo/_texto;
 --       fn_nao_avisar_rotulo; a porta plt_fn_programacao_nao_avisar(card, marcar, motivo, texto) e a de dois parâmetros só
 --       desmarcando; fn_logar_programacao, plt_fn_aviso_entrega_preparar e fn_aviso_selo recriadas da 80. Nenhum dado muda.)
+-- SESSAO-99 (28/12/2026 — Dashboard comercial: "Menos comprados" só com o catálogo; ⏳ só no ramo, espera o publicador; roda depois da 65):
+-- 66. 20261228200000_plt_99_menos_comprados.sql  (o dado derivado em 4 tabelas da plataforma, RLS ligado sem regra e acesso
+--       revogado: plt_comercial_itens_venda (um item de venda por linha, com o código do pedido), plt_comercial_itens_catalogo
+--       (vezes e última venda por mês, código e nome; mes = 'tudo' = o período inteiro), plt_comercial_itens_codigo (por mês e
+--       código, sem personalizado) e plt_comercial_itens_cat_pendentes; a maquinaria plt_privado.fn_comercial_cat_* e
+--       fn_comercial_nome_norm (privada); GATILHO NOVO plt_comercial_vendas_catalogo em plt_comercial_vendas (nenhuma coluna
+--       muda); a porta plt_fn_comercial_menos_comprados (authenticated, com a permissão do Dashboard comercial). DADO: só o
+--       preenchimento das tabelas novas (plt_privado.fn_comercial_cat_reconstruir no fim) — nada que existe muda.)

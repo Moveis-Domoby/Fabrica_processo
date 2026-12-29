@@ -26,6 +26,7 @@ tags: [comercial, plataforma, metricas, definicoes, glossario]
 | Coluna "Itens" da tabela de clientes | unidades | `SUM(numero_itens)` no período |
 | `fn_dashboard_items.quantidade` | **ocorrências** (linhas de item) | `COUNT(*)` desde a migration `20260801042738` do recompra |
 | `fn_dashboard_top_items_overall.quantidade` | ocorrências | idem |
+| `plt_fn_comercial_menos_comprados.vezes` (SESSAO-99) | ocorrências — a mesma base da linha de cima (Catálogo + Fora = o total dela no mesmo período); agrupadas pelo **produto do cadastro** no catálogo e pelo nome digitado fora dele | a conta pronta por código e nome ([[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora\|D-836]]) |
 
 **Por que mudou:** a migration `20260801042738_change_items_count_logic.sql` trocou `SUM(item_qtd)` por `COUNT(*)` porque os campos de quantidade no JSON do Tiny eram pouco confiáveis (formatos variados, ausência caindo no default `1`). Contar ocorrências é robusto e mede **popularidade**, não volume. A decisão é defensável — e o rótulo da UI foi corrigido em 2026-09-08 (DT-G4: `SeasonalityHeatmap` passou a escrever "Em {count} pedido(s)", contagem mantida por decisão do time).
 
