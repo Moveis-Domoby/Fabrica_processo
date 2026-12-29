@@ -1424,8 +1424,8 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       fn_comercial_nome_norm (privada); GATILHO NOVO plt_comercial_vendas_catalogo em plt_comercial_vendas (nenhuma coluna
 --       muda); a porta plt_fn_comercial_menos_comprados (authenticated, com a permissão do Dashboard comercial). DADO: só o
 --       preenchimento das tabelas novas (plt_privado.fn_comercial_cat_reconstruir no fim) — nada que existe muda.)
--- SESSAO-97 (28/12/2026 — o saldo que não chegava ao Tiny, "Campo quantidade inválido"; ⏳ só no ramo, espera o publicador;
---       o número na lista sai na publicação: 93, 94 e 96 também esperam com carimbos de 24/12):
+-- SESSAO-97 (28/12/2026 — o saldo que não chegava ao Tiny, "Campo quantidade inválido"; ✅ no banco real em 29/12/2026 18:41, pela fila; roda depois da 67;
+--       o carimbo é anterior ao da 99, mas foi ligada depois dela):
 -- 68. 20261228100000_plt_97_saldo_tiny_entrada.sql  (plt_fn_tiny_estoque_leitura recriada da 76, mesma assinatura e permissões:
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →

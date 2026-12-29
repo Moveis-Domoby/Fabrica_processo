@@ -37,7 +37,9 @@ Depois que o publicador ligar a atualização do banco (só banco, entre 22h e 5
 - [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] ⏳ provisória — alvo zero por entrada/saída, nunca quantidade zero. Desfazer: voltar a comparação para "maior ou igual a zero".
 
 ## 6. O que está no ar e o que não está
-**Nada no ar.** Tudo só no ramo, esperando o gerente e o publicador.
+**✅ ligado pela fila em 29/12/2026 às 18:41** — a atualização do banco `20261228100000_plt_97_saldo_tiny_entrada.sql`, aplicada sozinha (`--so`), depois da janela da mensagem da véspera. Nada mais muda: nem funções do servidor, nem n8n; o site sobe só com o cofre.
+- **Antes:** corpo vivo da leitura com md5 `30fadffe…` = exatamente o corpo da migration 76 (sem entrada, com saída); 6 produtos parados na fila do saldo, os 6 com "quantidade inválida"; aviso id 9 "Estoque de peças - teste", ativo, `movimentacao_etapa`, para a função kanban-webhook; visitante e logado sem execução, serviço com.
+- **Depois:** uma versão só da leitura, md5 `95571587…` = o corpo desta atualização, com entrada; visitante e logado sem execução, serviço com; aviso id 9 agora "Estoque de peças - troca de etapa", ativo, mesmo endereço e mesmo evento; o id 10 "troca de setor" igual; os 6 parados seguem na fila (não foram mexidos — a varredura da madrugada os põe de volta).
 
 ### Para o publicador — a ordem de ligar (só o banco)
 **Janela:** só entre 22h e 5h. Fora disso: pare e diga "fora da janela".
