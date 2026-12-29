@@ -31,10 +31,13 @@ import {
   criarEtapa,
   criarSetor,
   definirLimiteExecucoes,
+  definirCorDoSetor,
   definirQualidadeSetor,
 } from '@/kanban/api'
 import type { Etapa, Setor, TipoQualidade } from '@/kanban/tipos'
 import { pode, podeComoGestor } from '@/permissoes/motor'
+import { BolinhaDoSetor } from '@/setores/BolinhaDoSetor'
+import { CORES_DO_SETOR, NOME_DA_COR, ehCorDoSetor } from '@/setores/corDoSetor'
 
 const ROTULO_PAPEL_FLUXO: Record<Setor['papel_no_fluxo'], string> = {
   entrada: 'entrada do fluxo',
@@ -320,6 +323,8 @@ function SecaoSetor(props: {
   const mostraDelegacao = props.podeGerirSetor
   const mostraEstado = props.podeQualidade && producao
   const mostraPin = props.podePin && producao && setor.ativo
+  // SESSAO-100: a cor de referência — quem pode criar e editar setores (nenhuma permissão nova)
+  const mostraCor = props.podeGerirSetor
 
   return (
     <section
@@ -340,7 +345,12 @@ function SecaoSetor(props: {
           ) : (
             <ChevronRight aria-hidden className="size-5 shrink-0 text-texto-suave" />
           )}
+          {/* SESSAO-100: a cor de referência do setor (a mesma bolinha dos cards de entrega) */}
+          <BolinhaDoSetor cor={setor.cor} />
           <span className="font-semibold text-texto">{setor.nome}</span>
+          <span className="sr-only">
+            {ehCorDoSetor(setor.cor) ? `cor ${NOME_DA_COR[setor.cor]}` : 'sem cor'}
+          </span>
           <span className="rounded-full bg-superficie-sutil px-2 py-0.5 text-xs font-medium text-texto-suave">
             {ROTULO_PAPEL_FLUXO[setor.papel_no_fluxo]}
           </span>
@@ -396,7 +406,7 @@ function SecaoSetor(props: {
               enxuto, porém sem remover funcionalidades"): as configurações do setor
               num bloco só — limite · delegação · PIN lado a lado (descem quando não
               cabem), o estado da peça numa linha embaixo; as explicações no "i". */}
-          {(mostraLimite || mostraDelegacao || mostraPin || mostraEstado) && (
+          {(mostraLimite || mostraDelegacao || mostraPin || mostraEstado || mostraCor) && (
             <div className="flex flex-col gap-3 border-t border-borda px-3 py-3 sm:px-4">
               {(mostraLimite || mostraDelegacao || mostraPin) && (
                 <div className="relative flex flex-wrap items-start gap-x-8 gap-y-3">
@@ -416,6 +426,14 @@ function SecaoSetor(props: {
               {mostraEstado && (
                 <EstadoDaPeca setor={setor} aoErro={props.aoErro} aoMudar={props.aoMudar} />
               )}
+              {mostraCor && (
+                <CorDeReferencia
+                  setor={setor}
+                  setores={props.setores}
+                  aoErro={props.aoErro}
+                  aoMudar={props.aoMudar}
+                />
+              )}
             </div>
           )}
           <ListaEtapas
@@ -428,6 +446,100 @@ function SecaoSetor(props: {
         </>
       )}
     </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * SESSAO-100 (frente 1 — pedido do dono, 23/12): cada setor tem uma "cor de
+ * referência" — a bolinha dos cards de entrega. As 12 cores com o nome; a que
+ * já é de outro setor mostra de quem é, e escolhê-la pergunta "Esta cor é do X.
+ * Trocar as duas?" e troca no mesmo gesto. O banco confere a permissão e
+ * registra na Auditoria (de que cor, para que cor).
+ */
+function CorDeReferencia(props: {
+  setor: Setor
+  setores: Setor[]
+  aoErro: (excecao: unknown) => void
+  aoMudar: () => Promise<void>
+}) {
+  const { setor } = props
+  const notificar = useNotificacao()
+  const [confirmar, setConfirmar] = useState<{ cor: string; dono: Setor } | null>(null)
+  const donoDa = (cor: string) => props.setores.find((s) => s.id !== setor.id && s.cor === cor) ?? null
+  const salvar = useMutation({
+    mutationFn: (cor: string) => definirCorDoSetor({ setorId: setor.id, cor }),
+    onSuccess: async (_, cor) => {
+      const dono = donoDa(cor)
+      notificar({
+        titulo: `${setor.nome}: cor ${ehCorDoSetor(cor) ? NOME_DA_COR[cor] : cor}`,
+        descricao: dono ? `O ${dono.nome} ficou com a cor de antes.` : undefined,
+        tom: 'perfeito',
+      })
+      setConfirmar(null)
+      await props.aoMudar()
+    },
+    onError: props.aoErro,
+  })
+  function escolher(cor: string) {
+    if (cor === setor.cor || salvar.isPending) return
+    const dono = donoDa(cor)
+    if (dono) setConfirmar({ cor, dono })
+    else salvar.mutate(cor)
+  }
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium text-texto">Cor de referência</legend>
+      <p className="text-xs text-texto-suave">
+        A bolinha do setor nos cards de entrega (Programação e Entregas).
+      </p>
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+        {CORES_DO_SETOR.map((cor) => {
+          const dono = donoDa(cor)
+          const minha = setor.cor === cor
+          return (
+            <button
+              key={cor}
+              type="button"
+              aria-pressed={minha}
+              onClick={() => escolher(cor)}
+              className={cn(
+                'flex min-h-toque-md items-center gap-2 rounded-dm border px-2.5 py-1.5 text-left text-sm transition-colors',
+                minha
+                  ? 'border-acao-ativa bg-acao/15 font-medium text-texto'
+                  : 'border-borda bg-superficie text-texto hover:bg-superficie-sutil',
+              )}
+            >
+              <BolinhaDoSetor cor={cor} tamanho={16} />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span>{NOME_DA_COR[cor]}</span>
+                {dono && <span className="truncate text-xs text-texto-suave">do {dono.nome}</span>}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <Modal
+        aberto={confirmar !== null}
+        aoFechar={(v) => !v && setConfirmar(null)}
+        titulo="Trocar as cores?"
+        descricao={
+          confirmar
+            ? `Esta cor é do ${confirmar.dono.nome}. Trocar as duas? O ${setor.nome} fica com ${NOME_DA_COR[confirmar.cor as keyof typeof NOME_DA_COR] ?? confirmar.cor} e o ${confirmar.dono.nome} fica com ${ehCorDoSetor(setor.cor) ? NOME_DA_COR[setor.cor] : 'nenhuma cor'}.`
+            : undefined
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          <Botao carregando={salvar.isPending} onClick={() => confirmar && salvar.mutate(confirmar.cor)}>
+            Trocar as duas
+          </Botao>
+          <Botao variante="secundaria" onClick={() => setConfirmar(null)}>
+            Cancelar
+          </Botao>
+        </div>
+      </Modal>
+    </fieldset>
   )
 }
 

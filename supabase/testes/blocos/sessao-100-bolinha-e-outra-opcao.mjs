@@ -175,7 +175,150 @@ export default async function blocoSessao100({ bd, conferir, titulo, MIGRATIONS 
     const semPermissao = await erroDe(OPE, ne('portão fechado'))
     conferir(/permissão/.test(semPermissao ?? ''), 'quem não marca entrega continua recusado na "Outra opção"', semPermissao ?? 'aceitou')
 
-    // ---------------------------------------------------------------- frentes 1 e 2 (mais abaixo)
+    // ---------------------------------------------------------------- frente 1
+    titulo('SESSAO-100 · frente 1: a cor de cada setor')
+    const esperadas = { pcp: 'cinza', secc: 'marinho', cnc: 'roxo', fitamento: 'rosa', furacao: 'ciano', montagem: 'marrom',
+                        limpeza_embalagem: 'azul', aguardo: 'verde', rotas: 'petroleo', estoque: 'grafite', devolucao: 'laranja' }
+    const cores = Object.fromEntries((await linhas(`select codigo, cor from public.plt_setores`)).map((r) => [r.codigo, r.cor]))
+    conferir(Object.entries(esperadas).every(([c, cor]) => cores[c] === cor),
+             'os 11 setores com a cor da tabela', JSON.stringify(cores))
+    const trava = await erroDe(null, `update public.plt_setores set cor = '#ff0000' where codigo = 'cnc'`)
+    conferir(/plt_setores_cor_ck/.test(trava ?? ''), 'a trava recusa cor fora dos 12 nomes (o hexadecimal nunca)', trava ?? 'aceitou')
+    const validada = await um(`select convalidated as v from pg_constraint where conname = 'plt_setores_cor_ck'`)
+    conferir(validada.v === true, 'a trava está validada (todos os setores dentro dela)')
+    const porta = await um(`
+      select has_function_privilege('authenticated', 'public.plt_fn_setor_cor_definir(bigint, text)', 'execute') as logado,
+             has_function_privilege('anon', 'public.plt_fn_setor_cor_definir(bigint, text)', 'execute') as anonimo,
+             has_function_privilege('authenticated', 'plt_privado.fn_pedido_setores(bigint, integer)', 'execute') as regra`)
+    conferir(porta.logado && !porta.anonimo && !porta.regra,
+             'a porta da cor é de quem está logado (nunca do visitante); a regra das bolinhas não é de ninguém')
+    const direto = await erroDe(ADM, `update public.plt_setores set cor = 'oliva' where codigo = 'cnc'`)
+    conferir(/Configurações › Setores e etapas/.test(direto ?? ''), 'a gravação direta da cor é recusada, até para o admin', direto ?? 'aceitou')
+    const semPerm = await erroDe(LOG, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'oliva') as r`)
+    conferir(semPerm === 'Você não tem a permissão de criar e editar setores.', 'quem não edita setores é recusado pelo banco', semPerm ?? 'aceitou')
+    const corRuim = await erroDe(ADM, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'vermelho') as r`)
+    conferir(corRuim === 'Escolha uma das cores da lista.', 'cor fora da lista é recusada pela porta')
+    await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'oliva') as r`)
+    const livre = await um(`select cor from public.plt_setores where id = ${SET.cnc}`)
+    conferir(livre.cor === 'oliva', 'trocar por uma cor livre muda só o setor')
+    await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'marinho') as r`)
+    const par = Object.fromEntries((await linhas(`select codigo, cor from public.plt_setores where codigo in ('cnc', 'secc')`)).map((r) => [r.codigo, r.cor]))
+    conferir(par.cnc === 'marinho' && par.secc === 'oliva', 'trocar por cor em uso inverte as duas no mesmo gesto', JSON.stringify(par))
+    const trilha = await um(`select contexto from public.plt_logs_atividade where acao = 'setor_cor_alterada' order by id desc limit 1`)
+    conferir(trilha?.contexto?.cor_antes === 'oliva' && trilha.contexto.cor === 'marinho' && trilha.contexto.trocou_com_setor === 'SECC',
+             'a Auditoria registra quem, de que cor, para que cor e com quem trocou', JSON.stringify(trilha?.contexto))
+    // de volta (para as bolinhas abaixo)
+    await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.cnc}, 'roxo') as r`)
+    await logado(ADM, `select public.plt_fn_setor_cor_definir(${SET.secc}, 'marinho') as r`)
+    // setor novo: nasce com a primeira cor livre (oliva); sem cor livre, sem cor
+    await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100a', 'TESTE 100 A', 'producao', 65)`)
+    const novo = await um(`select cor from public.plt_setores where codigo = 'teste100a'`)
+    conferir(novo.cor === 'oliva', 'setor novo nasce com a primeira cor livre', novo.cor)
+    await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100b', 'TESTE 100 B', 'producao', 66)`)
+    const semCor = await um(`select cor from public.plt_setores where codigo = 'teste100b'`)
+    conferir(semCor.cor === null, 'sem cor livre, o setor novo fica sem cor (a bolinha vazada)')
+    await bd.exec(`delete from public.plt_setores where codigo in ('teste100a', 'teste100b')`)
+
+    // ---------------------------------------------------------------- frente 2
+    titulo('SESSAO-100 · frente 2: as bolinhas nas quatro portas')
+    const etapa = async (setor, nome, ordem) => id(`insert into public.plt_etapas (setor_id, nome, ordem) values (${setor}, '${nome}', ${ordem}) returning id`)
+    const ET = {
+      usinar: await etapa(SET.cnc, 'A USINAR 100', 1),
+      limpar: await etapa(SET.limpeza_embalagem, 'A LIMPAR 100', 1),
+      expedir: await etapa(SET.limpeza_embalagem, 'EXPEDIÇÃO 100', 2),
+    }
+    // os pedidos inventados: um setor; dois setores; duas etapas no mesmo setor; no PCP; pronto; só frete
+    const A = await gravar(991101, [['SX100A', 'Cômoda Teste 100', 1]])
+    await peca(A, 1, 1, 'SX100A', SET.cnc, ET.usinar)
+    const B = await gravar(991102, [['SX100A', 'Cômoda Teste 100', 1], ['SX100B', 'Mesa Teste 100', 1]])
+    await peca(B, 1, 1, 'SX100A', SET.cnc, ET.usinar)
+    await peca(B, 2, 1, 'SX100B', SET.aguardo)
+    const C = await gravar(991103, [['SX100A', 'Cômoda Teste 100', 3]])
+    await peca(C, 1, 1, 'SX100A', SET.limpeza_embalagem, ET.limpar)
+    await peca(C, 1, 2, 'SX100A', SET.limpeza_embalagem, ET.limpar)
+    await peca(C, 1, 3, 'SX100A', SET.limpeza_embalagem, ET.expedir)
+    const D = await gravar(991104, [['SX100A', 'Cômoda Teste 100', 2]])
+    const E = await gravar(991105, [['SX100A', 'Cômoda Teste 100', 1]])
+    await peca(E, 1, 1, 'SX100A', SET.aguardo)
+    const F = await gravar(991106, [['FRETE', 'Frete', 1]])
+    const G = await gravar(991107, [['SX100A', 'Cômoda Teste 100', 2]])
+    await peca(G, 1, 1, 'SX100A', SET.cnc, ET.usinar)
+    const regra = async (P) => (await um(`
+      select plt_privado.fn_pedido_setores(${P.pid}, pp.a_entregar) as s, pp.a_entregar, pp.unidades_prontas
+        from plt_privado.vw_pedido_prontidao pp where pp.card_id = ${P.card}`))
+    const rA = await regra(A)
+    conferir(rA.s?.length === 1 && rA.s[0].nome === 'CNC' && rA.s[0].cor === 'roxo' && rA.s[0].etapas[0].etapa === 'A USINAR 100' && rA.s[0].n === 1,
+             'um setor: uma bolinha, com a cor, o setor e a etapa', JSON.stringify(rA.s))
+    const rB = await regra(B)
+    conferir(rB.s?.length === 2 && rB.s[0].nome === 'CNC' && rB.s[1].nome === 'PEDIDOS EM AGUARDO' && rB.s[1].pronta === true && !rB.s[0].pronta,
+             'dois setores: duas bolinhas, na ordem do galpão; a da Expedição é "pronta"', JSON.stringify(rB.s))
+    const rC = await regra(C)
+    conferir(rC.s?.length === 1 && rC.s[0].n === 3 && rC.s[0].etapas.length === 2 && rC.s[0].etapas[0].n === 2 && rC.s[0].etapas[1].n === 1,
+             'duas etapas no mesmo setor: uma bolinha, com as duas etapas', JSON.stringify(rC.s))
+    const rD = await regra(D)
+    conferir(rD.s?.length === 1 && rD.s[0].nome === 'PCP' && rD.s[0].n === 2 && rD.s[0].etapas[0].sem_liberar === true,
+             'no PCP (nada liberado): a bolinha do PCP, "ainda sem liberar"', JSON.stringify(rD.s))
+    const rE = await regra(E)
+    conferir(rE.s?.length === 1 && rE.s[0].pronta === true, 'pronto: a bolinha da Expedição', JSON.stringify(rE.s))
+    const rF = await regra(F)
+    conferir(rF.s === null, 'só frete: nenhuma bolinha')
+    const rG = await regra(G)
+    conferir(rG.s?.length === 2 && rG.s[0].nome === 'PCP' && rG.s[0].n === 1 && rG.s[1].nome === 'CNC',
+             'liberado em parte: a peça que falta liberar conta no PCP', JSON.stringify(rG.s))
+    const soma = (s) => (s ?? []).reduce((t, x) => t + x.n, 0)
+    const prontas = (s) => (s ?? []).filter((x) => x.pronta).reduce((t, x) => t + x.n, 0)
+    const todos = [rA, rB, rC, rD, rE, rF, rG]
+    conferir(todos.every((r) => soma(r.s) === r.a_entregar), 'a soma das bolinhas é o que falta entregar, em todos',
+             JSON.stringify(todos.map((r) => [soma(r.s), r.a_entregar])))
+    conferir(todos.every((r) => prontas(r.s) === r.unidades_prontas), 'as prontas das bolinhas são as mesmas do selo')
+
+    // as quatro portas: programar a, b, c (hoje), deixar d, e, f, g sem programação
+    for (const P of [A, B, C]) await programar(P)
+    const cand = (await logado(LOG, `select public.plt_fn_programacao_candidatos('9911', null, null, null, null, 'numero', 50) as r`)).r
+    const porNum = Object.fromEntries((cand.itens ?? []).map((x) => [x.numero, x]))
+    conferir(porNum[991104]?.setores?.[0]?.nome === 'PCP' && porNum[991105]?.setores?.[0]?.pronta === true
+             && porNum[991106] !== undefined && !('setores' in porNum[991106]),
+             'Programar: a chave "setores" vem com as bolinhas e só nasce quando há peça (só frete, sem a chave)',
+             JSON.stringify(Object.keys(porNum)))
+    const progr = await linhas(`select numero, setores from public.plt_fn_programadas(false, null, null, 50, 0, '9911')`)
+    // (a porta de tabela, como a logística)
+    await bd.exec(`select set_config('request.jwt.claim.sub', '${LOG}', false)`)
+    const progrLog = await linhas(`select numero, setores from public.plt_fn_programadas(false, null, null, 50, 0, '9911')`)
+    const rotasLog = await linhas(`select numero, setores from public.plt_fn_rotas('pronta', '9911', 50, 0)`)
+    await bd.exec(`select set_config('request.jwt.claim.sub', '', false)`)
+    const pg = Object.fromEntries(progrLog.map((x) => [x.numero, x.setores]))
+    conferir(pg[991102]?.length === 2 && pg[991103]?.[0]?.etapas?.length === 2,
+             'Já programadas: a coluna "setores" com as bolinhas', JSON.stringify(pg) + ` (sem pessoa: ${progr.length})`)
+    const rt = Object.fromEntries(rotasLog.map((x) => [x.numero, x.setores]))
+    conferir(rt[991101]?.[0]?.nome === 'CNC' && rt[991102]?.length === 2, 'Entregas › A entregar: a coluna "setores" com as bolinhas', JSON.stringify(rt))
+    const dia = (await logado(LOG, `select public.plt_fn_entregas_do_dia('${HOJE}'::date, ${CAM}, 1) as r`)).r
+    const ed = Object.fromEntries((dia.entregas ?? []).map((x) => [x.numero, x]))
+    conferir(ed[991102]?.setores?.length === 2, 'Entregas do dia (logística): a chave "setores" com as bolinhas')
+    await bd.exec(`insert into public.plt_programacao_equipes (data_entrega, caminhao_id, rota, usuario_id)
+                   select '${HOJE}'::date, ${CAM}, 1, id from public.plt_usuarios where auth_user_id = '${ENT}'`)
+    const diaEnt = (await logado(ENT, `select public.plt_fn_entregas_do_dia('${HOJE}'::date, ${CAM}, 1) as r`)).r
+    conferir((diaEnt.entregas ?? []).length >= 3 && (diaEnt.entregas ?? []).every((x) => !('setores' in x)),
+             'Entregas do dia (entregador): a tela dele não muda — sem a chave', JSON.stringify((diaEnt.entregas ?? []).map((x) => Object.keys(x).includes('setores'))))
+    const acl = await linhas(`
+      select p.proname, has_function_privilege('authenticated', p.oid, 'execute') as l, has_function_privilege('anon', p.oid, 'execute') as a,
+             has_function_privilege('service_role', p.oid, 'execute') as s, p.prosrc ~ 'RECRIADA DEPOIS DA TROCA \\(SESSAO-100\\)' as marca
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname in ('plt_fn_programacao_candidatos', 'plt_fn_programadas', 'plt_fn_rotas', 'plt_fn_entregas_do_dia')`)
+    conferir(acl.length === 4 && acl.every((x) => x.l && !x.a && x.marca) && acl.find((x) => x.proname === 'plt_fn_programadas').s,
+             'as quatro portas: de quem está logado, nunca do visitante (Já programadas também do servidor, como antes), com a marca da trava',
+             JSON.stringify(acl))
+
+    // o sinal ao vivo próprio
+    titulo('SESSAO-100 · frente 2: o sinal ao vivo "setores"')
+    await bd.exec(`delete from realtime.messages`)
+    const idPeca = await id(`select id from public.plt_cards where pedido_id = ${A.pid} and tipo = 'unidade'`)
+    await bd.exec(`select set_config('plt.avisado_rotas_setores', '', false)`)
+    await bd.exec(`insert into public.plt_eventos (card_id, tipo, setor_origem_id, setor_destino_id, origem)
+                   values (${idPeca}, 'movimentacao_setor', ${SET.cnc}, ${SET.fitamento}, 'api')`)
+    const sinais = await linhas(`select topic, event from realtime.messages where topic = 'plt-aviso:rotas'`)
+    conferir(sinais.some((m) => m.event === 'setores'), 'a peça de pedido que muda de setor manda o sinal "setores" no canal rotas', JSON.stringify(sinais))
+    const rA2 = await regra(A)
+    conferir(rA2.s?.[0]?.nome === 'FITAMENTO', 'e a bolinha já mostra o setor novo')
   } finally {
     await bd.exec('rollback')
   }

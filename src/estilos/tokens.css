@@ -393,6 +393,51 @@
 }
 
 /* ==========================================================================
+   A COR DE REFERÊNCIA DE CADA SETOR (SESSAO-100) — a bolinha do setor nos
+   cards de entrega e em Configurações › Setores e etapas. O banco guarda só o
+   NOME (plt_setores.cor: cinza, marinho, roxo, rosa, ciano, marrom, azul, verde, petroleo, grafite, laranja, oliva); a tela pinta com
+   var(--dm-setor-<nome>). Escolhidas par a par, com visão normal e com
+   daltonismo simulado; com 11 setores a cor sozinha não basta — o nome vai
+   sempre no balão e na legenda (M-12). A bolinha leva o contorno
+   --dm-setor-contorno (a cor do texto do tema), que garante o contraste de
+   3:1 nos temas em que a cor sozinha não chega lá.
+   ========================================================================== */
+:root {
+  --dm-setor-cinza: #858388;
+  --dm-setor-marinho: #1e3a8a;
+  --dm-setor-roxo: #6d28d9;
+  --dm-setor-rosa: #be185d;
+  --dm-setor-ciano: #06b6d4;
+  --dm-setor-marrom: #78350f;
+  --dm-setor-azul: #3b82f6;
+  --dm-setor-verde: #16a34a;
+  --dm-setor-petroleo: #115e59;
+  --dm-setor-grafite: #1c1b1e;
+  --dm-setor-laranja: #ea580c;
+  --dm-setor-oliva: #3f6212;
+  --dm-setor-contorno: var(--dm-texto);
+}
+
+[data-tema='ardosia'],
+[data-tema='grafite'],
+[data-tema='escuro'],
+[data-tema='meia-noite'],
+[data-tema='esmeralda-escuro'] {
+  --dm-setor-cinza: #a3a1a5;
+  --dm-setor-marinho: #4f6bd6;
+  --dm-setor-roxo: #c4b5fd;
+  --dm-setor-rosa: #e0438f;
+  --dm-setor-ciano: #a5f3fc;
+  --dm-setor-marrom: #a0693d;
+  --dm-setor-azul: #60a5fa;
+  --dm-setor-verde: #22c55e;
+  --dm-setor-petroleo: #2dd4bf;
+  --dm-setor-grafite: #f7f7f8;
+  --dm-setor-laranja: #fb923c;
+  --dm-setor-oliva: #a3e635;
+}
+
+/* ==========================================================================
    TOM DO MENU LATERAL POR TEMA (SESSAO-20) — a casca é grafite por padrão
    (o design da SESSAO-13, mantido em todos os temas claros). Nos temas
    ESCUROS o grafite-700 fica mais claro que o conteúdo e a sidebar destoa;

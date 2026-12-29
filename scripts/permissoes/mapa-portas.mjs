@@ -631,6 +631,8 @@ end;
   // -------------------------------------------------------- configurações
   plt_fn_definir_limite_execucoes: { codigo: 'configuracoes.setores.limite', trocas: [['(plt_privado.fn_eh_admin() or plt_privado.fn_eh_lider_de(p_setor_id))', `${P}fn_pode_como_gestor('configuracoes.setores.limite', p_setor_id)`]] },
   plt_fn_setor_qualidade_definir: 'configuracoes.setores.qualidade',
+  // SESSAO-100: a cor de referência do setor — a permissão que já existe (criar e editar setores)
+  plt_fn_setor_cor_definir: 'configuracoes.setores.editar',
   fn_tempo_setores_hora_extra: { codigo: 'configuracoes.tempo.hora_extra', trocas: [[/\(plt_privado\.fn_eh_admin\(\)\s+or s\.id in \(select plt_privado\.fn_setores_que_lidero\(\)\)\)/, `s.id in (select ${P}fn_setores_que_giro('configuracoes.tempo.hora_extra'))`]] },
   plt_fn_tempo_horas_extras: 'configuracoes.tempo.regras',
   plt_fn_tempo_decidir: { codigo: 'configuracoes.tempo.decidir', trocas: [['(plt_privado.fn_eh_admin() or plt_privado.fn_eh_lider_de(p.setor_id))', `${P}fn_pode_como_gestor('configuracoes.tempo.decidir', p.setor_id)`]] },

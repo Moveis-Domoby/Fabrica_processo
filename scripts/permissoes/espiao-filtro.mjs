@@ -156,7 +156,7 @@ export const RECUSA_DENTRO = {
   plt_fn_automacao_salvar: CONFIG, plt_fn_automacao_ligar: CONFIG, plt_fn_automacao_arquivar: CONFIG, plt_fn_automacao_excluir: CONFIG,
   plt_fn_campo_salvar: CONFIG, plt_fn_campo_arquivar: CONFIG, plt_fn_campo_excluir: CONFIG,
   plt_fn_etiqueta_salvar: CONFIG, plt_fn_etiqueta_arquivar: CONFIG, plt_fn_etiqueta_excluir: CONFIG,
-  plt_fn_motivo_salvar: CONFIG, plt_fn_pcp_ocultos_dias: CONFIG, plt_fn_setor_qualidade_definir: CONFIG,
+  plt_fn_motivo_salvar: CONFIG, plt_fn_pcp_ocultos_dias: CONFIG, plt_fn_setor_qualidade_definir: CONFIG, plt_fn_setor_cor_definir: CONFIG,
   plt_fn_definir_limite_execucoes: CONFIG, plt_fn_setor_auxiliar_todos: CONFIG,
   plt_fn_chat_definir_config: CONFIG, plt_fn_chat_gravacao_config_salvar: CONFIG, plt_fn_chat_recurso_desligar: CONFIG,
   plt_fn_chat_figurinha_acao: 'mexe nas figurinhas guardadas (a coleção real)', plt_fn_chat_figurinha_importar: 'mexe nas figurinhas guardadas (a coleção real)',
