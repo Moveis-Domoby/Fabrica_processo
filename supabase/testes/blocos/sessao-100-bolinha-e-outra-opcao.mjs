@@ -214,6 +214,13 @@ export default async function blocoSessao100({ bd, conferir, titulo, MIGRATIONS 
     // blocos podem ter deixado setores de teste — a cor livre esperada é lida na hora)
     const livreAgora = async () => (await um(`select c from unnest(plt_privado.fn_setor_cores()) with ordinality t(c, i)
                                               where not exists (select 1 from public.plt_setores s where s.cor = t.c) order by i limit 1`))?.c ?? null
+    if ((await livreAgora()) === null) {
+      // os setores de teste dos blocos de cima já pegaram as 12: solta a cor de um deles (dentro da transação)
+      await bd.exec(`select set_config('plt.setor_cor_porta', 'on', true);
+        update public.plt_setores set cor = null where id = (select max(id) from public.plt_setores
+          where cor is not null and codigo not in ('pcp', 'secc', 'cnc', 'fitamento', 'furacao', 'montagem', 'limpeza_embalagem', 'aguardo', 'rotas', 'estoque', 'devolucao'));
+        select set_config('plt.setor_cor_porta', '', true);`)
+    }
     const esperada = await livreAgora()
     await bd.exec(`insert into public.plt_setores (codigo, nome, papel_no_fluxo, ordem) values ('teste100a', 'TESTE 100 A', 'producao', 65)`)
     const novo = await um(`select cor from public.plt_setores where codigo = 'teste100a'`)
