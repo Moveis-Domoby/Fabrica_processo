@@ -65,7 +65,7 @@ Provisórias ⏳: [[D-841 - O nome Presenca para a aba que era Tempos por pessoa
 - **Quando:** só entre 22h e 5h. Fora disso, pare e diga "fora da janela".
 - **Antes:** trazer a main mais nova para o ramo e rodar o portão de novo (`npx tsc -b`, `npm run lint`, `npm test`, `npm run build`, `npm run medir:inicial`). Junções prováveis: `src/App.tsx`, `src/permissoes/telas.ts`, `src/auditoria/rotulos.ts`, a Ordem e os mapas. Conflito que não seja trivial: pare e diga onde.
 - **Conferência antes (só leitura, no site no ar):** abrir `/dashboards/tempos-por-pessoa` e anotar os números de 7 dias de duas pessoas.
-- **Subir:** o ramo para a main.
+- **Subir:** o ramo para a main. ✅ ligado pela fila em 28/12/2026 22:52 (site; banco e funções: nada a ligar).
 - **Conferência no ar, depois:** o menu Dashboards com as três telas; Tempos de produção abrindo nas abas Presença e Execuções (os números anotados batem); `/dashboards/tempos-por-pessoa` levando à Presença; `/dashboards/meu-desempenho` levando a Meus afazeres › Meu desempenho; o Modo TV abrindo.
 - **Voltar, se precisar:** reverter o commit do ramo na main (o banco não mudou).
 
