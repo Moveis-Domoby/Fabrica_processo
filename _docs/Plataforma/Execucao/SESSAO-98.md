@@ -36,7 +36,7 @@ SESSAO-98 livre (96, 97 e 99 estão com outras frentes). Decisões D-840…D-846
 ## Comandos e números
 - `npx tsc -b` limpo · `npm run lint` 0 erro, 0 aviso (3 avisos de exportação em `TemposProducao.tsx` corrigidos tirando o `export` das constantes) · `npm test` 216 arquivos, 1977 testes verdes.
 - `npm run build` ✅ · `npm run medir:inicial`: **antes 208,7 KB → depois 208,3 KB** (teto 250, aviso 225), 15 arquivos. Pedaços (gzip 9): AbaPresenca 2,9 KB · AbaExecucoes 1,9 KB · AbaMeuDesempenho 2,6 KB · Afazeres 3,8 KB · TemposProducao 7,8 KB · Motivos 5,1 KB.
-- `npm run test:banco`: ver o handoff (rodado sem nenhuma migration nova).
+- Bateria do banco (`npm run test:banco`, sem migration nova): migrations 3763 conferências verdes e **1 reprovada que não é desta sessão** — o tempo da lista "sem programação" da Programação (364 ms contra o teto de 300 no banco de teste); a mesma prova já reprova na main e nas sessões 91, 97 e 99 (330–406 ms), e esta sessão não mudou nada no banco. As três que vêm depois, rodadas à parte: permissões 207 verdes (6950 chamadas da matriz), espião 109 verdes, varredura de escrita 38 verdes.
 
 ## Validação no navegador (app local na porta 5187, banco de produção, usuário de testes — Admin)
 - "Antes" no site publicado e "depois" no app local, mesmo usuário e mesmo período (7 dias): Presença = Tempos por pessoa (Anderson 14h 12min/3h 28min, Francisco 14h 21min/4h 53min, Franklin 20h 38min/6h 16min…); Execuções = Pessoas ("1–20 de 165", as mesmas 5 primeiras linhas); Meu desempenho igual (0 · 0s · 1 tarefa com 43s · 0).

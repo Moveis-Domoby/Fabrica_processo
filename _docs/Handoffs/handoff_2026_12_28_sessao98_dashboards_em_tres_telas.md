@@ -49,7 +49,7 @@ Prints em `Handoffs/imagens/sessao98/`: `00-antes-*` (site publicado) e `01`…`
 - ✅ Os quatro endereços antigos redirecionam para a aba certa, um teste por endereço (e quatro no roteador), e no navegador.
 - ✅ Cada aba nova faz só a leitura dela, ao abrir (aba Rede): Presença = só a porta da presença; clique em Execuções = só a porta de abertura das execuções; Meu desempenho = só a dele. Junto vai o registro da navegação (escrita, fogo-e-esquece). Teste automático conta as portas.
 - ✅ O Modo TV abre igual (print 07).
-- ✅ Tipos, lint, testes (216 arquivos, 1977 testes), build dentro do teto (pacote inicial 208,7 → 208,3 KB), bateria do banco (seção 7), verificador do cofre sem erro (no reporte).
+- ✅ Tipos, lint, testes (216 arquivos, 1977 testes), build dentro do teto (pacote inicial 208,7 → 208,3 KB), bateria do banco (seção 7: uma prova de tempo da Programação reprova igual na main — não é desta sessão), verificador do cofre sem erro (no reporte).
 - ✅ Prints: o menu; Tempos com Presença e com Execuções; Meus afazeres com Meu desempenho; a 1440 e a 375.
 
 ## 5. Decisões
@@ -75,7 +75,7 @@ Provisórias ⏳: [[D-841 - O nome Presenca para a aba que era Tempos por pessoa
 - Cada aba nova num pedaço: Presença 2,9 KB · Execuções 1,9 KB · Meu desempenho 2,6 KB (gzip); Tempos de produção 7,8 KB; Meus afazeres 3,8 KB.
 - Cada aba: 1 leitura ao abrir; o detalhe da pessoa e as páginas seguintes, no clique (como antes). Nenhum relógio, nenhum `postgres_changes`. Nas abas de fora, o ao vivo do setor fica desligado.
 - Portas: as mesmas de antes (nenhuma nova, nenhuma tocada). A de Execuções é a abertura de Pessoas sem as metas — ela ainda calcula o ranking, que a tela não usa (custo pequeno, sem dívida nova).
-- Bateria do banco (`npm run test:banco`, sem migration nova): resultado no reporte da fila.
+- Bateria do banco (`npm run test:banco`, sem migration nova): migrations 3763 conferências verdes e **1 reprovada que não é desta sessão** — o tempo da lista "sem programação" da Programação (364 ms contra o teto de 300 no banco de teste); a mesma prova já reprova na main e nas sessões 91, 97 e 99 (330–406 ms), e esta sessão não mudou nada no banco. As três que vêm depois, rodadas à parte: permissões 207 verdes (6950 chamadas da matriz), espião 109 verdes, varredura de escrita 38 verdes.
 
 ## 8. O cofre
 
