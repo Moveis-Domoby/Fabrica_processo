@@ -401,7 +401,10 @@ export function classificar(cod: string, nome: string, pasta: string | null): Cl
   // o nome sem o código na frente ("0068 14214 e nicho duplo" → "14214 e nicho duplo")
   let resto = nome.trim()
   if (resto.startsWith(cod)) resto = resto.slice(cod.length)
-  const numeros = [...new Set((resto.match(/(?<![0-9])[0-9]{4,6}(?![0-9])/g) ?? []).map(Number))]
+  // SESSAO-96 mais-1: data no nome nunca é pedido ("28 12", "28-12", "28/12/2026", "28.12.26") —
+  // dia e mês de 1 ou 2 algarismos, com o ano opcional, saem antes de procurar os números
+  const semDatas = resto.replace(/(?<![0-9])[0-9]{1,2}[ ./-][0-9]{1,2}(?:[ ./-](?:[0-9]{4}|[0-9]{2}))?(?![0-9])/g, ' ')
+  const numeros = [...new Set((semDatas.match(/(?<![0-9])[0-9]{4,6}(?![0-9])/g) ?? []).map(Number))]
     .filter((n) => n > 0)
     .slice(0, 10)
   const pareceMinimarcenaria = !minimarcenaria && /(^|[^a-z0-9])jp([^a-z]|$)/i.test(resto)

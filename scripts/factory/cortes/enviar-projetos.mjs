@@ -65,17 +65,35 @@ export async function lerPasta(pasta) {
     // sem o arquivo das pastas: nenhum projeto está numa pasta da tela
   }
   const projetos = []
+  const semArquivo = []
   for (const d of await readdir(pasta, { withFileTypes: true })) {
     if (!d.isDirectory()) continue
+    let achou = false
     for (const f of await readdir(path.join(pasta, d.name))) {
       if (!f.toLowerCase().endsWith('.factorypcp')) continue
+      achou = true
       const arquivo = path.join(pasta, d.name, f)
       const info = await stat(arquivo)
       projetos.push({ subpasta: d.name, arquivo, hora: info.mtime.toISOString(), tamanho: info.size })
     }
+    // SESSAO-96 mais-1: a pasta do projeto sem o arquivo (só as saídas das máquinas, ou o Drive
+    // ainda não baixou) — o seco mostra, pelo nome da pasta, o que ela seria; não há o que mandar
+    if (!achou) semArquivo.push(d.name)
   }
-  return { projetos: projetos.sort((a, b) => a.subpasta.localeCompare(b.subpasta)), pastas }
+  return { projetos: projetos.sort((a, b) => a.subpasta.localeCompare(b.subpasta)), pastas, semArquivo: semArquivo.sort() }
 }
+
+/** O que a pasta sem arquivo seria, pelo nome dela ("0055 Mini marcenaria 28 12 pt2"). */
+export function classificarPelaPasta(subpasta, pastas) {
+  const cod = (String(subpasta).match(/^[0-9A-Za-z-]{1,20}/) ?? [''])[0]
+  return { cod, cls: PF.classificar(cod, String(subpasta), pastas?.get(cod) ?? null) }
+}
+
+/** Uma linha para a tela do PC: para onde o projeto vai (sem o nome, que pode ter nome de cliente). */
+export const destino = (cls) =>
+  cls.minimarcenaria ? 'Minimarcenaria'
+    : cls.numeros.length ? `pedido ${cls.numeros.join(', ')} (o banco confere)`
+      : cls.pareceMinimarcenaria ? 'fora (parece da Minimarcenaria)' : 'fora'
 
 /** Lê cada projeto e diz o que é (sem rede). */
 export async function conferirProjetos(pasta, { so } = {}) {
@@ -139,11 +157,19 @@ if (ehPrincipal) {
     const cnc = x.lido.chapas.filter((c) => c.maquina === 'cnc')
     const sec = x.lido.chapas.filter((c) => c.maquina === 'sec')
     const soma = (cs) => cs.reduce((s, c) => s + c.pecas, 0)
-    const o = x.cls.minimarcenaria ? 'Minimarcenaria' : x.cls.numeros.length ? `pedido ${x.cls.numeros.join(', ')} (o banco confere)` : x.cls.pareceMinimarcenaria ? 'fora (parece da Minimarcenaria)' : 'fora'
+    const o = destino(x.cls)
     // o nome do projeto da Minimarcenaria pode ter nome de cliente: na tela do PC sai só o código
     console.log(`  ${x.lido.cod} · CNC ${cnc.length} chapas, ${soma(cnc)} peças, ${minutos(x.lido.tempo_total_s)} previstos · SEC ${sec.length} chapas, ${soma(sec)} peças · ${o}`)
   }
-  if (seco) process.exit(falhas.length ? 1 : 0)
+  if (seco) {
+    const { semArquivo, pastas } = await lerPasta(pasta)
+    if (semArquivo.length) console.log(`${semArquivo.length} pastas sem o arquivo do projeto (nada a mandar; pelo nome da pasta, seriam):`)
+    for (const d of semArquivo) {
+      const { cod, cls } = classificarPelaPasta(d, pastas)
+      console.log(`  ⋯ ${cod} · sem o arquivo do projeto · ${destino(cls)}`)
+    }
+    process.exit(falhas.length ? 1 : 0)
+  }
 
   if (direto) {
     const url = process.env.SUPABASE_URL

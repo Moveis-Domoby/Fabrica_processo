@@ -175,6 +175,52 @@ describe('o que entra (decisão do dono, 23/12)', () => {
     expect(classificar('0061', '0061 - Bruno FINAL', null).minimarcenaria).toBe(false)
   })
 
+  // SESSAO-96 mais-1: os nomes da pasta do Drive de 29/12 (21 pastas)
+  it('um nome com dois pedidos liga nos dois ("0074 14231 e 14242")', () => {
+    const c = classificar('0074', '0074 14231 e 14242', null)
+    expect(c.numeros).toEqual([14231, 14242])
+    expect(c.minimarcenaria).toBe(false)
+  })
+
+  it('"0071 14025 - Bruno" entra pelo pedido; os do Bruno sem número ficam de fora', () => {
+    expect(classificar('0071', '0071 14025 - Bruno', null).numeros).toEqual([14025])
+    for (const [cod, nome] of [['0049', '0049 - Bruno 2'], ['0061', '0061 - Bruno FINAL']]) {
+      const c = classificar(cod, nome, null)
+      expect(c.numeros).toEqual([])
+      expect(c.minimarcenaria).toBe(false)
+      expect(c.pareceMinimarcenaria).toBe(false)
+    }
+  })
+
+  it('"0055 Mini marcenaria 28 12 pt2" entra como Minimarcenaria, sem número de pedido', () => {
+    const c = classificar('0055', '0055 Mini marcenaria 28 12 pt2', null)
+    expect(c.minimarcenaria).toBe(true)
+    expect(c.numeros).toEqual([])
+  })
+
+  it('data no nome nunca vira número de pedido', () => {
+    for (const nome of ['0090 entrega 28 12', '0090 entrega 28-12', '0090 entrega 28/12/2026', '0090 entrega 28.12.26', '0090 entrega 28-12-2026', '0090 8/1/2027'])
+      expect(classificar('0090', nome, null).numeros).toEqual([])
+    // a data some, o pedido fica
+    expect(classificar('0091', '0091 14300 entrega 28/12/2026', null).numeros).toEqual([14300])
+    expect(classificar('0092', '0092 28 12 14301', null).numeros).toEqual([14301])
+  })
+
+  it('as quantidades ("2und", "3und") e as cópias não são pedido', () => {
+    expect(classificar('0079', '0079 Cômodas - 2und', null).numeros).toEqual([])
+    expect(classificar('0080', '0080 Cômoda - 3und', null).numeros).toEqual([])
+    expect(classificar('0070', '0070 teste parizot (cópia)', null).numeros).toEqual([])
+  })
+
+  it('os dois "JP" de 28-12 continuam fora, com a sugestão', () => {
+    for (const [cod, nome] of [['0057', '0057 JP 28-12 R3 UpMobb v2-parte01'], ['0058', '0058 JP 28-12 R3 UpMobb v2-parte02']]) {
+      const c = classificar(cod, nome, null)
+      expect(c.minimarcenaria).toBe(false)
+      expect(c.pareceMinimarcenaria).toBe(true)
+      expect(c.numeros).toEqual([])
+    }
+  })
+
   it('o "JP" parece da Minimarcenaria mas NÃO entra sozinho', () => {
     const c = classificar('0058', '0058 JP 28-12 R3 UpMobb v2-parte02', null)
     expect(c.minimarcenaria).toBe(false)
