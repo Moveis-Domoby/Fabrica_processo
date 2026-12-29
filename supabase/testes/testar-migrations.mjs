@@ -29219,6 +29219,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
