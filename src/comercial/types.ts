@@ -16,7 +16,15 @@ export interface SaleRecord {
   valor_pedido: number;
   numero_itens: number;
   itens_comprados: ItemPurchase[];
+  /** SESSAO-101: venda | cancelado | devolvido (o histórico mostra o selo e não soma os de fora). */
+  estado?: EstadoVenda;
 }
+
+/** SESSAO-101: a regra do dono (09/12) — venda é o que não foi cancelado nem devolvido. */
+export type EstadoVenda = 'venda' | 'cancelado' | 'devolvido';
+
+/** SESSAO-101: o filtro "Situação" do Painel de recompra — o padrão é "Vendas". */
+export type SituacaoFiltro = 'vendas' | 'fora';
 
 export interface GroupedCustomer {
   telefone: string;
@@ -30,7 +38,7 @@ export interface GroupedCustomer {
   itens_consolidados: ItemPurchase[];
   // Vida completa (sem filtro temporal)
   pedidos_vida: number;
-  data_primeira_compra: Date;
+  data_primeira_compra: Date | null;
   is_recorrente: boolean;
 }
 
@@ -56,6 +64,8 @@ export interface FilterState {
   spendAmount: string;
   spendType: 'total' | 'average';
   spendMode: 'above' | 'below' | 'around';
+  /** SESSAO-101: "vendas" (o padrão) ou "fora" (cancelados e devolvidos). */
+  situacao: SituacaoFiltro;
 }
 
 // --- Tipos de Listas de Disparo ---

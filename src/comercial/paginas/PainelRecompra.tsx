@@ -11,6 +11,7 @@ import { CriarListaModal } from '../components/ListasDisparo/CriarListaModal'
 import { AdicionarListaModal } from '../components/ListasDisparo/AdicionarListaModal'
 import { ListasDropdown } from '../components/ListasDropdown'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { ModalConfirmacao } from '../components/ModalConfirmacao'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { useDisparosData } from '../hooks/useDisparosData'
 import { useFilterOptions } from '../hooks/useFilterOptions'
@@ -67,6 +68,8 @@ export function PainelRecompra() {
     spendAmount: '',
     spendType: 'total',
     spendMode: 'above',
+    // SESSAO-101: o padrão do Comercial é só venda (sem cancelados nem devolvidos)
+    situacao: 'vendas',
   })
 
   // [DT-F5] O input de busca atualiza `filters` a cada tecla (a UI responde na
@@ -83,6 +86,8 @@ export function PainelRecompra() {
   const [isCriarListaOpen, setIsCriarListaOpen] = useState(false)
   const [isAdicionarListaOpen, setIsAdicionarListaOpen] = useState(false)
   const [selectedForLista, setSelectedForLista] = useState<GroupedCustomer[]>([])
+  // SESSAO-101: criar lista a partir de "Cancelados e devolvidos" pergunta antes
+  const [confirmarListaFora, setConfirmarListaFora] = useState<GroupedCustomer[] | null>(null)
 
   // SESSAO-76c (B-002): a exportação diária não existe na versão paginada (defeito antigo,
   // anterior às permissões). O botão fica escondido até ela existir; a permissão continua no
@@ -145,6 +150,10 @@ export function PainelRecompra() {
           disparosMap={disparosMap}
           // SESSAO-81: criar e pôr na lista também leem a lista (o modal escolhe entre elas)
           onCriarLista={!pode('comercial.listas.criar') || !veListas ? undefined : (customers) => {
+            if (effectiveFilters.situacao === 'fora') {
+              setConfirmarListaFora(customers)
+              return
+            }
             setSelectedForLista(customers)
             setIsCriarListaOpen(true)
           }}
@@ -164,6 +173,19 @@ export function PainelRecompra() {
           filters={effectiveFilters}
         />
       )}
+
+      <ModalConfirmacao
+        aberto={confirmarListaFora !== null}
+        titulo="Criar a lista mesmo assim?"
+        descricao="Estes clientes cancelaram ou devolveram."
+        rotuloConfirmar="Criar a lista"
+        aoCancelar={() => setConfirmarListaFora(null)}
+        aoConfirmar={() => {
+          setSelectedForLista(confirmarListaFora ?? [])
+          setConfirmarListaFora(null)
+          setIsCriarListaOpen(true)
+        }}
+      />
 
       <CriarListaModal
         isOpen={isCriarListaOpen}

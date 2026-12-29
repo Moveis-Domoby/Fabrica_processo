@@ -1,5 +1,5 @@
 import { type ChangeEvent, type Dispatch, type SetStateAction, useRef, useEffect } from 'react';
-import type { FilterState, DateFilterType } from '../types';
+import type { FilterState, DateFilterType, SituacaoFiltro } from '../types';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { format, addMonths, subMonths, addDays, subDays, parseISO } from 'date-fns';
@@ -16,6 +16,23 @@ function FilterLabel({ children }: { children: React.ReactNode }) {
   return <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1 block">{children}</label>;
 }
 
+/**
+ * SESSAO-101: em "Cancelados e devolvidos" os filtros que olham a vida do cliente
+ * (que só conta vendas) ficam desligados — o fieldset desliga os campos de dentro.
+ */
+function Desligavel({ desligado, children, className = '' }: { desligado: boolean; children: React.ReactNode; className?: string }) {
+  return (
+    <fieldset
+      disabled={desligado}
+      aria-disabled={desligado || undefined}
+      title={desligado ? 'Desligado em "Cancelados e devolvidos": este filtro olha a vida do cliente, que só conta vendas.' : undefined}
+      className={`min-w-0 border-0 m-0 ${desligado ? 'opacity-50 cursor-not-allowed [&_*]:cursor-not-allowed' : ''} ${className}`}
+    >
+      {children}
+    </fieldset>
+  );
+}
+
 function FilterInput({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`flex items-center bg-background border border-input rounded-lg px-2.5 py-2 focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all ${className}`}>
@@ -29,6 +46,7 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
   const dayInputRef = useRef<HTMLInputElement>(null);
   const customStartRef = useRef<HTMLInputElement>(null);
   const customEndRef = useRef<HTMLInputElement>(null);
+  const fora = filters.situacao === 'fora';
 
   const handleDateChange = (e: ChangeEvent<HTMLSelectElement>) => {
     setFilters(prev => ({ ...prev, dateFilter: e.target.value as DateFilterType, customDateStart: '', customDateEnd: '' }));
@@ -189,7 +207,7 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
         </div>
 
         {/* Qtd Compras */}
-        <div className="p-3">
+        <Desligavel desligado={fora} className="p-3">
           <FilterLabel>Qtd. Compras</FilterLabel>
           <MultiSelectDropdown
             options={availablePurchaseCounts}
@@ -197,10 +215,10 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
             onChange={handlePurchaseCountSelect}
             placeholder="Qualquer qtd."
           />
-        </div>
+        </Desligavel>
 
         {/* Inativo antes de */}
-        <div className="p-3">
+        <Desligavel desligado={fora} className="p-3">
           <FilterLabel>Inativo antes de</FilterLabel>
           <FilterInput>
             <input
@@ -213,14 +231,33 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
               <button onClick={() => setFilters(prev => ({ ...prev, inactiveBeforeDate: '' }))} className="ml-1 text-muted-foreground hover:text-foreground text-base leading-none">×</button>
             )}
           </FilterInput>
-        </div>
+        </Desligavel>
       </div>
 
       {/* Linha 2 – Filtros avançados */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 divide-x divide-y divide-border/60 border-t border-border/60">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0 divide-x divide-y divide-border/60 border-t border-border/60">
+
+        {/* SESSAO-101: Situação — o padrão é só venda; "Cancelados e devolvidos" à parte */}
+        <div className="p-3">
+          <FilterLabel>Situação</FilterLabel>
+          <select
+            aria-label="Situação dos pedidos"
+            className="w-full bg-background border border-input rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-foreground"
+            value={filters.situacao}
+            onChange={(e) => setFilters(prev => ({ ...prev, situacao: e.target.value as SituacaoFiltro }))}
+          >
+            <option value="vendas">Vendas</option>
+            <option value="fora">Cancelados e devolvidos</option>
+          </select>
+          {fora && (
+            <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+              Mostra quem cancelou ou devolveu no período. Quantidade de compras, inativo, tempo de recompra e gasto ficam desligados: eles olham a vida do cliente, que só conta vendas.
+            </p>
+          )}
+        </div>
 
         {/* Tempo de Recompra */}
-        <div className="p-3">
+        <Desligavel desligado={fora} className="p-3">
           <FilterLabel>Tempo de Recompra (dias entre 1ª→2ª)</FilterLabel>
           <div className="flex items-center gap-2">
             <FilterInput className="flex-1">
@@ -247,10 +284,10 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
               <span className="text-[10px] text-muted-foreground shrink-0 ml-0.5">d</span>
             </FilterInput>
           </div>
-        </div>
+        </Desligavel>
 
         {/* Filtro de Gasto */}
-        <div className="p-3 sm:col-span-1 lg:col-span-2">
+        <Desligavel desligado={fora} className="p-3 sm:col-span-1 lg:col-span-2">
           <div className="flex items-center justify-between mb-1">
             <FilterLabel>Filtro de Gasto (R$)</FilterLabel>
             {/* Toggle Total vs Médio */}
@@ -302,7 +339,7 @@ export function FilterBar({ filters, setFilters, availableItems, availablePurcha
               ))}
             </div>
           </div>
-        </div>
+        </Desligavel>
       </div>
     </div>
   );
