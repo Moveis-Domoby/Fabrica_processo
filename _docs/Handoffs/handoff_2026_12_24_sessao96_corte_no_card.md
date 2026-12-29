@@ -87,3 +87,10 @@ As 11 provisórias da seção 5 — principalmente: ligar sozinho pelo número d
 
 ### Próximo passo sugerido
 Ligar o n8n (seção 6, passo 5) e conferir no galpão; depois a 96b.
+
+## 10. Continuação de 29/12 (mais-1): a 96 junto com a 93 e a 94
+- **Juntou** a main nova (a 98), a 93 (os móveis puxados do FACTORY) e a 94 (as etiquetas, no estado aprovado). A 96 sobe **depois** das duas, com os carimbos novos (seção 6).
+- **A lista do modo espião** tem a tabela das peças (93) e as seis do corte; **o catálogo** tem a permissão de imprimir etiquetas (94) e a de ligar projeto de corte (96). Uma prova nova na bateria acusa qualquer tabela que suma da lista ou permissão que suma do catálogo, depois de cada atualização.
+- **Pasta do Drive de 29/12** (21 pastas, 12 com o arquivo do projeto): datas no nome nunca viram pedido; o 0074 liga nos dois pedidos; o 0071 entra pelo 14025; os do Bruno sem número e os JP ficam fora; a **0055** é Minimarcenaria pelo nome, mas **ainda não tem o arquivo do projeto** na pasta (só a saída da seccionadora) — entra quando o FACTORY salvar o projeto lá.
+- **Testes:** bateria do banco inteira verde (migrations duas vezes, permissões 207 conferências e 7.017 chamadas da matriz, espião 109, escrita 38); `npm test` 2.039 verdes (os 2 que caíram por tempo com a máquina cheia passam sozinhos: a janela do card e o chat); lint e build verdes; JS inicial **208,5 KB**.
+- **Na vitrine, com a frente juntada:** o quadro da SECC com "Etiquetas" e "Chapas" lado a lado; "Etiquetas das peças" (16 etiquetas); "Ver as peças" do modelo (15 peças); os cards da CNC com as chapas e a tela "Chapas" — prints `mais1-10` a `mais1-14` em `Handoffs/imagens/sessao96/`.
