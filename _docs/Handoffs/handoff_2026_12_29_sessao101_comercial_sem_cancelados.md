@@ -110,10 +110,10 @@ select count(*) from public.listas_disparo_membros m
 ## 7. Desempenho
 - **Rede:** nenhuma leitura a mais na abertura das duas telas (a dos números trocou de porta, na mesma leitura); o histórico continua com uma leitura por janela. Nenhum relógio, nenhum `postgres_changes`.
 - **Pacote:** JS inicial **208,3 KB** (antes 208,7; a casca não mudou); pedaço do Dashboard comercial 17,6 KB, do Painel de recompra 18,3 KB comprimidos.
-- **Ensaio ×100** (`node supabase/testes/ensaio-s101.mjs`, banco local PGlite): resultado no reporte da fila e no diário. O PGlite é várias vezes mais lento que o Postgres; a medida que vale é a do §6 passo 3.
+- **Ensaio ×100** (`node supabase/testes/ensaio-s101.mjs`, banco local PGlite, 614 mil vendas, 21 mil de fora): os de fora de um mês **14–17 ms** (pelo índice próprio); histórico de um cliente 4 ms; números de um mês 170–245 ms; clientes de um mês 320 ms; período inteiro: números 550 ms, clientes 1,0 s, "Cancelados e devolvidos" 0,6 s (caminhos de antes + um filtro). O PGlite é várias vezes mais lento que o Postgres; **a medida que vale é a do §6 passo 3**. Dívida registrada em [[PLT - Lei de Desempenho - Dividas e Andamento 4]].
 
 ## 8. O cofre e os testes
-Demanda, linha na Ordem, diário, este handoff, D-880…D-885, lições E-550 e A-430, [[Banco - Comercial]], [[PLT - Comercial - Dicionario de Metricas]] (o aviso "as telas de cima ainda contam os cancelados" saiu), [[PLT - Comercial - Telas]], o mapa do Comercial e o das sessões. Resultados de `tsc`, lint, `vitest`, build, `test:banco` e do verificador: no diário ([[SESSAO-101]], "Validação").
+Demanda, linha na Ordem, diário, este handoff, D-880…D-885, lições E-550 e A-430, [[Banco - Comercial]], [[PLT - Comercial - Dicionario de Metricas]] (o aviso "as telas de cima ainda contam os cancelados" saiu), [[PLT - Comercial - Telas]], o mapa do Comercial e o das sessões. `tsc` ✅ · lint ✅ · `vitest` 218 arquivos / 1.991 verdes · build ✅ (JS inicial 208,3 KB) · `test:banco` **verde** (bateria 4.268 conferências, permissões 207, espião 109, varredura de escrita 38) · verificador do cofre **zero erro**. Antes do verde: o bloco antigo da tela pronta (régua lendo só as vendas), o bloco da 99 (reaplicar na ordem de produção) e a prova das permissões (a porta nova pergunta ao motor) — no diário. Duas rodadas tiveram blocos antigos de tempo (vagas e Painel do vendedor) acima do teto com outra mesa rodando a mesma bateria ao mesmo tempo; a rodada final, sozinha, passou inteira.
 
 ## 9. Ficou pendente
 ### Aguardando decisão do dono
