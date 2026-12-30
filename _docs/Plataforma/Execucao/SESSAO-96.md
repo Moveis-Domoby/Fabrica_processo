@@ -76,3 +76,9 @@ Pedido: `_escritorio/handoffs/sessao-96-corte-no-card-mais-1-prompt-claude-code.
 - O dono, pela sala, 30/12 17:21: **"Pode subir"** (logo depois de "Continue", a mais-2, que rodou junto nesta mesma mesa).
 - A publicação de 29/12 22:29 caiu no meio: trouxe a main (a 94 publicada; conflitos só no cofre e nas listas da bateria, commit `0733e448`) e fez **só consultas de leitura** no banco vivo (lista do espião, catálogo, tabelas do corte, regra do escopo, chaves, retrato das permissões das 27 pessoas). Pelo registro dela, **nada foi aplicado** — o publicador confere de novo antes (seção 6 do handoff: 0 tabelas `plt_corte_%`, catálogo sem `producao.chapas.ligar`).
 - A main não andou depois disso (`HEAD..origin/main` vazio em 30/12). O executor não publica: o handoff (seção 6) ficou com "o dono mandou subir", a 93 e a 94 no ar e a janela de dia (fora de 18h–18h40).
+
+## Continuação de 30/12/2026 (mais-2, fila) — "Continue"
+- Rodou junto com a mais-3 nesta mesa. Lido como: conferir a frente depois da junção que a publicação interrompida fez (`0733e448`, conflitos resolvidos pelo publicador e nunca revistos) e deixar o portão verde. Nenhum código mudou.
+- A resolução da junção conferida: `espiao.mjs` com as seis do corte na lista das outras frentes; `testar-migrations.mjs` com a prova "nada se perde" e a ordem 93 → 94 → 96 → 97 → 99. Certo.
+- Portão: lint limpo; build verde; JS inicial 208,5 KB (igual); `npm test` 222 arquivos, 2.044 verdes.
+- `npm run test:banco`: todas as provas da 96 e "nada se perde" verdes (43 tabelas no espião, 209 permissões); **2 falhas só de tempo** em blocos que a 96 não toca (a lista "sem programação" da SESSAO-79, 324 ms × teto 300; o dia do vendedor, p95 56 ms × 50), com mais duas baterias rodando ao mesmo tempo na máquina. A publicação de 29/12 viu a mesma da SESSAO-79 (387 ms) nas mesmas condições.
