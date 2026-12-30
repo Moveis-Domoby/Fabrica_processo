@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 
 // Helper to convert Date to ISO string or null
@@ -90,6 +90,76 @@ export function useTransitionsClientsQuery(purchaseNumber: number, start: Date |
       return data || [];
     },
     enabled,
+    staleTime: 30_000,
+    gcTime: 60_000,
+  });
+}
+
+// SESSAO-99: o quadro "Menos comprados" só com o catálogo — a porta nova, 30 por
+// vez. A primeira página pode vir maior (até 100): esconder um item pela lixeira
+// pede de novo só a primeira página, do tamanho que já estava na tela (uma
+// leitura por gesto, sem perder o "Mostrar mais").
+export type GrupoMenosComprados = 'catalogo' | 'fora' | 'sem_venda';
+
+export interface LinhaMenosComprados {
+  chave: string;
+  nome: string;
+  vezes: number;
+  ultima_venda: string | null;
+}
+
+export interface PaginaMenosComprados {
+  grupo: GrupoMenosComprados;
+  total: number;
+  soma_vezes: number;
+  sem_codigo: number;
+  desloc: number;
+  limite: number;
+  linhas: LinhaMenosComprados[];
+}
+
+export function useMenosCompradosQuery(
+  start: Date | null,
+  end: Date | null,
+  grupo: GrupoMenosComprados | null,
+  ocultos: string[],
+  primeiraPagina: number,
+) {
+  const pStart = toISO(start);
+  const pEnd = toISO(end);
+  return useInfiniteQuery({
+    queryKey: ['menosComprados', pStart, pEnd, grupo, ocultos, primeiraPagina],
+    enabled: grupo !== null,
+    initialPageParam: { desloc: 0, limite: primeiraPagina },
+    queryFn: async ({ pageParam }): Promise<PaginaMenosComprados> => {
+      const { data, error } = await supabase.rpc('plt_fn_comercial_menos_comprados', {
+        p_start: pStart,
+        p_end: pEnd,
+        p_grupo: grupo,
+        p_ocultos: ocultos,
+        p_desloc: pageParam.desloc,
+        p_limite: pageParam.limite,
+      });
+      if (error) throw error;
+      const r = data as PaginaMenosComprados;
+      return {
+        ...r,
+        total: Number(r.total),
+        soma_vezes: Number(r.soma_vezes),
+        sem_codigo: Number(r.sem_codigo),
+        linhas: (r.linhas ?? []).map((l) => ({ ...l, vezes: Number(l.vezes) })),
+      };
+    },
+    getNextPageParam: (ultima, todas) => {
+      const carregadas = todas.reduce((s, p) => s + p.linhas.length, 0);
+      return carregadas < ultima.total ? { desloc: carregadas, limite: 30 } : undefined;
+    },
+    // a lista anterior fica na tela só enquanto a lixeira refaz a MESMA lista
+    // (trocar o período ou a opção mostra o "carregando", nunca a lista de outra)
+    placeholderData: (anterior, consultaAnterior) => {
+      const k = consultaAnterior?.queryKey;
+      return k && k[1] === pStart && k[2] === pEnd && k[3] === grupo ? keepPreviousData(anterior) : undefined;
+    },
     staleTime: 30_000,
     gcTime: 60_000,
   });

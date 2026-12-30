@@ -59,7 +59,7 @@ Mudança de rumo registrada: na 4ª volta eu entendi "exclui o header de cima, d
 2. **Visão do dia × quadros**: "na fila 84" na Limpeza (o quadro tem A LIMPAR 38 + CANCELADO 44 + NÃO ENCONTRADO 4); "em execução agora 3" contando execuções PAUSADAS; "aguardando lançamento para ROTAS 16" contando 4 já programados; as filas não contam o card avulso (SECC 1×2, Fitamento 7×9, Furação 6×7); "espera mais antiga" em dias corridos × o quadro em horas de expediente.
 3. **Stand-by**: 7 no painel de Motivos × 6 no PCP e na Expedição.
 4. **Calendário (Programação)**: "Fora do calendário: 6 sem rota com a previsão vencida" conta 3 que aparecem na grade (`dados.fora` vem da porta do calendário).
-Observações de dado (não erro de tela): motivo de pausa "Banheiro/Aguá/café" com acento errado e "Almoço" duplicado nos motivos (dados em Utilitários); webhook "Estoque de peças - teste" ativo; usuário "teste 21"; caminhões sem placa; "melhor da semana" com 6 min × padrão 31 (caso para Conferir).
+Observações de dado (não erro de tela): motivo de pausa "Banheiro/Aguá/café" com acento errado e "Almoço" duplicado nos motivos (dados em Utilitários); webhook "Estoque de peças - teste" ativo (28/12: não é teste — é o aviso do sistema de estoque de peças, renomeado para "Estoque de peças - troca de etapa" na [[SESSAO-97 - Saldo do Tiny Quantidade Invalida|SESSAO-97]]); usuário "teste 21"; caminhões sem placa; "melhor da semana" com 6 min × padrão 31 (caso para Conferir).
 
 ## 5. Arquivos alterados
 

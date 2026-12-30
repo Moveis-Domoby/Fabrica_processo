@@ -58,7 +58,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-662 - Tudo o que so liga e desliga vai para um lugar so Integracoes|D-662]] · Tudo o que só liga e desliga vai para um lugar só: Configurações › Sistema › Integrações
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (13)
+## Provisórias ⏳ — valem até o dono dizer o contrário (14)
 
 - [[D-212 - Itens que o Tiny muda depois da liberacao|D-212]] · Itens que o Tiny muda depois da liberação
 - [[D-214 - A volta atras no Tiny|D-214]] · A volta atrás no Tiny
@@ -73,6 +73,7 @@ tags: [mapa, moc, area/tiny-n8n]
 - [[D-403 - O alarme de queda da plataforma e-mail 2 falhas 5 min lembrete de 1 h|D-403]] · O alarme de queda da plataforma: e-mail, 2 falhas seguidas, 5 min, lembrete de 1 h
 - [[D-668 - A situacao da mensagem da vespera mora em Integracoes|D-668]] · A situação da mensagem da véspera mora em Integrações; a configuração dela continua em…
 - [[D-806 - O n8n leva o projeto com a pasta compartilhada como leitor|D-806]] · O n8n leva o projeto, com a pasta compartilhada como leitor
+- [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] · Alvo zero no ajuste do saldo do Tiny vai por entrada ou saída, não por balanço a zero
 
 ## Revisadas por outra (3) — só para a história
 

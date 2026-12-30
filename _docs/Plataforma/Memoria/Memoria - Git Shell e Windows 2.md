@@ -169,3 +169,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-541
 
 - [2026-12-29] **E-541** (Claude Code, SESSAO-96 mais-1, fila · reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] e da [[Memoria - Git Shell e Windows 2#E-510|E-510]]) · Dois `cd` de novo (regra 20): um `cd /tmp` antes de gravar o resolvedor de conflitos e um `cd "<mesa>"` num comando de conferência. Sem estrago (os caminhos eram absolutos e o app devolveu a pasta). **Correção:** os comandos seguintes por caminho absoluto; o resolvedor grava direto em `/tmp/…` sem trocar de pasta (`cat > /tmp/x.py <<EOF`).
+
+### E-530
+
+- [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.
+
+### E-531
+
+- [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.

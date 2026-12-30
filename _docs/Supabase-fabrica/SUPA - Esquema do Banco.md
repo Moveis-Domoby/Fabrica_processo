@@ -23,11 +23,11 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Cards e Eventos do Kanban]] (12.6 KB)
 - [[Banco - Chat 2.0]] (32.9 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (29.7 KB)
-- [[Banco - Comercial]] (24.5 KB)
+- [[Banco - Comercial]] (28.0 KB)
 - [[Banco - Cortes do FACTORY]] (7.9 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
-- [[Banco - Filas e Integracoes Tiny e n8n 1]] (20.5 KB)
+- [[Banco - Filas e Integracoes Tiny e n8n 1]] (21.6 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 2]] (18.3 KB)
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)
@@ -37,13 +37,13 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
 - [[Banco - Plataforma - Visao Geral das Tabelas plt]] (8.0 KB)
-- [[Banco - Produtos e Modelos]] (16.1 KB)
+- [[Banco - Produtos e Modelos]] (16.2 KB)
 - [[Banco - Setores Etapas e Execucao]] (13.4 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (32.5 KB)
 
-## Tabela → nota (141 tabelas criadas pelas migrations do repositório e pelo esquema-base)
+## Tabela → nota (145 tabelas criadas pelas migrations do repositório e pelo esquema-base)
 
 A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure o nome na pasta `Supabase-fabrica/Banco/`.
 
@@ -95,7 +95,11 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_chat_votos` → [[Banco - Chat 2.0]]
 - `plt_chaves_api` → [[Banco - Produtos e Modelos]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Chat Tarefas Automacoes e Configuracoes]], [[Banco - Cortes do FACTORY]] e mais 1
 - `plt_comercial_clientes` → [[Banco - Comercial]]
+- `plt_comercial_itens_cat_pendentes` → [[Banco - Comercial]]
+- `plt_comercial_itens_catalogo` → [[Banco - Comercial]]
+- `plt_comercial_itens_codigo` → [[Banco - Comercial]]
 - `plt_comercial_itens_mes` → [[Banco - Comercial]]
+- `plt_comercial_itens_venda` → [[Banco - Comercial]]
 - `plt_comercial_mes` → [[Banco - Comercial]]
 - `plt_comercial_pendentes` → [[Banco - Comercial]]
 - `plt_comercial_vendas` → [[Banco - Comercial]]
