@@ -206,6 +206,8 @@ export function CENARIOS(C) {
     'producao.pin.qualquer_setor': { porta: 'fn_autor_do_gesto (PIN no tablet)', auth: C.tablet, antes: foraDoSetor, papel: '', sql: `select plt_privado.fn_autor_do_gesto(${S.montagem}, 'EU') is not null as v`, grupo: ['producao.setor.qualquer'] },
     'producao.card.executar': { porta: 'fn_autor_do_gesto (PIN no tablet)', auth: C.tablet, papel: '', sql: `select plt_privado.fn_autor_do_gesto(${S.montagem}, 'EU') is not null as v` },
     'producao.card.priorizar': { porta: 'fn_pode_priorizar', sql: `select plt_privado.fn_pode_priorizar(${C.peca.montagem}) as v`, papel: '' },
+    // SESSAO-94: as etiquetas das peças (o card da Montagem; o móvel sem modelo volta em "sem etiqueta" — sem a chave, a porta recusa)
+    'producao.card.imprimir_etiquetas': { porta: 'plt_fn_etiquetas_pecas', sql: `select public.plt_fn_etiquetas_pecas(array[${C.peca.montagem}]::bigint[]) is not null as v` },
     'producao.card.editar_todos': { porta: 'plt_fn_card_etiqueta', antes: semMarca, sql: `select public.plt_fn_card_etiqueta(${C.peca.montagem}, ${C.etiqueta}, true)` },
     'producao.card.delegar': { porta: 'plt_eventos (delegar)', papel: '', sql: `insert into public.plt_eventos (card_id, tipo, usuario_id, origem, setor_origem_id, dados) values (${C.peca.montagem}, 'delegacao', ${eu}, 'interface', ${S.montagem}, jsonb_build_object('responsavel_id', '${C.id.opMontagem}')) returning 1 as ok` },
     'producao.card.arquivar': { porta: 'plt_fn_arquivar_card', sql: `select public.plt_fn_arquivar_card(${C.peca.montagem}, 'prova') is not null as v` },

@@ -1430,3 +1430,17 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →
 --       "Estoque de peças - troca de etapa" (só o nome). Nada mais muda.)
+-- SESSAO-94 (24/12/2026 — a etiqueta da peça, com o QR abrindo o 3D; ✅ no banco real em 29/12/2026 22:14–22:18, pela fila; numerada depois da 97 e da 99, que entraram antes):
+-- 70. 20261224140000_plt_94_etiquetas.sql  (só estrutura: plt_privado.fn_modelo_versao_das_pecas (a aprovada com peças;
+--       sem ela, a mais nova com peças); a porta plt_fn_etiquetas_pecas(p_card_ids bigint[], p_modelo_id bigint) —
+--       authenticated, uma leitura por impressão, até 100 cards, quem vê o card (fn_pode_ver_card) ou "ver modelos" pelo
+--       modelo; plt_fn_modelo_forma3d recriada da 89 pedindo só cadastro ativo (não mais "ver modelos") e a regra do armário
+--       plt_modelos_forma3d_ler recriada sem o "ver modelos". Nenhum dado; o registro de cada impressão
+--       (pecas_etiquetas_impressas) nasce do uso, pela porta de registro que já existe.)
+-- 69. 20261224135000_plt_94_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs: o catálogo com a chave nova
+--       producao.card.imprimir_etiquetas (Produção › Dentro do card, nível operador) e o recálculo de
+--       plt_usuarios.permissoes_efetivas (a projeção do cargo; só o Admin completo e o dono ganham a chave). Nenhum cargo muda.)
+-- 71. 20261224150000_plt_94_cargos.sql  (DADO, autorizado pelo dono 28/12/2026 21:32 — "Sim, pode seguir": a chave
+--       producao.card.imprimir_etiquetas em todo plt_cargos (tipo cargo, não arquivado, sem modo, sem '*') que tem
+--       producao.quadro.ver ou producao.quadro.ver_todos; só acrescenta; o gatilho do cargo refaz permissoes_efetivas
+--       (extras e tiradas intactos); um cargo_editado por cargo mudado em plt_logs_atividade. Idempotente.)

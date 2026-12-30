@@ -161,6 +161,8 @@ export const CATALOGO: readonly Permissao[] = [
     ['producao.card.editar_todos', 'Alcança os cards de todos os setores', 'Editar, etiquetar e priorizar valem em qualquer card de pedido ou peça.', 'D', 'admin logistica'],
     ['producao.card.priorizar', 'Pode priorizar', 'Muda a prioridade dos cards que ela alcança.', 'G', 'todos'],
     ['producao.card.etiquetar', 'Pode pôr e tirar etiquetas', 'Nos cards que ela alcança.', 'O', 'todos'],
+    // SESSAO-94: a etiqueta da peça (o desenho do Parizot, com o QR do 3D) — dos cards de móvel que ela vê
+    ['producao.card.imprimir_etiquetas', 'Pode imprimir as etiquetas das peças', 'Dos cards de móvel que ela vê, um de cada vez ou vários marcados no quadro.', 'O', ''],
     ['producao.card.responsavel', 'Pode definir o responsável do setor', 'Escolhe quem faz, nos cards que ela alcança.', 'O', 'todos'],
     ['producao.card.delegar', 'Pode entregar o card a uma pessoa', 'Delega nos setores em que é gestor.', 'G', 'admin lider'],
     ['producao.card.capa', 'Pode escolher a capa', 'A capa do card; segue a regra de anexar.', 'O', 'todos'],

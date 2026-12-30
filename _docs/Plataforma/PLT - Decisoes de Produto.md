@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**709 decisões** · 252 vigentes · 397 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**719 decisões** · 260 vigentes · 399 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -366,11 +366,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]] · D é o dia em que cada mensagem sai para o cliente
 - [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
 - [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
-- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30 ⏳
-- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares ⏳
-- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente ⏳
-- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem ⏳
-- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
+- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30
+- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares
+- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente
+- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
+- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
 - [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
@@ -674,7 +674,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-### Produtos (39) — [[MOC - Produtos]]
+### Produtos (49) — [[MOC - Produtos]]
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
@@ -715,6 +715,16 @@ tags: [plataforma, decisoes, produto]
 - [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado ⏳
 - [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui ⏳
 - [[D-773 - Guardar as 3 ultimas copias de seguranca do FACTORY|D-773]] · Guardar as 3 últimas cópias de segurança do FACTORY e só avisar das mais velhas ⏳
+- [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
+- [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
+- [[D-792 - O topo da etiqueta e o pedido ou Reposicao sem o nome do cliente|D-792]] · O topo da etiqueta: o pedido ou "Reposição", sem o nome do cliente ⏳
+- [[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] · A etiqueta usa a versão aprovada; sem ela, a mais nova com peças, com aviso na tela ⏳
+- [[D-794 - Onde se imprime a etiqueta no card no quadro do setor e no modelo|D-794]] · Onde se imprime a etiqueta: no card, no quadro do setor (vários cards) e no modelo ⏳
+- [[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] · O 3D pelo endereço (o QR) abre para qualquer pessoa logada ⏳
+- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
+- [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem de duas… ⏳
+- [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos ⏳
+- [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC) ⏳
 
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
@@ -781,7 +791,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-800…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
