@@ -13462,13 +13462,24 @@ const renomear86 = (sql) => sql
   .replace(/\bvendas_marketing\b(?!:)/g, 'vendas_marketing_v26')
   .replace(/\bvw_clientes_consolidados\b/g, 'vw_clientes_consolidados_v26')
 await bd.exec(renomear86(trecho86(m26, 'create view public.vendas_marketing as', "where plt_privado.fn_tem_modulo('comercial');")))
-await bd.exec(renomear86(trecho86(m26, 'create view public.vw_clientes_consolidados', 'group by coalesce(nullif(trim(both from telefone_cliente), \'\'::text), nome_cliente::text);')))
+// ↪️ SESSAO-101 (regra do dono, 09/12/2026): as contas do Comercial somam só VENDA (sem
+// cancelado nem devolvido). A régua das portas passa a ser a porta antiga lendo só as
+// vendas (recontadas dos pedidos, pela regra única); a view vendas_marketing e o
+// disparo continuam vendo todos os pedidos — a régua deles segue a view inteira.
+// (a view de setembro, com outro nome, só com as vendas: o mesmo texto + o filtro do estado
+// pedido a pedido — a junção pelo número pegaria pedidos de mesmo número de outros blocos)
+await bd.exec(renomear86(trecho86(m26, 'create view public.vendas_marketing as', "where plt_privado.fn_tem_modulo('comercial');"))
+  .replace('public.vendas_marketing_v26 as', 'public.vendas_marketing_v26v as')
+  .replace("where plt_privado.fn_tem_modulo('comercial');",
+           "where plt_privado.fn_estado_da_venda(p.situacao, p.marcadores) = 'venda' and plt_privado.fn_tem_modulo('comercial');"))
+const renomear86v = (sql) => renomear86(sql).replace(/vendas_marketing_v26(?!v)/g, 'vendas_marketing_v26v')
+await bd.exec(renomear86v(trecho86(m26, 'create view public.vw_clientes_consolidados', 'group by coalesce(nullif(trim(both from telefone_cliente), \'\'::text), nome_cliente::text);')))
 const PORTAS86 = ['fn_filter_customers', 'fn_dashboard_scorecards', 'fn_dashboard_revenue_chart', 'fn_dashboard_purchase_frequency',
   'fn_dashboard_items', 'fn_dashboard_top_items_overall', 'fn_dashboard_transitions', 'fn_dashboard_transitions_summary',
   'fn_dashboard_transition_clients', 'fn_vendas_disparo_por_telefone', 'fn_clientes_consolidados']
 for (const nome of PORTAS86) {
   const def = trecho86(m27, `create or replace function public.${nome}(`, '$function$;')
-  await bd.exec(renomear86(def).replace(`public.${nome}(`, `public.${nome}_v27(`))
+  await bd.exec((nome === 'fn_vendas_disparo_por_telefone' ? renomear86 : renomear86v)(def).replace(`public.${nome}(`, `public.${nome}_v27(`))
 }
 
 // 2 · Pedidos variados: telefone, só celular, sem telefone (vale o nome),
@@ -13709,7 +13720,7 @@ for (const nome of PORTAS86) {
     join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = '${nome}_v27'`)).a
   await bd.exec(`drop function public.${nome}_v27(${assinatura})`)
 }
-await bd.exec(`drop view public.vw_clientes_consolidados_v26; drop view public.vendas_marketing_v26;`)
+await bd.exec(`drop view public.vw_clientes_consolidados_v26; drop view public.vendas_marketing_v26v; drop view public.vendas_marketing_v26;`)
 } // fim do bloco 86
 
 // ============================================================================

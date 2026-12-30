@@ -1372,7 +1372,7 @@ begin
   select v.id, v.numero_pedido, v.nome_cliente, v.telefone_cliente,
          v.data_compra, v.valor_pedido, v.numero_itens, v.itens_comprados, v.created_at, v.estado
     from public.plt_comercial_vendas v
-   where (select plt_privado.fn_tem_modulo('comercial'))   -- o mesmo portão da view vendas_marketing
+   where (select plt_privado.fn_pode('comercial.recompra.ver'))   -- o mesmo portão da view vendas_marketing (o que fn_tem_modulo('comercial') pergunta ao motor)
      and ((p_telefones is not null and v.telefone_cliente = any(p_telefones))
           or (nullif(trim(coalesce(p_nome_exato, '')), '') is not null and v.nome_cliente = p_nome_exato)
           or (nullif(trim(coalesce(p_nome_parcial, '')), '') is not null and v.nome_cliente ilike '%' || p_nome_parcial || '%'))
