@@ -29285,6 +29285,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-96c · Chapas: o projeto de pedido encerrado sai da lista "a cortar" (a regra única, os cinco casos de 30/12, a troca, o liberado em parte, dois pedidos, o cancelado, a ocupação = a soma das páginas, o filtro, nada gravado e o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96c-encerrados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
