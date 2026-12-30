@@ -28,7 +28,7 @@
  *   8. quem não tem o Dashboard comercial é recusado; o visitante não executa;
  *   9. o ensaio de volume (×100 da conta pronta, no banco local).
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 
 const MINHA = '20261228200000_plt_99_menos_comprados.sql'
@@ -51,11 +51,22 @@ export default async function blocoMenosComprados({ bd, conferir, titulo, MIGRAT
      and p.proname not in ('fn_comercial_nome_norm', 'plt_fn_comercial_menos_comprados')`
 
   titulo('SESSAO-99 · a atualização reaplica por cima, duas vezes (E-81)')
+  // ↪️ SESSAO-101 (E-81): na produção, as atualizações que vieram DEPOIS desta e recriam a
+  // conta dela (a 101: só os itens de venda) continuam valendo — reaplicadas aqui na ordem,
+  // antes da foto de "antes" (outros blocos deixam versões antigas no caminho) e depois
+  // de reaplicar esta
+  const depoisDela = []
+  for (const f of (await readdir(MIGRATIONS)).filter((x) => x.endsWith('.sql') && x > MINHA).sort()) {
+    const t = await readFile(path.join(MIGRATIONS, f), 'utf8')
+    if (/plt_privado\.fn_comercial_cat_/.test(t)) depoisDela.push(t)
+  }
+  for (const t of depoisDela) await bd.exec(t)
   const antes = await um(DIGITAL)
   const funcoesAntes = await um(FUNCOES)
   const texto = await readFile(path.join(MIGRATIONS, MINHA), 'utf8')
   await bd.exec(texto)
   await bd.exec(texto)
+  for (const t of depoisDela) await bd.exec(t)
   conferir(true, 'roda duas vezes seguidas sem erro')
   const depois = await um(DIGITAL)
   conferir(JSON.stringify(antes) === JSON.stringify(depois),

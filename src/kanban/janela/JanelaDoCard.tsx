@@ -22,6 +22,7 @@ import {
   Flag,
   Pencil,
   Play,
+  Printer,
   Repeat,
   RotateCcw,
   Save,
@@ -83,7 +84,10 @@ const ModalTrocarPeca = lazy(() =>
   import('../componentes/ModalTrocarPeca').then((m) => ({ default: m.ModalTrocarPeca })),
 )
 import { mostraTrocar } from '../troca'
+// SESSAO-94: as etiquetas das peças do móvel — pedaço próprio (com o QR), só no clique.
+const ModalEtiquetas = lazy(() => import('@/produtos/etiquetas/ModalEtiquetas'))
 import { AnexosDoCard } from './AnexosDoCard'
+import { BlocoCorteDoCard } from '../corte/BlocoCorteDoCard'
 import { CopiarParaOTeste } from '@/espiao/CopiarParaOTeste'
 import { FaixaDaCapa } from './FaixaDaCapa'
 import { aceitaCapa } from '../anexos/previa'
@@ -469,6 +473,8 @@ function LadoDoCard({
   // SESSAO-59: "Trocar com peça de outro pedido" — logística, PCP e admin, fora do tablet,
   // peça viva de pedido em setor de produção ou em PEDIDOS EM AGUARDO
   const [trocando, setTrocando] = useState(false)
+  // SESSAO-94: a janela das etiquetas das peças
+  const [etiquetando, setEtiquetando] = useState(false)
   const podeTrocar = mostraTrocar({
     tipo: card.tipo,
     pedidoId: card.pedido_id,
@@ -658,6 +664,17 @@ function LadoDoCard({
                 onClick={() => setConcluindo(true)}
               >
                 Concluir
+              </Botao>
+            )}
+            {/* SESSAO-94: as etiquetas de todas as peças deste móvel (quem vê o card e tem a chave) */}
+            {card.tipo === 'unidade' && pode(perfil, 'producao.card.imprimir_etiquetas') && (
+              <Botao
+                variante="secundaria"
+                tamanho={tablet ? 'lg' : 'sm'}
+                icone={<Printer />}
+                onClick={() => setEtiquetando(true)}
+              >
+                Etiquetas das peças
               </Botao>
             )}
             {/* SESSAO-76c (A-022): arquivar o card pela janela, com confirmação */}
@@ -1161,6 +1178,9 @@ function LadoDoCard({
         )}
       </section>
 
+      {/* ---------- SESSAO-96: o corte do FACTORY (só no clique) ---------- */}
+      {card.tipo === 'unidade' && card.pedido_id !== null && <BlocoCorteDoCard cardId={card.id} />}
+
       {/* ---------- anexos (↪️ SESSAO-73: já vêm na abertura) ---------- */}
       <AnexosDoCard
         cardId={card.id}
@@ -1230,6 +1250,16 @@ function LadoDoCard({
       {trocando && (
         <Suspense fallback={null}>
           <ModalTrocarPeca cardId={card.id} aoFechar={() => setTrocando(false)} />
+        </Suspense>
+      )}
+
+      {etiquetando && (
+        <Suspense fallback={null}>
+          <ModalEtiquetas
+            alvo={{ cards: [card.id] }}
+            descricao={`As etiquetas de todas as peças deste móvel${dados.pedido?.numero ? ` (pedido ${dados.pedido.numero})` : ''}.`}
+            aoFechar={() => setEtiquetando(false)}
+          />
         </Suspense>
       )}
 

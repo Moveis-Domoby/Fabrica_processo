@@ -145,9 +145,43 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### A-390
 
 - [2026-12-23] **A-390** (Claude Code, SESSAO-95, fila) · **Comparar um arquivo do disco com uma entrada de zip sem descompactar: tamanho + CRC32 do diretório central.** O pacote do FACTORY tem 925 MB e 3 mil arquivos; ler só o fim do zip (o diretório central traz nome, tamanho e CRC de cada entrada) e calcular o CRC do arquivo local (`zlib.crc32` do Node, por fluxo) diz o que mudou em ~4 s, e só o que mudou é extraído (conferindo o CRC de novo na saída). Sem dependência nova: o leitor tem 150 linhas (`scripts/factory/atualizar-do-drive/zip.mjs`). Um fluxo por entrada pelo caminho, não pelo FileHandle compartilhado (este junta ouvintes e o Node avisa de vazamento).
+
+### E-500
+
+- [2026-12-24] **E-500** (Claude Code, SESSAO-94, fila) · **Juntar o ramo da sessão vizinha que nasceu de uma main mais velha dá conflito em arquivos que nenhuma das duas mexeu.** A 94 nasceu da main da 83 e a 93 da main da 90: o merge da 93 conflitou no esquema, na bateria do banco e nos índices do cofre (a 83 e a 93 escreveram no mesmo fim de arquivo). Não é erro de ninguém, mas parece. **Correção:** antes do merge, `git log --oneline <base>..<ramo>` e `git merge-base` para saber de onde ele veio; nos blocos que só acrescentam (o fim do esquema, a lista de blocos da bateria, a Ordem, os mapas), ficam os dois lados; os índices gerados se refazem com `verificar.mjs --gerar` depois de resolver.
+
+### A-400
+
+- [2026-12-24] **A-400** (Claude Code, SESSAO-94, fila) · **Provar o QR impresso lendo a imagem com um programa, não a olho.** A etiqueta pronta (a página de impressão de verdade, no navegador da mesa) com `document.body.style.zoom = '3'` (≈ 290 pontos por polegada, perto da impressora de 203) → print de cada etiqueta → `jsQR` + `pngjs` numa pasta de rascunho fora do repositório (nenhuma dependência nova no projeto) → o texto lido é comparado com o endereço esperado (modelo, versão, peça) e o endereço é aberto na vitrine para ver a peça marcada. Sem o zoom, a 1×, o QR de 26 mm tem ~2,6 px por módulo — perto do limite do leitor.
+
+### E-501
+
+- [2026-12-24] **E-501** (Claude Code, SESSAO-94 r2, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]]: um `cd /tmp` (e um `cd` numa subshell) num comando que rodava a bateria em segundo plano.** Sem estrago (os caminhos eram absolutos e o app avisou que a pasta não mudou), mas a regra é nenhum `cd`. **Correção:** rodar `node <caminho absoluto>` direto — o roteiro acha a raiz pelo próprio arquivo, não pela pasta de onde foi chamado.
+
+### A-401
+
+- [2026-12-24] **A-401** (Claude Code, SESSAO-94 r2, fila) · **Permissão nova na bateria inteira: a pessoa criada no meio dela nasce com a chave como "tirada".** A conversão antiga (só da bateria; o banco de verdade a apagou na SESSAO-81) converte quem nasce no meio da bateria pelo retrato de "hoje" — e "hoje" não tem a chave nova. No bloco sozinho passa; na bateria inteira, a porta recusa. **Como fazer:** dar a chave pelo cargo **depois** de ligar a pessoa ao setor (o gesto roda a conversão de novo) e zerar os ajustes da pessoa de teste (`permissoes_extra`/`permissoes_tiradas`), recalculando a conta pronta com `plt_privado.fn_permissoes_calcular`. Antes de suspeitar do motor, imprima a conta da pessoa (extra, tirada, cargo) na falha.
+
+### E-510
+
+- [2026-12-24] **E-510** (Claude Code, SESSAO-96 · reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) · Para rodar o gerador das permissões (`scripts/permissoes/gerar.mjs`), abri o comando com `cd "<mesa>" 2>/dev/null;` — o roteiro já se acha pelo próprio caminho (`import.meta.url`); o `cd` não fazia falta nenhuma e é proibido (regra 20). Nada quebrou, mas a sessão podia ter adotado outra pasta. → **Correção:** os comandos seguintes todos por caminho absoluto (`node "<mesa>/scripts/…"`, `npm --prefix`, `git -C`). **Lição:** roteiro do repositório que monta o caminho por `import.meta.url` roda de qualquer pasta — nunca precisa de `cd`.
+
+### E-541
+
+- [2026-12-29] **E-541** (Claude Code, SESSAO-96 mais-1, fila · reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] e da [[Memoria - Git Shell e Windows 2#E-510|E-510]]) · Dois `cd` de novo (regra 20): um `cd /tmp` antes de gravar o resolvedor de conflitos e um `cd "<mesa>"` num comando de conferência. Sem estrago (os caminhos eram absolutos e o app devolveu a pasta). **Correção:** os comandos seguintes por caminho absoluto; o resolvedor grava direto em `/tmp/…` sem trocar de pasta (`cat > /tmp/x.py <<EOF`).
+
 ### E-530
 
 - [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.
+
 ### E-531
 
 - [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.
+
+### E-550
+
+- [2026-12-29] **E-550** (Claude Code, SESSAO-101, fila) · Para rodar o `vitest` de uma pasta só, abri o comando com `cd` para a pasta da mesa (a 6ª reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) — sem efeito fora da mesa, mas a regra é nenhuma. **Correção:** `npm --prefix <mesa> exec -- vitest run <arquivo> --root <mesa>` roda igual, sem trocar de pasta; daí em diante, só esse jeito.
+
+### E-551
+
+- [2026-12-29] **E-551** (Claude Code, SESSAO-101, fila) · Um roteiro `node` passado por heredoc trocava uma linha de teste por outra com a expressão regular `/\bvendas_marketing_v26\b/g`; o `\b` chegou ao arquivo como o caractere de **retrocesso** (0x08), a troca nunca casava e o bloco antigo seguiu falhando — uma hora de bateria perdida sem erro de sintaxe nenhum (o [[Memoria - Git Shell e Windows 1#E-9|E-9]] de outro jeito). **Correção:** a regra sem barra invertida (`vendas_marketing_v26(?!v)`), escrita por `String.fromCharCode` para achar o retrocesso, e `grep -P "[\x00-\x08]"` nos arquivos tocados. **Lição: código com barra invertida não passa por heredoc + string de roteiro; escreve-se com a ferramenta de arquivo e confere-se com `cat -A`.**

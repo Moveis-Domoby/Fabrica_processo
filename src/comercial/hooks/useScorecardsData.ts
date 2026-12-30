@@ -1,5 +1,16 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { filtrosParaOBanco } from '../lib/estadoVenda';
+
+/** SESSAO-101: os cancelados e devolvidos do mesmo período (a linha "Fora da conta"). */
+export interface ForaDaConta {
+  cancelados: number;
+  valor_cancelados: number;
+  devolvidos: number;
+  valor_devolvidos: number;
+}
+
+const FORA_VAZIO: ForaDaConta = { cancelados: 0, valor_cancelados: 0, devolvidos: 0, valor_devolvidos: 0 };
 
 const EMPTY_SCORECARDS = {
   total_revenue: 0,
@@ -8,6 +19,7 @@ const EMPTY_SCORECARDS = {
   recurrents: 0,
   recurrence_rate: 0,
   avg_ticket: 0,
+  fora: FORA_VAZIO,
 };
 
 // [DT-F1 + DT-F3, corrigido] Antes esta hook recebia só (start, end)
@@ -23,8 +35,13 @@ const EMPTY_SCORECARDS = {
 // serializada elimina a race condition (resposta velha sobrescrevendo a nova)
 // e o AbortSignal cancela no servidor a requisição obsoleta. A assinatura
 // pública ({ data, loading }) não mudou.
+//
+// SESSAO-101: a porta nova (plt_fn_comercial_numeros) devolve os MESMOS números
+// (só venda no padrão) e, na mesma leitura, a linha "Fora da conta". O filtro
+// "Situação" viaja dentro dos filtros; em "Cancelados e devolvidos" os filtros
+// da vida do cliente não vão.
 export function useScorecardsData(filters: any) {
-  const rpcFilters = {
+  const rpcFilters = filtrosParaOBanco({
     searchQuery: filters?.searchQuery || '',
     dateFilter: filters?.dateFilter || 'all',
     customDateStart: filters?.customDateStart || '',
@@ -40,19 +57,20 @@ export function useScorecardsData(filters: any) {
     spendAmount: filters?.spendAmount || '',
     spendType: filters?.spendType || 'total',
     spendMode: filters?.spendMode || 'above',
-  };
+    situacao: filters?.situacao === 'fora' ? 'fora' : 'vendas',
+  });
 
   const { data, isFetching } = useQuery({
     queryKey: ['scorecards', JSON.stringify(rpcFilters)],
     queryFn: async ({ signal }) => {
-      const { data: result, error } = await supabase
-        .rpc('fn_dashboard_scorecards', { p_filters: rpcFilters })
+      const { data: row, error } = await supabase
+        .rpc('plt_fn_comercial_numeros', { p_filters: rpcFilters })
         .abortSignal(signal);
 
       if (error) throw error;
 
-      if (result && result.length > 0) {
-        const row = result[0];
+      if (row && typeof row === 'object') {
+        const fora = (row as any).fora ?? {};
         return {
           total_revenue: Number(row.total_revenue) || 0,
           total_orders: Number(row.total_orders) || 0,
@@ -60,6 +78,12 @@ export function useScorecardsData(filters: any) {
           recurrents: Number(row.recurrents) || 0,
           recurrence_rate: Number(row.recurrence_rate) || 0,
           avg_ticket: Number(row.avg_ticket) || 0,
+          fora: {
+            cancelados: Number(fora.cancelados) || 0,
+            valor_cancelados: Number(fora.valor_cancelados) || 0,
+            devolvidos: Number(fora.devolvidos) || 0,
+            valor_devolvidos: Number(fora.valor_devolvidos) || 0,
+          },
         };
       }
       return EMPTY_SCORECARDS;

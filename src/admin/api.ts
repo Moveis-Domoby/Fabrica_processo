@@ -141,8 +141,11 @@ export async function religarPausa(id: number): Promise<void> {
 // Chaves de API e webhooks (SESSAO-11 / Q-50 / RF-52 — RLS: só admin)
 // ---------------------------------------------------------------------------
 
-/** SESSAO-88: 'modelos' = a chave do FACTORY — só manda e consulta modelos (nada mais). */
-export type EscopoChave = 'leitura' | 'escrita' | 'modelos'
+/**
+ * SESSAO-88: 'modelos' = a chave do FACTORY — só manda e consulta modelos (nada mais).
+ * SESSAO-96: 'cortes' = a chave dos projetos de corte do FACTORY (o n8n e o roteiro do PC).
+ */
+export type EscopoChave = 'leitura' | 'escrita' | 'modelos' | 'cortes'
 
 export interface ChaveApi {
   id: number

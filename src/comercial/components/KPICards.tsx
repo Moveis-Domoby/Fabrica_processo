@@ -33,7 +33,16 @@ export function KPICards({ filters }: KPICardsProps) {
   const iconBase = "size-10 rounded-full flex shrink-0 items-center justify-center self-center";
   const textoBase = "num-bloco flex flex-1 flex-col";
 
+  // SESSAO-101: em "Cancelados e devolvidos" os números são dos pedidos de fora da conta
+  const fora = filters?.situacao === 'fora';
+
   return (
+    <>
+    {fora && (
+      <p className="text-xs text-muted-foreground mb-2" role="status">
+        Mostrando os <strong className="text-foreground">cancelados e devolvidos</strong> do período — eles não entram nas vendas. Recompra conta só vendas.
+      </p>
+    )}
     <div className="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-3 sm:gap-4 mb-6 sm:mb-8 items-stretch">
       <div className={cardBase}>
         <div className={textoBase}>
@@ -90,5 +99,6 @@ export function KPICards({ filters }: KPICardsProps) {
         </div>
       </div>
     </div>
+    </>
   );
 }

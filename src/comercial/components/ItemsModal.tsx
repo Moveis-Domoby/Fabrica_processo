@@ -3,6 +3,7 @@ import { X, Loader2 } from 'lucide-react';
 import { extractItemName, extractItemValue } from '../lib/utils';
 import { supabase } from '../lib/supabase';
 import type { FilterState } from '../types';
+import { SeloEstadoVenda } from '../lib/estadoVenda';
 
 export { extractItemName, extractItemValue };
 
@@ -55,7 +56,8 @@ export function ItemsModal({ isOpen, onClose, customerName, telefone, filters }:
         // fn_vendas_cliente (item 0/A da união) — mesmo recorte por telefone
         // exato; o filtro de período continua sendo aplicado localmente abaixo,
         // como sempre foi.
-        const { data, error } = await supabase.rpc('fn_vendas_cliente', {
+        // SESSAO-101: a porta com o estado de cada pedido — os de fora aparecem com o selo
+        const { data, error } = await supabase.rpc('plt_fn_comercial_vendas_cliente', {
           p_telefones: [telefone],
         });
         if (error) throw error;
@@ -86,7 +88,7 @@ export function ItemsModal({ isOpen, onClose, customerName, telefone, filters }:
               try { parsed = JSON.parse(parsed); } catch { parsed = []; }
             }
             if (Array.isArray(parsed)) {
-              allItems = [...allItems, ...parsed];
+              allItems = [...allItems, ...parsed.map((it: any) => ({ ...it, __estado: record.estado }))];
             }
           }
         });
@@ -133,6 +135,7 @@ export function ItemsModal({ isOpen, onClose, customerName, telefone, filters }:
                     <div className="flex-1 overflow-x-auto scrollbar-none cursor-grab active:cursor-grabbing select-none">
                       <span className="whitespace-nowrap">{extractItemName(item)}</span>
                     </div>
+                    <SeloEstadoVenda estado={item.__estado} />
                     {(() => {
                       const val = extractItemValue(item);
                       return val !== null ? (

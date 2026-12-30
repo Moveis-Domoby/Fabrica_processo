@@ -142,6 +142,12 @@ export const CATALOGO: readonly Permissao[] = [
     ['producao.quadro.espiar_pin', 'Pode abrir outro setor com o PIN dele', 'Digita o PIN do setor e espia o quadro.', 'O', 'nivel_producao'],
     ['producao.setor.qualquer', 'Pode agir em qualquer setor', 'As ações valem em todos os setores, sem precisar do vínculo.', 'A', 'admin'],
   ]),
+  // SESSAO-96: as chapas do FACTORY na SECC e na CNC. Ver e marcar "chapa cortada" é de quem
+  // está no setor (vem do quadro e do PIN); ligar o projeto ao pedido é de quem libera no PCP,
+  // dos admins e de quem recebe esta (D-807 ⏳).
+  ...tela('producao', 'producao', 'Chapas do corte', [
+    ['producao.chapas.ligar', 'Pode ligar o projeto de corte ao pedido', 'Liga e desliga o projeto do FACTORY a um pedido, diz qual móvel do projeto é qual card e aceita o que ficou fora do sistema.', 'D', ''],
+  ]),
   ...tela('producao', 'producao', 'Trabalho no card', [
     ['producao.card.executar', 'Pode iniciar, pausar e finalizar trabalho', 'Executa os cards nos setores dela.', 'O', 'executor admin'],
     ['producao.card.mover', 'Pode mover card', 'Move e conclui cards que saem ou chegam nos setores dela.', 'O', 'executor admin'],
@@ -161,6 +167,8 @@ export const CATALOGO: readonly Permissao[] = [
     ['producao.card.editar_todos', 'Alcança os cards de todos os setores', 'Editar, etiquetar e priorizar valem em qualquer card de pedido ou peça.', 'D', 'admin logistica'],
     ['producao.card.priorizar', 'Pode priorizar', 'Muda a prioridade dos cards que ela alcança.', 'G', 'todos'],
     ['producao.card.etiquetar', 'Pode pôr e tirar etiquetas', 'Nos cards que ela alcança.', 'O', 'todos'],
+    // SESSAO-94: a etiqueta da peça (o desenho do Parizot, com o QR do 3D) — dos cards de móvel que ela vê
+    ['producao.card.imprimir_etiquetas', 'Pode imprimir as etiquetas das peças', 'Dos cards de móvel que ela vê, um de cada vez ou vários marcados no quadro.', 'O', ''],
     ['producao.card.responsavel', 'Pode definir o responsável do setor', 'Escolhe quem faz, nos cards que ela alcança.', 'O', 'todos'],
     ['producao.card.delegar', 'Pode entregar o card a uma pessoa', 'Delega nos setores em que é gestor.', 'G', 'admin lider'],
     ['producao.card.capa', 'Pode escolher a capa', 'A capa do card; segue a regra de anexar.', 'O', 'todos'],

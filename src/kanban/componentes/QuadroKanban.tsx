@@ -9,7 +9,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
-import { Suspense, lazy, useCallback, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -44,6 +44,7 @@ import { useReguaTempo } from '../useReguaTempo'
 import type { TempoVivo } from '../tempoUtil'
 import { aceitaCapa } from '../anexos/previa'
 import type { Card, Etapa, ExecucaoAberta, MotivoCancelamento, PedidoDoCard, Setor } from '../tipos'
+import { maquinaDoSetor, type Maquina } from '../corte/corte'
 
 // SESSAO-73: o visualizador dos anexos — pedaço próprio, só baixa ao tocar numa capa.
 const VisualizadorDeAnexos = lazy(() => import('../anexos/VisualizadorDeAnexos'))
@@ -104,6 +105,8 @@ export interface ContextoExecucao {
    * — `tempos`). Em execução, o card mostra este tempo, não o relógio corrido.
    */
   temposPorCard?: Map<number, TempoVivo>
+  /** SESSAO-96: a máquina do corte do setor (a CNC ou a SECC); o quadro preenche pelo setor. */
+  maquinaDoCorte?: Maquina | null
 }
 
 /**
@@ -118,6 +121,18 @@ interface SelecaoDoLote {
   aoCancelar: () => void
   aoConfirmar: () => void
   pendente: boolean
+}
+
+/**
+ * SESSAO-94 (as etiquetas das peças): o modo de marcar cards em TODAS as colunas
+ * — tocar no card marca/desmarca; quem chama decide o que fazer com os marcados.
+ */
+export interface MarcacaoDoQuadro {
+  marcados: Set<number>
+  aoAlternar: (card: Card) => void
+  /** o card pode ser marcado agora (ex.: só o card do móvel; o teto de cards) */
+  podeMarcar: (card: Card, marcado: boolean) => boolean
+  rotulos: { marcado: string; desmarcado: string }
 }
 
 interface ColunaProps {
@@ -154,6 +169,8 @@ interface ColunaProps {
   filtrando?: boolean
   /** SESSAO-42: a coluna da FILA no setor que monta em lote — o "Montar juntos". */
   lote?: SelecaoDoLote
+  /** SESSAO-94: marcar cards em todas as colunas (as etiquetas). */
+  marcacao?: MarcacaoDoQuadro
   /**
    * SESSAO-79: a etapa foi desativada em Configurações, mas ainda tem peça — a
    * coluna aparece com o aviso e não recebe card (o banco também recusa).
@@ -171,18 +188,20 @@ function CardSelecionavel({
   bloqueado,
   aoAlternar,
   children,
+  rotulos = { marcado: 'Marcado para montar junto', desmarcado: 'Marcar para montar junto' },
 }: {
   marcado: boolean
   bloqueado: boolean
   aoAlternar: () => void
   children: ReactNode
+  rotulos?: { marcado: string; desmarcado: string }
 }) {
   return (
     <div
       role="checkbox"
       aria-checked={marcado}
       aria-disabled={bloqueado}
-      aria-label={marcado ? 'Marcado para montar junto' : 'Marcar para montar junto'}
+      aria-label={marcado ? rotulos.marcado : rotulos.desmarcado}
       tabIndex={0}
       onClick={() => !bloqueado && aoAlternar()}
       onKeyDown={(e) => {
@@ -234,6 +253,7 @@ function Coluna({
   aoAbrirCapa,
   filtrando = false,
   lote,
+  marcacao,
   desativada = false,
 }: ColunaProps) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: desativada })
@@ -490,6 +510,23 @@ function Coluna({
                 tempoVivo: execucao.temposPorCard?.get(card.id),
                 // SESSAO-48: na coluna que cancela, em quantos dias a peça some dela
                 diasNaColuna: cancela?.dias,
+                // SESSAO-96: a linha das chapas do FACTORY (só na SECC e na CNC)
+                maquinaDoCorte: execucao.maquinaDoCorte ?? null,
+              }
+              if (marcacao) {
+                // SESSAO-94: no modo das etiquetas, tocar no card marca (sem arrastar nem abrir).
+                const marcado = marcacao.marcados.has(card.id)
+                return (
+                  <CardSelecionavel
+                    key={card.id}
+                    marcado={marcado}
+                    bloqueado={!marcacao.podeMarcar(card, marcado)}
+                    aoAlternar={() => marcacao.aoAlternar(card)}
+                    rotulos={marcacao.rotulos}
+                  >
+                    <CartaoUnidade {...comuns} aoAbrir={undefined} aoAbrirCapa={undefined} />
+                  </CardSelecionavel>
+                )
               }
               if (lote && marcados) {
                 // SESSAO-42: no modo "Montar juntos", tocar no card marca (sem arrastar nem abrir).
@@ -676,6 +713,8 @@ export interface QuadroKanbanProps {
    */
   aoMontarJuntos?: (cards: Card[]) => void
   montandoJuntos?: boolean
+  /** SESSAO-94: marcar cards em todas as colunas (as etiquetas das peças). */
+  marcacao?: MarcacaoDoQuadro
 }
 
 /**
@@ -712,6 +751,7 @@ export function QuadroKanban({
   filtrando = false,
   aoMontarJuntos,
   montandoJuntos = false,
+  marcacao,
 }: QuadroKanbanProps) {
   const sensores = useSensors(
     // Só o botão esquerdo pega o card — o do meio é da mãozinha (arrastarQuadro).
@@ -728,6 +768,9 @@ export function QuadroKanban({
   const terminal = setor.papel_no_fluxo === 'terminal'
   const producao = setor.papel_no_fluxo === 'producao'
   const temFila = etapas.some((e) => e.eh_fila)
+  // SESSAO-96: a CNC e a SECC mostram a linha das chapas do FACTORY nos cards
+  const maquinaDoCorte = maquinaDoSetor(setor.codigo)
+  const execucaoDoQuadro = useMemo(() => ({ ...execucao, maquinaDoCorte }), [execucao, maquinaDoCorte])
   const inicioId = producao ? etapaDeInicio(etapas)?.id : undefined
   const nomeDoSetor = new Map(setores.map((s) => [s.id, s.nome]))
 
@@ -855,12 +898,13 @@ export function QuadroKanban({
                 terminal={terminal}
                 aoConcluir={aoAbrirConcluir}
                 arrastavel={etapas.length > 0}
-                execucao={execucao}
+                execucao={execucaoDoQuadro}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
                 aoAbrirCapa={abrirCapa}
                 tamanho={tamanho}
                 filtrando={filtrando}
+                marcacao={marcacao}
               />
             )}
             {etapas.map((etapa) => (
@@ -882,7 +926,8 @@ export function QuadroKanban({
                     ? { motivo: etapa.cancela_motivo ?? 'cancelada', dias: etapa.cancela_dias ?? 7 }
                     : undefined
                 }
-                lote={loteDaFila(etapa)}
+                lote={marcacao ? undefined : loteDaFila(etapa)}
+                marcacao={marcacao}
                 desativada={etapa.ativa === false}
                 dados={dadosDe(String(etapa.id))}
                 pedidosPorId={pedidosPorId}
@@ -890,7 +935,7 @@ export function QuadroKanban({
                 terminal={terminal}
                 aoConcluir={aoAbrirConcluir}
                 arrastavel
-                execucao={execucao}
+                execucao={execucaoDoQuadro}
                 camposPorCard={camposPorCard}
                 acabouDeArrastar={acabouDeArrastar}
                 aoAbrirCapa={abrirCapa}

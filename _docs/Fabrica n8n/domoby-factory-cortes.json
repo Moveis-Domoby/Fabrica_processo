@@ -1,0 +1,445 @@
+{
+  "name": "FACTORY — projetos de corte para a plataforma (só leitura no Drive)",
+  "nodes": [
+    {
+      "id": "s96-1",
+      "name": "A cada 10 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "s96-2",
+      "name": "Configuração (preencha)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s96-cfg-pasta",
+              "name": "pasta_projetos_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "s96-3",
+      "name": "Lembrar a última vez",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// SESSAO-96: de quando para cá olhar (a última vez que tudo foi mandado sem erro).\n// Na primeira vez, desde o começo: manda todos os projetos (a porta ignora o que não mudou).\nconst memoria = $getWorkflowStaticData('global');\nconst cfg = $input.first().json;\nconst pasta = String(cfg.pasta_projetos_id || '').trim();\nif (!/^[A-Za-z0-9_-]{10,80}$/.test(pasta)) {\n  throw new Error('Preencha na Configuração o id da pasta Projetos do FACTORY (o fim do endereço da pasta no Drive).');\n}\nconst desde = memoria.ultimo || '2000-01-01T00:00:00Z';\nreturn [{ json: { pasta, desde, agora: new Date().toISOString() } }];"
+      }
+    },
+    {
+      "id": "s96-4",
+      "name": "Listar a pasta Projetos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa — só leitura (escolha na importação)"
+        }
+      },
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'\" + $json.pasta + \"' in parents and trashed = false\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "s96-5",
+      "name": "Achar os projetos mudados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa — só leitura (escolha na importação)"
+        }
+      },
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"name contains '.factorypcp' and trashed = false and modifiedTime > '\" + $('Lembrar a última vez').first().json.desde + \"'\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,parents,modifiedTime,size)"
+            },
+            {
+              "name": "pageSize",
+              "value": "200"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "s96-6",
+      "name": "Baixar as pastas da tela",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa — só leitura (escolha na importação)"
+        }
+      },
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "GET",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + (($('Listar a pasta Projetos').first().json.body.files || []).find((f) => f.name === 'factory_pcp_pastas.json') || { id: 'nenhum' }).id + '?alt=media&supportsAllDrives=true' }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "s96-7",
+      "name": "Escolher o que mandar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// SESSAO-96: só o .factorypcp novo ou mudado que mora numa pasta de projeto dentro de Projetos,\n// com a pasta da TELA do FACTORY (o factory_pcp_pastas.json: \"Minimarcenaria\", \"DOMOBY\"…).\nconst mudados = (($('Achar os projetos mudados').first().json.body || {}).files) || [];\nconst filhos = (($('Listar a pasta Projetos').first().json.body || {}).files) || [];\nlet telas = {};\ntry {\n  const bruto = $('Baixar as pastas da tela').first().json.body;\n  telas = typeof bruto === 'string' ? JSON.parse(bruto) : (bruto || {});\n} catch (e) { telas = {}; }\nconst pastasDoProjeto = {};\nfor (const f of filhos) if (f.mimeType === 'application/vnd.google-apps.folder') pastasDoProjeto[f.id] = f.name;\nconst porId = {};\nfor (const p of (telas.pastas || [])) porId[p.id] = p;\nconst caminho = (id) => {\n  const nomes = [];\n  let atual = porId[id];\n  for (let i = 0; atual && i < 10; i++) { nomes.unshift(String(atual.nome || '')); atual = atual.pai ? porId[atual.pai] : null; }\n  return nomes.filter(Boolean).join('/');\n};\nconst saida = [];\nfor (const f of mudados) {\n  const nome = String(f.name || '');\n  if (!/\\.factorypcp$/i.test(nome) || nome.startsWith('.')) continue;\n  const pai = (f.parents || []).find((p) => pastasDoProjeto[p]);\n  if (!pai) continue;\n  const tam = Number(f.size || 0);\n  if (tam > 4 * 1024 * 1024) continue; // a porta recusaria: passa de 4 MB\n  const cod = (nome.match(/^([0-9A-Za-z-]{1,20})/) || [])[1] || '';\n  const onde = (telas.onde || {})['proj/' + cod];\n  saida.push({ json: { id: f.id, codigo: cod, pasta: onde ? caminho(onde) : '', hora: f.modifiedTime || '' } });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "s96-8",
+      "name": "Baixar o projeto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive da conta da empresa — só leitura (escolha na importação)"
+        }
+      },
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "GET",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + $json.id + '?alt=media&supportsAllDrives=true' }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "s96-9",
+      "name": "Mandar para a porta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Chave de cortes da plataforma (X-Chave-API)"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_FABRICA_URL }}/functions/v1/api/cortes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Factory-Pasta",
+              "value": "={{ encodeURIComponent($('Escolher o que mandar').item.json.pasta || '') }}"
+            },
+            {
+              "name": "X-Factory-Hora",
+              "value": "={{ $('Escolher o que mandar').item.json.hora }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "s96-10",
+      "name": "Guardar a hora",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// SESSAO-96: deu tudo certo? guarda a hora (a próxima vez olha só dali para a frente).\n// Erro de rede, 429 ou 5xx: não guarda — a próxima volta manda de novo (a porta ignora o repetido).\nconst memoria = $getWorkflowStaticData('global');\nconst r = $input.all().map((i) => i.json);\nconst ruins = r.filter((x) => !x.statusCode || x.statusCode === 429 || x.statusCode >= 500);\nconst recusados = r.filter((x) => x.statusCode >= 400 && x.statusCode < 500 && x.statusCode !== 429);\nif (ruins.length === 0) memoria.ultimo = $('Lembrar a última vez').first().json.agora;\n// resumo sem o nome do projeto (o da Minimarcenaria pode ter nome de cliente)\nconst resumo = { mandados: r.length, ruins: ruins.length, recusados: recusados.length,\n  situacoes: r.map((x) => (x.body && (x.body.situacao || x.body.erro)) || String(x.statusCode)) };\nif (ruins.length || recusados.length) throw new Error('Projetos de corte: ' + JSON.stringify(resumo));\nreturn [{ json: resumo }];"
+      }
+    },
+    {
+      "id": "s96-11",
+      "name": "Nota · como usar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "parameters": {
+        "width": 760,
+        "height": 280,
+        "content": "## FACTORY — projetos de corte (SESSAO-96)\nA cada 10 min olha a pasta **Projetos** do FACTORY no Drive, pega só o `.factorypcp` **novo ou mudado** e manda para a plataforma (a porta ignora o que não mudou e guarda do resto só o código e o nome).\n\n**Só leitura no Drive:** todos os pedidos ao Google são GET. A pasta FACTORY é compartilhada com a conta da empresa **como leitor**.\n\n**Para ligar (o dono):** 1) compartilhe a pasta FACTORY com a conta da empresa como leitor; 2) importe; 3) em \"Configuração (preencha)\" cole o id da pasta Projetos; 4) escolha a credencial do Google Drive (só leitura) nos 4 nós do Drive e a \"Chave de cortes\" no nó da porta (crie a chave em Configurações › Integrações, escopo \"Só projetos de corte\"); 5) ative.\n\nNão guarda as execuções (o projeto da Minimarcenaria tem nome de cliente)."
+      }
+    }
+  ],
+  "connections": {
+    "A cada 10 minutos": {
+      "main": [
+        [
+          {
+            "node": "Configuração (preencha)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração (preencha)": {
+      "main": [
+        [
+          {
+            "node": "Lembrar a última vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lembrar a última vez": {
+      "main": [
+        [
+          {
+            "node": "Listar a pasta Projetos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar a pasta Projetos": {
+      "main": [
+        [
+          {
+            "node": "Achar os projetos mudados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Achar os projetos mudados": {
+      "main": [
+        [
+          {
+            "node": "Baixar as pastas da tela",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar as pastas da tela": {
+      "main": [
+        [
+          {
+            "node": "Escolher o que mandar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escolher o que mandar": {
+      "main": [
+        [
+          {
+            "node": "Baixar o projeto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar o projeto": {
+      "main": [
+        [
+          {
+            "node": "Mandar para a porta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar para a porta": {
+      "main": [
+        [
+          {
+            "node": "Guardar a hora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

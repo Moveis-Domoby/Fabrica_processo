@@ -81,7 +81,7 @@ Do dono: [[D-860 - Cada setor tem uma cor de referencia|D-860]] · [[D-861 - A b
 - Bateria do banco, os quatro roteiros um a um, numa cópia do ramo **com a main de 29/12 junta**: permissões ✅ (207 conferências) · espião ✅ (109) · varredura de escrita ✅ (38) · atualizações: tudo verde menos a **prova de tempo da lista "sem programação" (a da 79)**: 321,8 ms (e 315,1 ms na rodada final) contra o teto de 300 — já caía sem esta sessão (na rodada só com a "Outra opção", que não toca essa porta: 457,8 ms, máquina carregada; o pedido registra 310–330 ms na main). Não segura a entrega.
 
 ## 8. O cofre
-Demanda, a linha na Ordem, o diário, este handoff, D-860…D-868, a lição E-540, os blocos no fim das notas do banco (Logística 3 e Setores) e a seção "A bolinha do setor" no design da Logística. Verificador: ver o reporte.
+Demanda, a linha na Ordem, o diário, este handoff, D-860…D-868, a lição E-553, os blocos no fim das notas do banco (Logística 3 e Setores) e a seção "A bolinha do setor" no design da Logística. Verificador: ver o reporte.
 
 ## 9. Ficou pendente
 ### Aguardando decisão do dono

@@ -1,6 +1,7 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import type { GroupedCustomer } from '../types';
+import { filtrosParaOBanco } from '../lib/estadoVenda';
 
 // [DT-F6, corrigido] Este hook usava useEffect cru: sem cache, sem dedupe e
 // sem cancelamento — uma resposta antiga que chegasse depois sobrescrevia a
@@ -15,7 +16,9 @@ import type { GroupedCustomer } from '../types';
 // inteiro antes de paginar. Banco ainda sem a atualização ignora a chave e
 // devolve a ordem de sempre (a tabela segue invertendo a página, como antes).
 export function useCustomersPaginated(page: number, pageSize: number, filters: any, sortOrder: 'asc' | 'desc' = 'desc') {
-  const rpcFilters = {
+  // SESSAO-101: o filtro "Situação" vai dentro dos filtros; em "Cancelados e
+  // devolvidos" os filtros da vida do cliente não vão (a porta também os ignora).
+  const rpcFilters = filtrosParaOBanco({
     searchQuery: filters.searchQuery || '',
     dateFilter: filters.dateFilter || 'all',
     customDateStart: filters.customDateStart || '',
@@ -32,7 +35,8 @@ export function useCustomersPaginated(page: number, pageSize: number, filters: a
     spendType: filters.spendType || 'total',
     spendMode: filters.spendMode || 'above',
     sortOrder,
-  };
+    situacao: filters.situacao === 'fora' ? 'fora' : 'vendas',
+  });
 
   const { data: result, isFetching } = useQuery({
     queryKey: ['customersPaginated', page, pageSize, JSON.stringify(rpcFilters)],
@@ -61,8 +65,9 @@ export function useCustomersPaginated(page: number, pageSize: number, filters: a
         quantidade_pedidos: Number(row.quantidade_pedidos),
         faturamento_total: Number(row.faturamento_total),
         total_itens: Number(row.total_itens),
-        primeira_compra: new Date(row.data_primeira_compra),
-        data_primeira_compra: new Date(row.data_primeira_compra),
+        // SESSAO-101: quem nunca teve venda (só cancelado ou devolvido) não tem 1ª compra
+        primeira_compra: row.data_primeira_compra ? new Date(row.data_primeira_compra) : null,
+        data_primeira_compra: row.data_primeira_compra ? new Date(row.data_primeira_compra) : null,
         ultima_compra: new Date(row.ultima_compra),
         is_recorrente: Boolean(row.is_recorrente),
         compras: [],

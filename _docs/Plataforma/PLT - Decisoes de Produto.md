@@ -17,9 +17,9 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**712 decisões** · 254 vigentes · 398 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-869.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**741 decisões** · 265 vigentes · 416 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (43) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (51) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -62,6 +62,14 @@ tags: [plataforma, decisoes, produto]
 - [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello ⏳
 - [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça ⏳
 - [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia ⏳
+- [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
+- [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
+- [[D-802 - O projeto liga sozinho ao pedido pelo numero no nome|D-802]] · O projeto liga sozinho ao pedido pelo número no nome ⏳
+- [[D-804 - Marcar a ultima chapa nao move o card|D-804]] · Marcar a última chapa não move o card ⏳
+- [[D-805 - A Minimarcenaria aparece so na tela Chapas e na ocupacao da maquina|D-805]] · A Minimarcenaria aparece só na tela Chapas e na ocupação da máquina ⏳
+- [[D-807 - Quem marca a chapa e quem liga projeto e pedido|D-807]] · Quem marca a chapa e quem liga projeto e pedido ⏳
+- [[D-810 - Versao nova nunca herda marca e Conferi o que falta tira o aviso|D-810]] · Versão nova nunca herda marca; "Conferi o que falta" tira o aviso ⏳
+- [[D-811 - Qual movel e qual card e escolha a mao por enquanto|D-811]] · Qual móvel é qual card: escolha à mão, por enquanto ⏳
 - [[D-860 - Cada setor tem uma cor de referencia|D-860]] · Cada setor tem uma cor de referência
 - [[D-868 - Escolher a cor de outro setor troca as duas|D-868]] · Escolher a cor de outro setor troca as duas ⏳
 
@@ -262,7 +270,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-865 - O entregador nao ve a bolinha|D-865]] · O entregador não vê a bolinha ⏳
 - [[D-867 - O motivo escrito tem de 3 a 200 letras|D-867]] · O motivo escrito tem de 3 a 200 letras ⏳
 
-### Tiny e n8n (20) — [[MOC - Tiny e n8n]]
+### Tiny e n8n (21) — [[MOC - Tiny e n8n]]
 
 - [[D-031 - Entrada de pedidos a plataforma le o proprio banco sem tocar|D-31]] · Entrada de pedidos: a plataforma lê o próprio banco, sem tocar o n8n
 - [[D-050 - Integracao Tiny banco edicao no Tiny edita aqui apagar|D-50]] · Integração Tiny → banco: edição no Tiny edita aqui, apagar no Tiny NÃO apaga aqui (só…
@@ -283,6 +291,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-320 - Salvar na plataforma e no Tiny fica desligado por enquanto|D-320]] · "Salvar na plataforma e no Tiny" fica desligado por enquanto, com o porquê ⏳
 - [[D-365 - API e integracoes rele as tres listas numa chamada so|D-365]] · API e integrações relê as três listas numa chamada só ⏳
+- [[D-806 - O n8n leva o projeto com a pasta compartilhada como leitor|D-806]] · O n8n leva o projeto, com a pasta compartilhada como leitor ⏳
 - [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] · Alvo zero no ajuste do saldo do Tiny vai por entrada ou saída, não por balanço a zero ⏳
 
 ### Tablet e TV (5) — [[MOC - Tablet e TV]]
@@ -342,7 +351,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-844 - O ranking Pecas atendidas por pessoa sai|D-844]] · O ranking "Peças atendidas por pessoa" sai ⏳
 - [[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]] · Tempos de produção abre com a permissão de qualquer parte, e cada aba segue a dela ⏳
 
-### Comercial (50) — [[MOC - Comercial]]
+### Comercial (56) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -374,11 +383,11 @@ tags: [plataforma, decisoes, produto]
 - [[D-633 - D e o dia em que cada mensagem sai para o cliente|D-633]] · D é o dia em que cada mensagem sai para o cliente
 - [[D-634 - O cliente le a data como quarta-feira 16 12|D-634]] · O cliente lê a data como "quarta-feira (16/12)"
 - [[D-635 - D+1 que cai no domingo avisa a logistica|D-635]] · D+1 que cai no domingo gera aviso para a logística
-- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30 ⏳
-- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares ⏳
-- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente ⏳
-- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem ⏳
-- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo" ⏳
+- [[D-636 - Dias corridos de D a D+30|D-636]] · Dias corridos, de D a D+30
+- [[D-637 - A variavel de data vale no disparo e na mensagem da vespera|D-637]] · A variável de data vale nos dois lugares
+- [[D-638 - O aviso do domingo vale para qualquer dia a frente|D-638]] · O aviso do domingo vale para qualquer dia à frente
+- [[D-639 - Um aviso por lista e por domingo na primeira mensagem|D-639]] · Um aviso por lista e por domingo, na primeira mensagem
+- [[D-640 - A linha do domingo e a da meia-noite no Iniciar Disparo|D-640]] · A linha do domingo e a da meia-noite no "Iniciar Disparo"
 - [[D-645 - O limite do dia pela media de moveis que sai sem configurar caminhao|D-645]] · O limite do dia pela média de móveis que sai, sem configurar caminhão (o modo média)
 - [[D-646 - O pedido de vaga e a aprovacao pelo dia no modo media|D-646]] · O pedido de vaga e a aprovação pelo dia no modo média ⏳
 - [[D-727 - Em Todos a ultima compra e a feita com o proprio vendedor|D-727]] · Em "Todos" a última compra é a feita com o próprio vendedor
@@ -394,6 +403,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-834 - Nao vendeu nada e uma opcao a parte|D-834]] · "Não vendeu nada" é uma opção à parte, dentro de "Só catálogo" ⏳
 - [[D-835 - Mais comprados fica sem o filtro|D-835]] · "Mais comprados" fica sem o filtro ⏳
 - [[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora|D-836]] · A conta do "Menos comprados" nasce na venda pronta, e a regra do catálogo é lida na hora ⏳
+- [[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial inteiro fica sem eles|D-880]] · Venda é o que não foi cancelado nem devolvido, e o Comercial inteiro fica sem eles no padrão
+- [[D-881 - No Dashboard os de fora aparecem numa linha e o filtro fica no Painel de recompra|D-881]] · No Dashboard, os de fora aparecem numa linha; o filtro fica no Painel de recompra ⏳
+- [[D-882 - O historico do cliente mostra os de fora com selo sem somar|D-882]] · O histórico do cliente mostra os cancelados e devolvidos com selo, sem somar ⏳
+- [[D-883 - Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados|D-883]] · Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados ⏳
+- [[D-884 - O disparo continua vendo todos os pedidos|D-884]] · O disparo continua vendo todos os pedidos ⏳
+- [[D-885 - O estado mora na venda pronta e as portas de forma nova ganham nome novo|D-885]] · O estado mora na venda pronta e as portas de forma nova ganham nome novo ⏳
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
@@ -677,7 +692,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-### Produtos (39) — [[MOC - Produtos]]
+### Produtos (53) — [[MOC - Produtos]]
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
@@ -718,6 +733,20 @@ tags: [plataforma, decisoes, produto]
 - [[D-771 - O FACTORY se atualiza so quando a fila roda|D-771]] · O FACTORY se atualiza só quando a fila roda, não em horário marcado ⏳
 - [[D-772 - A biblioteca do PC vira espelho da publicada|D-772]] · A biblioteca do PC vira espelho da publicada: o que saiu do pacote sai daqui ⏳
 - [[D-773 - Guardar as 3 ultimas copias de seguranca do FACTORY|D-773]] · Guardar as 3 últimas cópias de segurança do FACTORY e só avisar das mais velhas ⏳
+- [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
+- [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
+- [[D-792 - O topo da etiqueta e o pedido ou Reposicao sem o nome do cliente|D-792]] · O topo da etiqueta: o pedido ou "Reposição", sem o nome do cliente ⏳
+- [[D-793 - A etiqueta usa a versao aprovada sem ela a mais nova com pecas|D-793]] · A etiqueta usa a versão aprovada; sem ela, a mais nova com peças, com aviso na tela ⏳
+- [[D-794 - Onde se imprime a etiqueta no card no quadro do setor e no modelo|D-794]] · Onde se imprime a etiqueta: no card, no quadro do setor (vários cards) e no modelo ⏳
+- [[D-795 - O 3D pelo endereco abre para qualquer pessoa logada|D-795]] · O 3D pelo endereço (o QR) abre para qualquer pessoa logada ⏳
+- [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
+- [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem de duas… ⏳
+- [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos ⏳
+- [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC) ⏳
+- [[D-803 - Os projetos JP esperam alguem confirmar que sao da Minimarcenaria|D-803]] · Os projetos "JP" esperam alguém confirmar que são da Minimarcenaria ⏳
+- [[D-808 - O escopo cortes na chave da API fechado nos dois sentidos|D-808]] · O escopo "cortes" na chave da API, fechado nos dois sentidos ⏳
+- [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário ⏳
+- [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b ⏳
 
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
@@ -784,7 +813,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-859 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-813…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-859 · D-869…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

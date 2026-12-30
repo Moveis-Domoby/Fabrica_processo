@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { extractItemName } from '../lib/utils';
+import { ehVenda } from '../lib/estadoVenda';
 
 export interface ClientSummary {
   nome: string;
@@ -20,6 +21,8 @@ export interface ClientSummary {
 function contarItens(rows: any[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const row of rows) {
+    // SESSAO-101: "Top Produtos" conta só venda (cancelado e devolvido ficam fora)
+    if (!ehVenda(row.estado)) continue;
     let parsed: any = row.itens_comprados;
     if (typeof parsed === 'string') {
       try { parsed = JSON.parse(parsed); } catch { parsed = []; }
@@ -48,9 +51,9 @@ async function fetchTopItemsForClients(
   const semTelefone = clients.filter((c) => !c.telefone);
   const [porTelefone, ...porNome] = await Promise.all([
     telefones.length
-      ? supabase.rpc('fn_vendas_cliente', { p_telefones: telefones })
+      ? supabase.rpc('plt_fn_comercial_vendas_cliente', { p_telefones: telefones })
       : Promise.resolve({ data: [] as any[], error: null }),
-    ...semTelefone.map((c) => supabase.rpc('fn_vendas_cliente', { p_nome_exato: c.nome })),
+    ...semTelefone.map((c) => supabase.rpc('plt_fn_comercial_vendas_cliente', { p_nome_exato: c.nome })),
   ]);
 
   const linhas = new Map<string, any[]>();

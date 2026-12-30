@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { DollarSign, ShoppingBag, Users, Repeat } from 'lucide-react';
-import { formatCurrencyNoDecimals } from '../../lib/utils';
+import { formatCurrency, formatCurrencyNoDecimals } from '../../lib/utils';
 import { usePeriodFilter, PERIOD_OPTIONS } from '../../hooks/usePeriodFilter';
 import type { PeriodKey } from '../../hooks/usePeriodFilter';
 import { useScorecardsData } from '../../hooks/useScorecardsData';
@@ -80,6 +80,13 @@ export function ScorecardsRow({ mounted }: ScorecardsRowProps) {
   // o que o número representa.
   const faturamentoLabel = period === 'all' ? 'Fat. Total (Vida)' : 'Fat. Total (Período)';
 
+  // SESSAO-101: os números acima são só vendas; os de fora, do mesmo período, numa linha
+  const fora = scorecards?.fora;
+  const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+  const linhaFora = fora
+    ? `Fora da conta: ${plural(fora.cancelados, 'cancelado', 'cancelados')} (${formatCurrency(fora.valor_cancelados)}) e ${plural(fora.devolvidos, 'devolvido', 'devolvidos')} (${formatCurrency(fora.valor_devolvidos)})`
+    : '';
+
 
   const cardVisible = (delay: number) => ({
     opacity: mounted ? 1 : 0,
@@ -113,7 +120,7 @@ export function ScorecardsRow({ mounted }: ScorecardsRowProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 mb-8 items-stretch">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 mb-2 items-stretch">
         {/* ── Faturamento ── */}
         <div className="bg-card border border-border rounded-xl p-4 h-full flex flex-col justify-between" style={cardVisible(40)}>
           <div className="flex flex-1 items-start justify-between gap-2">
@@ -204,6 +211,10 @@ export function ScorecardsRow({ mounted }: ScorecardsRowProps) {
           </div>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground mb-8 tabular-nums" style={cardVisible(260)}
+         title="Cancelados e devolvidos não são venda: ficam fora de todos os números deste painel.">
+        {linhaFora}
+      </p>
     </>
   );
 }

@@ -1,7 +1,7 @@
 ---
 titulo: Comercial — Dicionário de Métricas
 tipo: nota
-atualizado: 2026-12-23
+atualizado: 2026-12-29
 tags: [comercial, plataforma, metricas, definicoes, glossario]
 ---
 
@@ -55,9 +55,19 @@ O `COALESCE` faz o fallback **silenciosamente**. Campanhas antigas e novas não 
 
 ---
 
+## ✅ Venda, cancelado e devolvido em todo o Comercial (SESSAO-101, 29/12/2026)
+
+| Termo | Definição |
+|---|---|
+| **Venda** | Pedido que existe no Tiny (o excluído não entra), não cancelado (a situação) e sem o marcador "Devolvido". Cancelado **e** devolvido conta uma vez, como cancelado ([[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial inteiro fica sem eles|D-880]]). |
+| **Todos os números abaixo** | Contam **só venda**: pedidos, faturamento, clientes, recorrentes, gráfico, sazonalidade, mais e menos comprados, recompradores, recordes, frequência e tempo entre compras; a "ordem da compra" e a vida do cliente também. Cliente sem nenhuma venda não é cliente da conta. |
+| **Fora da conta** (Dashboard) | Os cancelados e os devolvidos do mesmo período dos cards, em número e valor. Vendas + cancelados + devolvidos = o total de antes. |
+| **Situação "Cancelados e devolvidos"** (Painel de recompra) | Os clientes com esses pedidos no período, inclusive quem nunca teve venda; "Pedidos na vida" e "recorrente" continuam contando só venda. |
+| **Disparo** | O ganho da campanha e o "último pedido" das mensagens continuam vendo **todos** os pedidos ([[D-884 - O disparo continua vendo todos os pedidos|D-884]]). |
+
 ## ✅ Métricas do painel principal (KPICards — `/comercial/recompra`)
 
-Fonte única: `fn_dashboard_scorecards(p_filters jsonb)` — desde a Fase E (2026-09-08) recebe o **mesmo objeto de filtros** da tabela.
+Fonte única: `fn_dashboard_scorecards(p_filters jsonb)` — desde a Fase E (2026-09-08) recebe o **mesmo objeto de filtros** da tabela. ↪️ 29/12 (SESSAO-101): a tela lê `plt_fn_comercial_numeros(p_filters)`, que devolve os mesmos números + a conta de fora.
 
 | Card | Fórmula |
 |---|---|
@@ -141,8 +151,8 @@ Segmentos com mais de 15 compras no período são descartados — a soma das bar
 
 ## ✅ Painel do vendedor — Meus clientes e Meus resultados (SESSAO-83, 23/12/2026)
 
-> [!warning] Regra diferente das telas de cima
-> As métricas do **Painel do vendedor** seguem a regra do dono de 14/12 e 23/12/2026: **não contam cancelados nem devolvidos**. As do Painel de Recompra e do Dashboard comercial (acima) **ainda contam** — os números **não batem** entre as duas telas, e isso é esperado. Banco: [[Banco - Comercial]] (bloco de 23/12/2026).
+> [!note] Mesma regra em todo o Comercial (↪️ 29/12/2026, SESSAO-101)
+> As métricas do **Painel do vendedor** seguem a regra do dono de 14/12 e 23/12/2026: **não contam cancelados nem devolvidos**. Desde a SESSAO-101 ([[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial inteiro fica sem eles|D-880]]) o Painel de Recompra e o Dashboard comercial (acima) seguem a **mesma regra**, escrita uma vez só no banco. O que ainda difere entre as telas é a **pessoa** (aqui pelo CPF/CNPJ; lá pelo telefone) e o "recomprador" (aqui 7 dias; lá 2 pedidos em qualquer intervalo). Banco: [[Banco - Comercial]] (blocos de 23/12 e 29/12/2026).
 
 | Termo | Definição |
 |---|---|

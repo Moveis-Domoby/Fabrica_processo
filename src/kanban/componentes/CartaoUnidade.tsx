@@ -41,6 +41,8 @@ import type { CampoMostrado } from '@/utilitarios/consultas'
 import { prioridadeDe } from '../prioridade'
 import { ChipPrazo, PontoPrioridade } from './MarcasDoCard'
 import { ObservacaoDoItem } from './ObservacaoDoItem'
+import { LinhaDoCorte } from '../corte/LinhaDoCorte'
+import type { Maquina } from '../corte/corte'
 import { GATILHO_DA_PREVIA, PreviaDoAnexo } from '../anexos/PreviaDoAnexo'
 
 /** Os rostos dos responsáveis (até 3 + "+N") — o nome vai no texto acessível. */
@@ -148,6 +150,11 @@ export interface CartaoUnidadeProps {
   aoAbrirCapa?: (card: Card) => void
   /** SESSAO-73: o quadro de um setor de entrada (o PCP) nunca mostra capa. */
   semCapa?: boolean
+  /**
+   * SESSAO-96: a máquina do corte do setor (a CNC ou a SECC) — o card mostra a
+   * linha das chapas dela. Nos outros setores, nula: nada aparece.
+   */
+  maquinaDoCorte?: Maquina | null
 }
 
 /**
@@ -185,6 +192,7 @@ export function CartaoUnidade({
   diasNaColuna,
   aoAbrirCapa,
   semCapa = false,
+  maquinaDoCorte = null,
 }: CartaoUnidadeProps) {
   const galpao = tamanho === 'galpao'
   const kn =
@@ -330,6 +338,8 @@ export function CartaoUnidade({
       {/* SESSAO-50 (bloco A): a observação do item no Tiny, logo abaixo do nome — só
           quando existe (o card sem ela fica como sempre foi). */}
       {card.observacao_item && <ObservacaoDoItem texto={card.observacao_item} tamanho={tamanho} />}
+      {/* SESSAO-96: as chapas do FACTORY nesta máquina — só na SECC e na CNC, só com projeto */}
+      <LinhaDoCorte corte={card.corte} maquina={maquinaDoCorte} tamanho={tamanho} />
       {/* SESSAO-31 (D-125): o vínculo do avulso é só referência — linha pequena. */}
       {avulso && card.vinculo_rotulo && (
         <p className="inline-flex min-w-0 items-center gap-1 text-xs text-texto-suave">

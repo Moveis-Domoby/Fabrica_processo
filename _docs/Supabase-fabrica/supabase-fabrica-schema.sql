@@ -1430,3 +1430,39 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →
 --       "Estoque de peças - troca de etapa" (só o nome). Nada mais muda.)
+-- SESSAO-94 (24/12/2026 — a etiqueta da peça, com o QR abrindo o 3D; ✅ no banco real em 29/12/2026 22:14–22:18, pela fila; numerada depois da 97 e da 99, que entraram antes):
+-- 70. 20261224140000_plt_94_etiquetas.sql  (só estrutura: plt_privado.fn_modelo_versao_das_pecas (a aprovada com peças;
+--       sem ela, a mais nova com peças); a porta plt_fn_etiquetas_pecas(p_card_ids bigint[], p_modelo_id bigint) —
+--       authenticated, uma leitura por impressão, até 100 cards, quem vê o card (fn_pode_ver_card) ou "ver modelos" pelo
+--       modelo; plt_fn_modelo_forma3d recriada da 89 pedindo só cadastro ativo (não mais "ver modelos") e a regra do armário
+--       plt_modelos_forma3d_ler recriada sem o "ver modelos". Nenhum dado; o registro de cada impressão
+--       (pecas_etiquetas_impressas) nasce do uso, pela porta de registro que já existe.)
+-- 69. 20261224135000_plt_94_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs: o catálogo com a chave nova
+--       producao.card.imprimir_etiquetas (Produção › Dentro do card, nível operador) e o recálculo de
+--       plt_usuarios.permissoes_efetivas (a projeção do cargo; só o Admin completo e o dono ganham a chave). Nenhum cargo muda.)
+-- 71. 20261224150000_plt_94_cargos.sql  (DADO, autorizado pelo dono 28/12/2026 21:32 — "Sim, pode seguir": a chave
+--       producao.card.imprimir_etiquetas em todo plt_cargos (tipo cargo, não arquivado, sem modo, sem '*') que tem
+--       producao.quadro.ver ou producao.quadro.ver_todos; só acrescenta; o gatilho do cargo refaz permissoes_efetivas
+--       (extras e tiradas intactos); um cargo_editado por cargo mudado em plt_logs_atividade. Idempotente.)
+-- SESSAO-96 (24/12/2026 — o corte do FACTORY no card da SECC e da CNC; ✅ no ar 30/12/2026 (70 e 71 ligadas pela fila); mais-1 em 29/12: sobe DEPOIS da 93 e da 94):
+-- 70. 20261224160000_plt_96_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs, por cima do da 94: o catálogo com a chave
+--       nova producao.chapas.ligar (Produção › Chapas do corte, nível administrativo) e a das etiquetas da 94; o recálculo de
+--       plt_usuarios.permissoes_efetivas — DADO autorizado pelo dono em 28/12/2026 21:32, "Sim, pode seguir": só os
+--       administradores ganham a chave nova; nenhum cargo muda.)
+-- 71. 20261224170000_plt_96_cortes.sql  (só estrutura: o escopo `cortes` em plt_chaves_api_escopo_ck; seis tabelas novas
+--       plt_corte_projetos, plt_corte_versoes, plt_corte_chapas, plt_corte_fatos (nunca se apaga), plt_corte_ligacoes e
+--       plt_corte_moveis, com as guardas e as projeções por gatilho; plt_privado.fn_espiao_tabelas recriada DA 93 (a das
+--       peças) com as seis a mais; as portas da API (plt_fn_corte_*, só service_role) e as da tela (plt_fn_chapas_lista,
+--       plt_fn_chapas_projeto, plt_fn_chapa_marcar, plt_fn_corte_ligar/desligar, plt_fn_cortes_fora, plt_fn_card_corte…);
+--       plt_privado.fn_quadro_cards recriada da 20261211320000 com a chave `corte`; o armário privado plt-cortes com a regra
+--       de leitura. Nenhum dado: os projetos entram depois pelo roteiro do PC — autorizado pelo dono em 23/12, 23:18.)
+-- SESSAO-101 (29/12/2026 — o Comercial sem cancelados nem devolvidos; ✅ no banco real em 30/12/2026 19:44, pela fila):
+-- 72. 20261229100000_plt_101_comercial_sem_cancelados.sql  (a regra única plt_privado.fn_estado_da_venda (venda / cancelado /
+--       devolvido), usada também pelo Painel do vendedor (fn_vv_de); coluna nova plt_comercial_vendas.estado (com checagem e
+--       índice parcial dos de fora — nenhuma linha sai da venda pronta, o disparo continua vendo tudo); as contas prontas
+--       (mês, itens do mês, clientes, ordem da compra, "Menos comprados") somam só venda; o gatilho de pedidos ouve a situação
+--       e os marcadores; 9 portas do Comercial recriadas com a marca RECRIADA DEPOIS DA TROCA (SESSAO-101), mesma forma;
+--       duas portas novas plt_fn_comercial_numeros(jsonb) e plt_fn_comercial_vendas_cliente(text[],text,text), authenticated,
+--       perguntam ao motor; vw_clientes_consolidados só com venda. DADO autorizado pelo dono em 29/12/2026 18:41 ("Sim,
+--       mande"): o estado marcado em cada venda pronta e as contas prontas recalculadas (fn_comercial_reconstruir e
+--       fn_comercial_cat_reconstruir no fim). Nada em pedidos, clientes, pedido_itens, listas de disparo ou Painel do vendedor.)
