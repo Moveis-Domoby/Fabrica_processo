@@ -20,9 +20,9 @@ export function LegendaDosSetores() {
       </span>
       <span className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
         {setores.map((s) => (
-          <span key={s.id} className="inline-flex items-center gap-1.5">
-            <BolinhaDoSetor cor={s.cor} />
-            <span className="truncate">{nomeDoLugar(s.nome)}</span>
+          <span key={s.id} className="inline-flex items-start gap-1.5">
+            <BolinhaDoSetor cor={s.cor} className="mt-0.5" />
+            <span className="min-w-0 break-words">{nomeDoLugar(s.nome)}</span>
           </span>
         ))}
       </span>
