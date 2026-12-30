@@ -12,6 +12,7 @@ tags: [mapa, moc, sessoes, handoffs]
 ## Sessões (a mais nova primeiro)
 
 - **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] · [[SESSAO-98|diário]] — 📦 no ramo
+- **97** · [[SESSAO-97 - Saldo do Tiny Quantidade Invalida]] · [[handoff_2026_12_28_sessao97_saldo_do_tiny_quantidade_invalida|handoff]] · [[SESSAO-97|diário]] — ✅ no ar
 - **91** · [[SESSAO-91 - Nao Avisar So com Motivo]] · [[handoff_2026_12_23_sessao91_nao_avisar_com_motivo|handoff]] · [[SESSAO-91|diário]] — 📦 no ramo
 - **86** · [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[handoff_2026_12_18_sessao86_aviso_urgente|handoff]] · [[SESSAO-86|diário]] — ✅ no ar (22/12)
 - **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] · [[SESSAO-76c|diário]] — ✅ no ar 14/12
