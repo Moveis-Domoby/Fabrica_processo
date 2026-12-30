@@ -159,13 +159,16 @@ export const TELAS: readonly Tela[] = [
   { rota: '/comercial/listas', permissao: ['comercial.listas.ver'], menu: { grupo: 'comercial', rotulo: 'Listas de disparo' } },
   { rota: '/comercial/listas/:id', permissao: ['comercial.listas.ver'] },
 
-  { rota: '/dashboards/meu-desempenho', permissao: ['dashboards.meu_desempenho.ver'], menu: { grupo: 'dashboards', rotulo: 'Meu desempenho' } },
-  { rota: '/dashboards/tempos-por-pessoa', permissao: ['dashboards.tempos_pessoas.ver', 'dashboards.tempos_pessoas.ver_todos'], menu: { grupo: 'dashboards', rotulo: 'Tempos por pessoa' } },
-  { rota: '/dashboards/tempos-de-producao', permissao: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor'], menu: { grupo: 'dashboards', rotulo: 'Tempos de produção' } },
-  { rota: '/dashboards/tempo-por-setor', permissao: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor'] },
+  // ↪️ SESSAO-98 (o dono, 28/12): os Dashboards com três telas, nesta ordem. "Tempos por
+  // pessoa" virou a aba Presença e a lista de "Pessoas" a aba Execuções de Tempos de
+  // produção — que abre para quem tem a permissão de qualquer uma das partes (cada aba
+  // some para quem não tem a dela); "Meu desempenho" virou aba de Meus afazeres;
+  // "Qualidade" saiu (está em Motivos). Os endereços antigos redirecionam (enderecosAntigos.ts).
   { rota: '/dashboards/visao-do-dia', permissao: ['dashboards.visao_do_dia.ver'], menu: { grupo: 'dashboards', rotulo: 'Visão do dia' } },
-  { rota: '/dashboards/pessoas', permissao: ['dashboards.pessoas.ver'], menu: { grupo: 'dashboards', rotulo: 'Pessoas' } },
-  { rota: '/dashboards/qualidade', permissao: ['dashboards.qualidade.ver'], menu: { grupo: 'dashboards', rotulo: 'Qualidade' } },
+  { rota: '/dashboards/tempos-de-producao',
+    permissao: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor', 'dashboards.tempos_pessoas.ver', 'dashboards.tempos_pessoas.ver_todos', 'dashboards.pessoas.ver'],
+    menu: { grupo: 'dashboards', rotulo: 'Tempos de produção' } },
+  { rota: '/dashboards/tempo-por-setor', permissao: ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor'] },
   { rota: '/dashboards/motivos', permissao: ['dashboards.motivos.ver'], menu: { grupo: 'dashboards', rotulo: 'Motivos' } },
   { rota: '/dashboards/modo-tv', permissao: ['modos.tv.abrir'] },
 

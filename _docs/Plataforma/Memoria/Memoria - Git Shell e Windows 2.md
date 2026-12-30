@@ -162,3 +162,10 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-24] **A-401** (Claude Code, SESSAO-94 r2, fila) · **Permissão nova na bateria inteira: a pessoa criada no meio dela nasce com a chave como "tirada".** A conversão antiga (só da bateria; o banco de verdade a apagou na SESSAO-81) converte quem nasce no meio da bateria pelo retrato de "hoje" — e "hoje" não tem a chave nova. No bloco sozinho passa; na bateria inteira, a porta recusa. **Como fazer:** dar a chave pelo cargo **depois** de ligar a pessoa ao setor (o gesto roda a conversão de novo) e zerar os ajustes da pessoa de teste (`permissoes_extra`/`permissoes_tiradas`), recalculando a conta pronta com `plt_privado.fn_permissoes_calcular`. Antes de suspeitar do motor, imprima a conta da pessoa (extra, tirada, cargo) na falha.
 
+### E-530
+
+- [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.
+
+### E-531
+
+- [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.

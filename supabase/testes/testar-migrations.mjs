@@ -29223,6 +29223,10 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-94 · a etiqueta da peça: a porta das etiquetas (a ordem, cada versão uma vez, o sem etiqueta, quem vê o card, pelo modelo), o 3D para quem está logado (a porta e o armário) e o ensaio ×100 de 1, 30 e 100 cards
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-94-etiquetas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-97 · o saldo do Tiny sem "quantidade inválida": os 6 casos de 28/12 viram entrada, balanço e saída iguais a antes, a varredura de combinações, o nome do aviso
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total

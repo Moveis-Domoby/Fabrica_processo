@@ -5,17 +5,20 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
+  ListOrdered,
   Search,
   Settings2,
   Sofa,
   Tv,
+  UserRoundCheck,
   Users,
   X,
 } from 'lucide-react'
 import { Abas, Botao, Campo, Modal, Selecao, type Aba } from '@/componentes/ui'
 import { CabecalhoDaTela } from '@/componentes/CabecalhoDaTela'
 import { useSessao } from '@/autenticacao/sessao-contexto'
-import { pode } from '@/permissoes/motor'
+import { pode, podeAlguma } from '@/permissoes/motor'
+import { useRegistrarAba } from '@/navegacao/registrarAba'
 import { buscarSetores } from '@/kanban/api'
 import { useAoVivo } from '@/lib/aoVivo'
 import { FiltroPill } from '@/dashboards/componentes/Filtros'
@@ -32,6 +35,22 @@ import { Interruptor } from '@/paginas/controleTempo/comum'
 import { Carregando } from './tempos/comum'
 
 type AbaTempos = 'dia' | 'periodo' | 'moveis' | 'pessoas' | 'conferir'
+/**
+ * SESSAO-98 (o dono, 28/12): as telas "Tempos por pessoa" e a lista de execuções de
+ * "Pessoas" viraram abas daqui. Elas não usam os filtros de cima (setor, pessoa, móvel,
+ * período): cada uma tem os filtros de antes, dentro dela.
+ */
+type AbaDeFora = 'presenca' | 'execucoes'
+type AbaDaTela = AbaTempos | AbaDeFora
+const ABAS_DE_FORA: readonly string[] = ['presenca', 'execucoes']
+/** O que mora no endereço de cada lado (trocar de lado limpa o do outro: os dois usam `setor`). */
+const PARAMETROS_DOS_TEMPOS = ['setor', 'p', 'de', 'ate', 'pessoa', 'modelo', 'historico']
+const PARAMETROS_DAS_EXECUCOES = ['setor', 'dias', 'v', 'tempo']
+
+/** As permissões de cada parte (a tela abre com qualquer uma — permissoes/telas.ts). */
+const PERMISSOES_DOS_TEMPOS = ['dashboards.tempos_producao.ver', 'dashboards.tempos_producao.ver_setor']
+const PERMISSOES_DA_PRESENCA = ['dashboards.tempos_pessoas.ver', 'dashboards.tempos_pessoas.ver_todos']
+const PERMISSOES_DAS_EXECUCOES = ['dashboards.pessoas.ver']
 
 export interface PropsAba {
   filtros: FiltrosTempos
@@ -50,6 +69,13 @@ const PAINEIS: Record<AbaTempos, ComponentType<PropsAba>> = {
   pessoas: pedaco(() => import('./tempos/AbaMontadores'), 'AbaMontadores'),
   conferir: pedaco(() => import('./tempos/AbaConferir'), 'AbaConferir'),
 }
+
+// SESSAO-98: as abas que vieram de outras telas — pedaço próprio cada uma, baixado
+// (e lido) só quando a aba abre.
+const AbaPresenca = lazy(() => import('./tempos/AbaPresenca').then((m) => ({ default: m.AbaPresenca })))
+const AbaExecucoes = lazy(() =>
+  import('./tempos/AbaExecucoes').then((m) => ({ default: m.AbaExecucoes })),
+)
 
 // SESSAO-47 (Bloco C): a janela "Configurar painel" (só o admin) — o código e a
 // leitura dela só chegam no clique (Lei §3/§9).
@@ -90,6 +116,11 @@ function lembrarSetor(id: number) {
  */
 export function TemposProducao() {
   const { perfil, carregando } = useSessao()
+  // SESSAO-98: a tela abre para quem vê os tempos, a presença ou as execuções; cada
+  // aba some para quem não tem a permissão dela.
+  const veTempos = podeAlguma(perfil, PERMISSOES_DOS_TEMPOS)
+  const vePresenca = podeAlguma(perfil, PERMISSOES_DA_PRESENCA)
+  const veExecucoes = podeAlguma(perfil, PERMISSOES_DAS_EXECUCOES)
   const veOSetor = pode(perfil, 'dashboards.tempos_producao.ver_setor')
   const confere = veOSetor && pode(perfil, 'configuracoes.tempo.decidir')
   const cliente = useQueryClient()
@@ -101,7 +132,10 @@ export function TemposProducao() {
 
   // A abertura: só com o endereço "limpo". O banco de antes não tem a porta — a
   // chamada falha e a tela abre como sempre abriu (aba Dia, o setor lembrado).
-  const enderecoLimpo = !parametros.has('aba') && !parametros.has('setor') && !parametros.has('p')
+  // SESSAO-98: quem não vê os tempos (só a presença ou as execuções) não passa pela
+  // abertura — a tela abre direto na aba dele.
+  const enderecoLimpo =
+    veTempos && !parametros.has('aba') && !parametros.has('setor') && !parametros.has('p')
   const abertura = useQuery({
     queryKey: CHAVE_DA_ABERTURA,
     queryFn: () => abrirTempos(setorLembrado(), hojeNaFabrica()),
@@ -157,10 +191,48 @@ export function TemposProducao() {
       null
     )
   }, [producao, pedidoSetor])
+
+  const ehMontagem = setor ? /montagem/i.test(setor.nome) : true
+  const abas: Aba<AbaDaTela>[] = [
+    ...(veTempos
+      ? [
+          { valor: 'dia' as const, rotulo: 'Dia', icone: <CalendarDays aria-hidden /> },
+          { valor: 'periodo' as const, rotulo: 'Período', icone: <CalendarRange aria-hidden /> },
+          { valor: 'moveis' as const, rotulo: 'Móveis', icone: <Sofa aria-hidden /> },
+          {
+            valor: 'pessoas' as const,
+            rotulo: ehMontagem ? 'Montadores' : 'Pessoas',
+            icone: <Users aria-hidden />,
+          },
+        ]
+      : []),
+    ...(vePresenca
+      ? [{ valor: 'presenca' as const, rotulo: 'Presença', icone: <UserRoundCheck aria-hidden /> }]
+      : []),
+    ...(veExecucoes
+      ? [{ valor: 'execucoes' as const, rotulo: 'Execuções', icone: <ListOrdered aria-hidden /> }]
+      : []),
+    ...(veTempos && confere
+      ? [
+          {
+            valor: 'conferir' as const,
+            rotulo: conferirN !== null ? `Conferir (${conferirN})` : 'Conferir',
+            icone: <ClipboardCheck aria-hidden />,
+          },
+        ]
+      : []),
+  ]
+  const abaPadrao: AbaDaTela = veTempos ? 'dia' : vePresenca ? 'presenca' : 'execucoes'
+  const pedida = parametros.get('aba')
+  const aba = abas.find((a) => a.valor === pedida)?.valor ?? abaPadrao
+  const ehDeFora = ABAS_DE_FORA.includes(aba)
+  useRegistrarAba('/dashboards/tempos-de-producao', ehDeFora ? aba : null)
+
   useEffect(() => {
     // durante a abertura o setor ainda é um palpite — só o que abriu é lembrado
-    if (setor && !abrindo) lembrarSetor(setor.id)
-  }, [setor, abrindo])
+    // (SESSAO-98: nas abas de fora, `setor` no endereço é o filtro das execuções)
+    if (setor && !abrindo && !ehDeFora) lembrarSetor(setor.id)
+  }, [setor, abrindo, ehDeFora])
 
   const hoje = hojeNaFabrica()
   const chavePeriodo: ChavePeriodo = ehChavePeriodo(parametros.get('p'))
@@ -183,34 +255,29 @@ export function TemposProducao() {
   // SESSAO-47: é por este mesmo canal que a configuração nova do painel chega
   // (o salvar avisa os setores) — a aba relê a porta dela, que traz o painel.
   useAoVivo(setor ? `setor_${setor.id}` : 'tempos', [['tempos-producao']], {
-    ligado: setor !== null && !abrindo,
+    ligado: setor !== null && !abrindo && !ehDeFora,
     esperaMs: 1_500,
     espalharMs: 3_000,
   })
 
-  const ehMontagem = setor ? /montagem/i.test(setor.nome) : true
-  const abas: Aba<AbaTempos>[] = [
-    { valor: 'dia', rotulo: 'Dia', icone: <CalendarDays aria-hidden /> },
-    { valor: 'periodo', rotulo: 'Período', icone: <CalendarRange aria-hidden /> },
-    { valor: 'moveis', rotulo: 'Móveis', icone: <Sofa aria-hidden /> },
-    {
-      valor: 'pessoas',
-      rotulo: ehMontagem ? 'Montadores' : 'Pessoas',
-      icone: <Users aria-hidden />,
-    },
-    ...(confere
-      ? [
-          {
-            valor: 'conferir' as const,
-            rotulo: conferirN !== null ? `Conferir (${conferirN})` : 'Conferir',
-            icone: <ClipboardCheck aria-hidden />,
-          },
-        ]
-      : []),
-  ]
-  const pedida = parametros.get('aba')
-  const aba = abas.find((a) => a.valor === pedida)?.valor ?? 'dia'
-  const Painel = PAINEIS[aba]
+
+  /**
+   * SESSAO-98: trocar de aba. Dentro dos tempos, como sempre (a aba Dia não vai no
+   * endereço). Trocando de lado (tempos ↔ Presença ↔ Execuções), o endereço leva só
+   * a aba — o `setor` de um lado não serve ao outro — e a aba Dia vai escrita (para
+   * não disparar de novo a abertura, que escolheria a aba sozinha).
+   */
+  function trocarAba(valor: AbaDaTela) {
+    const mesmoLado = !ABAS_DE_FORA.includes(valor) && !ehDeFora
+    if (mesmoLado) {
+      mudar({ aba: valor === 'dia' ? null : valor })
+      return
+    }
+    const novos = new URLSearchParams(parametros)
+    for (const k of [...PARAMETROS_DOS_TEMPOS, ...PARAMETROS_DAS_EXECUCOES]) novos.delete(k)
+    novos.set('aba', valor)
+    setParametros(novos, { replace: true })
+  }
 
   function mudar(trocas: Record<string, string | null>) {
     const novos = new URLSearchParams(parametros)
@@ -235,6 +302,8 @@ export function TemposProducao() {
           <>
             Quanto tempo cada móvel levou no setor, com o expediente, o almoço e as pausas
             descontados — o mesmo tempo do card. {veOSetor ? '' : 'Você vê o que você montou.'}
+            {vePresenca && ' Na aba Presença, o tempo de cada pessoa em produção, ausente e fora de setor.'}
+            {veExecucoes && ' Na aba Execuções, cada execução do período, com quem fez e o tempo.'}
           </>
         }
       >
@@ -253,7 +322,7 @@ export function TemposProducao() {
             icone={<Tv aria-hidden />}
             onClick={() =>
               window.open(
-                `/dashboards/modo-tv${setor && !abrindo ? `?setor=${setor.id}` : ''}`,
+                `/dashboards/modo-tv${setor && !abrindo && !ehDeFora ? `?setor=${setor.id}` : ''}`,
                 '_blank',
                 'noopener',
               )
@@ -266,7 +335,7 @@ export function TemposProducao() {
       {configura && configurando && (
         <Suspense fallback={null}>
           <ConfigurarPainel
-            setorAtual={abrindo ? null : (setor?.id ?? null)}
+            setorAtual={abrindo || ehDeFora ? null : (setor?.id ?? null)}
             aoFechar={() => setConfigurando(false)}
           />
         </Suspense>
@@ -287,7 +356,9 @@ export function TemposProducao() {
     <div className="flex flex-col gap-4">
       {cabecalho}
 
-      {/* os filtros numa linha acima de tudo (regra 6 das dashboards) */}
+      {/* os filtros numa linha acima de tudo (regra 6 das dashboards) — SESSAO-98: só nas
+          abas dos tempos; Presença e Execuções têm os filtros delas */}
+      {!ehDeFora && (
       <div className="flex flex-col gap-3 rounded-dm-lg border border-borda bg-superficie p-3 sm:p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-60">
@@ -361,13 +432,14 @@ export function TemposProducao() {
           </div>
         )}
       </div>
+      )}
 
       <Abas
         rotulo="Partes dos tempos de produção"
         idBase="tempos-producao"
         abas={abas}
         valor={aba}
-        aoMudar={(valor) => mudar({ aba: valor === 'dia' ? null : valor })}
+        aoMudar={trocarAba}
       />
 
       <div
@@ -375,16 +447,24 @@ export function TemposProducao() {
         id="tempos-producao-painel"
         aria-labelledby={`tempos-producao-aba-${aba}`}
       >
-        {!filtros ? (
+        {aba === 'presenca' ? (
+          <Suspense fallback={<Carregando />}>
+            <AbaPresenca />
+          </Suspense>
+        ) : aba === 'execucoes' ? (
+          <Suspense fallback={<Carregando />}>
+            <AbaExecucoes />
+          </Suspense>
+        ) : !filtros ? (
           <p className="text-sm text-texto-suave">Nenhum setor de produção cadastrado.</p>
         ) : (
           <Suspense fallback={<Carregando />}>
-            <Painel filtros={filtros} aoContador={setConferirN} />
+            <PainelDosTempos aba={aba} filtros={filtros} aoContador={setConferirN} />
           </Suspense>
         )}
       </div>
 
-      {setor && (
+      {setor && !ehDeFora && (
         <EscolherOpcao
           tipo={escolher}
           setorId={setor.id}
@@ -398,6 +478,12 @@ export function TemposProducao() {
       )}
     </div>
   )
+}
+
+/** O painel de uma aba dos tempos (o pedaço dela). */
+function PainelDosTempos({ aba, ...props }: PropsAba & { aba: AbaTempos }) {
+  const Painel = PAINEIS[aba]
+  return <Painel {...props} />
 }
 
 function FiltroEscolhido({
