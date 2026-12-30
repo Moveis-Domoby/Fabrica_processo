@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type { DesenhoDoProjeto } from '../../../supabase/functions/_shared/projeto-factory.ts'
-import type { Maquina } from './corte'
+import type { Maquina, MotivoEncerrado } from './corte'
 
 /**
  * SESSAO-96 · a camada de dados das chapas do FACTORY. Cada tela pede só o que
@@ -23,6 +23,8 @@ export interface ProjetoDaLista {
   materiais: string[]
   pedidos: number[]
   plano_mudou: number
+  /** SESSAO-96c: o projeto de pedido encerrado (o motivo) — nulo = aberto. */
+  encerrado: MotivoEncerrado | null
 }
 
 export interface ListaDeChapas {
@@ -69,7 +71,7 @@ export interface ChapaDoProjeto {
 }
 
 export interface DetalheDoProjeto {
-  projeto: { id: number; codigo: string; nome: string; tipo: 'pedido' | 'minimarcenaria'; pasta: string | null; recebido_em: string }
+  projeto: { id: number; codigo: string; nome: string; tipo: 'pedido' | 'minimarcenaria'; pasta: string | null; recebido_em: string; encerrado: MotivoEncerrado | null }
   versao: { id: number; versao: number; recebida_em: string; arquivo_hora: string | null; arquivo: string; tempo_total_s: number | null; aferido: boolean | null }
   chapas: ChapaDoProjeto[]
   plano_mudou: number
@@ -157,6 +159,7 @@ export interface CorteDoCard {
     pelo_nome: boolean
     so_dele: boolean
     plano_mudou: number
+    encerrado: MotivoEncerrado | null
     moveis_a_mais: number
     chapas: (Pick<ChapaDoProjeto, 'id' | 'maquina' | 'ordem' | 'numero' | 'material' | 'espessura' | 'sobra' | 'pecas' | 'tempo_s' | 'cortada_em' | 'cortada_por'>)[]
   }[]

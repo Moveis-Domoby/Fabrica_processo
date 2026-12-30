@@ -12,7 +12,7 @@ import {
   Undo2,
   Unlink,
 } from 'lucide-react'
-import { Abas, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
+import { Abas, BadgeEstado, Botao, Campo, Modal, Selecao, useNotificacao } from '@/componentes/ui'
 import { ouvirCanal } from '@/chat/canais'
 import { cn } from '@/lib/cn'
 import { ModalPinOperador } from '@/tablet/ModalPinOperador'
@@ -34,7 +34,16 @@ import {
   type DetalheDoProjeto,
   type ProjetoDaLista,
 } from './api'
-import { NOME_DA_MAQUINA, avisoDoPlano, medidaDaChapa, minutos, type Maquina } from './corte'
+import {
+  NOME_DA_MAQUINA,
+  ROTULO_SEM_MARCA,
+  SELO_ENCERRADO,
+  avisoDoPlano,
+  medidaDaChapa,
+  minutos,
+  type Maquina,
+  type MotivoEncerrado,
+} from './corte'
 import { DesenhoDaChapa } from './DesenhoDaChapa'
 
 /**
@@ -226,6 +235,7 @@ export function PainelChapas({ maquina, setorId, modoTablet, aberto, aoFechar }:
           {chapa && (
             <ChapaNaTela
               chapa={chapa}
+              encerrado={detalhe.data?.projeto.encerrado ?? null}
               desenho={desenhoDaChapa}
               pecas={desenho.data?.pecas ?? {}}
               carregandoDesenho={desenho.isLoading}
@@ -312,12 +322,14 @@ function ListaDaMaquina(props: {
               checked={props.cortados}
               onChange={(e) => props.aoMudarCortados(e.target.checked)}
             />
-            Mostrar também os já cortados
+            Mostrar também os já cortados e os de pedido encerrado
           </label>
           {props.carregando && <p className="text-texto-suave">Carregando as chapas…</p>}
           {props.erro && <p className="text-danificado-texto">{props.erro.message}</p>}
           {!props.carregando && !props.erro && props.projetos.length === 0 && (
-            <p className="text-texto-suave">Nenhum projeto com chapa a cortar na {nome}.</p>
+            <p className="text-texto-suave">
+              {props.cortados ? `Nenhum projeto de corte na ${nome}.` : `Nenhum projeto com chapa a cortar na ${nome}.`}
+            </p>
           )}
           <ul className="grid gap-3 sm:grid-cols-2">
             {props.projetos.map((p) => (
@@ -330,16 +342,24 @@ function ListaDaMaquina(props: {
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-marca text-lg font-semibold text-texto">{p.nome}</span>
                     {p.tipo === 'minimarcenaria' && <SeloMini />}
+                    {p.encerrado && <SeloEncerrado motivo={p.encerrado} />}
                   </span>
                   {p.pedidos.length > 0 && (
                     <span className="text-sm text-texto-suave">
                       {p.pedidos.length === 1 ? 'Pedido' : 'Pedidos'} {p.pedidos.join(', ')}
                     </span>
                   )}
-                  <span className="text-base text-texto tabular-nums">
-                    <strong>{p.cortadas}</strong> de <strong>{p.chapas}</strong> {p.chapas === 1 ? 'chapa' : 'chapas'} ·{' '}
-                    {minutos(p.falta_s)} previstos {p.cortadas > 0 ? 'para o que falta' : ''}
-                  </span>
+                  {p.encerrado ? (
+                    <span className="text-base text-texto tabular-nums">
+                      <strong>{p.cortadas}</strong> de <strong>{p.chapas}</strong> {p.chapas === 1 ? 'chapa cortada' : 'chapas cortadas'}
+                      {p.chapas - p.cortadas > 0 ? ` · ${p.chapas - p.cortadas} sem registro de corte` : ''}
+                    </span>
+                  ) : (
+                    <span className="text-base text-texto tabular-nums">
+                      <strong>{p.cortadas}</strong> de <strong>{p.chapas}</strong> {p.chapas === 1 ? 'chapa' : 'chapas'} ·{' '}
+                      {minutos(p.falta_s)} previstos {p.cortadas > 0 ? 'para o que falta' : ''}
+                    </span>
+                  )}
                   <span className="text-sm text-texto-suave">{p.materiais.map(nomeDoMaterial).join(' · ')}</span>
                   {p.plano_mudou > 0 && <AvisoPlano n={p.plano_mudou} compacto />}
                 </button>
@@ -363,6 +383,11 @@ function SeloMini() {
       Minimarcenaria
     </span>
   )
+}
+
+/** SESSAO-96c: o projeto de pedido encerrado — o motivo, com ícone e texto (nunca só cor). */
+function SeloEncerrado({ motivo }: { motivo: MotivoEncerrado }) {
+  return <BadgeEstado estado="informativo" tamanho="sm" rotulo={SELO_ENCERRADO[motivo]} />
 }
 
 function AvisoPlano({ n, compacto = false }: { n: number; compacto?: boolean }) {
@@ -396,10 +421,12 @@ function DetalheDoProjetoNaTela(props: {
   if (props.erro) return <p className="text-danificado-texto">{props.erro.message}</p>
   if (!d) return null
   const faltam = d.chapas.filter((c) => !c.cortada_em).length
+  const encerrado = d.projeto.encerrado
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         {d.projeto.tipo === 'minimarcenaria' && <SeloMini />}
+        {encerrado && <SeloEncerrado motivo={encerrado} />}
         <span className="text-sm text-texto-suave">
           Projeto {d.projeto.codigo} do FACTORY · versão {d.versao.versao} · chegou em{' '}
           {new Date(d.versao.recebida_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
@@ -415,7 +442,12 @@ function DetalheDoProjetoNaTela(props: {
       )}
       {d.projeto.tipo === 'pedido' && <PedidosDoProjeto dados={d} aoMudou={props.aoMudou} />}
       <p className="text-base text-texto">
-        {faltam === 0 ? (
+        {encerrado && faltam > 0 ? (
+          <>
+            O pedido está encerrado: <strong>{faltam}</strong> de {d.chapas.length} {d.chapas.length === 1 ? 'chapa' : 'chapas'} sem
+            registro de corte. Se quiser acertar a história, toque numa chapa e marque.
+          </>
+        ) : faltam === 0 ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-perfeito-texto">
             <CheckCircle2 aria-hidden className="size-5" /> Todas as chapas cortadas
           </span>
@@ -454,7 +486,7 @@ function DetalheDoProjetoNaTela(props: {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-sm text-texto-suave">
-                  <Scissors aria-hidden className="size-4" /> A cortar
+                  <Scissors aria-hidden className="size-4" /> {ROTULO_SEM_MARCA[encerrado ? 'sem_registro' : 'a_cortar']}
                 </span>
               )}
             </button>
@@ -576,6 +608,7 @@ function PedidosDoProjeto({ dados: d, aoMudou }: { dados: DetalheDoProjeto; aoMu
 
 function ChapaNaTela(props: {
   chapa: ChapaDoProjeto
+  encerrado: MotivoEncerrado | null
   desenho: Parameters<typeof DesenhoDaChapa>[0]['chapa'] | null
   pecas: Parameters<typeof DesenhoDaChapa>[0]['pecas']
   carregandoDesenho: boolean
@@ -620,9 +653,16 @@ function ChapaNaTela(props: {
           </Botao>
         </div>
       ) : (
-        <Botao tamanho="galpao" icone={<Scissors />} disabled={props.pendente} onClick={() => props.aoMarcar(true)} className="w-full sm:w-auto">
-          Chapa cortada
-        </Botao>
+        <div className="flex flex-col gap-2">
+          {props.encerrado && (
+            <p className="text-sm text-texto-suave">
+              {SELO_ENCERRADO[props.encerrado]}: esta chapa está sem registro de corte. Marque só se ela foi cortada.
+            </p>
+          )}
+          <Botao tamanho="galpao" icone={<Scissors />} disabled={props.pendente} onClick={() => props.aoMarcar(true)} className="w-full sm:w-auto">
+            Chapa cortada
+          </Botao>
+        </div>
       )}
     </div>
   )
