@@ -9,14 +9,14 @@
 --
 -- Só ESTRUTURA (nenhuma linha que já existe muda; nenhuma chapa, nenhum fato gravado):
 --   1 · a regra única, numa visão: plt_privado.vw_corte_encerrado (o projeto e o motivo;
---       nulo = aberto) — D-813 ⏳;
+--       nulo = aberto) — D-890 ⏳;
 --   2 · plt_fn_chapas_lista (a lista, a próxima página e a ocupação) recriada da versão
 --       viva (20261224170000) — o encerrado sai da lista "a cortar" e da ocupação; com o
 --       filtro ligado ("os já cortados e os de pedido encerrado") aparece, com o motivo;
 --   3 · plt_fn_chapas_projeto e plt_fn_card_corte (o detalhe e o bloco da janela do card)
 --       recriadas da versão viva com a chave `encerrado` (o motivo, ou nulo).
 --
--- A REGRA (D-813 ⏳). Um pedido ligado está ENCERRADO, nesta ordem:
+-- A REGRA (D-890 ⏳). Um pedido ligado está ENCERRADO, nesta ordem:
 --   1. tem peça viva (card de unidade não concluído, não cancelado e não arquivado) → ABERTO,
 --      mesmo entregue (a troca e a reposição: a peça nova precisa de corte);
 --   2. Entregue (no Tiny ou a entrega registrada aqui) → encerrado, "entregue";
@@ -69,6 +69,7 @@ select p.id as projeto_id,
                                  and c.espiao is not distinct from p.espiao) then 'concluido'
                  -- 4 · o resto (no PCP, liberado em parte…): aberto
                end as motivo
+        offset 0  -- calcula UMA vez por pedido (sem isto o planejador repete o CASE em cada bool_or)
       ) e
      where p.tipo = 'pedido'
        and l.projeto_id = p.id and l.desligado_em is null
@@ -76,7 +77,7 @@ select p.id as projeto_id,
   ) s;
 revoke all on plt_privado.vw_corte_encerrado from public, anon, authenticated;
 comment on view plt_privado.vw_corte_encerrado is
-  'SESSAO-96c (D-813 ⏳): a regra ÚNICA de quando o projeto de corte se encerra. motivo = entregue | cancelado | concluido; nulo = aberto (a chapa sem marca está "a cortar"). Lida pela lista, a próxima página, a ocupação, o detalhe e o bloco do card. Nada é marcado como cortado: a chapa sem marca do encerrado é "sem registro de corte".';
+  'SESSAO-96c (D-890 ⏳): a regra ÚNICA de quando o projeto de corte se encerra. motivo = entregue | cancelado | concluido; nulo = aberto (a chapa sem marca está "a cortar"). Lida pela lista, a próxima página, a ocupação, o detalhe e o bloco do card. Nada é marcado como cortado: a chapa sem marca do encerrado é "sem registro de corte".';
 
 -- ------------------------------------------------- 2 · a lista (recriada da 20261224170000)
 -- A lista da tela "Chapas" de uma máquina: os projetos com chapa a cortar (os nossos e os
@@ -97,6 +98,7 @@ declare
   v_linhas jsonb;
   v_ult    record;
   v_ocup   jsonb;
+  v_fechados bigint[];
 begin
   if p_maquina not in ('cnc', 'sec') then
     raise exception 'Máquina desconhecida.' using errcode = 'check_violation';
@@ -104,20 +106,24 @@ begin
   if not plt_privado.fn_corte_pode_ver(p_maquina) then
     raise exception 'Você não vê as chapas desta máquina.' using errcode = 'insufficient_privilege';
   end if;
+  -- a regra (a visão) UMA vez por chamada: os projetos de pedido encerrados
+  v_fechados := array(select e.projeto_id from plt_privado.vw_corte_encerrado e
+                       join public.plt_corte_projetos p on p.id = e.projeto_id
+                      where e.motivo is not null and p.situacao = 'dentro' and p.tipo = 'pedido'
+                        and (p.espiao is null or p.espiao = plt_privado.fn_espiao_atual()));
   with base as (
-    select p.id, p.codigo, p.nome, p.tipo, p.recebido_em, p.versao_atual_id, e.motivo as encerrado,
+    select p.id, p.codigo, p.nome, p.tipo, p.recebido_em, p.versao_atual_id,
            count(c.id) as total, count(c.id) filter (where c.cortada_em is not null) as cortadas,
            coalesce(sum(c.tempo_s) filter (where c.cortada_em is null), 0) as falta_s,
            coalesce(sum(c.tempo_s), 0) as tempo_s,
            array_agg(distinct c.material) as materiais
       from public.plt_corte_projetos p
-      join plt_privado.vw_corte_encerrado e on e.projeto_id = p.id
       join public.plt_corte_chapas c on c.versao_id = p.versao_atual_id and c.maquina = p_maquina
                                     and (c.espiao is null or c.espiao = plt_privado.fn_espiao_atual())
      where p.situacao = 'dentro' and (p.espiao is null or p.espiao = plt_privado.fn_espiao_atual())
-       and (p_incluir_cortados or e.motivo is null)
+       and (p_incluir_cortados or p.id <> all (v_fechados))
        and (p_cursor_em is null or (p.recebido_em, p.id) < (p_cursor_em, p_cursor_id))
-     group by p.id, e.motivo
+     group by p.id
     having p_incluir_cortados or count(c.id) filter (where c.cortada_em is null) > 0
      order by p.recebido_em desc, p.id desc
      limit v_n + 1
@@ -132,7 +138,8 @@ begin
                         where l.projeto_id = b.id and l.desligado_em is null
                           and (l.espiao is null or l.espiao = plt_privado.fn_espiao_atual())),
            'plano_mudou', plt_privado.fn_corte_plano_mudou(b.id),
-           'encerrado', b.encerrado)
+           'encerrado', case when b.id = any (v_fechados)
+                             then (select e.motivo from plt_privado.vw_corte_encerrado e where e.projeto_id = b.id) end)
            order by b.recebido_em desc, b.id desc), '[]'::jsonb)
     into v_linhas
     from (select * from base order by recebido_em desc, id desc limit v_n) b;
@@ -140,11 +147,10 @@ begin
   select x.recebido_em, x.id into v_ult
     from (select p.id, p.recebido_em
             from public.plt_corte_projetos p
-            join plt_privado.vw_corte_encerrado e on e.projeto_id = p.id
             join public.plt_corte_chapas c on c.versao_id = p.versao_atual_id and c.maquina = p_maquina
                                           and (c.espiao is null or c.espiao = plt_privado.fn_espiao_atual())
            where p.situacao = 'dentro' and (p.espiao is null or p.espiao = plt_privado.fn_espiao_atual())
-             and (p_incluir_cortados or e.motivo is null)
+             and (p_incluir_cortados or p.id <> all (v_fechados))
              and (p_cursor_em is null or (p.recebido_em, p.id) < (p_cursor_em, p_cursor_id))
            group by p.id
           having p_incluir_cortados or count(c.id) filter (where c.cortada_em is null) > 0
@@ -152,7 +158,7 @@ begin
            offset v_n limit 1) x;
 
   -- a ocupação: o que falta cortar na máquina (a soma inclui a Minimarcenaria — D-805 ⏳;
-  -- o projeto de pedido encerrado fica de fora — D-813 ⏳)
+  -- o projeto de pedido encerrado fica de fora — D-890 ⏳)
   if p_cursor_em is null then
     select jsonb_build_object(
              'chapas', count(*), 'tempo_s', round(coalesce(sum(c.tempo_s), 0)),
@@ -160,10 +166,10 @@ begin
              'mini_tempo_s', round(coalesce(sum(c.tempo_s) filter (where p.tipo = 'minimarcenaria'), 0)))
       into v_ocup
       from public.plt_corte_projetos p
-      join plt_privado.vw_corte_encerrado e on e.projeto_id = p.id and e.motivo is null
       join public.plt_corte_chapas c on c.versao_id = p.versao_atual_id and c.maquina = p_maquina and c.cortada_em is null
                                     and (c.espiao is null or c.espiao = plt_privado.fn_espiao_atual())
-     where p.situacao = 'dentro' and (p.espiao is null or p.espiao = plt_privado.fn_espiao_atual());
+     where p.situacao = 'dentro' and (p.espiao is null or p.espiao = plt_privado.fn_espiao_atual())
+       and p.id <> all (v_fechados);
   end if;
 
   return jsonb_build_object(

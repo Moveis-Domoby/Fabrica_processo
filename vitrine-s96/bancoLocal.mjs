@@ -103,6 +103,29 @@ async function montar(arquivos) {
   jp.projeto.cod = '0058'
   jp.projeto.nome = '0058 JP 28-12 parte 2'
   await mandar(jp)
+  // SESSAO-96c: os projetos de pedido encerrado (a tabela de 30/12, com números de mentira):
+  // o 0074 do pedido entregue, o 0081 da produção concluída, o 0083 do cancelado — e o
+  // 0071, ainda no PCP, que continua "a cortar". O 0074 tem uma chapa marcada.
+  await bd.exec(`insert into public.pedidos (numero, situacao, origem) values
+                   (91231, 'Entregue', 'backfill'), (91248, 'Preparando envio', 'backfill'),
+                   (91250, 'Cancelado', 'backfill'), (91025, 'Preparando envio', 'backfill')`)
+  await bd.exec(`insert into public.plt_cards (tipo, pedido_id) select 'pedido', id from public.pedidos where numero in (91231, 91248, 91250, 91025)`)
+  await bd.exec(`update public.plt_cards set liberado_completo_em = now() where tipo = 'pedido' and pedido_id in (select id from public.pedidos where numero in (91231, 91248))`)
+  await bd.exec(`insert into public.plt_cards (tipo, pedido_id, item_seq, item_codigo, item_descricao, indice_unidade, total_unidades)
+                 select 'unidade', id, 1, 'V96C', 'Móvel pronto', 1, 1 from public.pedidos where numero in (91231, 91248)`)
+  await bd.exec(`update public.plt_cards set concluido_em = now() where tipo = 'unidade' and pedido_id in (select id from public.pedidos where numero in (91231, 91248))`)
+  for (const [cod, numero] of [['0071', 91025], ['0083', 91250], ['0081', 91248], ['0074', 91231]]) {
+    const c = JSON.parse(j(p14))
+    c.projeto.cod = cod
+    c.projeto.nome = `${cod} ${numero}`
+    console.log(`  ${cod}:`, j((await mandar(c)).corpo))
+  }
+  const ch74 = (await bd.query(`select c.id from public.plt_corte_chapas c join public.plt_corte_projetos p on p.versao_atual_id = c.versao_id
+                                 where p.codigo = '0074' and c.maquina = 'cnc' order by c.ordem limit 1`)).rows[0].id
+  const opcId = (await bd.query(`select id from public.plt_usuarios where auth_user_id = $1`, [AUTH.opc])).rows[0].id
+  const v74 = (await bd.query(`select versao_id from public.plt_corte_chapas where id = $1`, [ch74])).rows[0].versao_id
+  await bd.query(`insert into public.plt_corte_fatos (versao_id, chapa_id, tipo, usuario_id, sessao_id, setor_id) values ($1, $2, 'chapa_cortada', $3, $3, $4)`,
+                 [v74, ch74, opcId, CNC])
   await bd.exec(`grant usage on schema storage to authenticated`)
   return bd
 }

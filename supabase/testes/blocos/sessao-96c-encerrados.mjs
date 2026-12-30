@@ -100,9 +100,12 @@ export default async function blocoEncerrados({ bd, conferir, titulo, MIGRATIONS
       if (liberado) await bd.exec(`update public.plt_cards set liberado_completo_em = now() - interval '1 day' where id = ${id}`)
       return id
     }
+    const vagas = new Map()
     const unidade = async (pid, { concluida = false, arquivada = false, cancelada = false, espiao = null } = {}) => {
+      const k = (vagas.get(pid) ?? 0) + 1
+      vagas.set(pid, k)
       const id = Number((await um(`insert into public.plt_cards (tipo, pedido_id, item_seq, item_codigo, item_descricao, indice_unidade, total_unidades)
-                                   values ('unidade', ${pid}, 1, 'S96C', 'Peça de teste 96c', 1, 1) returning id`)).id)
+                                   values ('unidade', ${pid}, 1, 'S96C', 'Peça de teste 96c', ${k}, 20) returning id`)).id)
       const sets = []
       if (concluida) sets.push(`concluido_em = now() - interval '2 days'`)
       if (arquivada) sets.push(`arquivado_em = now() - interval '1 day'`)
@@ -190,9 +193,12 @@ export default async function blocoEncerrados({ bd, conferir, titulo, MIGRATIONS
     const espiaoOk = await (async () => {
       try {
         await bd.exec('savepoint esp96c')
-        await unidade(PESP, { espiao: '00000000-0000-0000-0000-00000096ce57' })
+        const u = await unidade(PESP, { espiao: '00000000-0000-0000-0000-00000096ce57' })
         await bd.exec('release savepoint esp96c')
-        return true
+        // o guarda do espião pode tirar a marca fora de uma sessão de teste: aí a peça é real e não serve à prova
+        const marca = (await um(`select espiao from public.plt_cards where id = ${u}`)).espiao
+        if (!marca) await bd.exec(`update public.plt_cards set arquivado_em = now() where id = ${u}`)
+        return !!marca
       } catch {
         await bd.exec('rollback to savepoint esp96c')
         return false
@@ -231,7 +237,8 @@ export default async function blocoEncerrados({ bd, conferir, titulo, MIGRATIONS
     const cpc = await cardPedido(PCANC2)
     const JCANC2 = await projeto('C96C-CANC2', 'pedido', [[PCANC2, 96108]])
     conferir(await motivo(JCANC2) === null, 'o pedido em aberto, sem peça: aberto')
-    await bd.exec(`update public.plt_cards set cancelado_plataforma_em = now() where id = ${cpc}`)
+    const evc = Number((await um(`insert into public.plt_eventos (card_id, tipo, setor_destino_id, origem) values (${cpc}, 'card_criado', ${CNC}, 'api') returning id`)).id)
+    await bd.exec(`update public.plt_cards set cancelado_plataforma_em = now(), cancelado_plataforma_evento_id = ${evc} where id = ${cpc}`)
     conferir(await motivo(JCANC2) === 'cancelado', 'cancelado pela plataforma (a mesma régua do PCP): "pedido cancelado"')
 
     titulo('SESSAO-96c · a ocupação = a soma da lista inteira, página por página')
