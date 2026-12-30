@@ -82,3 +82,11 @@ Pedido: `_escritorio/handoffs/sessao-96-corte-no-card-mais-1-prompt-claude-code.
 - A resolução da junção conferida: `espiao.mjs` com as seis do corte na lista das outras frentes; `testar-migrations.mjs` com a prova "nada se perde" e a ordem 93 → 94 → 96 → 97 → 99. Certo.
 - Portão: lint limpo; build verde; JS inicial 208,5 KB (igual); `npm test` 222 arquivos, 2.044 verdes.
 - `npm run test:banco`: todas as provas da 96 e "nada se perde" verdes (43 tabelas no espião, 209 permissões); **2 falhas só de tempo** em blocos que a 96 não toca (a lista "sem programação" da SESSAO-79, 324 ms × teto 300; o dia do vendedor, p95 56 ms × 50), com mais duas baterias rodando ao mesmo tempo na máquina. A publicação de 29/12 viu a mesma da SESSAO-79 (387 ms) nas mesmas condições.
+
+## Publicação de 30/12 (mais-3-publicar, a fila)
+
+- 18:46: fora da janela 18h–18h40. Main mais nova já na mesa (`HEAD..origin/main` vazio).
+- Antes (leitura): 0 tabelas `plt_corte_%`; regra do escopo sem `cortes`; 0 chaves de API; catálogo vivo (200 códigos) inteiro dentro do arquivo do catálogo (0 faltas); lista do espião viva (37) inteira dentro do arquivo dos cortes; retrato das permissões guardado (27 pessoas, soma 2.242, 0 com a nova). Obs.: a saída da consulta corta em 20 KB, então o retrato pessoa a pessoa só tinha 10 pessoas — para as 27 valeu a soma.
+- Banco: catálogo ✔ e cortes ✔ (Tiny intacto nas duas). Depois: perdas 0; 8 ganharam (7 admin + 1 super_admin); as 6 tabelas vazias; `cortes` na regra; o armário; 43 no espião; 209 no catálogo.
+- Função `api` publicada (leva `_shared/projeto-factory.ts`, que só a `api` usa). `POST /api/cortes` sem chave → 401. O 403 com chave de escrita não foi testado: não existe chave nenhuma.
+- Site: subido pela porta (ver o relatório da publicação). Carga dos projetos: **não feita** (exige rodar o roteiro com a chave de serviço fora da porta) — pendente.

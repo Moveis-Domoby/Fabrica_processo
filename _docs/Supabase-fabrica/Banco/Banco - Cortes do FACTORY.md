@@ -47,3 +47,9 @@ A fila ficou **93 → 94 → 96**. Os dois arquivos da 96 ganharam carimbos novo
 - **O catálogo** é gerado de novo por cima do da 94: tem `producao.card.imprimir_etiquetas` (94) e `producao.chapas.ligar` (96). O recálculo de `plt_usuarios.permissoes_efetivas` é **dado autorizado pelo dono em 28/12/2026, 21:32** ("Sim, pode seguir"): só os administradores ganham a chave nova.
 - **As outras funções** que a 96 recria: `plt_privado.fn_quadro_cards` (a mais nova continua sendo a `20261211320000`; nem a main, nem a 93, nem a 94 a recriam). Nenhuma das funções da 93 ou da 94 é recriada aqui.
 - **A prova na bateria** (`testar-migrations.mjs`, "nada se perde entre sessões"): depois de **cada** atualização, o retrato da lista do espião e do catálogo; acusa qualquer item que existia e sumiu.
+
+## SESSAO-96 · no ar (30/12/2026 — ✅ ligado pela fila)
+
+- **`20261224160000_plt_96_catalogo.sql`** aplicada: o catálogo vivo com 209 permissões (`producao.chapas.ligar` = 1). O recálculo de `plt_usuarios.permissoes_efetivas` (dado autorizado pelo dono em 28/12 21:32): 27 pessoas, ninguém perdeu permissão (a soma sem a nova continua 2.242; conferência pessoa por pessoa nas 10 do retrato guardado), 8 ganharam a nova (7 `admin` + 1 `super_admin`).
+- **`20261224170000_plt_96_cortes.sql`** aplicada: as seis `plt_corte_*` existem e estão vazias; `plt_chaves_api_escopo_ck` com `cortes`; nenhuma chave de API existe (0 antes e depois); o armário `plt-cortes` existe; `fn_corte_pode_ler(text)` executável por `authenticated`; a lista do espião com 43 tabelas. Integração do Tiny intacta (o aplicador conferiu).
+- A carga dos projetos do Drive **ainda não foi feita** (fica para o dono ou uma rodada própria).

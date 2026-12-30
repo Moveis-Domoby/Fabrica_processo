@@ -1444,7 +1444,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       producao.card.imprimir_etiquetas em todo plt_cargos (tipo cargo, não arquivado, sem modo, sem '*') que tem
 --       producao.quadro.ver ou producao.quadro.ver_todos; só acrescenta; o gatilho do cargo refaz permissoes_efetivas
 --       (extras e tiradas intactos); um cargo_editado por cargo mudado em plt_logs_atividade. Idempotente.)
--- SESSAO-96 (24/12/2026 — o corte do FACTORY no card da SECC e da CNC; 📦 no ramo; mais-1 em 29/12: sobe DEPOIS da 93 e da 94):
+-- SESSAO-96 (24/12/2026 — o corte do FACTORY no card da SECC e da CNC; ✅ no ar 30/12/2026 (70 e 71 ligadas pela fila); mais-1 em 29/12: sobe DEPOIS da 93 e da 94):
 -- 70. 20261224160000_plt_96_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs, por cima do da 94: o catálogo com a chave
 --       nova producao.chapas.ligar (Produção › Chapas do corte, nível administrativo) e a das etiquetas da 94; o recálculo de
 --       plt_usuarios.permissoes_efetivas — DADO autorizado pelo dono em 28/12/2026 21:32, "Sim, pode seguir": só os
