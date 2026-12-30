@@ -1456,3 +1456,8 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_fn_chapas_projeto, plt_fn_chapa_marcar, plt_fn_corte_ligar/desligar, plt_fn_cortes_fora, plt_fn_card_corte…);
 --       plt_privado.fn_quadro_cards recriada da 20261211320000 com a chave `corte`; o armário privado plt-cortes com a regra
 --       de leitura. Nenhum dado: os projetos entram depois pelo roteiro do PC — autorizado pelo dono em 23/12, 23:18.)
+-- SESSAO-96c (30/12/2026 — o projeto de pedido encerrado sai da lista "a cortar"; ⏳ só no ramo):
+-- 74. 20261230100000_plt_96c_chapas_encerradas.sql  (só estrutura: a visão plt_privado.vw_corte_encerrado (a regra única,
+--       D-890 ⏳: projeto, motivo entregue | cancelado | concluido, nulo = aberto; sem grant); plt_fn_chapas_lista,
+--       plt_fn_chapas_projeto e plt_fn_card_corte recriadas da 20261224170000 (mesmas assinaturas e grants) com o
+--       encerrado fora da lista e da ocupação e a chave "encerrado". Nenhum dado: nenhuma chapa, nenhum fato, nenhuma marca.)

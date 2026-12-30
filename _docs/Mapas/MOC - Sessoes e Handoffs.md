@@ -22,6 +22,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo
 - **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] · [[SESSAO-94|diário]] — ✅ no ar 29/12
 - **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] · [[SESSAO-96|diário]] — 📦 no ramo
+- **96c** · [[SESSAO-96c - Chapas de Pedido Encerrado]] · [[handoff_2026_12_30_sessao96c_chapas_de_pedido_encerrado|handoff]] · [[SESSAO-96c|diário]] — 📦 no ramo
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] · [[SESSAO-95|diário]] — 📦 no ramo
 - **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] · [[SESSAO-93|diário]] — 📦 no ramo
 - **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] · [[SESSAO-90|diário]] — 📦 no ramo
@@ -103,11 +104,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - [[handoff_2026_11_06_numeros_que_batem|06/11 · numeros que batem]]
 - [[handoff_2026_11_06_ajuste_cabecalhos_compactos|06/11 · ajuste cabecalhos compactos]]
 - [[handoff_2026_10_28_ajuste_senha_reposicao|28/10 · ajuste senha reposicao]]
-- [[handoff_2026_09_30_estoque_sincronizado_tiny|30/09 · estoque sincronizado tiny]]
-- [[handoff_2026_09_30_ajuste_fotos_tiny_automaticas|30/09 · ajuste fotos tiny automaticas]]
-- [[handoff_2026_09_30_ajuste_fotos_tiny|30/09 · ajuste fotos tiny]]
-- [[handoff_2026_09_30_ajuste_estoque_2|30/09 · ajuste estoque 2]]
-- de 13/08 a 28/09: [[Sessoes e Handoffs - ajustes de ago-set 2026]]
+- de 13/08 a 30/09: [[Sessoes e Handoffs - ajustes de ago-set 2026]]
 
 ## Ver também
 
