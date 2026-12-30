@@ -8,7 +8,7 @@ tags: [handoff, sessao, sessao-100, area/logistica-rotas, area/kanban-producao]
 
 # 📋 Handoff — 29/12/2026 — SESSAO-100 · A bolinha do setor e a "Outra opção"
 
-Demanda: [[SESSAO-100 - Bolinha do Setor e Outra Opcao no Nao Entregue]] · diário: [[SESSAO-100]] · mapa: [[MOC - Logistica e ROTAS]]. Fila, ramo `sessao-100-bolinha-do-setor-e-outra-opcao` (da main `3c95c82`). **Nada publicado, nada aplicado.**
+Demanda: [[SESSAO-100 - Bolinha do Setor e Outra Opcao no Nao Entregue]] · diário: [[SESSAO-100]] · mapa: [[MOC - Logistica e ROTAS]]. Fila, ramo `sessao-100-bolinha-do-setor-e-outra-opcao` (da main `3c95c82`). **✅ Banco ligado pela fila em 30/12/2026 20:14; o site sobe em seguida.**
 
 ## 1. O que o dono pediu
 23/12, 21:51 (a pedido do suporte): uma bolinha nos cards das telas de entrega com o setor e a etapa do pedido, cada setor com uma cor de referência, o nome ao passar o mouse; e, no "Não entregue", o botão "Outra opção" com o motivo obrigatoriamente digitado. Ordem de subir: 28/12, 21:32 ("Mande novamente, precisamos subir hj").
@@ -55,18 +55,18 @@ Do dono: [[D-860 - Cada setor tem uma cor de referencia|D-860]] · [[D-861 - A b
 
 **0. A main já está junta** (29/12, 18:44 — com a 93, a 97 e a 99; conflitos resolvidos: a bateria com as quatro linhas 93 → 97 → 99 → 100, a Ordem e os três índices gerados). Os carimbos das duas atualizações (`20261228210000`, `20261228220000`) são maiores que os da 97 (`20261228100000`) e da 99 (`20261228200000`), e nenhuma das três mexe nas portas, nos setores nem no sinal ao vivo desta sessão. O portão foi rodado de novo depois da junção (ver o reporte da rodada "mais 2"). Se a main andar de novo antes de subir, juntar e rodar o portão outra vez.
 
-**1. Banco, `20261228210000_plt_100_outra_opcao.sql`** (só estrutura: a porta do "não entregue").
+**1. Banco, `20261228210000_plt_100_outra_opcao.sql`** (só estrutura: a porta do "não entregue"). ✅ ligado pela fila em 30/12/2026 20:14 (antes e depois bateram).
 - Antes (leitura): `select pg_get_function_identity_arguments('public.plt_fn_entrega_nao_realizada'::regproc), has_function_privilege('anon','public.plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)','execute');` → os 5 parâmetros, `false`.
 - Aplicar com `--so 20261228210000_plt_100_outra_opcao.sql`.
 - Depois: o mesmo (igual) + `select prosrc ~ 'SESSAO-100' from pg_proc where oid = 'public.plt_fn_entrega_nao_realizada(bigint,bigint,text,date,boolean)'::regprocedure;` → `true`.
 
-**2. Banco, `20261228220000_plt_100_cores_e_bolinha.sql`** — **grava dado existente: a cor dos 11 setores, só onde está vazia. Autorizado pelo dono em 28/12/2026, às 21:32** (pergunta: "Posso mandar esse pedido para a fila do Escritório agora, já com a sua autorização para gravar as 11 cores no cadastro dos setores?" — resposta: "Mande novamente, precisamos subir hj").
+**2. Banco, `20261228220000_plt_100_cores_e_bolinha.sql`** — ✅ ligado pela fila em 30/12/2026 20:14 (as 11 cores; a impressão digital das outras colunas igual, `e775fff6…`; os donos das quatro portas iguais) — **grava dado existente: a cor dos 11 setores, só onde está vazia. Autorizado pelo dono em 28/12/2026, às 21:32** (pergunta: "Posso mandar esse pedido para a fila do Escritório agora, já com a sua autorização para gravar as 11 cores no cadastro dos setores?" — resposta: "Mande novamente, precisamos subir hj").
 - Antes: `select codigo, cor, atualizado_em from plt_setores order by ordem;` → 11 linhas, `cor` vazia em todas (se alguma já tiver cor, ela fica como está). Guardar também `select md5(string_agg(row(id,codigo,nome,papel_no_fluxo,modo_delegacao,ordem,ativo,limite_execucoes_por_pessoa,capacidade_pecas,qualidade_envio_tipos,qualidade_recebimento_tipos)::text, '|' order by id)) from plt_setores;` e `select p.proname, p.proacl from pg_proc p where p.proname in ('plt_fn_programadas','plt_fn_rotas','plt_fn_programacao_candidatos','plt_fn_entregas_do_dia');`
 - Aplicar com `--so 20261228220000_plt_100_cores_e_bolinha.sql` (trava curta em `plt_setores`; as duas portas de tabela são apagadas e criadas na mesma transação).
 - Depois: 11 cores diferentes (pcp cinza, secc marinho, cnc roxo, fitamento rosa, furacao ciano, montagem marrom, limpeza_embalagem azul, aguardo verde, rotas petroleo, estoque grafite, devolucao laranja); o md5 das outras colunas **igual** (só `cor` e `atualizado_em` mudam — o gatilho de sempre carimba a hora); `proacl` das quatro portas **igual ao de antes** (programadas: authenticated + service_role; as outras: authenticated); `select convalidated from pg_constraint where conname='plt_setores_cor_ck'` → `true`; `has_function_privilege('anon','public.plt_fn_setor_cor_definir(bigint,text)','execute')` → `false`, para `authenticated` → `true`.
 - Conferir 3 pedidos: `select (r->>'numero'), r->'setores' from jsonb_array_elements((select plt_fn_programacao_candidatos(null,null,null,null,null,null,50))->'itens') r limit 3;` (como a logística) e comparar com `select setor_atual_id, etapa_atual_id, count(*) from plt_cards where pedido_id = … and tipo='unidade' and arquivado_em is null group by 1,2;`.
 
-**3. Site** (a main com o ramo). O site de hoje continua funcionando entre o banco e o site (nenhum parâmetro mudou; as chaves novas são ignoradas por ele). Conferência no ar só de leitura: Programação e Entregas com as bolinhas; a janela "Não entregue" com "Outra opção" e o botão travado — **não confirme nada**.
+**3. Site** (a main com o ramo). ✅ enviado pela fila em 30/12/2026 (depois de juntar a main com a 94, a 96 e a 101; bateria inteira verde de novo). O site de hoje continua funcionando entre o banco e o site (nenhum parâmetro mudou; as chaves novas são ignoradas por ele). Conferência no ar só de leitura: Programação e Entregas com as bolinhas; a janela "Não entregue" com "Outra opção" e o botão travado — **não confirme nada**.
 
 **Voltar:** a cor — `update plt_setores set cor = null` (com o OK do dono; a guarda deixa sem pessoa); as portas — reaplicar as versões de antes (os arquivos de 11/12 já trazem o drop).
 

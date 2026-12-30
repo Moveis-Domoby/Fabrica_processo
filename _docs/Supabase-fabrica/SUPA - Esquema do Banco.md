@@ -32,13 +32,13 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Integracao Tiny - Pedidos Clientes e Produtos]] (21.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 1]] (18.0 KB)
 - [[Banco - Logistica ROTAS e Entregas 2]] (29.1 KB)
-- [[Banco - Logistica ROTAS e Entregas 3]] (19.9 KB)
+- [[Banco - Logistica ROTAS e Entregas 3]] (20.5 KB)
 - [[Banco - PCP e Liberacao 1]] (13.8 KB)
 - [[Banco - PCP e Liberacao 2]] (19.0 KB)
 - [[Banco - PCP e Liberacao 3]] (9.0 KB)
 - [[Banco - Plataforma - Visao Geral das Tabelas plt]] (8.0 KB)
 - [[Banco - Produtos e Modelos]] (16.2 KB)
-- [[Banco - Setores Etapas e Execucao]] (15.0 KB)
+- [[Banco - Setores Etapas e Execucao]] (15.1 KB)
 - [[Banco - Tablet e TV]] (7.6 KB)
 - [[Banco - Tempos e Paineis]] (21.1 KB)
 - [[Banco - Usuarios Acesso e Logs]] (32.5 KB)
@@ -147,7 +147,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_saidas_fechadas` → [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_senha_pedidos` → [[Banco - Logistica ROTAS e Entregas 2]]
 - `plt_setor_pins` → [[Banco - Tablet e TV]] · também em [[Banco - Usuarios Acesso e Logs]]
-- `plt_setores` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Logistica ROTAS e Entregas 2]] e mais 4
+- `plt_setores` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Estoque e Reposicao]], [[Banco - Logistica ROTAS e Entregas 2]] e mais 5
 - `plt_sugestao_fatos` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_sugestoes` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Plataforma - Visao Geral das Tabelas plt]]
 - `plt_tarefas` → [[Banco - Chat Tarefas Automacoes e Configuracoes]] · também em [[Banco - Usuarios Acesso e Logs]], [[Banco - Plataforma - Visao Geral das Tabelas plt]]

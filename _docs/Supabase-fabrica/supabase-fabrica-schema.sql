@@ -1466,3 +1466,12 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       perguntam ao motor; vw_clientes_consolidados só com venda. DADO autorizado pelo dono em 29/12/2026 18:41 ("Sim,
 --       mande"): o estado marcado em cada venda pronta e as contas prontas recalculadas (fn_comercial_reconstruir e
 --       fn_comercial_cat_reconstruir no fim). Nada em pedidos, clientes, pedido_itens, listas de disparo ou Painel do vendedor.)
+-- SESSAO-100 (29/12/2026 — a bolinha do setor nos cards de entrega e a "Outra opção" no "Não entregue"; ✅ no banco real em 30/12/2026 20:14, pela fila):
+-- 73. 20261228210000_plt_100_outra_opcao.sql  (só estrutura: plt_fn_entrega_nao_realizada recriada da versão viva, mesma
+--       assinatura e mesmos donos; p_motivo_id nulo só com o texto escrito (3 a 200), que vira o motivo do fato.)
+-- 74. 20261228220000_plt_100_cores_e_bolinha.sql  (a trava plt_setores_cor_ck com os 12 nomes de plt_privado.fn_setor_cores();
+--       a porta plt_fn_setor_cor_definir(bigint,text) (authenticated, nunca anon) com a Auditoria; o setor novo com a cor livre;
+--       a regra plt_privado.fn_pedido_setores e a chave `setores` nas portas plt_fn_programadas, plt_fn_rotas (apagadas e
+--       criadas, mesmos donos), plt_fn_programacao_candidatos e plt_fn_entregas_do_dia; o sinal ao vivo "setores".
+--       DADO autorizado pelo dono em 28/12/2026 21:32 ("Mande novamente, precisamos subir hj"): a cor dos 11 setores, só
+--       onde estava vazia — as outras colunas de plt_setores com a mesma impressão digital de antes.)

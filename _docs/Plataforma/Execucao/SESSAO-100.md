@@ -42,3 +42,9 @@ Demanda: [[SESSAO-100 - Bolinha do Setor e Outra Opcao no Nao Entregue]] · hand
 - Ajuste pequeno da revisão: a legenda do "?" quebra a linha em vez de cortar "EM DECISÃO PÓS DEVOLUÇÃO" (conferido no navegador, Programação › "?").
 - Handoff: o passo 0 diz que a main já está junta; o horário vale a nota do dono de 29/12, 17:01 (de dia também; banco fora de 18h–18h40).
 - Portão na branch juntada: lint ✅ · build ✅ · pacote 208,5 KB ✅ · vitest 219 arquivos (dois arquivos estouraram o tempo com a máquina carregada pela bateria e passaram sozinhos, 18/18) · permissões ✅ · espião ✅ · escrita ✅ · atualizações: bloco da 100 verde; caem só provas de TEMPO de outras sessões, que oscilam com a carga da máquina — a da 79 (351,9 ms × 300; já caía na main) e, numa rodada cada, a do "dia do vendedor" da 82d e a da leitura da rota com o ponto da 56 (essa passou na rodada sozinha, 15,4 ms). Verificador do cofre zero erro.
+
+## Publicação pela fila — 30/12/2026
+- A main tinha andado (a 94, a 96 e a 101 no ar): junção com conflito só no cofre e na linha da bateria (a 100 antes da 101). A lição desta sessão era E-540, número que a 96 também usou: virou **E-553** (nota, diário e handoff).
+- Portão depois da junção: lint ✅ · build ✅ · JS inicial 208,7 KB ✅ · vitest 225 arquivos, 2058 testes ✅ · bateria do banco inteira VERDE (atualizações, permissões 207, espião 109, escrita 38) · verificador zero erro.
+- As seis atualizações antigas mexidas nesta sessão (só o apagar e criar das portas, para a bateria reaplicar) foram marcadas como já ligadas: NÃO se reaplicam no banco real.
+- 20:14: as duas atualizações ligadas. Antes: 11 setores sem cor, a porta do "não entregue" com os 5 parâmetros e sem visitante. Depois: as 11 cores, a impressão digital das outras colunas igual (`e775fff6…`), os donos das quatro portas iguais, a trava validada, a porta da cor só para quem está logado.
