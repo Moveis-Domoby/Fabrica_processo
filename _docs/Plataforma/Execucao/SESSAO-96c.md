@@ -34,5 +34,13 @@ Demanda: [[SESSAO-96c - Chapas de Pedido Encerrado]] · handoff: [[handoff_2026_
 - O número da decisão saiu primeiro como D-813 nos comentários (de memória) → trocado por D-890 depois de olhar as mesas (E-36 de novo, em escala pequena: número não sai de memória).
 - A bateria de outra mesa estava no ar às 19:24 → esperei terminar (19:43) antes de rodar a minha.
 
+## Erros (continuação)
+- A primeira bateria parou no meu bloco: duas peças de teste iguais no mesmo pedido batiam na unicidade da vaga (`plt_cards_unidade_vaga_uq`) → a peça de teste ganha o índice seguinte por pedido. Depois, o `cancelado_plataforma_em` exige o evento junto (`plt_cards_cancelado_plataforma_ck`) → o teste grava um evento e aponta para ele.
+- A marca do espião não fica numa peça gravada fora de uma sessão de teste (o guarda a tira) → a prova do espião vira "não montável no banco de teste" e o bloco diz isso.
+- **A primeira versão da lista dava 311 ms** no ensaio ×100 (a da 96: 33 ms no mesmo banco): o planejador repetia o CASE da regra em cada `bool_or` e a lista lia a visão três vezes → `offset 0` na conta por pedido (uma vez só) e a lista lê a regra **uma vez por chamada** (`v_fechados`), usada na página, no "tem mais" e na ocupação → 56 ms (A/B no mesmo banco, `tmp-s96c/ab.mjs` fora do repositório).
+
 ## Testes
-(preenchido no fim — ver o handoff)
+- Bloco da 96c sozinho (`so-bloco.mjs`): verde, 38 conferências.
+- Bateria inteira (20:13–20:3x): **verde** — "TUDO VERDE", permissões 207 conferências / 7.034 chamadas, espião 109, escrita 38. O tempo da lista "sem programação" da 79, que caiu na primeira rodada com o PC cheio (328 ms), passou na segunda (183 ms). Ensaio da 96c: lista p50 49 ms · p95 54 ms; filtro p95 48; 2ª página p95 41; detalhe p95 9. O bloco da 96 (que reaplica a versão antiga) dá p50 27 ms no mesmo banco.
+- `npm run lint` verde · `npm test` 222 arquivos / 2.046 testes verdes · `npm run build` verde · JS inicial 208,5 KB (igual).
+- Vitrine (banco local, `vite.vitrine96.config.ts`, porta 5296): prints 01–08 em `Handoffs/imagens/sessao96c/` — a lista sem os encerrados (ocupação 13 chapas: 0071, 0068, 0069 e a Minimarcenaria), com o filtro (os três selos, "1 de 4 chapas cortadas · 3 sem registro de corte" no 0074), o detalhe e a chapa do encerrado, o tablet da CNC a 1024×768 e o celular a 390.

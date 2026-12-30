@@ -42,8 +42,8 @@ O Cowork achou a falha (a tela "Chapas" chamava de "a cortar" toda chapa sem mar
 - ✅ Nenhuma chapa, fato, marca, projeto ou evento gravado pela atualização (conferido com dados, reaplicando-a; o arquivo não tem nenhuma gravação).
 - ✅ Ensaio ×100 (900 projetos, 5.400 chapas, 450 encerrados): ver a seção 7; a regra de um projeto sai pelos índices.
 - ⏳ A peça do modo espião não abre o projeto real: a regra compara a marca do espião do projeto com a da peça; o banco de teste não consegue montar uma peça marcada fora de uma sessão de teste, então a prova ficou no desenho (o bloco diz isso).
-- ✅/⏳ Prints a 1280, 1024×768 e 390, com o filtro ligado e desligado — ver o reporte da fila.
-- ✅ tsc, lint, testes, build, a bateria do banco e o verificador — ver o reporte da fila (resumo na seção 8).
+- ✅ Prints a 1280, 1024×768 (tablet da CNC) e 390, com o filtro ligado e desligado: `Handoffs/imagens/sessao96c/` (01 a 08). O bloco "Corte" da janela de um card de pedido encerrado não tem print (a vitrine só tem cards de pedidos abertos); a bateria prova o motivo nele.
+- ✅ tsc e build verdes; lint verde; `npm test` 222 arquivos, 2.046 testes verdes; a bateria do banco inteira verde (migrations + permissões 207 conferências e 7.034 chamadas + espião 109 + escrita 38); verificador com zero erro.
 
 ## 5. Decisões
 Provisória ⏳ (levar ao dono): [[D-890 - O projeto de corte se encerra quando todos os pedidos dele se encerram|D-890]] — a regra acima, mais duas escolhas da sessão: com motivos diferentes, o selo é "entregue" > "concluída" > "cancelado"; a peça de um pedido cancelado que espera a decisão do destino conta como viva (o projeto fica "a cortar" até alguém decidir). Para desfazer: recriar as três portas da 96 (sem a visão).
@@ -63,12 +63,12 @@ Provisória ⏳ (levar ao dono): [[D-890 - O projeto de corte se encerra quando 
 
 ## 7. Desempenho
 - Requisições: as mesmas da 96 (a lista 1 + 1 por "Ver mais"; o detalhe 1 no clique; o bloco do card 1 no clique). Nenhum aviso ao vivo novo; nada de relógio.
-- Ensaio ×100 local (900 projetos, 5.400 chapas, 450 encerrados, 3.600 cards): **lista p50 65 ms · p95 91 ms**; com o filtro p95 79 ms; 2ª página p95 79 ms; detalhe p95 16 ms. A/B no mesmo banco: a lista da 96 dá ~33 ms; a regra para os 900 projetos custa ~40 ms no banco de teste (a primeira versão, que repetia a conta três vezes, dava 311 ms — corrigida). A regra de um projeto sai pelos índices, sem varredura de cards, ligações ou pedidos.
+- Ensaio ×100 local (900 projetos, 5.400 chapas, 450 encerrados, 3.600 cards), na bateria inteira: **lista p50 49 ms · p95 54 ms**; com o filtro p95 48 ms; 2ª página p95 41 ms; detalhe p95 9 ms (rodando o bloco sozinho com o PC ocupado: p95 91 ms). A/B no mesmo banco: a lista da 96 dá ~33 ms; a regra para os 900 projetos custa ~40 ms no banco de teste (a primeira versão, que repetia a conta três vezes, dava 311 ms — corrigida). A regra de um projeto sai pelos índices, sem varredura de cards, ligações ou pedidos.
 - Observação (não é dívida nova, mas fica anotado): a lista calcula a regra para todos os projetos de pedido a cada abertura, como a 96 já somava todas as chapas. Se os projetos chegarem a muitos milhares, a saída é guardar o "encerrado" como projeção por gatilho.
-- Pacote: a tela "Chapas" continua pedaço próprio; JS inicial — ver o reporte da fila.
+- Pacote: JS inicial **208,5 KB** (igual ao da main); a tela "Chapas" continua pedaço próprio.
 
 ## 8. O cofre
-Notas novas: a demanda, este handoff, o diário, [[D-890 - O projeto de corte se encerra quando todos os pedidos dele se encerram|D-890]], a lição [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#E-560|E-560]] (lista "a fazer" de fonte de fora olha o que já terminou antes da primeira carga); o bloco novo em [[Banco - Cortes do FACTORY]]; a linha no esquema e na Ordem. Verificador: ver o reporte da fila.
+Notas novas: a demanda, este handoff, o diário, [[D-890 - O projeto de corte se encerra quando todos os pedidos dele se encerram|D-890]], a lição [[Memoria - Regras de Negocio - Producao PCP Estoque e Rotas 3#E-560|E-560]] (lista "a fazer" de fonte de fora olha o que já terminou antes da primeira carga); o bloco novo em [[Banco - Cortes do FACTORY]]; a linha no esquema e na Ordem. Verificador: **zero erro** (25 avisos, todos antigos); camada 1 31,6 KB de 40 KB. O mapa das sessões bateu no teto: as quatro linhas de ajustes de 30/09 foram para o arquivo [[Sessoes e Handoffs - ajustes de ago-set 2026]] (como a 95 fez).
 
 ## 9. Ficou pendente
 - A prova do modo espião com uma sessão de teste de verdade (o banco de teste não monta).

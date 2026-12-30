@@ -59,7 +59,7 @@ export function medidaDaChapa(largura: number, altura: number, espessura?: numbe
 }
 
 /**
- * SESSAO-96c (D-813 ⏳): o projeto de pedido encerrado (todos os pedidos dele entregues,
+ * SESSAO-96c (D-890 ⏳): o projeto de pedido encerrado (todos os pedidos dele entregues,
  * cancelados ou com a produção concluída, sem peça viva). A regra mora no banco; aqui só
  * as palavras da tela. Nulo = aberto.
  */
