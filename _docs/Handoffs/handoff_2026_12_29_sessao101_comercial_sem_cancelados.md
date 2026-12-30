@@ -51,7 +51,7 @@ Do dono: [[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial i
 
 **Dado autorizado:** marcar o estado em cada venda pronta e recalcular as contas prontas do Comercial (mês, itens do mês, clientes, ordem da compra e a conta do "Menos comprados") — **autorizado pelo dono em 29/12/2026 18:41** ("Sim, mande", à pergunta "posso mandar para a fila o Comercial sem cancelados nem devolvidos, recalculando os totais do Dashboard comercial e do Painel de recompra?"). Nada em `pedidos`, `clientes`, `pedido_itens`, listas de disparo ou contas do Painel do vendedor muda.
 
-**Passo 1 — antes (só leitura; guarde tudo):**
+**Passo 1 — antes (só leitura; guarde tudo):** ✅ feito pela fila em 30/12/2026 19:20.
 ```sql
 -- (a) o total de antes por mês (hoje a conta do mês soma tudo)
 select mes, pedidos, receita from public.plt_comercial_mes order by mes;
@@ -66,9 +66,9 @@ select md5(string_agg(x::text, '|' order by x::text)) disparo_ganho
                 then substring(regexp_replace(m.telefone, '\D', '', 'g') from 3) else regexp_replace(m.telefone, '\D', '', 'g') end,
            '2000-01-01', '2100-01-01') v) x;
 ```
-**Passo 2 — banco:** aplicar só `20261229100000_plt_101_comercial_sem_cancelados.sql` (`--so`). Trava curta (`lock_timeout` 5 s) no gatilho de `pedidos`; se não sair, espere e tente de novo. A carga é a das ~6 mil vendas.
+**Passo 2 — banco:** ✅ ligado pela fila em 30/12/2026 19:44. Aplicar só `20261229100000_plt_101_comercial_sem_cancelados.sql` (`--so`). Trava curta (`lock_timeout` 5 s) no gatilho de `pedidos`; se não sair, espere e tente de novo. A carga é a das ~6 mil vendas.
 
-**Passo 3 — depois (só leitura):**
+**Passo 3 — depois (só leitura):** ✅ conferido pela fila em 30/12/2026 19:45–19:55: tudo bateu (o disparo igual; agosto a novembro = 28/12; < 100 ms no real; 0 ganho depois cancelado): [[SESSAO-101]], "Publicação".
 ```sql
 select * from plt_privado.fn_comercial_conferir();      -- tudo 0
 select * from plt_privado.fn_comercial_cat_conferir();  -- tudo 0
