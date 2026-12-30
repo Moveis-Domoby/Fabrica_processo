@@ -20,6 +20,7 @@ tags: [mapa, moc, area/comercial]
 
 ## Últimas sessões da área (a mais nova primeiro)
 
+- **101** · [[SESSAO-101 - Comercial sem Cancelados nem Devolvidos]] · [[handoff_2026_12_29_sessao101_comercial_sem_cancelados|handoff]] — 📦 no ramo (29/12, fila): o Comercial inteiro sem cancelados nem devolvidos (a venda pronta sabe o estado; a linha "Fora da conta" no Dashboard; o filtro "Situação" no Painel de recompra; o selo no histórico)
 - **99** · [[SESSAO-99 - Menos Comprados So com o Catalogo]] · [[handoff_2026_12_28_sessao99_menos_comprados_so_catalogo|handoff]] — 📦 no ramo (28/12, fila): o "Menos comprados" do Dashboard só com o catálogo; "Personalizados e avulsos", "Todos" (a lista de antes) e "Não vendeu nada"
 - **83** · [[SESSAO-83 - Painel do Vendedor - Clientes e Resultados]] · [[handoff_2026_12_23_sessao83_painel_do_vendedor_clientes_e_resultados|handoff]] — 📦 no ramo (23/12, fila): Meus clientes e Meus resultados do Painel do vendedor; venda sem cancelado nem devolvido (o Dashboard comercial segue contando)
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] — 📦 entregue no ramo (09/12)
@@ -34,7 +35,7 @@ tags: [mapa, moc, area/comercial]
 - **19** · [[SESSAO-19 - Uniao 1 - Banco do Comercial na Fabrica]] · [[handoff_2026_09_15_sessao19_banco_comercial|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (20)
+## Decisões vigentes (21)
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -56,8 +57,9 @@ tags: [mapa, moc, area/comercial]
 - [[D-736 - Marcar Nao avisar exige o motivo|D-736]] · Marcar "Não avisar" exige o motivo
 - [[D-737 - O motivo do Nao avisar e uma lista com Outro|D-737]] · O motivo do "Não avisar" é uma lista com "Outro"
 - [[D-830 - Menos comprados mostra so o que e do catalogo|D-830]] · "Menos comprados" mostra só o que é do catálogo; personalizado não entra
+- [[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial inteiro fica sem eles|D-880]] · Venda é o que não foi cancelado nem devolvido, e o Comercial inteiro fica sem eles no…
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (45)
+## Provisórias ⏳ — valem até o dono dizer o contrário (50)
 
 - [[D-351 - A janela de confirmacao do Comercial pergunta no titulo e|D-351]] · A janela de confirmação do Comercial pergunta no título e avisa no corpo
 - [[D-352 - Os avisos do Comercial sao os da casa e somem em 5 segundos|D-352]] · Os avisos do Comercial são os da casa e somem em 5 segundos
@@ -104,6 +106,11 @@ tags: [mapa, moc, area/comercial]
 - [[D-834 - Nao vendeu nada e uma opcao a parte|D-834]] · "Não vendeu nada" é uma opção à parte, dentro de "Só catálogo"
 - [[D-835 - Mais comprados fica sem o filtro|D-835]] · "Mais comprados" fica sem o filtro
 - [[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora|D-836]] · A conta do "Menos comprados" nasce na venda pronta, e a regra do catálogo é lida na hora
+- [[D-881 - No Dashboard os de fora aparecem numa linha e o filtro fica no Painel de recompra|D-881]] · No Dashboard, os de fora aparecem numa linha; o filtro fica no Painel de recompra
+- [[D-882 - O historico do cliente mostra os de fora com selo sem somar|D-882]] · O histórico do cliente mostra os cancelados e devolvidos com selo, sem somar
+- [[D-883 - Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados|D-883]] · Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados
+- [[D-884 - O disparo continua vendo todos os pedidos|D-884]] · O disparo continua vendo todos os pedidos
+- [[D-885 - O estado mora na venda pronta e as portas de forma nova ganham nome novo|D-885]] · O estado mora na venda pronta e as portas de forma nova ganham nome novo
 
 ## Onde mais ler (só o que a demanda tocar)
 

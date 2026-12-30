@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**703 decisões** · 251 vigentes · 392 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-847.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**709 decisões** · 252 vigentes · 397 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
 
@@ -334,7 +334,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-844 - O ranking Pecas atendidas por pessoa sai|D-844]] · O ranking "Peças atendidas por pessoa" sai ⏳
 - [[D-845 - Tempos de producao abre com a permissao de qualquer parte|D-845]] · Tempos de produção abre com a permissão de qualquer parte, e cada aba segue a dela ⏳
 
-### Comercial (50) — [[MOC - Comercial]]
+### Comercial (56) — [[MOC - Comercial]]
 
 - [[D-046 - Uniao das Plataformas o Painel de Recompra vira o modulo|D-46]] · União das Plataformas: o Painel de Recompra vira o módulo Comercial
 - [[D-139 - SESSAO-32 o Comercial abre no mes atual e o periodo inteiro|D-139]] · SESSAO-32: o Comercial abre no mês atual e o período inteiro vem pronto do banco
@@ -386,6 +386,12 @@ tags: [plataforma, decisoes, produto]
 - [[D-834 - Nao vendeu nada e uma opcao a parte|D-834]] · "Não vendeu nada" é uma opção à parte, dentro de "Só catálogo" ⏳
 - [[D-835 - Mais comprados fica sem o filtro|D-835]] · "Mais comprados" fica sem o filtro ⏳
 - [[D-836 - A conta do menos comprados nasce na venda pronta e a regra e lida na hora|D-836]] · A conta do "Menos comprados" nasce na venda pronta, e a regra do catálogo é lida na hora ⏳
+- [[D-880 - Venda e o que nao foi cancelado nem devolvido e o Comercial inteiro fica sem eles|D-880]] · Venda é o que não foi cancelado nem devolvido, e o Comercial inteiro fica sem eles no padrão
+- [[D-881 - No Dashboard os de fora aparecem numa linha e o filtro fica no Painel de recompra|D-881]] · No Dashboard, os de fora aparecem numa linha; o filtro fica no Painel de recompra ⏳
+- [[D-882 - O historico do cliente mostra os de fora com selo sem somar|D-882]] · O histórico do cliente mostra os cancelados e devolvidos com selo, sem somar ⏳
+- [[D-883 - Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados|D-883]] · Em Cancelados e devolvidos os filtros da vida do cliente ficam desligados ⏳
+- [[D-884 - O disparo continua vendo todos os pedidos|D-884]] · O disparo continua vendo todos os pedidos ⏳
+- [[D-885 - O estado mora na venda pronta e as portas de forma nova ganham nome novo|D-885]] · O estado mora na venda pronta e as portas de forma nova ganham nome novo ⏳
 
 ### Acesso e Usuários (70) — [[MOC - Acesso e Usuarios]]
 
@@ -775,7 +781,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-819 · D-821…D-829 · D-837…D-839 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também
