@@ -105,7 +105,7 @@ Atualização: `20261224130000_plt_93_pecas_do_modelo.sql` (só estrutura; nenhu
 
 **Ensaio ×100** (7.000 versões × 25 peças = 175.000 peças, banco local): peças da versão p50 5,7 ms (1ª página) e 5,0 ms (seguinte), pelo índice; a lista com `pendente_id` 39,9 ms. Crescimento real: ~1.040 linhas na carga (~0,3 MB com o índice).
 
-## SESSAO-94 · a etiqueta da peça e o 3D para quem está logado (24/12/2026 — 📦 no ramo, sobe depois da 93)
+## SESSAO-94 · a etiqueta da peça e o 3D para quem está logado (24/12/2026 — ✅ no banco real em 29/12/2026, pela fila)
 
 Atualização: `20261224140000_plt_94_etiquetas.sql` (só estrutura; nenhuma linha que já existe muda; o registro de cada impressão nasce do uso).
 

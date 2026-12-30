@@ -1430,7 +1430,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       no ramo "a plataforma manda", alvo > 0 → balanço; alvo ≤ 0 → entrada (falta no Tiny) ou saída (sobra) da diferença —
 --       nunca quantidade zero ou negativa. DADO autorizado pelo dono em 28/12: plt_webhooks.nome "Estoque de peças - teste" →
 --       "Estoque de peças - troca de etapa" (só o nome). Nada mais muda.)
--- SESSAO-94 (24/12/2026 — a etiqueta da peça, com o QR abrindo o 3D; 📦 no ramo, sobe depois da 93; numerada depois da 97 e da 99, que entraram antes):
+-- SESSAO-94 (24/12/2026 — a etiqueta da peça, com o QR abrindo o 3D; ✅ no banco real em 29/12/2026 22:14–22:18, pela fila; numerada depois da 97 e da 99, que entraram antes):
 -- 70. 20261224140000_plt_94_etiquetas.sql  (só estrutura: plt_privado.fn_modelo_versao_das_pecas (a aprovada com peças;
 --       sem ela, a mais nova com peças); a porta plt_fn_etiquetas_pecas(p_card_ids bigint[], p_modelo_id bigint) —
 --       authenticated, uma leitura por impressão, até 100 cards, quem vê o card (fn_pode_ver_card) ou "ver modelos" pelo
