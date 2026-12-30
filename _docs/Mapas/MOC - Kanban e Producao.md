@@ -19,6 +19,7 @@ tags: [mapa, moc, area/kanban-producao]
 ## Últimas sessões da área (a mais nova primeiro)
 
 - **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] — "Etiquetas das peças" na janela do card do móvel e "Etiquetas" no quadro do setor (marcar vários cards, `MarcacaoDoQuadro` em `QuadroKanban.tsx`; a página em `QuadroSetor.tsx`)
+- **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] — o corte do FACTORY no card da SECC e da CNC (`src/kanban/corte/`), a tela "Chapas" e a "chapa cortada"; formato: [[PLT - FACTORY - Formato do Projeto de Corte]]; banco: [[Banco - Cortes do FACTORY]]
 - **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] — o destaque no mouse e a faixa da capa que rola junto
 - **73** · [[SESSAO-73 - Capa com a Previa do Anexo nos Cards]] · [[handoff_2026_12_08_sessao73_capa_dos_cards|handoff]] — a capa do card e o visualizador dos anexos
 - **51** · [[SESSAO-51 - Entrega Parcial Mantem a Producao e Mover Card para o PCP]] · [[handoff_2026_11_17_sessao51_entrega_parcial_mover_pcp|handoff]]
@@ -35,7 +36,7 @@ tags: [mapa, moc, area/kanban-producao]
 - **04** · [[SESSAO-04 - Kanban Nucleo]] · [[handoff_2026_08_27_sessao04_kanban|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (26)
+## Decisões vigentes (28)
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-002 - Timer dois contadores por etapa dash compara e soma|D-2]] · Timer: dois contadores por etapa, dash compara e soma
@@ -63,8 +64,10 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
 - [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
 - [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
+- [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
+- [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (33)
+## Provisórias ⏳ — valem até o dono dizer o contrário (41)
 
 - [[D-150 - O prazo e a PRIORIDADE do card de producao|D-150]] · O prazo e a PRIORIDADE do card de produção
 - [[D-151 - Quem muda a prioridade|D-151]] · Quem muda a prioridade
@@ -99,6 +102,14 @@ tags: [mapa, moc, area/kanban-producao]
 - [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem…
 - [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos
 - [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC)
+- [[D-802 - O projeto liga sozinho ao pedido pelo numero no nome|D-802]] · O projeto liga sozinho ao pedido pelo número no nome
+- [[D-804 - Marcar a ultima chapa nao move o card|D-804]] · Marcar a última chapa não move o card
+- [[D-805 - A Minimarcenaria aparece so na tela Chapas e na ocupacao da maquina|D-805]] · A Minimarcenaria aparece só na tela Chapas e na ocupação da máquina
+- [[D-807 - Quem marca a chapa e quem liga projeto e pedido|D-807]] · Quem marca a chapa e quem liga projeto e pedido
+- [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário
+- [[D-810 - Versao nova nunca herda marca e Conferi o que falta tira o aviso|D-810]] · Versão nova nunca herda marca; "Conferi o que falta" tira o aviso
+- [[D-811 - Qual movel e qual card e escolha a mao por enquanto|D-811]] · Qual móvel é qual card: escolha à mão, por enquanto
+- [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b
 
 ## Revisadas por outra (10) — só para a história
 

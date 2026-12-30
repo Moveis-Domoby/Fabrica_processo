@@ -17,9 +17,9 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**719 decisões** · 260 vigentes · 399 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**732 decisões** · 262 vigentes · 410 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
-### Kanban e Produção (41) — [[MOC - Kanban e Producao]]
+### Kanban e Produção (49) — [[MOC - Kanban e Producao]]
 
 - [[D-001 - Unidade do card hibrido|D-1]] · Unidade do card: híbrido
 - [[D-012 - Setores do dia 1 os do ClickUp estrutura em 2 niveis|D-12]] · Setores do dia 1 = os do ClickUp; estrutura em 2 níveis configurável
@@ -62,6 +62,14 @@ tags: [plataforma, decisoes, produto]
 - [[D-531 - O visualizador dos anexos o que entrou e o que ficou de fora do Trello|D-531]] · O visualizador dos anexos: o que entrou e o que ficou de fora do Trello ⏳
 - [[D-573 - A etapa ENTREGUE da Limpeza desativada e a etapa desativada continua visivel|D-573]] · A etapa "ENTREGUE" da Limpeza desativada; a etapa desativada continua visível com a peça ⏳
 - [[D-574 - O aviso de nome de fim de linha na etapa so avisa|D-574]] · O aviso de nome de fim de linha na etapa só avisa, não bloqueia ⏳
+- [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
+- [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
+- [[D-802 - O projeto liga sozinho ao pedido pelo numero no nome|D-802]] · O projeto liga sozinho ao pedido pelo número no nome ⏳
+- [[D-804 - Marcar a ultima chapa nao move o card|D-804]] · Marcar a última chapa não move o card ⏳
+- [[D-805 - A Minimarcenaria aparece so na tela Chapas e na ocupacao da maquina|D-805]] · A Minimarcenaria aparece só na tela Chapas e na ocupação da máquina ⏳
+- [[D-807 - Quem marca a chapa e quem liga projeto e pedido|D-807]] · Quem marca a chapa e quem liga projeto e pedido ⏳
+- [[D-810 - Versao nova nunca herda marca e Conferi o que falta tira o aviso|D-810]] · Versão nova nunca herda marca; "Conferi o que falta" tira o aviso ⏳
+- [[D-811 - Qual movel e qual card e escolha a mao por enquanto|D-811]] · Qual móvel é qual card: escolha à mão, por enquanto ⏳
 
 ### PCP (33) — [[MOC - PCP]]
 
@@ -254,7 +262,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-741 - Os ja marcados continuam marcados com motivo nao informado|D-741]] · Os já marcados continuam marcados, com "motivo não informado" ⏳
 - [[D-742 - O motivo vai junto para o Nao avisado da vespera|D-742]] · O motivo vai junto para o "Não avisado" da véspera ⏳
 
-### Tiny e n8n (20) — [[MOC - Tiny e n8n]]
+### Tiny e n8n (21) — [[MOC - Tiny e n8n]]
 
 - [[D-031 - Entrada de pedidos a plataforma le o proprio banco sem tocar|D-31]] · Entrada de pedidos: a plataforma lê o próprio banco, sem tocar o n8n
 - [[D-050 - Integracao Tiny banco edicao no Tiny edita aqui apagar|D-50]] · Integração Tiny → banco: edição no Tiny edita aqui, apagar no Tiny NÃO apaga aqui (só…
@@ -275,6 +283,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-315 - A observacao do item do Tiny na capa do card|D-315]] · A observação do item do Tiny na capa do card
 - [[D-320 - Salvar na plataforma e no Tiny fica desligado por enquanto|D-320]] · "Salvar na plataforma e no Tiny" fica desligado por enquanto, com o porquê ⏳
 - [[D-365 - API e integracoes rele as tres listas numa chamada so|D-365]] · API e integrações relê as três listas numa chamada só ⏳
+- [[D-806 - O n8n leva o projeto com a pasta compartilhada como leitor|D-806]] · O n8n leva o projeto, com a pasta compartilhada como leitor ⏳
 - [[D-820 - Alvo zero no ajuste do Tiny vai por entrada ou saida|D-820]] · Alvo zero no ajuste do saldo do Tiny vai por entrada ou saída, não por balanço a zero ⏳
 
 ### Tablet e TV (5) — [[MOC - Tablet e TV]]
@@ -674,7 +683,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-### Produtos (49) — [[MOC - Produtos]]
+### Produtos (53) — [[MOC - Produtos]]
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir") ⏳
@@ -725,6 +734,10 @@ tags: [plataforma, decisoes, produto]
 - [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem de duas… ⏳
 - [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos ⏳
 - [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC) ⏳
+- [[D-803 - Os projetos JP esperam alguem confirmar que sao da Minimarcenaria|D-803]] · Os projetos "JP" esperam alguém confirmar que são da Minimarcenaria ⏳
+- [[D-808 - O escopo cortes na chave da API fechado nos dois sentidos|D-808]] · O escopo "cortes" na chave da API, fechado nos dois sentidos ⏳
+- [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário ⏳
+- [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b ⏳
 
 ### Revisadas por outra decisão (60) — ficam para a história; vale a que revisou
 
@@ -791,7 +804,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-800…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-813…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

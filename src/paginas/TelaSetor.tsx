@@ -26,6 +26,7 @@ import type { Card } from '@/kanban/tipos'
 import { textoPecaConcluida } from '@/kanban/situacaoPlataforma'
 import { ModalPinOperador } from '@/tablet/ModalPinOperador'
 import { BotaoAtualizarTela } from '@/tablet/BotaoAtualizarTela'
+import { BotaoChapas } from '@/kanban/corte/BotaoChapas'
 import { ModalPausarGeral } from '@/kanban/componentes/ModalPausarGeral'
 import { AvisoCardsEsquecidos } from '@/kanban/componentes/AvisoCardsEsquecidos'
 import { responderCardEsquecido, textoDaResposta } from '@/kanban/cardEsquecido'
@@ -519,6 +520,8 @@ export function TelaSetor() {
         <span className="ml-auto flex flex-wrap items-center justify-end gap-1">
           {/* Ajuste de 12/11 (D-306): no aplicativo não há o "puxar para atualizar" do navegador. */}
           <BotaoAtualizarTela className="text-grafite-100 hover:bg-grafite-600" />
+          {/* SESSAO-96: as chapas do FACTORY (só na SECC e na CNC); a marca pede o PIN na conta do tablet */}
+          <BotaoChapas setor={setor} modoTablet={contaTablet} className="text-grafite-100 hover:bg-grafite-600" />
           {/* SESSAO-24 (F-07): alvo de toque de 44px também no cabeçalho do tablet (D-06). */}
           {(contaTablet || opcoes.length > 1) && (
             <Botao

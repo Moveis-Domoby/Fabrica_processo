@@ -162,6 +162,14 @@ tags: [memoria, aprendizado, tema/git-shell]
 
 - [2026-12-24] **A-401** (Claude Code, SESSAO-94 r2, fila) · **Permissão nova na bateria inteira: a pessoa criada no meio dela nasce com a chave como "tirada".** A conversão antiga (só da bateria; o banco de verdade a apagou na SESSAO-81) converte quem nasce no meio da bateria pelo retrato de "hoje" — e "hoje" não tem a chave nova. No bloco sozinho passa; na bateria inteira, a porta recusa. **Como fazer:** dar a chave pelo cargo **depois** de ligar a pessoa ao setor (o gesto roda a conversão de novo) e zerar os ajustes da pessoa de teste (`permissoes_extra`/`permissoes_tiradas`), recalculando a conta pronta com `plt_privado.fn_permissoes_calcular`. Antes de suspeitar do motor, imprima a conta da pessoa (extra, tirada, cargo) na falha.
 
+### E-510
+
+- [2026-12-24] **E-510** (Claude Code, SESSAO-96 · reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) · Para rodar o gerador das permissões (`scripts/permissoes/gerar.mjs`), abri o comando com `cd "<mesa>" 2>/dev/null;` — o roteiro já se acha pelo próprio caminho (`import.meta.url`); o `cd` não fazia falta nenhuma e é proibido (regra 20). Nada quebrou, mas a sessão podia ter adotado outra pasta. → **Correção:** os comandos seguintes todos por caminho absoluto (`node "<mesa>/scripts/…"`, `npm --prefix`, `git -C`). **Lição:** roteiro do repositório que monta o caminho por `import.meta.url` roda de qualquer pasta — nunca precisa de `cd`.
+
+### E-541
+
+- [2026-12-29] **E-541** (Claude Code, SESSAO-96 mais-1, fila · reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] e da [[Memoria - Git Shell e Windows 2#E-510|E-510]]) · Dois `cd` de novo (regra 20): um `cd /tmp` antes de gravar o resolvedor de conflitos e um `cd "<mesa>"` num comando de conferência. Sem estrago (os caminhos eram absolutos e o app devolveu a pasta). **Correção:** os comandos seguintes por caminho absoluto; o resolvedor grava direto em `/tmp/…` sem trocar de pasta (`cat > /tmp/x.py <<EOF`).
+
 ### E-530
 
 - [2026-12-28] **E-530** (Claude Code, SESSAO-99, fila) · **Reincidência da [[Memoria - Git Shell e Windows 1#E-74|E-74]] — `cd <a própria mesa> &&` no começo de quase todo comando do Bash** (por hábito, para usar caminho relativo). Sem estrago: a pasta era a própria mesa, nada fora dela foi tocado. **Correção:** a mesa já é a pasta de trabalho do shell; caminho absoluto ou relativo a ela, `git -C` e `npm --prefix`, sem `cd` nenhum.

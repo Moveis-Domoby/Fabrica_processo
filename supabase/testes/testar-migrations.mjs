@@ -113,6 +113,35 @@ console.log(`  ${antes.length} colunas registradas antes das migrations`)
 
 const arquivos = (await readdir(MIGRATIONS)).filter((f) => f.endsWith('.sql')).sort()
 
+// SESSAO-96 mais-1 · NADA SE PERDE ENTRE SESSÕES: duas frentes que recriam a mesma função
+// (a lista do modo espião, o catálogo das permissões) a partir da mesma versão velha apagam,
+// a que entra por último, a linha da outra. A rodada 1 tira o retrato das duas listas depois
+// de CADA atualização e acusa qualquer item que existia e sumiu. Saída de propósito (uma
+// limpeza decidida) entra em PERDA_DE_PROPOSITO, com o arquivo e o motivo.
+const LISTAS_QUE_SO_CRESCEM = {
+  'lista do modo espião': 'select tabela as x from plt_privado.fn_espiao_tabelas()',
+  'catálogo das permissões': 'select codigo as x from plt_privado.fn_catalogo()',
+}
+const PERDA_DE_PROPOSITO = {}   // { '<arquivo>': ['<item>', …] } — hoje nenhuma
+const retratoDasListas = async () => {
+  const r = {}
+  for (const [nome, sql] of Object.entries(LISTAS_QUE_SO_CRESCEM)) {
+    try { r[nome] = new Set((await bd.query(sql)).rows.map((l) => l.x)) } catch { r[nome] = null }
+  }
+  return r
+}
+const perdasEntre = (antes, depois, arquivo) => {
+  const p = []
+  for (const nome of Object.keys(LISTAS_QUE_SO_CRESCEM)) {
+    if (!antes?.[nome] || !depois?.[nome]) continue
+    for (const item of antes[nome])
+      if (!depois[nome].has(item) && !(PERDA_DE_PROPOSITO[arquivo] ?? []).includes(item)) p.push(`${arquivo}: ${nome} perdeu ${item}`)
+  }
+  return p
+}
+const perdasNasListas = []
+let retratoAnterior = null
+
 for (const rodada of [1, 2]) {
   titulo(`Aplicando as migrations — rodada ${rodada}`)
   // SESSAO-81: a última atualização apaga as colunas antigas de plt_usuarios; as de
@@ -124,6 +153,11 @@ for (const rodada of [1, 2]) {
     try {
       await bd.exec(await readFile(path.join(MIGRATIONS, arquivo), 'utf8'))
       console.log(`  · ${arquivo}`)
+      if (rodada === 1) {
+        const agora = await retratoDasListas()
+        perdasNasListas.push(...perdasEntre(retratoAnterior, agora, arquivo))
+        retratoAnterior = agora
+      }
     } catch (erro) {
       falhas += 1
       console.log(`  ${vermelho('✘')} ${arquivo}\n     ${erro.message}`)
@@ -131,6 +165,28 @@ for (const rodada of [1, 2]) {
   }
 }
 conferir(falhas === 0, 'migrations aplicadas duas vezes seguidas sem erro')
+
+titulo('SESSAO-96 mais-1 · nada se perde entre sessões (a lista do espião e o catálogo)')
+{
+  // a própria prova pega a perda (o caso da 93 × 96 e o da 94 × 96, montados à mão)
+  const velho = { 'lista do modo espião': new Set(['plt_modelos', 'plt_modelo_pecas']), 'catálogo das permissões': new Set(['producao.card.imprimir_etiquetas']) }
+  const novo = { 'lista do modo espião': new Set(['plt_modelos', 'plt_corte_chapas']), 'catálogo das permissões': new Set(['producao.chapas.ligar']) }
+  const pegou = perdasEntre(velho, novo, 'ensaio.sql')
+  conferir(pegou.length === 2 && pegou.some((x) => x.includes('plt_modelo_pecas')) && pegou.some((x) => x.includes('imprimir_etiquetas')),
+    'a prova acusa a tabela que sumiu da lista do espião e a permissão que sumiu do catálogo', pegou.join(' · '))
+  conferir(perdasEntre(novo, novo, 'ensaio.sql').length === 0, 'e não acusa nada quando nada sumiu')
+}
+conferir(retratoAnterior?.['lista do modo espião']?.size > 0 && retratoAnterior?.['catálogo das permissões']?.size > 0,
+  `o retrato final tem as duas listas (${retratoAnterior?.['lista do modo espião']?.size} tabelas no espião, ${retratoAnterior?.['catálogo das permissões']?.size} permissões)`)
+conferir(perdasNasListas.length === 0, 'nenhuma atualização apagou tabela da lista do espião nem permissão do catálogo que existia antes', perdasNasListas.join(' · '))
+{
+  const espiao = retratoAnterior?.['lista do modo espião'] ?? new Set()
+  const cat = retratoAnterior?.['catálogo das permissões'] ?? new Set()
+  const faltam = ['plt_modelo_pecas', 'plt_corte_projetos', 'plt_corte_versoes', 'plt_corte_chapas', 'plt_corte_fatos', 'plt_corte_ligacoes', 'plt_corte_moveis'].filter((t) => !espiao.has(t))
+  conferir(faltam.length === 0, 'a lista do espião, no fim, tem a tabela das peças (93) e as seis do corte (96)', faltam.join(', '))
+  const faltamP = ['producao.card.imprimir_etiquetas', 'producao.chapas.ligar'].filter((c) => !cat.has(c))
+  conferir(faltamP.length === 0, 'o catálogo, no fim, tem a permissão de imprimir as etiquetas (94) e a de ligar o projeto de corte (96)', faltamP.join(', '))
+}
 
 // SESSAO-74: os blocos antigos montam gente pelas colunas antigas — a ponte converte (só no teste).
 await bd.exec(PONTE)
@@ -29234,6 +29290,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-94 · a etiqueta da peça: a porta das etiquetas (a ordem, cada versão uma vez, o sem etiqueta, quem vê o card, pelo modelo), o 3D para quem está logado (a porta e o armário) e o ensaio ×100 de 1, 30 e 100 cards
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-94-etiquetas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+// SESSAO-96 · o corte no card: a porta dos projetos do FACTORY (o mesmo caminho da função e do roteiro do PC), as travas, a tela "Chapas", marcar e desfazer, a versão nova, o quadro numa leitura, o armário e o ensaio ×100
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96-cortes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-97 · o saldo do Tiny sem "quantidade inválida": os 6 casos de 28/12 viram entrada, balanço e saída iguais a antes, a varredura de combinações, o nome do aviso
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
 // SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio

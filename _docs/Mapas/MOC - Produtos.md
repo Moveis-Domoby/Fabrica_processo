@@ -19,13 +19,14 @@ tags: [mapa, moc, area/produtos]
 ## Últimas sessões da área (a mais nova primeiro)
 
 - **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] — a etiqueta da peça no desenho do Parizot (`src/produtos/etiquetas/`: os textos em `montar.ts`, o desenho em mm em `desenho.ts`, o QR em `qr.ts`, a página de impressão em `imprimir.ts`, a janela em `ModalEtiquetas.tsx`), a porta `plt_fn_etiquetas_pecas` e o 3D pelo endereço para qualquer pessoa logada; a vitrine `vitrine-s94/`
+- **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] — a porta `/cortes` (escopo `cortes`) e o leitor do `.factorypcp` (`supabase/functions/_shared/projeto-factory.ts`); o formato: [[PLT - FACTORY - Formato do Projeto de Corte]]; a etiqueta do corte ficou para a 96b
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] — o FACTORY do PC se atualiza pelo Drive do Parizot (`scripts/factory/atualizar-do-drive/`); a receita da fila: [[PLT - FACTORY - Atualizar pelo Drive e puxar de novo]]
 - **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] — o puxador do FACTORY (`scripts/produtos/puxar-do-factory/`: roda o leitor do FACTORY no PC do dono, sobre uma cópia, com a trava de só leitura), o contrato 1.1 (a colagem), as peças no banco (`plt_modelo_pecas`), a carga dos móveis puxados (`scripts/produtos/carga-puxada-factory.mjs`), a lista de peças (`src/produtos/componentes/ListaDePecas.tsx`) e o "Aprovar os selecionados"
 - **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] — o visualizador 3D (`src/produtos/visualizador3d/`, `src/paginas/ProdutosModelo3D.tsx`), a forma à parte (`supabase/functions/_shared/forma3d.ts`) e a carga do 3D (`scripts/produtos/carga-3d-inicial.mjs`)
 - **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]]
 
 <!-- gerado:inicio -->
-## Decisões vigentes (16)
+## Decisões vigentes (18)
 
 - [[D-700 - O FACTORY e o sistema sao independentes e conversam por uma porta|D-700]] · O FACTORY e o sistema são independentes e conversam por uma porta de dados
 - [[D-712 - A ordem das etapas do FACTORY no sistema|D-712]] · A ordem das etapas do FACTORY no sistema
@@ -43,8 +44,10 @@ tags: [mapa, moc, area/produtos]
 - [[D-790 - A etiqueta da peca sai do sistema no desenho do Parizot|D-790]] · A etiqueta da peça sai do sistema, no desenho do Parizot
 - [[D-791 - Nada se faz no FACTORY o sistema puxa e implementa no nosso|D-791]] · Nada se faz no FACTORY: o sistema puxa de lá e implementa no nosso
 - [[D-796 - Quem imprime as etiquetas e quem ve o card|D-796]] · Quem imprime as etiquetas: quem vê o card (e, pelo modelo, quem tem "ver modelos")
+- [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
+- [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (33)
+## Provisórias ⏳ — valem até o dono dizer o contrário (39)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -79,6 +82,12 @@ tags: [mapa, moc, area/produtos]
 - [[D-797 - Sem codigo de barras ate o corte vir e a marca so quando a cor se repete na impressao|D-797]] · Sem código de barras até o corte vir para o sistema; a marca só quando a mesma cor vem…
 - [[D-798 - Um desenho de etiqueta so o Completa ate o editor de modelos|D-798]] · Um desenho de etiqueta só, o "Completa", até o editor de modelos
 - [[D-799 - O marcar varios cards para as etiquetas vale em todo setor de producao|D-799]] · O marcar vários cards para as etiquetas vale em todo setor de produção (não só na SECC)
+- [[D-802 - O projeto liga sozinho ao pedido pelo numero no nome|D-802]] · O projeto liga sozinho ao pedido pelo número no nome
+- [[D-803 - Os projetos JP esperam alguem confirmar que sao da Minimarcenaria|D-803]] · Os projetos "JP" esperam alguém confirmar que são da Minimarcenaria
+- [[D-806 - O n8n leva o projeto com a pasta compartilhada como leitor|D-806]] · O n8n leva o projeto, com a pasta compartilhada como leitor
+- [[D-808 - O escopo cortes na chave da API fechado nos dois sentidos|D-808]] · O escopo "cortes" na chave da API, fechado nos dois sentidos
+- [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário
+- [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b
 
 ## Onde mais ler (só o que a demanda tocar)
 

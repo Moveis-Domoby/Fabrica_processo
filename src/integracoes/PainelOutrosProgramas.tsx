@@ -29,6 +29,7 @@ const ROTULO_ESCOPO: Record<EscopoChave, string> = {
   escrita: 'leitura e escrita',
   leitura: 'só leitura',
   modelos: 'só modelos (FACTORY)',
+  cortes: 'só projetos de corte (FACTORY)',
 }
 
 const NENHUMA_CHAVE: ChaveApi[] = []
@@ -201,6 +202,8 @@ export function PainelOutrosProgramas() {
               { valor: 'leitura', rotulo: 'Só leitura' },
               // SESSAO-88: a chave do FACTORY (só manda e consulta modelos)
               { valor: 'modelos', rotulo: 'Só modelos (FACTORY)' },
+              // SESSAO-96: a chave dos projetos de corte (o n8n e o roteiro do PC)
+              { valor: 'cortes', rotulo: 'Só projetos de corte (FACTORY)' },
             ]}
             valor={escopoChave}
             aoMudar={(v) => setEscopoChave(v as EscopoChave)}

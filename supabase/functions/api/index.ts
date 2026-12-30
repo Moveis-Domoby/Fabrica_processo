@@ -17,6 +17,9 @@
 //                                             "Chamada de fora" (ligada)
 //   POST   /api/modelos                     · SESSAO-88: o pacote do móvel (o FACTORY)
 //   GET    /api/modelos/:codigo             · SESSAO-88: a situação do modelo
+//   POST   /api/cortes                      · SESSAO-96: o projeto de corte do FACTORY
+//                                             (o `.factorypcp` inteiro no corpo; a pasta
+//                                             e a hora do arquivo nos cabeçalhos)
 //
 // Regras que NÃO vivem aqui: append-only, iniciar-antes-de-finalizar, limite
 // por pessoa, DANIFICADO automático — tudo é TRIGGER no banco (M-14) e vale
@@ -25,24 +28,33 @@
 //
 // A chave: valor `pltk_…` mostrado UMA vez no admin; aqui só o sha256 dela é
 // comparado com plt_chaves_api. Escopo `leitura` só faz GET; `escrita` faz
-// tudo nas rotas antigas; `modelos` (SESSAO-88) só as rotas /modelos — fechado
-// nos dois sentidos (./escopo.ts). Chave inválida → 401 + log.
+// tudo nas rotas antigas; `modelos` (SESSAO-88) só as rotas /modelos e `cortes`
+// (SESSAO-96) só a rota /cortes — fechados nos dois sentidos (./escopo.ts).
+// Chave inválida → 401 + log.
 // ============================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { decidirEscopo, ehRotaDeModelos, type Escopo } from './escopo.ts'
+import { decidirEscopo, ehRotaDeCortes, ehRotaDeModelos, type Escopo } from './escopo.ts'
 import {
   LIMITES,
   portaDoSupabase,
   receberPacote,
   type ClienteSupabase,
 } from '../_shared/pacote-do-movel.ts'
+import {
+  LIMITES_CORTE,
+  horaDoArquivo,
+  portaDoCorteDoSupabase,
+  receberProjeto,
+  type ClienteSupabaseCorte,
+} from '../_shared/projeto-factory.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL')!
 const CHAVE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-chave-api',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-chave-api, x-factory-pasta, x-factory-hora',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
 }
 
@@ -194,6 +206,86 @@ async function rotaDeModelos(req: Request, rota: string[], chave: Chave): Promis
 }
 
 // ----------------------------------------------------------------------------
+// SESSAO-96 · /cortes — o projeto de corte do FACTORY (o `.factorypcp`). O leitor,
+// a classificação e o caminho da gravação são os mesmos do roteiro do PC
+// (../_shared/projeto-factory.ts). O registro leva a chave, o código e o resultado
+// — NUNCA o nome do projeto nem o corpo (o da Minimarcenaria pode ter nome de cliente).
+// ----------------------------------------------------------------------------
+async function registrarCorte(chave: Chave, metodo: string, codigo: string | null, status: number,
+                              resultado: string): Promise<void> {
+  const { error } = await servidor.rpc('plt_fn_corte_api_registrar', {
+    p_chave_id: chave.id,
+    p_chave_nome: chave.nome,
+    p_metodo: metodo,
+    p_codigo: codigo,
+    p_status: status,
+    p_resultado: resultado,
+  })
+  if (error) console.error('api: não deu para registrar a chamada de cortes', error.message)
+}
+
+const portaDoCorte = portaDoCorteDoSupabase(servidor as unknown as ClienteSupabaseCorte)
+
+async function rotaDeCortes(req: Request, rota: string[], chave: Chave): Promise<Response> {
+  try {
+    if (req.method !== 'POST' || rota.length !== 1) {
+      await registrarCorte(chave, req.method, null, 404, 'rota desconhecida')
+      return erro(404, 'Rota desconhecida. Use POST /cortes com o arquivo do projeto no corpo.')
+    }
+    const { data: espera, error: erroVez } = await servidor.rpc('plt_fn_corte_api_vez', { p_chave_id: chave.id })
+    if (erroVez) throw erroVez
+    if (Number(espera) > 0) {
+      await registrarCorte(chave, 'POST', null, 429, 'envios demais')
+      return resposta(429, { erro: 'Envios demais em pouco tempo. Espere e mande de novo.', tente_em_segundos: Number(espera) })
+    }
+    const declarado = Number(req.headers.get('content-length') ?? 0)
+    if (declarado > LIMITES_CORTE.arquivoBytes) {
+      await registrarCorte(chave, 'POST', null, 413, 'grande demais')
+      return erro(413, 'O arquivo passa de 4 MB.')
+    }
+    const bytes = new Uint8Array(await req.arrayBuffer())
+    if (bytes.length > LIMITES_CORTE.arquivoBytes) {
+      await registrarCorte(chave, 'POST', null, 413, 'grande demais')
+      return erro(413, 'O arquivo passa de 4 MB.')
+    }
+    if (bytes.length === 0) {
+      await registrarCorte(chave, 'POST', null, 422, 'corpo vazio')
+      return resposta(422, { erro: 'O corpo veio vazio: mande o arquivo do projeto.', campo: '(arquivo)' })
+    }
+    let arquivo: unknown
+    try {
+      arquivo = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    } catch {
+      await registrarCorte(chave, 'POST', null, 422, 'não é JSON (cortado?)')
+      return resposta(422, {
+        erro: 'O arquivo não é JSON válido: pode ter chegado cortado no meio ou ser de outro formato.',
+        campo: '(arquivo)',
+      })
+    }
+    let pasta: string | null = null
+    try {
+      pasta = decodeURIComponent(req.headers.get('x-factory-pasta') ?? '') || null
+    } catch {
+      pasta = null
+    }
+    const cod = (arquivo as { projeto?: { cod?: unknown } } | null)?.projeto?.cod
+    const codigo = typeof cod === 'string' ? cod.slice(0, 30) : null
+    const r = await receberProjeto(portaDoCorte, arquivo, bytes.length,
+      { pasta, arquivoHora: horaDoArquivo(req.headers.get('x-factory-hora')) },
+      { chaveId: chave.id, origem: 'factory' })
+    const resultado = r.status === 200 || r.status === 201
+      ? `${r.corpo.situacao}${r.corpo.versao ? ` v${r.corpo.versao}` : ''}`
+      : `${r.corpo.campo ? `${r.corpo.campo}: ` : ''}${r.corpo.erro}`
+    await registrarCorte(chave, 'POST', codigo, r.status, resultado)
+    return resposta(r.status, r.corpo)
+  } catch (excecao) {
+    console.error('api: erro inesperado em /cortes', excecao)
+    await registrarCorte(chave, req.method, null, 500, 'erro inesperado')
+    return erro(500, 'Erro inesperado. Tente de novo.')
+  }
+}
+
+// ----------------------------------------------------------------------------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
 
@@ -214,9 +306,13 @@ Deno.serve(async (req) => {
     if (ehRotaDeModelos(rota) || chave.escopo === 'modelos') {
       await registrarModelo(chave, req.method, rota[1] ?? null, null, barrado.status, barrado.erro)
     }
+    if (ehRotaDeCortes(rota) || chave.escopo === 'cortes') {
+      await registrarCorte(chave, req.method, null, barrado.status, barrado.erro)
+    }
     return erro(barrado.status, barrado.erro)
   }
   if (ehRotaDeModelos(rota)) return await rotaDeModelos(req, rota, chave)
+  if (ehRotaDeCortes(rota)) return await rotaDeCortes(req, rota, chave)
 
   let corpo: Json = {}
   if (req.method === 'POST') {

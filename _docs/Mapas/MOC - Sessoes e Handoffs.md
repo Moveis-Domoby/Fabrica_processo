@@ -15,24 +15,25 @@ tags: [mapa, moc, sessoes, handoffs]
 - **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] · [[SESSAO-98|diário]] — 📦 no ramo
 - **97** · [[SESSAO-97 - Saldo do Tiny Quantidade Invalida]] · [[handoff_2026_12_28_sessao97_saldo_do_tiny_quantidade_invalida|handoff]] · [[SESSAO-97|diário]] — ✅ no ar
 - **91** · [[SESSAO-91 - Nao Avisar So com Motivo]] · [[handoff_2026_12_23_sessao91_nao_avisar_com_motivo|handoff]] · [[SESSAO-91|diário]] — 📦 no ramo
-- **86** · [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[handoff_2026_12_18_sessao86_aviso_urgente|handoff]] · [[SESSAO-86|diário]] — ✅ no ar (22/12)
+- **86** · [[SESSAO-86 - Aviso Urgente para Quem Remarca a Entrega]] · [[handoff_2026_12_18_sessao86_aviso_urgente|handoff]] · [[SESSAO-86|diário]] — ✅ no ar 22/12
 - **76c** · [[SESSAO-76c - Permissoes o Juiz e a Publicacao]] · [[handoff_2026_12_11_sessao76c_juiz_e_publicacao|handoff]] · [[SESSAO-76c|diário]] — ✅ no ar 14/12
-- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — ✅ no ar 14/12 (publicada pela 76c)
-- **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (publicada pela 76c)
-- **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar (09/12, site pela fila)
-- **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo, espera publicar
+- **76** · [[SESSAO-76 - Permissoes Pendencias e Ambiente de Teste]] · [[handoff_2026_12_11_sessao76_permissoes_pendencias|handoff]] · [[SESSAO-76|diário]] — ✅ no ar 14/12 (pela 76c)
+- **75** · [[SESSAO-75 - Permissoes Juncao Disparo e Modo Espiao]] · [[handoff_2026_12_10_sessao75_permissoes_parte2|handoff]] · [[SESSAO-75|diário]] — ✅ no ar 14/12 (pela 76c)
+- **73b** · [[SESSAO-73b - Capa com Destaque no Mouse e Faixa que Rola]] · [[handoff_2026_12_09_sessao73b_capa_destaque_e_rolagem|handoff]] · [[SESSAO-73b|diário]] — ✅ no ar 09/12
+- **79** · [[SESSAO-79 - Programacao de Caminhao sem Pedido Esquecido]] · [[handoff_2026_12_10_sessao79_programacao_sem_pedido_esquecido|handoff]] · [[SESSAO-79|diário]] — 📦 no ramo
 - **94** · [[SESSAO-94 - Etiqueta da Peca]] · [[handoff_2026_12_24_sessao94_etiqueta_da_peca|handoff]] · [[SESSAO-94|diário]] — ✅ no ar 29/12
+- **96** · [[SESSAO-96 - Corte no Card]] · [[handoff_2026_12_24_sessao96_corte_no_card|handoff]] · [[SESSAO-96|diário]] — 📦 no ramo
 - **95** · [[SESSAO-95 - Factory - Atualizar pelo Drive]] · [[handoff_2026_12_23_sessao95_factory_atualizar_pelo_drive|handoff]] · [[SESSAO-95|diário]] — 📦 no ramo
 - **93** · [[SESSAO-93 - Produtos - Puxar do Factory]] · [[handoff_2026_12_23_sessao93_produtos_puxar_do_factory|handoff]] · [[SESSAO-93|diário]] — 📦 no ramo
 - **90** · [[SESSAO-90 - Dieta do Pacote Inicial]] · [[handoff_2026_12_23_sessao90_dieta_do_pacote_inicial|handoff]] · [[SESSAO-90|diário]] — 📦 no ramo
-- **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] · [[SESSAO-89|diário]] — ✅ no ar (23/12)
-- **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — ✅ no ar (23/12)
-- **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] · [[SESSAO-85|diário]] — 📦 no ramo (17/12)
-- **82c** · [[SESSAO-82c - Vendedores Ligados ao Tiny]] · [[handoff_2026_12_14_sessao82c_vendedores_ligados_ao_tiny|handoff]] · [[SESSAO-82c|diário]] — ✅ no ar (15/12)
-- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] · [[SESSAO-87|diário]] — ✅ no ar (22/12)
-- **84** · [[SESSAO-84 - Variavel de Data nas Mensagens]] · [[handoff_2026_12_17_sessao84_variavel_de_data|handoff]] · [[SESSAO-84|diário]] — ✅ no ar (17/12)
-- **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo (14/12)
-- **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo (14/12)
+- **89** · [[SESSAO-89 - Produtos - Visualizador 3D]] · [[handoff_2026_12_23_sessao89_produtos_visualizador_3d|handoff]] · [[SESSAO-89|diário]] — ✅ no ar 23/12
+- **88** · [[SESSAO-88 - Produtos - Pacote do Movel e Porta do Factory]] · [[handoff_2026_12_22_sessao88_produtos_pacote_do_movel|handoff]] · [[SESSAO-88|diário]] — ✅ no ar 23/12
+- **85** · [[SESSAO-85 - Ligacoes - Janela Fantasma e Camera e Microfone]] · [[handoff_2026_12_17_sessao85_ligacoes_janela_e_camera|handoff]] · [[SESSAO-85|diário]] — 📦 no ramo
+- **82c** · [[SESSAO-82c - Vendedores Ligados ao Tiny]] · [[handoff_2026_12_14_sessao82c_vendedores_ligados_ao_tiny|handoff]] · [[SESSAO-82c|diário]] — ✅ no ar 15/12
+- **87** · [[SESSAO-87 - Configuracoes por Area e Integracoes]] · [[handoff_2026_12_18_sessao87_configuracoes_por_area|handoff]] · [[SESSAO-87|diário]] — ✅ no ar 22/12
+- **84** · [[SESSAO-84 - Variavel de Data nas Mensagens]] · [[handoff_2026_12_17_sessao84_variavel_de_data|handoff]] · [[SESSAO-84|diário]] — ✅ no ar 17/12
+- **82** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] · [[handoff_2026_12_14_sessao82_painel_do_vendedor|handoff]] — 📦 no ramo
+- **82b** · [[SESSAO-82 - Painel do Vendedor - Programacao da Rota]] (continuação) · [[handoff_2026_12_14_sessao82b_pedidos_de_vaga|handoff]] — 📦 no ramo
 - **80** · [[SESSAO-80 - Mensagem da Vespera com Janela e Confirmacao do Cliente]] · [[handoff_2026_12_11_sessao80_mensagem_da_vespera|handoff]] · [[SESSAO-80|diário]] — 📦 no ramo, espera publicar
 - **78** · [[SESSAO-78 - Disparos - Variaveis do Pedido e Nomes]] · [[handoff_2026_12_09_sessao78_variaveis_do_pedido_e_nomes|handoff]] · [[SESSAO-78|diário]] — 📦 no ramo, espera publicar
 - **70** · [[SESSAO-70 - Chat 2.0 - Contato e Evento no Clipe]] · [[handoff_2026_12_03_sessao70_chat_contato_e_evento|handoff]] · [[SESSAO-70|diário]] — 📦 no ramo, publicar depois da 69
@@ -40,18 +41,18 @@ tags: [mapa, moc, sessoes, handoffs]
 - **subida de 25/11** · ✅ ligada em 25/11 (a 49 e as 52–55; substitui a de 24/11) · [[handoff_2026_11_25_subida_atualizada|handoff]] · [[SUBIDA-2026-11-25|diário]]
 - **planejamento de 25/11** · o ponto do Google na busca de endereços (nada codado) · [[handoff_2026_11_25_planejamento_ponto_do_google|handoff]]
 - **58** · [[SESSAO-58 - Login Honesto e Alarme de Queda]] · [[handoff_2026_11_30_sessao58_login_honesto_alarme|handoff]] · [[SESSAO-58|diário]] — 📦 no ramo, espera publicar
-- **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — ✅ no ar (01/12)
-- **59b** · continuação da 59 · [[handoff_2026_12_02_sessao59b_troca_em_todos_os_setores|handoff]] · [[SESSAO-59#SESSAO-59b|diário]] — ✅ no ar (02/12)
-- **57** · [[SESSAO-57 - O Pino Certo]] · [[handoff_2026_11_24_sessao57_pino_certo|handoff]] · [[SESSAO-57|diário]] — ✅ no ar (24/11, com os ajustes de 24 e 25/11)
+- **59** · [[SESSAO-59 - Troca de Pecas entre Pedidos]] · [[handoff_2026_12_01_sessao59_troca_de_pecas|handoff]] · [[SESSAO-59|diário]] — ✅ no ar 01/12
+- **59b** · continuação da 59 · [[handoff_2026_12_02_sessao59b_troca_em_todos_os_setores|handoff]] · [[SESSAO-59#SESSAO-59b|diário]] — ✅ no ar 02/12
+- **57** · [[SESSAO-57 - O Pino Certo]] · [[handoff_2026_11_24_sessao57_pino_certo|handoff]] · [[SESSAO-57|diário]] — ✅ no ar 24–25/11
 - **subida de 24/11** · ⛔ substituída pela de 25/11 (não subir) · juntou a 49 e as 52–56 num ramo só · [[handoff_2026_11_24_subida_juntar_entregas|handoff]]
-- **56** · [[SESSAO-56 - Busca de Endereco pela Geoapify e Tela que Avisa]] · [[handoff_2026_11_23_sessao56_busca_geoapify_ordem_da_rota|handoff]] · [[SESSAO-56|diário]] — ✅ no ar (24/11)
-- **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] · [[SESSAO-55|diário]] — ✅ no ar (25/11)
-- **54** · [[SESSAO-54 - Comercial - Janelas da Plataforma e Limpeza da Funcao Antiga]] · [[handoff_2026_11_18_sessao54_comercial_janelas_e_limpeza|handoff]] · [[SESSAO-54|diário]] — ✅ no ar (25/11)
-- **53** · [[SESSAO-53 - Entregue em Parte na Programacao Expedicao e Entregas do Dia]] · [[handoff_2026_11_18_sessao53_entregue_em_parte_nas_telas|handoff]] · [[SESSAO-53|diário]] — ✅ no ar (25/11)
-- **52** · [[SESSAO-52 - Datas e Textos Certos na Busca Devolucao Pedidos e Auditoria]] · [[handoff_2026_11_18_sessao52_datas_e_textos_certos|handoff]] · [[SESSAO-52|diário]] — ✅ no ar (25/11)
+- **56** · [[SESSAO-56 - Busca de Endereco pela Geoapify e Tela que Avisa]] · [[handoff_2026_11_23_sessao56_busca_geoapify_ordem_da_rota|handoff]] · [[SESSAO-56|diário]] — ✅ no ar 24/11
+- **55** · [[SESSAO-55 - Telas que Abrem com Uma Leitura Dashboards Configuracoes e Meu Painel]] · [[handoff_2026_11_18_sessao55_telas_numa_leitura|handoff]] · [[SESSAO-55|diário]] — ✅ no ar 25/11
+- **54** · [[SESSAO-54 - Comercial - Janelas da Plataforma e Limpeza da Funcao Antiga]] · [[handoff_2026_11_18_sessao54_comercial_janelas_e_limpeza|handoff]] · [[SESSAO-54|diário]] — ✅ no ar 25/11
+- **53** · [[SESSAO-53 - Entregue em Parte na Programacao Expedicao e Entregas do Dia]] · [[handoff_2026_11_18_sessao53_entregue_em_parte_nas_telas|handoff]] · [[SESSAO-53|diário]] — ✅ no ar 25/11
+- **52** · [[SESSAO-52 - Datas e Textos Certos na Busca Devolucao Pedidos e Auditoria]] · [[handoff_2026_11_18_sessao52_datas_e_textos_certos|handoff]] · [[SESSAO-52|diário]] — ✅ no ar 25/11
 - **51** · [[SESSAO-51 - Entrega Parcial Mantem a Producao e Mover Card para o PCP]] · [[handoff_2026_11_17_sessao51_entrega_parcial_mover_pcp|handoff]] · [[SESSAO-51|diário]]
 - **50** · [[SESSAO-50 - Observacao do Item Cancelar e Ocultar no PCP e Editar Endereco da Parada]] · [[handoff_2026_11_12_sessao50_observacao_cancelar_ocultar_endereco|handoff]] · [[SESSAO-50|diário]]
-- **49** · [[SESSAO-49 - Dieta da Documentacao - Cofre no Padrao de Mapas do Obsidian]] · [[handoff_2026_11_18_sessao49_dieta_da_documentacao|handoff]] · [[SESSAO-49|diário]] — ✅ no ar (25/11)
+- **49** · [[SESSAO-49 - Dieta da Documentacao - Cofre no Padrao de Mapas do Obsidian]] · [[handoff_2026_11_18_sessao49_dieta_da_documentacao|handoff]] · [[SESSAO-49|diário]] — ✅ no ar 25/11
 - **48** · [[SESSAO-48 - Cancelar Fabricacao de Verdade - Peca de Pedido Pergunta o Destino]] · [[handoff_2026_11_11_cowork_sessao48_cancelamento_e_recargas|handoff 1]] · [[handoff_2026_11_11_sessao48_cancelar_fabricacao_recargas|handoff 2]] · [[SESSAO-48|diário]]
 - **47** · [[SESSAO-47 - Pedido Adiantado no Tiny Data Real da Entrega Comprovantes e Painel de Tempos]] · [[handoff_2026_11_09_sessao47_pedido_adiantado_entrega_comprovantes_tempos|handoff]] · [[SESSAO-47|diário]]
 - **46** · [[SESSAO-46 - Tech - Sugestao de Melhoria]] · [[handoff_2026_11_05_sessao46_tech_sugestoes|handoff]] · [[SESSAO-46|diário]]

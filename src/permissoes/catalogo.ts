@@ -142,6 +142,12 @@ export const CATALOGO: readonly Permissao[] = [
     ['producao.quadro.espiar_pin', 'Pode abrir outro setor com o PIN dele', 'Digita o PIN do setor e espia o quadro.', 'O', 'nivel_producao'],
     ['producao.setor.qualquer', 'Pode agir em qualquer setor', 'As ações valem em todos os setores, sem precisar do vínculo.', 'A', 'admin'],
   ]),
+  // SESSAO-96: as chapas do FACTORY na SECC e na CNC. Ver e marcar "chapa cortada" é de quem
+  // está no setor (vem do quadro e do PIN); ligar o projeto ao pedido é de quem libera no PCP,
+  // dos admins e de quem recebe esta (D-807 ⏳).
+  ...tela('producao', 'producao', 'Chapas do corte', [
+    ['producao.chapas.ligar', 'Pode ligar o projeto de corte ao pedido', 'Liga e desliga o projeto do FACTORY a um pedido, diz qual móvel do projeto é qual card e aceita o que ficou fora do sistema.', 'D', ''],
+  ]),
   ...tela('producao', 'producao', 'Trabalho no card', [
     ['producao.card.executar', 'Pode iniciar, pausar e finalizar trabalho', 'Executa os cards nos setores dela.', 'O', 'executor admin'],
     ['producao.card.mover', 'Pode mover card', 'Move e conclui cards que saem ou chegam nos setores dela.', 'O', 'executor admin'],

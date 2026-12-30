@@ -630,3 +630,22 @@ export interface Card {
    */
   observacao_item?: string | null
 }
+
+/**
+ * SESSAO-96: o corte do FACTORY no card (acrescentado aqui no fim — o TypeScript
+ * junta as declarações de `Card`). Vem NA MESMA leitura do quadro; ausente = o
+ * card não tem projeto de corte ligado (nada aparece).
+ */
+export interface Card {
+  corte?: ResumoDoCorte
+}
+
+/** Por máquina: [chapas, cortadas, segundos PREVISTOS]. */
+export interface ResumoDoCorte {
+  cnc?: [number, number, number]
+  sec?: [number, number, number]
+  /** O plano mudou depois de chapas cortadas e ninguém conferiu ainda. */
+  mudou?: boolean
+  /** Uma pessoa confirmou qual móvel do projeto é este card: só as chapas dele. */
+  so_dele?: boolean
+}

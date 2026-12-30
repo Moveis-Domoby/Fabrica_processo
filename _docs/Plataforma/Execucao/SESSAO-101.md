@@ -32,7 +32,7 @@ Camada 1 (CLAUDE.md, Regras de Ouro), o pedido duas vezes, [[MOC - Comercial]], 
 
 ## Erros e como foram resolvidos
 - O bloco novo errou de saída em três checagens (teste, não código): a busca por "101 D" casava os telefones (a busca também procura os dígitos do termo — comportamento de sempre); o "inativo antes de" esperado estava errado (o cliente A também cabia); e a gravação que devia refazer o pendente não mudava nada (o gatilho só acorda quando o valor muda). Corrigido o teste.
-- A 1ª rodada da bateria inteira acusou 4 diferenças no bloco SESSAO-32 (porta nova × porta de setembro): esperado — as de setembro contavam os cancelados que outros blocos criaram. A régua passou a ler só as vendas (ver "Arquivos" e a lição A-430).
+- A 1ª rodada da bateria inteira acusou 4 diferenças no bloco SESSAO-32 (porta nova × porta de setembro): esperado — as de setembro contavam os cancelados que outros blocos criaram. A régua passou a ler só as vendas (ver "Arquivos" e a lição A-431).
 - Um `cd` para a pasta da mesa num comando de teste (regra 20) — sem efeito fora da mesa; os comandos seguintes voltaram a usar `npm --prefix` e caminho absoluto. Lição registrada (E-550).
 
 ## Validação
@@ -43,7 +43,7 @@ Camada 1 (CLAUDE.md, Regras de Ouro), o pedido duas vezes, [[MOC - Comercial]], 
 
 ## Continuação — 30/12/2026 (a fila caiu depois do reporte; "Continue")
 - O trabalho de 29/12 estava inteiro e commitado; o job caiu depois do reporte (o PC desligou ou a fila parou), sem revisão. Nada a refazer.
-- A `origin/main` andou (a SESSAO-94 no ar com três atualizações de 24/12, e as decisões da variável de data confirmadas): trazida para o ramo por merge. Conflitos só nos índices gerados do cofre (decisões, lições, mapa do Comercial) → o nosso lado + `verificar.mjs --gerar`. Nenhuma das três atualizações da 94 toca o Comercial; a numeração D-880…D-885, E-550/E-551, A-430 continua livre.
+- A `origin/main` andou (a SESSAO-94 no ar com três atualizações de 24/12, e as decisões da variável de data confirmadas): trazida para o ramo por merge. Conflitos só nos índices gerados do cofre (decisões, lições, mapa do Comercial) → o nosso lado + `verificar.mjs --gerar`. Nenhuma das três atualizações da 94 toca o Comercial; a numeração D-880…D-885, E-550/E-551, A-430 continua livre (30/12: a A-430 foi usada pela SESSAO-96 no mesmo dia; a nossa virou A-431 na junção da publicação).
 - A 94 trouxe uma dependência nova (o gerador de QR das etiquetas): `npm install` na mesa (o arquivo de travas já a trazia).
 - Portão de novo: `tsc` ✅ · lint ✅ · `vitest` 219 arquivos / 2.003 ✅ · build ✅ (JS inicial 208,4 KB) · `test:banco` ✅ na 2ª rodada (bateria 4.303, permissões 207 / 7.094 chamadas, espião 109, varredura 38). A 1ª rodada teve só o teste de TEMPO da lista das vagas da logística em 52 ms (teto 50), com outra mesa rodando a mesma bateria ao mesmo tempo; esperei a outra terminar e rodei sozinho.
 - Telas do Comercial: nenhuma mudança desde a validação de 29/12 (o merge não tocou `src/comercial`).

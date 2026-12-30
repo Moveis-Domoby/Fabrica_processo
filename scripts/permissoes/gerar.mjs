@@ -29,7 +29,9 @@ const { montarBanco } = await importar('supabase/testes/permissoes/montar-banco.
 // deste e não se reescreve — a 82b grava num arquivo seu. SESSAO-88: o da 82b já está ligado — a 88
 // grava no dela (20261222100000), gerado de novo na junção com a 86 (que já está no ar). SESSAO-94: o da 88
 // já está ligado — a 94 grava no dela (20261224135000, a chave de imprimir as etiquetas das peças).
-const ARQ_CATALOGO = 'supabase/migrations/20261224135000_plt_94_catalogo.sql'
+// SESSAO-96 (mais-1): a 96 sobe depois da 94 e grava no dela (20261224160000), gerado de novo por cima
+// da 94 — com a chave de imprimir as etiquetas E a de ligar o projeto de corte ao pedido.
+const ARQ_CATALOGO = 'supabase/migrations/20261224160000_plt_96_catalogo.sql'
 const ARQ_PORTAS = 'supabase/migrations/20261211120000_plt_permissoes_portas.sql'
 const PRIMEIRA_DA_TROCA = '20261211100000_plt_permissoes_motor'
 

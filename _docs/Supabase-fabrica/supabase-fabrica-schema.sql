@@ -1444,3 +1444,15 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       producao.card.imprimir_etiquetas em todo plt_cargos (tipo cargo, não arquivado, sem modo, sem '*') que tem
 --       producao.quadro.ver ou producao.quadro.ver_todos; só acrescenta; o gatilho do cargo refaz permissoes_efetivas
 --       (extras e tiradas intactos); um cargo_editado por cargo mudado em plt_logs_atividade. Idempotente.)
+-- SESSAO-96 (24/12/2026 — o corte do FACTORY no card da SECC e da CNC; ✅ no ar 30/12/2026 (70 e 71 ligadas pela fila); mais-1 em 29/12: sobe DEPOIS da 93 e da 94):
+-- 70. 20261224160000_plt_96_catalogo.sql  (GERADO por scripts/permissoes/gerar.mjs, por cima do da 94: o catálogo com a chave
+--       nova producao.chapas.ligar (Produção › Chapas do corte, nível administrativo) e a das etiquetas da 94; o recálculo de
+--       plt_usuarios.permissoes_efetivas — DADO autorizado pelo dono em 28/12/2026 21:32, "Sim, pode seguir": só os
+--       administradores ganham a chave nova; nenhum cargo muda.)
+-- 71. 20261224170000_plt_96_cortes.sql  (só estrutura: o escopo `cortes` em plt_chaves_api_escopo_ck; seis tabelas novas
+--       plt_corte_projetos, plt_corte_versoes, plt_corte_chapas, plt_corte_fatos (nunca se apaga), plt_corte_ligacoes e
+--       plt_corte_moveis, com as guardas e as projeções por gatilho; plt_privado.fn_espiao_tabelas recriada DA 93 (a das
+--       peças) com as seis a mais; as portas da API (plt_fn_corte_*, só service_role) e as da tela (plt_fn_chapas_lista,
+--       plt_fn_chapas_projeto, plt_fn_chapa_marcar, plt_fn_corte_ligar/desligar, plt_fn_cortes_fora, plt_fn_card_corte…);
+--       plt_privado.fn_quadro_cards recriada da 20261211320000 com a chave `corte`; o armário privado plt-cortes com a regra
+--       de leitura. Nenhum dado: os projetos entram depois pelo roteiro do PC — autorizado pelo dono em 23/12, 23:18.)
