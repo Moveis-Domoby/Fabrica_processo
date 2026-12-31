@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **102** · [[SESSAO-102 - Testes do Banco Um por Vez]] · [[handoff_2026_12_30_sessao102_testes_do_banco_um_por_vez|handoff]] · [[SESSAO-102|diário]] — 📦 no ramo
 - **101** · [[SESSAO-101 - Comercial sem Cancelados nem Devolvidos]] · [[handoff_2026_12_29_sessao101_comercial_sem_cancelados|handoff]] · [[SESSAO-101|diário]] — 📦 no ramo
 - **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] · [[SESSAO-98|diário]] — 📦 no ramo
 - **97** · [[SESSAO-97 - Saldo do Tiny Quantidade Invalida]] · [[handoff_2026_12_28_sessao97_saldo_do_tiny_quantidade_invalida|handoff]] · [[SESSAO-97|diário]] — ✅ no ar

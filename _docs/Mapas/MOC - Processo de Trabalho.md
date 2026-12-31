@@ -35,7 +35,7 @@ tags: [mapa, moc, area/processo]
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo…
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (6)
+## Provisórias ⏳ — valem até o dono dizer o contrário (9)
 
 - [[D-335 - Os roteiros do cofre nao publicam o site|D-335]] · Os roteiros do cofre não publicam o site
 - [[D-336 - A leitura por camadas obrigatoria ate 40 KB o mapa da area|D-336]] · A leitura por camadas: obrigatória até 40 KB, o mapa da área e o resto só por ligação
@@ -43,6 +43,9 @@ tags: [mapa, moc, area/processo]
 - [[D-338 - Os tetos de tamanho do cofre o que e erro o que e aviso|D-338]] · Os tetos de tamanho do cofre: o que é erro, o que é aviso e o que não se cobra
 - [[D-339 - O que saiu da frente o Arquivo a Ordem curta e a copia|D-339]] · O que saiu da frente: o Arquivo, a Ordem curta e a cópia repetida
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a…
+- [[D-891 - O carimbo da bateria do banco vale 12 horas e so no mesmo dia|D-891]] · O carimbo da bateria do banco vale 12 horas e só no mesmo dia
+- [[D-892 - O teste de velocidade mede ate 3 vezes e vale a melhor medida|D-892]] · O teste de velocidade mede até 3 vezes e vale a melhor medida
+- [[D-893 - O revisor roda a propria bateria so quando a frente mexe no banco|D-893]] · O revisor roda a própria bateria só quando a frente mexe no banco
 
 ## Revisadas por outra (2) — só para a história
 

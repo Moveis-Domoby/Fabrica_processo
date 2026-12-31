@@ -17,7 +17,7 @@ tags: [plataforma, decisoes, produto]
 <!-- gerado:inicio -->
 ## As decisões, por área
 
-**741 decisões** · 265 vigentes · 416 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-886.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
+**744 decisões** · 265 vigentes · 419 provisórias ⏳ (valem até o dono dizer o contrário) · 60 revisadas por outra. **Próxima livre: D-894.** A área é a principal da decisão; o mapa de cada área (`Mapas/`) lista também as que a tocam de lado.
 
 ### Kanban e Produção (51) — [[MOC - Kanban e Producao]]
 
@@ -674,7 +674,7 @@ tags: [plataforma, decisoes, produto]
 - [[D-846 - Abrir a aba que veio de outra tela grava a navegacao com a aba|D-846]] · Abrir a aba que veio de outra tela grava a navegação com a aba ⏳
 - [[D-866 - A marca do caminhao em Ja programadas vira quadradinho|D-866]] · A marca do caminhão em Já programadas vira quadradinho ⏳
 
-### Processo de Trabalho (15) — [[MOC - Processo de Trabalho]]
+### Processo de Trabalho (18) — [[MOC - Processo de Trabalho]]
 
 - [[D-010 - Metodo de trabalho sessoes Claude Code ordenadas CLAUDE md|D-10]] · Método de trabalho: sessões Claude Code ordenadas + CLAUDE.md com limites
 - [[D-016 - Bloco 1 de construcao Sessoes 01 05|D-16]] · Bloco 1 de construção = Sessões 01→05
@@ -691,6 +691,9 @@ tags: [plataforma, decisoes, produto]
 - [[D-585 - A publicacao das permissoes sobe sozinha so de madrugada quando tudo estiver verde|D-585]] · A publicação das permissões (74 + 75 + 76) sobe sozinha, só de madrugada, quando tudo estiver…
 - [[D-588 - O ambiente de teste local das permissoes|D-588]] · O ambiente de teste local das permissões: a Supabase de mentira, o login de verdade e a… ⏳
 - [[D-648 - O ClickUp sai da casa nenhuma sessao mexe mais nele|D-648]] · O ClickUp sai da casa: nenhuma sessão mexe mais nele
+- [[D-891 - O carimbo da bateria do banco vale 12 horas e so no mesmo dia|D-891]] · O carimbo da bateria do banco vale 12 horas e só no mesmo dia ⏳
+- [[D-892 - O teste de velocidade mede ate 3 vezes e vale a melhor medida|D-892]] · O teste de velocidade mede até 3 vezes e vale a melhor medida ⏳
+- [[D-893 - O revisor roda a propria bateria so quando a frente mexe no banco|D-893]] · O revisor roda a própria bateria só quando a frente mexe no banco ⏳
 
 ### Produtos (53) — [[MOC - Produtos]]
 
@@ -813,7 +816,7 @@ tags: [plataforma, decisoes, produto]
 
 ### Números sem decisão
 
-D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-813…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-859 · D-869…D-879 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
+D-44 · D-64 · D-69 · D-149 · D-160 · D-177…D-185 · D-222…D-224 · D-234…D-259 · D-537…D-539 · D-651…D-659 · D-674…D-679 · D-695…D-699 · D-743…D-749 · D-758…D-769 · D-774…D-789 · D-813…D-819 · D-821…D-829 · D-837…D-839 · D-847…D-859 · D-869…D-879 · D-886…D-890 — reservados por sessões em paralelo e nunca usados; não existe texto para eles. D-44: reservada pela frente do histórico do Tiny e nunca escrita (as respostas do dono viraram a D-45). D-64: ficou sem uso.
 <!-- gerado:fim -->
 
 ## Ver também

@@ -42,15 +42,16 @@ Meta: **≤ 150 KB lidos antes de codar** (`node scripts/cofre/verificar.mjs --l
 11. **Seguir o modelo de sistema** (`Plataforma/Design/`); componente novo só se não existir equivalente; lista grande é paginada; tela/botão/porta nascem no catálogo e filtram o espião.
 12. **Termos do galpão sem tradução:** SECC, FITAMENTO, FURAÇÃO, PCP, "rota". Interface em português.
 12b. **Código interno nunca aparece na tela** ("D-09", "RF-80"): na interface, língua de gente; o código fica em comentário.
-12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**. Vale para perguntas e opções.
+12c. **Com o dono, nunca falar em código:** nada de identificador de decisão, erro ou requisito, versão, ramo, número de atualização do banco, nome de função, tabela ou arquivo. Diga o que a coisa **é** e o que **faz**, também nas perguntas.
 13. **Commits pequenos e descritivos; uma branch por demanda.**
 14. **Verificar cada critério de aceite** e reportar no handoff; tela nova acompanha print.
 15. **Mobile-first para o chão de fábrica:** tablet com botão grande e celular.
 16. **Layout pai→filho:** pai nunca é rota; tudo é `/pai/filho`; nada solto na raiz; menu lateral recolhível, botão de voltar e sino em toda tela; **toda atividade de usuário gera registro no banco**.
 17. **Cada tela pede só o que mostra:** lista pagina no servidor; "Ver mais" busca só a próxima página; baixar tudo para filtrar no cliente é proibido.
-18. **Lei de desempenho e escala (vale como CRÍTICA):** sempre a solução que escala, a do padrão de mercado — "é mais difícil" não é motivo; atalho só com o OK do dono, registrado como decisão. 1 requisição na abertura e 1 por tela; dado escondido só no clique; tempo real por websocket (**relógio buscando dado e `postgres_changes` são proibidos**); sessão por token verificado localmente; paginação por cursor; banco com índice, RLS com `(select …)` e ensaio ×100; código dividido por tela. Os orçamentos e o checklist estão nas Regras de Ouro; toda tela tocada sai dentro da lei ou vira dívida registrada. **O portão do pacote:** `npm run build` falha com o JS inicial acima de 250 KB e avisa acima de 225 KB; o "antes e depois" de toda sessão que toca a casca é `npm run medir:inicial` (o mesmo método do portão: o que o `index.html` manda baixar, gzip 9; com o `.env.local` preenchido).
-19. **ClickUp: não se usa mais** (o dono, 17/12/2026: "para de usar isso ai"). Nenhuma sessão move, comenta ou cria tarefa; o aviso de entrega é na conversa e no handoff.
-20. **Nenhum `cd` no shell** (cinco reincidências): sempre caminho absoluto, `git -C`, `npm --prefix`, desde o primeiro comando.
+18. **Lei de desempenho e escala (vale como CRÍTICA):** sempre a solução que escala, a do padrão de mercado — "é mais difícil" não é motivo; atalho só com o OK do dono, registrado como decisão. 1 requisição na abertura e 1 por tela; dado escondido só no clique; tempo real por websocket (**relógio buscando dado e `postgres_changes` são proibidos**); sessão por token verificado localmente; paginação por cursor; banco com índice, RLS com `(select …)` e ensaio ×100; código dividido por tela. Os orçamentos e o checklist estão nas Regras de Ouro; toda tela tocada sai dentro da lei ou vira dívida registrada. **O portão do pacote:** `npm run build` falha com o JS inicial acima de 250 KB e avisa acima de 225 KB; o "antes e depois" de toda sessão que toca a casca é `npm run medir:inicial` (o mesmo método do portão, com o `.env.local` preenchido).
+19. **ClickUp não se usa mais** (dono, 17/12/2026): nenhuma sessão mexe nele; o aviso é na conversa e no handoff.
+20. **Nenhum `cd` no shell** (reincide!): caminho absoluto, `git -C`, `npm --prefix`, desde o 1º.
+21. **Bateria do banco: `npm run test:banco:comecar`, depois `npm run test:banco:esperar`** (≤ 8 min; repita). Nunca duas (o condutor faz a fila). Velocidade reprovada já foi medida 3 vezes: não repita tudo por ela.
 
 ## O ciclo de toda sessão
 
@@ -81,8 +82,8 @@ camada 1 (este arquivo + Regras de Ouro) → demanda 2x + "Leitura da sessão" �
 
 <!-- escritorio -->
 ## Fila de agentes (Escritório)
-Este projeto tem equipe no Escritório (fila de agentes Claude rodando neste PC). Quando o dono disser **"manda pra fila"**:
+Este projeto tem equipe no Escritório (fila de agentes neste PC). Quando o dono disser **"manda pra fila"**:
 1. Grave o pedido completo em `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\handoffs\<base>-prompt-claude-code.md`: objetivo, escopo, o que NÃO fazer, critérios de aceite e a demanda/sessão do cofre que ele executa (se houver).
-2. Grave o job em `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\fila\<base>.job` com as linhas `handoff=<base>`, `frente=<nome-da-branch>` (ex.: `sessao-52-descricao`) e `rodadas=3`.
-3. Quando o dono pedir **"revisa <base>"**, leia `<base>-reporte.md`, os `<base>-review-rN.md` e `C:\Users\wccau\Domoby\Domoby - fabrica\_escritorio\fila\feitos\<base>.status` e resuma em português de gente.
+2. Grave o job em `…\_escritorio\fila\<base>.job` (pasta principal) com as linhas `handoff=<base>`, `frente=<nome-da-branch>` (ex.: `sessao-52-descricao`) e `rodadas=3`.
+3. Quando o dono pedir **"revisa <base>"**, leia `<base>-reporte.md`, os `<base>-review-rN.md` e `…\_escritorio\fila\feitos\<base>.status` e resuma em português de gente.
 O agente da fila não conversa com o dono: dúvida de negócio vira `bloqueado` no reporte. Ninguém da fila dá push, mexe na main, aplica migration ou publica.

@@ -185,3 +185,7 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-551
 
 - [2026-12-29] **E-551** (Claude Code, SESSAO-101, fila) · Um roteiro `node` passado por heredoc trocava uma linha de teste por outra com a expressão regular `/\bvendas_marketing_v26\b/g`; o `\b` chegou ao arquivo como o caractere de **retrocesso** (0x08), a troca nunca casava e o bloco antigo seguiu falhando — uma hora de bateria perdida sem erro de sintaxe nenhum (o [[Memoria - Git Shell e Windows 1#E-9|E-9]] de outro jeito). **Correção:** a regra sem barra invertida (`vendas_marketing_v26(?!v)`), escrita por `String.fromCharCode` para achar o retrocesso, e `grep -P "[\x00-\x08]"` nos arquivos tocados. **Lição: código com barra invertida não passa por heredoc + string de roteiro; escreve-se com a ferramenta de arquivo e confere-se com `cat -A`.**
+
+### E-562
+
+- [2026-12-30] **E-562** (Claude Code, SESSAO-102, fila) · O primeiro `grep` da sessão abriu com `cd` para a pasta dos testes da mesa (a 7ª reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]); e um roteiro de troca de texto passado por heredoc perdeu as barras duplas de um `\n` dentro de JSON (o [[Memoria - Git Shell e Windows 2#E-551|E-551]] de novo: a troca não casou e o roteiro parou, sem estragar nada). **Correção:** caminho absoluto em variável (`M=…; grep … $M/…`) em todo comando seguinte; trocas com barra invertida pela ferramenta de editar arquivo. **Regra:** o primeiro comando da sessão é o que mais escorrega — já começa com o caminho absoluto.
