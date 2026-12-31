@@ -62,7 +62,7 @@ Não há tela: é a bateria do banco. Num terminal na pasta da frente (`npm --pr
 
 ## 6. O que está no ar e o que não está
 
-Nada vai para o banco, para as funções do servidor nem para o n8n; **nenhuma tela muda**. Só a branch, esperando o gerente.
+Nada vai para o banco, para as funções do servidor nem para o n8n; **nenhuma tela muda**. Só a branch, esperando o gerente. **✅ ligado pela fila em 30/12/2026 23:51:** conferência de antes (só testes, cofre e configuração mudam contra a main), lint, build, testes (2.060) e o portão da bateria (o carimbo da revisão, verde às 23:43, respondeu na hora); junção na main.
 
 **Para o publicador — a ordem de ligar:** só juntar na main (o site sobe igual, nada muda para quem usa o sistema).
 - **Antes:** a frente já juntou a main com a entrega das chapas (rodada 3); conferir que, contra a main de agora, ela só mexe em `supabase/testes/`, `package.json`, `.gitignore`, `CLAUDE.md` e `_docs/` (`git diff --stat origin/main...`); arquivo de tela, migration ou função mudados: **pare**.
