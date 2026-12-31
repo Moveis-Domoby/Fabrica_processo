@@ -24,7 +24,7 @@ Schema Postgres: **`public`** · Todas as tabelas com **RLS ligado e ZERO polici
 - [[Banco - Chat 2.0]] (32.9 KB)
 - [[Banco - Chat Tarefas Automacoes e Configuracoes]] (29.7 KB)
 - [[Banco - Comercial]] (32.2 KB)
-- [[Banco - Cortes do FACTORY]] (8.9 KB)
+- [[Banco - Cortes do FACTORY]] (10.7 KB)
 - [[Banco - Estoque e Reposicao]] (16.9 KB)
 - [[Banco - Expedicao Devolucao e Cancelamento]] (19.2 KB)
 - [[Banco - Filas e Integracoes Tiny e n8n 1]] (21.6 KB)
@@ -131,7 +131,7 @@ A primeira nota é a que mais fala da tabela. Função, porta e gatilho: procure
 - `plt_pausas_tempo` → [[Banco - Setores Etapas e Execucao]] · também em [[Banco - Usuarios Acesso e Logs]]
 - `plt_pedido_datas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Logistica ROTAS e Entregas 3]]
 - `plt_pedido_enderecos` → [[Banco - PCP e Liberacao 2]]
-- `plt_pedidos_excluidos_tiny` → [[Banco - Comercial]] · também em [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Logistica ROTAS e Entregas 1]]
+- `plt_pedidos_excluidos_tiny` → [[Banco - Comercial]] · também em [[Banco - Cortes do FACTORY]], [[Banco - Filas e Integracoes Tiny e n8n 1]], [[Banco - Logistica ROTAS e Entregas 1]]
 - `plt_pessoa_pausas` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Setores Etapas e Execucao]]
 - `plt_pin_tentativas` → [[Banco - Usuarios Acesso e Logs]] · também em [[Banco - Tablet e TV]]
 - `plt_presenca_atual` → [[Banco - Logistica ROTAS e Entregas 2]] · também em [[Banco - Tablet e TV]]

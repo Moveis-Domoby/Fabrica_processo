@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react'
-import { Botao } from '@/componentes/ui'
+import { BadgeEstado, Botao } from '@/componentes/ui'
 import { nomeDoMaterial } from '../../../supabase/functions/_shared/projeto-factory.ts'
 import { corteDoCard, type CorteDoCard } from './api'
-import { NOME_DA_MAQUINA, avisoDoPlano, minutos, type Maquina } from './corte'
+import { NOME_DA_MAQUINA, ROTULO_SEM_MARCA, SELO_ENCERRADO, avisoDoPlano, minutos, type Maquina } from './corte'
 
 /**
  * SESSAO-96 · o bloco "Corte" da janela do card: as chapas do projeto do FACTORY
@@ -59,6 +59,7 @@ function ConteudoDoCorte({ dados }: { dados: CorteDoCard }) {
                 {p.so_dele ? ' · só as chapas deste móvel' : ' · o projeto inteiro'}
               </span>
             </p>
+            {p.encerrado && <BadgeEstado estado="informativo" tamanho="sm" rotulo={SELO_ENCERRADO[p.encerrado]} className="self-start" />}
             {p.moveis_a_mais > 0 && (
               <p className="text-xs text-atencao-texto">
                 + {p.moveis_a_mais} {p.moveis_a_mais === 1 ? 'móvel de fora do pedido' : 'móveis de fora do pedido'}
@@ -93,7 +94,7 @@ function ConteudoDoCorte({ dados }: { dados: CorteDoCard }) {
                             {new Date(c.cortada_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
                           </span>
                         ) : (
-                          'a cortar'
+                          ROTULO_SEM_MARCA[p.encerrado ? 'sem_registro' : 'a_cortar'].toLowerCase()
                         )}
                       </li>
                     ))}

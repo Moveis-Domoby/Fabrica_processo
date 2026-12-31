@@ -47,7 +47,7 @@ tags: [mapa, moc, area/produtos]
 - [[D-800 - O corte do FACTORY aparece no card e a chapa cortada se marca no sistema|D-800]] · O corte do FACTORY aparece no card e a chapa cortada se marca no sistema
 - [[D-801 - Dos trabalhos de fora so a Minimarcenaria entra como ocupacao da maquina|D-801]] · Dos trabalhos de fora, só a Minimarcenaria entra, como ocupação da máquina
 
-## Provisórias ⏳ — valem até o dono dizer o contrário (39)
+## Provisórias ⏳ — valem até o dono dizer o contrário (40)
 
 - [[D-701 - O codigo do modelo e a identidade permanente e existe Unir|D-701]] · O código do modelo é a identidade permanente (e existe "Unir")
 - [[D-702 - A carga inicial so a pasta DOMOBY como rascunho versao 0|D-702]] · A carga inicial: só a pasta DOMOBY, como rascunho, na versão 0
@@ -88,6 +88,7 @@ tags: [mapa, moc, area/produtos]
 - [[D-808 - O escopo cortes na chave da API fechado nos dois sentidos|D-808]] · O escopo "cortes" na chave da API, fechado nos dois sentidos
 - [[D-809 - Seis tabelas novas para os cortes o leve no banco o pesado no armario|D-809]] · Seis tabelas novas para os cortes: o leve no banco, o pesado no armário
 - [[D-812 - A etiqueta do corte fica para a 96b|D-812]] · A etiqueta do corte fica para a 96b
+- [[D-890 - O projeto de corte se encerra quando todos os pedidos dele se encerram|D-890]] · O projeto de corte se encerra quando todos os pedidos dele se encerram
 
 ## Onde mais ler (só o que a demanda tocar)
 

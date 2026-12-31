@@ -29336,6 +29336,8 @@ await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-101 · o Comercial sem cancelados nem devolvidos: a regra única, as contas só com venda, o gatilho da situação, o filtro dos de fora, o histórico com o estado, o disparo intacto, à prova de falha
 await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-101-comercial-sem-cancelados.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
+// SESSAO-96c · Chapas: o projeto de pedido encerrado sai da lista "a cortar" (a regra única, os cinco casos de 30/12, a troca, o liberado em parte, dois pedidos, o cancelado, a ocupação = a soma das páginas, o filtro, nada gravado e o ensaio ×100)
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96c-encerrados.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total

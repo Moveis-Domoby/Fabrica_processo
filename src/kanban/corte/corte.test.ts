@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDoPlano, linhaDoCorte, maquinaDoSetor, minutos } from './corte'
+import { ROTULO_SEM_MARCA, SELO_ENCERRADO, avisoDoPlano, estadoDaChapa, linhaDoCorte, maquinaDoSetor, minutos } from './corte'
 
 describe('SESSAO-96 · a linha do corte no card', () => {
   it('só na SECC e na CNC', () => {
@@ -33,5 +33,23 @@ describe('SESSAO-96 · a linha do corte no card', () => {
     expect(avisoDoPlano(2)).toBe('O plano mudou depois de 2 chapas cortadas. Confira o que ainda falta.')
     expect(avisoDoPlano(1)).toContain('1 chapa cortada')
     expect(avisoDoPlano(0)).toBeNull()
+  })
+})
+
+describe('SESSAO-96c · o projeto de pedido encerrado', () => {
+  it('o selo diz o motivo em português de gente', () => {
+    expect(SELO_ENCERRADO.entregue).toBe('Pedido entregue')
+    expect(SELO_ENCERRADO.cancelado).toBe('Pedido cancelado')
+    expect(SELO_ENCERRADO.concluido).toBe('Produção concluída')
+  })
+
+  it('nada é marcado como cortado sozinho: a chapa sem marca do encerrado é "sem registro de corte"', () => {
+    expect(estadoDaChapa(null, null)).toBe('a_cortar')
+    expect(estadoDaChapa(null, 'entregue')).toBe('sem_registro')
+    expect(estadoDaChapa(null, 'concluido')).toBe('sem_registro')
+    expect(estadoDaChapa('2026-12-30T10:00:00Z', 'entregue')).toBe('cortada')
+    expect(estadoDaChapa('2026-12-30T10:00:00Z', null)).toBe('cortada')
+    expect(ROTULO_SEM_MARCA.sem_registro).toBe('Sem registro de corte')
+    expect(ROTULO_SEM_MARCA.a_cortar).toBe('A cortar')
   })
 })

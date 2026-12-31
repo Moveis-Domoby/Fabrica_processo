@@ -57,3 +57,34 @@ export function medidaDaChapa(largura: number, altura: number, espessura?: numbe
   const n = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   return `${n(largura)} × ${n(altura)} mm${espessura ? ` · ${n(espessura)} mm` : ''}`
 }
+
+/**
+ * SESSAO-96c (D-890 ⏳): o projeto de pedido encerrado (todos os pedidos dele entregues,
+ * cancelados ou com a produção concluída, sem peça viva). A regra mora no banco; aqui só
+ * as palavras da tela. Nulo = aberto.
+ */
+export type MotivoEncerrado = 'entregue' | 'cancelado' | 'concluido'
+
+export const SELO_ENCERRADO: Record<MotivoEncerrado, string> = {
+  entregue: 'Pedido entregue',
+  cancelado: 'Pedido cancelado',
+  concluido: 'Produção concluída',
+}
+
+/**
+ * O estado da chapa sem inventar nada: marcada é "cortada"; sem marca num projeto aberto
+ * é "a cortar"; sem marca num projeto encerrado é "sem registro de corte" (ninguém marcou,
+ * e o sistema não diz quem cortou nem quando).
+ */
+export function estadoDaChapa(
+  cortadaEm: string | null | undefined,
+  encerrado: MotivoEncerrado | null | undefined,
+): 'cortada' | 'a_cortar' | 'sem_registro' {
+  if (cortadaEm) return 'cortada'
+  return encerrado ? 'sem_registro' : 'a_cortar'
+}
+
+export const ROTULO_SEM_MARCA: Record<'a_cortar' | 'sem_registro', string> = {
+  a_cortar: 'A cortar',
+  sem_registro: 'Sem registro de corte',
+}
