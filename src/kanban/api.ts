@@ -623,6 +623,19 @@ export async function definirQualidadeSetor(parametros: {
 }
 
 /**
+ * SESSAO-100: troca a cor de referência do setor. A cor que já é de outro setor
+ * troca as duas no mesmo gesto. O banco confere a permissão de criar e editar
+ * setores, recusa no modo espião e registra na Auditoria.
+ */
+export async function definirCorDoSetor(parametros: { setorId: number; cor: string }): Promise<void> {
+  const { error } = await supabase.rpc('plt_fn_setor_cor_definir', {
+    p_setor_id: parametros.setorId,
+    p_cor: parametros.cor,
+  })
+  if (error) throw new Error(error.message)
+}
+
+/**
  * O parecer de quem recebe (D-09): concorda ou registra o estado que enxerga.
  * Divergência não trava nada — vira registro e aviso automático à liderança;
  * 🔴 leva o card à etapa DANIFICADO sozinho. Tudo regra do banco.

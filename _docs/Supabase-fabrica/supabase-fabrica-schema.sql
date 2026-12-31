@@ -1456,8 +1456,27 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       plt_fn_chapas_projeto, plt_fn_chapa_marcar, plt_fn_corte_ligar/desligar, plt_fn_cortes_fora, plt_fn_card_corte…);
 --       plt_privado.fn_quadro_cards recriada da 20261211320000 com a chave `corte`; o armário privado plt-cortes com a regra
 --       de leitura. Nenhum dado: os projetos entram depois pelo roteiro do PC — autorizado pelo dono em 23/12, 23:18.)
+-- SESSAO-101 (29/12/2026 — o Comercial sem cancelados nem devolvidos; ✅ no banco real em 30/12/2026 19:44, pela fila):
+-- 72. 20261229100000_plt_101_comercial_sem_cancelados.sql  (a regra única plt_privado.fn_estado_da_venda (venda / cancelado /
+--       devolvido), usada também pelo Painel do vendedor (fn_vv_de); coluna nova plt_comercial_vendas.estado (com checagem e
+--       índice parcial dos de fora — nenhuma linha sai da venda pronta, o disparo continua vendo tudo); as contas prontas
+--       (mês, itens do mês, clientes, ordem da compra, "Menos comprados") somam só venda; o gatilho de pedidos ouve a situação
+--       e os marcadores; 9 portas do Comercial recriadas com a marca RECRIADA DEPOIS DA TROCA (SESSAO-101), mesma forma;
+--       duas portas novas plt_fn_comercial_numeros(jsonb) e plt_fn_comercial_vendas_cliente(text[],text,text), authenticated,
+--       perguntam ao motor; vw_clientes_consolidados só com venda. DADO autorizado pelo dono em 29/12/2026 18:41 ("Sim,
+--       mande"): o estado marcado em cada venda pronta e as contas prontas recalculadas (fn_comercial_reconstruir e
+--       fn_comercial_cat_reconstruir no fim). Nada em pedidos, clientes, pedido_itens, listas de disparo ou Painel do vendedor.)
+-- SESSAO-100 (29/12/2026 — a bolinha do setor nos cards de entrega e a "Outra opção" no "Não entregue"; ✅ no banco real em 30/12/2026 20:14, pela fila):
+-- 73. 20261228210000_plt_100_outra_opcao.sql  (só estrutura: plt_fn_entrega_nao_realizada recriada da versão viva, mesma
+--       assinatura e mesmos donos; p_motivo_id nulo só com o texto escrito (3 a 200), que vira o motivo do fato.)
+-- 74. 20261228220000_plt_100_cores_e_bolinha.sql  (a trava plt_setores_cor_ck com os 12 nomes de plt_privado.fn_setor_cores();
+--       a porta plt_fn_setor_cor_definir(bigint,text) (authenticated, nunca anon) com a Auditoria; o setor novo com a cor livre;
+--       a regra plt_privado.fn_pedido_setores e a chave `setores` nas portas plt_fn_programadas, plt_fn_rotas (apagadas e
+--       criadas, mesmos donos), plt_fn_programacao_candidatos e plt_fn_entregas_do_dia; o sinal ao vivo "setores".
+--       DADO autorizado pelo dono em 28/12/2026 21:32 ("Mande novamente, precisamos subir hj"): a cor dos 11 setores, só
+--       onde estava vazia — as outras colunas de plt_setores com a mesma impressão digital de antes.)
 -- SESSAO-96c (30/12/2026 — o projeto de pedido encerrado sai da lista "a cortar"; ⏳ só no ramo):
--- 74. 20261230100000_plt_96c_chapas_encerradas.sql  (só estrutura: a visão plt_privado.vw_corte_encerrado (a regra única,
+-- 75. 20261230100000_plt_96c_chapas_encerradas.sql  (só estrutura: a visão plt_privado.vw_corte_encerrado (a regra única,
 --       D-890 ⏳: projeto, motivo entregue | cancelado | concluido, nulo = aberto; sem grant); plt_fn_chapas_lista,
 --       plt_fn_chapas_projeto e plt_fn_card_corte recriadas da 20261224170000 (mesmas assinaturas e grants) com o
 --       encerrado fora da lista e da ocupação e a chave "encerrado". Nenhum dado: nenhuma chapa, nenhum fato, nenhuma marca.)

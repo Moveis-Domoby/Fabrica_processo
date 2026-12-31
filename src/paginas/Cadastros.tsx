@@ -760,7 +760,9 @@ const MOTIVOS_ENTREGA: ListaDeMotivos[] = [
   {
     tipo: 'nao_entregue',
     titulo: 'Não entregue',
-    explica: 'O entregador escolhe um destes ao marcar "não entregue".',
+    // SESSAO-100: a "Outra opção" é fixa na janela (não é linha daqui)
+    explica:
+      'O entregador escolhe um destes ao marcar "não entregue". A opção "Outra opção", escrita na hora, sempre aparece junto.',
   },
   {
     tipo: 'desfazer_entrega',

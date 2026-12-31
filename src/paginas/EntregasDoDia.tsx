@@ -47,6 +47,7 @@ import {
 } from '@/rotas/paradasAvulsas'
 import { SeloEntregueEmParte } from '@/rotas/SeloEntregueEmParte'
 import { SeloEstado } from '@/rotas/SeloEstado'
+import { BolinhasDoPedido } from '@/setores/BolinhasDoPedido'
 import {
   fraseEntregaIncompleta,
   pedeConfirmacaoDeEntrega,
@@ -124,7 +125,14 @@ export function EntregasDoDia({ embutida = false }: { embutida?: boolean }) {
       entregasDoDia({ data: dia, caminhaoId: escolha?.caminhaoId, rota: escolha?.rota }),
   })
   // A rota mudou (outro entregador marcou, a logística programou) → AO VIVO (Lei §4).
-  useAoVivo('rotas', [['entregas-do-dia']])
+  // SESSAO-100: só a logística (que vê a bolinha do setor) ouve também o sinal próprio dela —
+  // o celular do entregador não relê a cada peça que anda no galpão.
+  const souLogistica = !!data?.sou_logistica
+  useAoVivo('rotas', [['entregas-do-dia']], {
+    eventos: ['mudou', 'setores'],
+    esperaPorEvento: { setores: 2000 },
+    aceitar: (evento) => evento !== 'setores' || souLogistica,
+  })
 
   // SESSAO-39 (D-174): a mesma ordem de "Já programadas" (a salva ou a sugestão).
   // SESSAO-41 (D-196): com as paradas avulsas MISTURADAS pela ordem (numeradas de novo).
@@ -594,8 +602,11 @@ function CartaoEntrega({
           <p className="text-lg font-semibold text-texto">
             {entrega.cliente_nome || 'Sem cliente'}
           </p>
-          <p className="text-sm text-texto-suave tabular-nums">
-            Pedido {entrega.numero} ·{' '}
+          <p className="flex flex-wrap items-center gap-x-1 text-sm text-texto-suave tabular-nums">
+            <span>Pedido {entrega.numero}</span>
+            {/* SESSAO-100: só para quem vê como logística (a porta só manda para ela) */}
+            <BolinhasDoPedido setores={entrega.setores} />
+            <span aria-hidden>·</span>{' '}
             <span className="font-medium text-texto">
               {entrega.volumes} volume{entrega.volumes === 1 ? '' : 's'}
             </span>

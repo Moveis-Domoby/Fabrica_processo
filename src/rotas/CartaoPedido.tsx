@@ -6,6 +6,8 @@ import type { SeloEndereco } from './enderecoDoPedido'
 import { SeloEnderecoAlterado } from './SeloEnderecoAlterado'
 import { SeloEntregueEmParte } from './SeloEntregueEmParte'
 import { SeloEstado } from './SeloEstado'
+import { BolinhasDoPedido } from '@/setores/BolinhasDoPedido'
+import type { BolinhaDoPedido } from '@/setores/bolinhas'
 import { SelosPedidoEsquecido } from './SelosPedidoEsquecido'
 import { SeloClienteRemovido } from './avisoEntrega/AvisosDaRota'
 import { AVISO_BUSCA_SEM_RESPOSTA, tentarDeNovo, useEstadoDaBusca } from './estadoDaBusca'
@@ -45,6 +47,8 @@ export interface DadosCartaoPedido {
   nao_entregue?: VoltaDeRota | null
   /** SESSAO-80: o cliente saiu da rota por não confirmar a mensagem da véspera (até ser programado de novo). */
   aviso_cliente?: { dia: string; respondido_em?: string; conversa_id?: number } | null
+  /** SESSAO-100: as bolinhas do setor — onde estão as peças que faltam entregar. */
+  setores?: BolinhaDoPedido[] | null
 }
 
 /**
@@ -114,6 +118,8 @@ export const CartaoPedido = memo(function CartaoPedido({
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="font-semibold text-texto tabular-nums">Pedido {pedido.numero}</span>
+        {/* SESSAO-100: em que setor e etapa estão as peças (o balão diz o nome) */}
+        <BolinhasDoPedido setores={pedido.setores} />
         <SeloEstado
           estado={pedido.estado}
           prontas={pedido.unidades_prontas}

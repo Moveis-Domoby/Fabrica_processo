@@ -9171,6 +9171,9 @@ begin
 end;
 $function$;
 
+-- SESSAO-100 (E-17): a porta ganhou a coluna "setores" depois desta atualização — ao rodar tudo de novo
+-- (na bateria), o "create or replace" com a forma antiga quebraria; apaga e cria, com quem executa igual.
+drop function if exists public.plt_fn_programadas(boolean, date, bigint, integer, integer, text);
 CREATE OR REPLACE FUNCTION public.plt_fn_programadas(p_entregues boolean DEFAULT false, p_data date DEFAULT NULL::date, p_caminhao_id bigint DEFAULT NULL::bigint, p_limite integer DEFAULT 50, p_deslocamento integer DEFAULT 0, p_busca text DEFAULT NULL::text)
  RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, geo_chave text, latitude double precision, longitude double precision, geo_resolvido boolean, endereco_geocodificavel text, geo_consultado_em timestamp with time zone, cep text, geo_manual boolean, geo_aproximado text, total_unidades integer, itens jsonb, data_prevista date, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, rota integer, ordem integer, entregue_em timestamp with time zone, detalhe text, equipe text[], estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint, entregue_em_parte jsonb, nao_avisar boolean, aviso jsonb, rota_aviso jsonb)
  LANGUAGE sql
@@ -9312,6 +9315,8 @@ AS $function$
    limit least(greatest(coalesce(p_limite, 50), 1), 200)
   offset greatest(coalesce(p_deslocamento, 0), 0);
 $function$;
+revoke all on function public.plt_fn_programadas(boolean, date, bigint, integer, integer, text) from public, anon;
+grant execute on function public.plt_fn_programadas(boolean, date, bigint, integer, integer, text) to authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.plt_fn_rota_sai_as(p_data date, p_caminhao_id bigint, p_rota integer, p_sai_as time without time zone)
  RETURNS void
@@ -10612,6 +10617,9 @@ begin
 end;
 $function$;
 
+-- SESSAO-100 (E-17): a porta ganhou a coluna "setores" depois desta atualização — ao rodar tudo de novo
+-- (na bateria), o "create or replace" com a forma antiga quebraria; apaga e cria, com quem executa igual.
+drop function if exists public.plt_fn_rotas(text, text, integer, integer);
 CREATE OR REPLACE FUNCTION public.plt_fn_rotas(p_situacao text DEFAULT NULL::text, p_busca text DEFAULT NULL::text, p_limite integer DEFAULT 20, p_deslocamento integer DEFAULT 0)
  RETURNS TABLE(card_id bigint, pedido_id bigint, numero integer, cliente_nome text, telefone text, endereco text, numero_endereco text, complemento text, bairro text, cidade text, uf text, obs text, data_prevista date, total_unidades integer, unidades_em_rotas integer, situacao_entrega text, entregue_em timestamp with time zone, entregue_por text, lancado_em timestamp with time zone, programacao_data date, caminhao_id bigint, caminhao_nome text, caminhao_placa text, caminhao_foto text, estado text, unidades_prontas integer, unidades_liberadas integer, contagem_total bigint)
  LANGUAGE sql
@@ -10716,6 +10724,8 @@ AS $function$
    limit least(greatest(coalesce(p_limite, 20), 1), 100)
   offset greatest(coalesce(p_deslocamento, 0), 0);
 $function$;
+revoke all on function public.plt_fn_rotas(text, text, integer, integer) from public, anon;
+grant execute on function public.plt_fn_rotas(text, text, integer, integer) to authenticated;
 
 CREATE OR REPLACE FUNCTION public.plt_fn_entregas_do_dia(p_data date DEFAULT NULL::date, p_caminhao_id bigint DEFAULT NULL::bigint, p_rota integer DEFAULT NULL::integer)
  RETURNS jsonb

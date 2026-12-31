@@ -177,3 +177,11 @@ tags: [memoria, aprendizado, tema/git-shell]
 ### E-531
 
 - [2026-12-28] **E-531** (Claude Code, SESSAO-99, fila) · **`texto.replace(a, b)` do JavaScript com `$$` no texto novo grava um `$` só** — os padrões especiais da troca (`$$`, `$&`, `` $` ``, `$'`) valem no segundo argumento. Um roteiro que acrescentava uma função SQL a uma atualização transformou o `as $$ … $$;` em `as $ … $;` e a atualização inteira parou de rodar ("syntax error at or near $"). **Correção:** trocar por fatias (`t.slice(0, i) + novo + t.slice(j)`) ou passar uma função (`t.replace(a, () => b)`), que não interpreta nada; depois de gerar SQL por roteiro, `grep -n 'as \$$'` antes de testar.
+
+### E-550
+
+- [2026-12-29] **E-550** (Claude Code, SESSAO-101, fila) · Para rodar o `vitest` de uma pasta só, abri o comando com `cd` para a pasta da mesa (a 6ª reincidência do [[Memoria - Git Shell e Windows 1#E-74|E-74]]) — sem efeito fora da mesa, mas a regra é nenhuma. **Correção:** `npm --prefix <mesa> exec -- vitest run <arquivo> --root <mesa>` roda igual, sem trocar de pasta; daí em diante, só esse jeito.
+
+### E-551
+
+- [2026-12-29] **E-551** (Claude Code, SESSAO-101, fila) · Um roteiro `node` passado por heredoc trocava uma linha de teste por outra com a expressão regular `/\bvendas_marketing_v26\b/g`; o `\b` chegou ao arquivo como o caractere de **retrocesso** (0x08), a troca nunca casava e o bloco antigo seguiu falhando — uma hora de bateria perdida sem erro de sintaxe nenhum (o [[Memoria - Git Shell e Windows 1#E-9|E-9]] de outro jeito). **Correção:** a regra sem barra invertida (`vendas_marketing_v26(?!v)`), escrita por `String.fromCharCode` para achar o retrocesso, e `grep -P "[\x00-\x08]"` nos arquivos tocados. **Lição: código com barra invertida não passa por heredoc + string de roteiro; escreve-se com a ferramenta de arquivo e confere-se com `cat -A`.**

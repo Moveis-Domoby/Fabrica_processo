@@ -12,6 +12,8 @@ export interface Setor {
   limite_execucoes_por_pessoa: number | null
   /** D-34: como o card que chega ganha dono — desativada · direta · aleatoria. */
   modo_delegacao: 'desativada' | 'direta' | 'aleatoria'
+  /** SESSAO-100: a cor de referência (o nome do token --dm-setor-<cor>); nula = sem cor. */
+  cor?: string | null
   /**
    * SESSAO-31 (D-126): em que tipos de card quem TIRA a peça deste setor marca
    * o estado (perfeito/atenção/danificado). Vazio = não pede — o padrão.

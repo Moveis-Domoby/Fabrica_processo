@@ -3,6 +3,7 @@ import { X, Loader2, TrendingUp, Package, Calendar, DollarSign } from 'lucide-re
 import { supabase } from '../lib/supabase';
 import { extractItemName } from './ItemsModal';
 import type { SaleRecord } from '../types';
+import { ehVenda, SeloEstadoVenda } from '../lib/estadoVenda';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -15,6 +16,9 @@ interface CustomerLifetimeModalProps {
 
 interface LifetimeData {
   records: SaleRecord[];
+  /** SESSAO-101: os pedidos que contam (só venda) e quantos ficaram fora */
+  vendas: number;
+  fora: number;
   faturamentoTotal: number;
   totalItens: number;
   allItems: string[];
@@ -67,7 +71,8 @@ export function CustomerLifetimeModal({
           // [SESSAO-20] A leitura direta de vendas_marketing virou a RPC
           // gateada fn_vendas_cliente (item 0/A da união): mesmas variantes de
           // telefone, mesma ordem (data_compra asc, dentro da RPC).
-          const { data: byPhone, error: phoneErr } = await supabase.rpc('fn_vendas_cliente', {
+          // SESSAO-101: a porta com o estado de cada pedido (o selo na linha do tempo)
+          const { data: byPhone, error: phoneErr } = await supabase.rpc('plt_fn_comercial_vendas_cliente', {
             p_telefones: variantList,
           });
 
@@ -77,7 +82,7 @@ export function CustomerLifetimeModal({
 
         // ── Fallback: busca por nome se o telefone não retornou nada ───────
         if (records.length === 0 && customerName && customerName.trim() !== '') {
-          const { data: byName, error: nameErr } = await supabase.rpc('fn_vendas_cliente', {
+          const { data: byName, error: nameErr } = await supabase.rpc('plt_fn_comercial_vendas_cliente', {
             p_nome_parcial: customerName.trim(),
           });
 
@@ -89,8 +94,13 @@ export function CustomerLifetimeModal({
         let faturamentoTotal = 0;
         let totalItens = 0;
         const allItems: string[] = [];
+        let vendas = 0;
+        let fora = 0;
 
         records.forEach(r => {
+          // SESSAO-101: cancelado e devolvido aparecem na linha do tempo, mas não somam
+          if (!ehVenda(r.estado)) { fora += 1; return; }
+          vendas += 1;
           faturamentoTotal += Number(r.valor_pedido || 0);
           totalItens += Number(r.numero_itens || 0);
 
@@ -109,7 +119,7 @@ export function CustomerLifetimeModal({
           });
         });
 
-        setLifetimeData({ records, faturamentoTotal, totalItens, allItems });
+        setLifetimeData({ records, faturamentoTotal, totalItens, allItems, vendas, fora });
       } catch (err: any) {
         console.error('[CustomerLifetimeModal] fetch error:', err);
         setFetchError(err.message || 'Erro ao buscar histórico do cliente.');
@@ -215,9 +225,14 @@ export function CustomerLifetimeModal({
                     <Calendar size={13} />
                     <span className="text-[10px] font-semibold uppercase tracking-wide">Pedidos</span>
                   </div>
-                  <span className="text-sm font-bold text-foreground">{lifetimeData.records.length}</span>
+                  <span className="text-sm font-bold text-foreground">{lifetimeData.vendas}</span>
                 </div>
               </div>
+              {lifetimeData.fora > 0 && (
+                <p className="text-xs text-muted-foreground -mt-2">
+                  {lifetimeData.fora === 1 ? '1 pedido cancelado ou devolvido aparece' : `${lifetimeData.fora} pedidos cancelados ou devolvidos aparecem`} na linha do tempo, mas fica{lifetimeData.fora === 1 ? '' : 'm'} fora dos totais.
+                </p>
+              )}
 
               {/* Linha do Tempo de Pedidos */}
               <div>
@@ -244,13 +259,16 @@ export function CustomerLifetimeModal({
                             <span className="text-sm font-medium text-foreground">
                               {format(new Date(record.data_compra), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
                             </span>
-                            <span className="text-xs font-semibold text-emerald-500 shrink-0">
+                            <span className={`text-xs font-semibold shrink-0 ${ehVenda(record.estado) ? 'text-emerald-500' : 'text-muted-foreground line-through'}`}>
                               {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(record.valor_pedido || 0))}
                             </span>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {record.numero_itens} {Number(record.numero_itens) === 1 ? 'item' : 'itens'}
-                            {record.numero_pedido ? ` · Pedido #${record.numero_pedido}` : ''}
+                          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                            <span>
+                              {record.numero_itens} {Number(record.numero_itens) === 1 ? 'item' : 'itens'}
+                              {record.numero_pedido ? ` · Pedido #${record.numero_pedido}` : ''}
+                            </span>
+                            <SeloEstadoVenda estado={record.estado} />
                           </p>
                         </div>
                       </div>

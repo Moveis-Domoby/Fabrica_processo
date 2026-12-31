@@ -11,7 +11,7 @@ export async function buscarSetores(incluirInativos = false): Promise<Setor[]> {
   let consulta = supabase
     .from('plt_setores')
     .select(
-      'id, codigo, nome, papel_no_fluxo, ordem, ativo, limite_execucoes_por_pessoa, modo_delegacao, ' +
+      'id, codigo, nome, papel_no_fluxo, ordem, ativo, limite_execucoes_por_pessoa, modo_delegacao, cor, ' +
         'qualidade_envio_tipos, qualidade_recebimento_tipos',
     )
     .order('ordem')

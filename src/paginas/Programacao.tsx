@@ -15,6 +15,7 @@ import { AbaCalendario } from '@/rotas/AbaCalendario'
 import { AbaJaProgramadas } from '@/rotas/AbaJaProgramadas'
 import { AbaProgramar } from '@/rotas/AbaProgramar'
 import { FaixaBuscaFora } from '@/rotas/FaixaBuscaFora'
+import { LegendaDosSetores } from '@/setores/LegendaDosSetores'
 
 type AbaProgramacao = 'programar' | 'programadas' | 'calendario' | 'vagas'
 
@@ -53,7 +54,12 @@ export function Programacao() {
   const clienteQuery = useQueryClient()
   // SESSAO-82b: a aba "Pedidos de vaga" (só para quem vê os pedidos de vaga), com o contador
   const veVagas = tenhoAcesso && pode('rotas.vagas.ver')
-  const contador = useQuery({ queryKey: ['vagas', 'contador'], queryFn: contarPedidosDeVaga, enabled: veVagas, staleTime: Infinity })
+  const contador = useQuery({
+    queryKey: ['vagas', 'contador'],
+    queryFn: contarPedidosDeVaga,
+    enabled: veVagas,
+    staleTime: Infinity,
+  })
   const [parametros, setParametros] = useSearchParams()
   const pedida = parametros.get('aba')
   // o pedido de vaga novo muda o contador sem recarregar (o sinal "o dia mudou", sem dado).
@@ -64,11 +70,15 @@ export function Programacao() {
     if (!veVagas) return undefined
     return ouvirCanal('plt-aviso:vagas', (evento) => {
       if (evento !== 'mudou' || ehEcoDoMeuGesto()) return
-      void clienteQuery.invalidateQueries({ queryKey: naAbaVagas ? ['vagas', 'lista'] : ['vagas', 'contador'] })
+      void clienteQuery.invalidateQueries({
+        queryKey: naAbaVagas ? ['vagas', 'lista'] : ['vagas', 'contador'],
+      })
     })
   }, [veVagas, naAbaVagas, clienteQuery])
   const aba: AbaProgramacao =
-    pedida === 'programadas' || pedida === 'calendario' || (pedida === 'vagas' && veVagas) ? pedida : 'programar'
+    pedida === 'programadas' || pedida === 'calendario' || (pedida === 'vagas' && veVagas)
+      ? pedida
+      : 'programar'
   const abas: Aba<AbaProgramacao>[] = veVagas
     ? [
         ...ABAS,
@@ -119,13 +129,17 @@ export function Programacao() {
         icone={<Route />}
         rotuloAjuda="Como funciona a programação"
         ajuda={
-          aba === 'programar'
-            ? 'Marque os pedidos que vão, arraste para acertar a ordem, veja a rota pelas ruas (é só sugestão — a decisão é sua) e confirme com o dia, o caminhão e a rota.'
-            : aba === 'calendario'
-              ? 'A programação no calendário: cada pedido no dia da rota ou, sem rota, no dia da previsão de entrega — na cor da situação. Toque num pedido na rota para abrir a rota.'
-              : aba === 'vagas'
-                ? 'Os pedidos de vaga dos vendedores: aprove (dá para trocar o dia, o caminhão ou a saída), recuse com o motivo e até 3 sugestões, ou desfaça uma reserva. A reserva aprovada conta na ocupação da saída.'
-                : 'Tudo o que já está programado, por dia, caminhão e rota. Escolha uma rota para ver no mapa e acertar a ordem.'
+          <>
+            {aba === 'programar'
+              ? 'Marque os pedidos que vão, arraste para acertar a ordem, veja a rota pelas ruas (é só sugestão — a decisão é sua) e confirme com o dia, o caminhão e a rota.'
+              : aba === 'calendario'
+                ? 'A programação no calendário: cada pedido no dia da rota ou, sem rota, no dia da previsão de entrega — na cor da situação. Toque num pedido na rota para abrir a rota.'
+                : aba === 'vagas'
+                  ? 'Os pedidos de vaga dos vendedores: aprove (dá para trocar o dia, o caminhão ou a saída), recuse com o motivo e até 3 sugestões, ou desfaça uma reserva. A reserva aprovada conta na ocupação da saída.'
+                  : 'Tudo o que já está programado, por dia, caminhão e rota. Escolha uma rota para ver no mapa e acertar a ordem.'}
+            {/* SESSAO-100: a legenda das bolinhas do setor (nas abas com os cards) */}
+            {(aba === 'programar' || aba === 'programadas') && <LegendaDosSetores />}
+          </>
         }
       >
         <Abas

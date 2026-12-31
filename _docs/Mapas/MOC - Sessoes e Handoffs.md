@@ -11,6 +11,7 @@ tags: [mapa, moc, sessoes, handoffs]
 
 ## Sessões (a mais nova primeiro)
 
+- **101** · [[SESSAO-101 - Comercial sem Cancelados nem Devolvidos]] · [[handoff_2026_12_29_sessao101_comercial_sem_cancelados|handoff]] · [[SESSAO-101|diário]] — 📦 no ramo
 - **98** · [[SESSAO-98 - Dashboards em Tres Telas]] · [[handoff_2026_12_28_sessao98_dashboards_em_tres_telas|handoff]] · [[SESSAO-98|diário]] — 📦 no ramo
 - **97** · [[SESSAO-97 - Saldo do Tiny Quantidade Invalida]] · [[handoff_2026_12_28_sessao97_saldo_do_tiny_quantidade_invalida|handoff]] · [[SESSAO-97|diário]] — ✅ no ar
 - **91** · [[SESSAO-91 - Nao Avisar So com Motivo]] · [[handoff_2026_12_23_sessao91_nao_avisar_com_motivo|handoff]] · [[SESSAO-91|diário]] — 📦 no ramo
@@ -89,15 +90,7 @@ tags: [mapa, moc, sessoes, handoffs]
 - **12** · [[SESSAO-12 - Tarefas e Delegacao]] · [[handoff_2026_08_28_sessao12_tarefas|handoff]] · [[SESSAO-12|diário]]
 - **11** · [[SESSAO-11 - API Aberta e Integracao n8n]] · [[handoff_2026_08_28_sessao11_api_rotas|handoff]] · [[SESSAO-11|diário]]
 - **10** · [[SESSAO-10 - Dashboards e Visualizacoes Salvas]] · [[handoff_2026_08_28_sessao10_dashboards|handoff]] · [[SESSAO-10|diário]]
-- **09** · [[SESSAO-09 - Entrada de Pedidos via n8n]] · [[handoff_2026_08_28_sessao09_entrada_pedidos|handoff]] · [[SESSAO-09|diário]]
-- **08** · [[SESSAO-08 - Publicacao no Ar]]
-- **07** · [[SESSAO-07 - Tela do Setor Tablet]] · [[handoff_2026_08_28_sessao07_tela_setor|handoff]] · [[SESSAO-07|diário]]
-- **06** · [[SESSAO-06 - Qualidade nas Transicoes]] · [[handoff_2026_08_27_sessao06_qualidade|handoff]] · [[SESSAO-06|diário]]
-- **05** · [[SESSAO-05 - Timers e Eventos de Tempo]] · [[handoff_2026_08_27_sessao05_timers|handoff]] · [[SESSAO-05|diário]]
-- **04** · [[SESSAO-04 - Kanban Nucleo]] · [[handoff_2026_08_27_sessao04_kanban|handoff]] · [[SESSAO-04|diário]]
-- **03** · [[SESSAO-03 - Autenticacao Perfis e Permissoes]] · [[handoff_2026_08_27_sessao03_autenticacao|handoff]] · [[SESSAO-03|diário]]
-- **02** · [[SESSAO-02 - Banco e Dominio no Supabase]] · [[handoff_2026_08_26_sessao02_banco|handoff]] · [[SESSAO-02|diário]]
-- **01** · [[SESSAO-01 - Fundacao do Repo e Design System]] · [[handoff_2026_08_24_sessao01_fundacao|handoff]] · [[SESSAO-01|diário]]
+- de 01 a 09 (agosto de 2026): [[Sessoes e Handoffs - sessoes 01 a 09]]
 
 ## Ajustes e entregas fora da numeração
 
