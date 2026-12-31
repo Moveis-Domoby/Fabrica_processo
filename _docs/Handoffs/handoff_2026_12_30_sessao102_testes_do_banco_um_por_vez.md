@@ -21,6 +21,7 @@ Demanda: [[SESSAO-102 - Testes do Banco Um por Vez]] · diário (o detalhe técn
 - **O mesmo conteúdo não roda duas vezes.** A bateria verde deixa um carimbo com a impressão digital do conteúdo de tudo o que ela lê; pedir de novo com o mesmo conteúdo (até 12 horas, no mesmo dia) responde na hora: "verde às HH:MM, na mesa X, com os mesmos arquivos". Mudou só texto do cofre: vale. Mudou código, banco ou teste (mesmo sem commit): roda.
 - **Começar e esperar.** "Começar" solta a bateria fora da sessão e volta na hora; "esperar" aguarda no máximo 8 minutos e diz verde, reprovou ou ainda rodando. O `npm run test:banco` sozinho continua rodando e esperando até o fim.
 - **Sem janela nenhuma na tela do dono** (o pedido dele às 22:11: *"Tem um cmd de node.js toda hora abrindo aqui no meu pc"*). A bateria solta pelo "começar" abria uma janela preta a cada vez — e, se ele a fechasse, a bateria morria (o que explica a bateria "encerrada de fora" às 21:38). Agora ela nasce escondida, e os programas que o condutor chama também.
+- **Atualizada com a entrega das chapas de pedido encerrado** (publicada em 30/12, 21:40): a frente juntou a main, e o teste de velocidade dessa entrega também ganhou a segunda chance — as quatro medidas (a lista da CNC, com o filtro, a 2ª página e o detalhe), cada uma na sua conferência, com os mesmos limites.
 
 Técnico, em uma linha: `supabase/testes/velocidade.mjs` (o ajudante), `supabase/testes/bateria/` (o condutor, o vigia, a bateria de mentira e a prova), `package.json` e a regra 21 do `CLAUDE.md` — detalhe no [[SESSAO-102|diário]].
 
@@ -64,7 +65,7 @@ Não há tela: é a bateria do banco. Num terminal na pasta da frente (`npm --pr
 Nada vai para o banco, para as funções do servidor nem para o n8n; **nenhuma tela muda**. Só a branch, esperando o gerente.
 
 **Para o publicador — a ordem de ligar:** só juntar na main (o site sobe igual, nada muda para quem usa o sistema).
-- **Antes:** conferir que a frente só mexe em `supabase/testes/`, `package.json`, `.gitignore`, `CLAUDE.md` e `_docs/` (`git diff --stat origin/main...`); arquivo de tela, migration ou função mudados: **pare**.
+- **Antes:** a frente já juntou a main com a entrega das chapas (rodada 3); conferir que, contra a main de agora, ela só mexe em `supabase/testes/`, `package.json`, `.gitignore`, `CLAUDE.md` e `_docs/` (`git diff --stat origin/main...`); arquivo de tela, migration ou função mudados: **pare**.
 - **Portão:** `npm run test:banco:comecar` e `npm run test:banco:esperar` — se o carimbo da revisão valer, responde na hora (o primeiro uso de verdade).
 - **Depois:** o site abre como antes.
 - **Dado:** nenhuma atualização do banco, nada grava, muda ou apaga dado que já existe — não há o que autorizar.
@@ -75,6 +76,7 @@ Nenhuma tela ou porta tocada. A bateria:
 - **Antes** (a de sempre, na cópia congelada da main, dividindo o PC com as provas desta mesa): verde em **24 min 37 s**, **4.416 conferências**.
 - **Depois** (pelo condutor, sozinha no PC): verde em **9 min 27 s** e, a final, em **13 min 12 s**, **4.443 conferências** (+27: as conferências separadas em duas e a varredura nova), 82 testes de velocidade, nenhum reprovado, nenhum precisou da repetição; carimbo deixado, e a chamada seguinte respondeu em 1,5 s. Os 10 blocos mais demorados e as tentativas do meio (uma caiu por erro meu, uma morreu com a janela preta fechada, uma pegou um teste antigo instável, endurecido) estão no [[SESSAO-102|diário]].
 - **Rodada 2 (depois da correção da janela; o condutor mudou, então rodou de novo):** verde em **16 min 28 s**, 4.443 conferências, 82 testes de velocidade, nenhum reprovado; carimbo deixado; solta escondida, sem janela.
+- **Rodada 3 (com a main juntada, a entrega das chapas dentro): a bateria que vale para o publicador** — verde em **16 min 55 s**, **4.483 conferências**, 86 testes de velocidade, nenhum reprovado; **carimbo deixado às 23:19** (é o que o portão do publicador encontra, se nada mudar).
 - O mais demorado: a matriz das permissões (1 min 51 s), depois os ensaios ×100 da etiqueta (1 min 02 s) e das peças (42 s).
 - Acelerar a bateria ficou fora do escopo (só a lista dos 10 mais demorados).
 

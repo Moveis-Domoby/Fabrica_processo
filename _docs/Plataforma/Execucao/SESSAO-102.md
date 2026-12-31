@@ -57,6 +57,7 @@ A armadilha 1 (os roteiros de permissão leem o começo do arquivo grande até `
 | 94 · 1, 30 e 100 cards | p50 ≤ 50, 150, 300 ms | separado: "N etiquetas numa leitura" (funcionamento) |
 | 96 · lista, detalhe, cards, fora | p95 < 300, < 100, < 150, < 100 ms | as cinco medidas numa função |
 | 99 · 4 contas | p95 ≤ 2000, 4000, 4000, 4000 ms | — |
+| 96c (rodada 3, veio com a main) · lista da CNC, com o filtro, 2ª página, detalhe | p95 < 300, < 300, < 300, < 100 ms | os quatro tetos numa conferência viraram quatro, uma por porta, cada uma repetindo só a sua medida |
 
 A 100 e a 101 não têm teto de tempo (só planos sem tempo). As bancadas (`bancada-*`), os ensaios (`ensaio-s99/s101`) e `permissoes/desempenho.mjs` **não fazem parte da bateria** e ficaram como estavam. A medida que só grava e não dava para repetir sem mudar o que vem depois: **nenhuma** (todas viraram ponto de volta, outra igual ou idempotente).
 
@@ -109,3 +110,10 @@ O acréscimo do dono às 22:11 (*"Tem um cmd de node.js toda hora abrindo aqui n
   - lint ✅, `npm test` ✅ 225 arquivos / 2.058 testes.
 - Um controle positivo do vigia (abrir de propósito uma janela visível para ver o vigia acusar) **não foi feito**, para não abrir janela na tela do dono. O enumerador funciona: lista as 24 janelas que já estavam abertas, e o console escondido aparece como "escondida", não como "VISIVEL".
 - Lição: [[Memoria - Git Shell e Windows 2#E-564|E-564]].
+
+## Rodada 3 (30/12, 23:00–23:25) — a main com a 96c
+
+- **Juntei a main** (`git merge origin/main`, 7 commits da SESSAO-96c, chapas de pedido encerrado, publicada às 21:40). Conflitos: a linha dos blocos no fim do arquivo grande (a 96c acrescentou o bloco dela logo depois da 101; ficou com o ajudante passado aos dois) e os dois índices gerados do cofre, refeitos com `verificar.mjs --gerar`.
+- **O bloco da 96c media tempo por fora do ajudante** (`performance.now()` na função `tempo` do ensaio ×100) — a varredura desta sessão reprovaria a bateria na main. Convertido: as quatro portas (lista da CNC, com o filtro, 2ª página, detalhe) pelo ajudante, **os mesmos tetos** (p95 < 300, < 300, < 300, < 100 ms), uma conferência por porta (antes, uma só com os quatro). Na tabela dos tetos acima.
+- **Bateria de verdade no conteúdo juntado** (começar escondido + esperar): **VERDE em 16 min 55 s, 4.483 conferências** (4.443 + as do bloco da 96c, que agora conta 4 de velocidade em vez de 1), **86 testes de velocidade**, 0 reprovados, 0 salvos na repetição; **carimbo deixado** (23:19). As da 96c: lista p95 52,5 ms, filtro 48,0, 2ª página 42,8, detalhe 10,1.
+- lint ✅, build ✅ (o portão do pacote), `npm test` ✅ 225 arquivos / 2.060 testes (a 96c trouxe 2), verificador zero erro.
