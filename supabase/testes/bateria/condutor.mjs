@@ -53,6 +53,9 @@ export const COBERTURA = [
   'supabase/', 'src/', 'scripts/', 'package.json', 'package-lock.json',
   '_docs/Supabase-fabrica/supabase-fabrica-schema.sql',
   '_docs/Fabrica n8n/domoby-fila-tiny-completo.json',
+  // os anexos da fila que três blocos leem quando existem (só na pasta principal; fora do git):
+  // entram lidos direto do disco, com "não existe" quando faltam
+  '_escritorio/handoffs/sessao-88-anexos/', '_escritorio/handoffs/sessao-89-anexos/', '_escritorio/handoffs/sessao-93-saida/',
   '_docs/Plataforma/Execucao/dados/',
 ]
 
@@ -101,10 +104,20 @@ const semCor = (t) => t.replace(/\x1b\[[0-9;]*m/g, '')
 // ------------------------------------------------------------------ a impressão digital
 /** O conteúdo (não o commit) de tudo o que a bateria lê + a versão do Node. */
 export function impressaoDigital(raiz = RAIZ) {
-  const especificacao = COBERTURA.map((c) => c.replace(/\/$/, ''))
-  const lista = execFileSync('git', ['-C', raiz, 'ls-files', '-z', '-c', '-o', '--exclude-standard', '--', ...especificacao], { maxBuffer: 64 * 1024 * 1024 })
+  const doGit = COBERTURA.filter((c) => !c.startsWith('_escritorio/')).map((c) => c.replace(/\/$/, ''))
+  const lista = execFileSync('git', ['-C', raiz, 'ls-files', '-z', '-c', '-o', '--exclude-standard', '--', ...doGit], { maxBuffer: 64 * 1024 * 1024 })
     .toString().split('\0').filter(Boolean)
-  const arquivos = [...new Set(lista)].sort()
+  // o que mora fora do git (ignorado): direto do disco, pasta inteira; a pasta que falta conta como "não existe"
+  const doDisco = []
+  for (const c of COBERTURA.filter((x) => x.startsWith('_escritorio/'))) {
+    const andar = (rel) => {
+      let itens
+      try { itens = fs.readdirSync(path.join(raiz, rel), { withFileTypes: true }) } catch { doDisco.push(`${rel}<não existe>`); return }
+      for (const i of itens) (i.isDirectory() ? andar(`${rel}/${i.name}`) : doDisco.push(`${rel}/${i.name}`))
+    }
+    andar(c.replace(/\/$/, ''))
+  }
+  const arquivos = [...new Set([...lista, ...doDisco])].sort()
   const h = createHash('sha256')
   h.update(`node ${process.version} ${process.platform} ${process.arch}\n`)
   h.update(`programas ${JSON.stringify(PROGRAMAS)}\n`)
