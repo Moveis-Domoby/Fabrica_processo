@@ -1475,7 +1475,7 @@ create index if not exists notas_fiscais_pedido_id_idx   on public.notas_fiscais
 --       criadas, mesmos donos), plt_fn_programacao_candidatos e plt_fn_entregas_do_dia; o sinal ao vivo "setores".
 --       DADO autorizado pelo dono em 28/12/2026 21:32 ("Mande novamente, precisamos subir hj"): a cor dos 11 setores, só
 --       onde estava vazia — as outras colunas de plt_setores com a mesma impressão digital de antes.)
--- SESSAO-96c (30/12/2026 — o projeto de pedido encerrado sai da lista "a cortar"; ⏳ só no ramo):
+-- SESSAO-96c (30/12/2026 — o projeto de pedido encerrado sai da lista "a cortar"; ✅ no banco real em 30/12/2026 21:40, pela fila):
 -- 75. 20261230100000_plt_96c_chapas_encerradas.sql  (só estrutura: a visão plt_privado.vw_corte_encerrado (a regra única,
 --       D-890 ⏳: projeto, motivo entregue | cancelado | concluido, nulo = aberto; sem grant); plt_fn_chapas_lista,
 --       plt_fn_chapas_projeto e plt_fn_card_corte recriadas da 20261224170000 (mesmas assinaturas e grants) com o

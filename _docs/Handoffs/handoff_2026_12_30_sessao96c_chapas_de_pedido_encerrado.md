@@ -49,15 +49,15 @@ O Cowork achou a falha (a tela "Chapas" chamava de "a cortar" toda chapa sem mar
 Provisória ⏳ (levar ao dono): [[D-890 - O projeto de corte se encerra quando todos os pedidos dele se encerram|D-890]] — a regra acima, mais duas escolhas da sessão: com motivos diferentes, o selo é "entregue" > "concluída" > "cancelado"; a peça de um pedido cancelado que espera a decisão do destino conta como viva (o projeto fica "a cortar" até alguém decidir). Para desfazer: recriar as três portas da 96 (sem a visão).
 
 ## 6. O que está no ar e o que não está — a ordem de ligar (para o publicador)
-**Só no ramo.** Ordem: **banco → site**. Nenhuma função do servidor, nenhum n8n. **Nada no banco entre 18h e 18h40.**
+**Ligado pela fila em 30/12/2026** (banco 21:40, site em seguida). Ordem: **banco → site**. Nenhuma função do servidor, nenhum n8n. **Nada no banco entre 18h e 18h40.**
 
 **Dados:** nenhum é gravado, mudado ou apagado. A atualização é só estrutura (uma visão nova e três funções recriadas, mesmas assinaturas e permissões). Não precisa de autorização de dado.
 
-1. **Banco** — `npm run banco:aplicar -- --so 20261230100000_plt_96c_chapas_encerradas.sql`.
+1. ✅ ligado pela fila em 30/12/2026 21:40 — **Banco** — `npm run banco:aplicar -- --so 20261230100000_plt_96c_chapas_encerradas.sql`.
    - **Antes (só leitura):** o corpo vivo das três funções é o da 96 — compare `md5(prosrc)` de `plt_fn_chapas_lista`, `plt_fn_chapas_projeto` e `plt_fn_card_corte` com o do arquivo `20261224170000_plt_96_cortes.sql` (normalize o fim de linha). Diferente: **pare**. `select count(*) from pg_views where viewname = 'vw_corte_encerrado'` → 0. Anote `select (select count(*) from plt_corte_projetos), (select count(*) from plt_corte_chapas), (select count(*) from plt_corte_chapas where cortada_em is not null), (select count(*) from plt_corte_fatos)` (em 30/12, 19:15: zero).
    - **Confira também como as peças ficam guardadas hoje (só leitura)** — a mesa não tinha acesso de leitura ao banco vivo: `select count(*) filter (where cancelada_em is not null and concluido_em is null and arquivado_em is null) as canceladas_soltas, count(*) filter (where reposicao_origem_card_id is not null) as reposicoes from plt_cards where tipo = 'unidade'` — é só para registrar; a regra trata a cancelada como não viva e a reposição como peça normal do pedido.
    - **Depois:** a visão existe e **não** tem permissão para `authenticated` nem `anon` (`has_table_privilege`); as três funções executam para `authenticated` e não para `anon`; as quatro contagens iguais às de antes; `select count(*) from plt_privado.vw_corte_encerrado` roda (= nº de projetos).
-2. **Site** — subir o ramo na main. Conferência: a tela "Chapas" das duas máquinas abre (vazia até a carga), sem erro no console; o texto do filtro é o novo.
+2. ✅ ligado pela fila em 30/12/2026 ~21:45 — **Site** — subir o ramo na main. Conferência: a tela "Chapas" das duas máquinas abre (vazia até a carga), sem erro no console; o texto do filtro é o novo.
 
 **Não rode a carga dos projetos** (fica para o n8n, com o dono).
 
@@ -72,7 +72,7 @@ Notas novas: a demanda, este handoff, o diário, [[D-890 - O projeto de corte se
 
 ## 9. Ficou pendente
 - A prova do modo espião com uma sessão de teste de verdade (o banco de teste não monta).
-- A conferência no banco vivo de como a peça cancelada e a de troca estão guardadas (passo 1 da seção 6).
+- ~~A conferência no banco vivo de como a peça cancelada e a de troca estão guardadas~~ feita pela fila em 30/12 21:30: 9 peças com cancelamento ainda soltas (nem concluídas nem arquivadas; a regra as trata como não vivas) e nenhuma reposição ligada à origem. Antes: o corpo vivo das três portas era idêntico ao da 96; nenhuma visão; 0 projetos, 0 chapas, 0 marcas, 0 fatos. Depois: a visão sem permissão para logado nem visitante; as três portas executam só para logado; as contagens iguais (0) e a visão roda (0).
 
 ### Aguardando decisão do dono
 A regra provisória (seção 5), principalmente: o selo com motivos misturados e a peça que espera decisão de destino contando como viva.
