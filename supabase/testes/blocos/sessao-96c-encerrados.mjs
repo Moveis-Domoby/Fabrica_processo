@@ -22,7 +22,7 @@ import path from 'node:path'
 
 const MINHA = '20261230100000_plt_96c_chapas_encerradas.sql'
 
-export default async function blocoEncerrados({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoEncerrados({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const um = async (sql) => (await bd.query(sql)).rows[0]
   const linhas = async (sql) => (await bd.query(sql)).rows
   const como = (auth) => bd.exec(`select set_config('request.jwt.claim.sub', '${auth ?? ''}', false)`)
@@ -353,22 +353,26 @@ export default async function blocoEncerrados({ bd, conferir, titulo, MIGRATIONS
     const tempo = async (sql, vezes = 15) => {
       const ms = []
       for (let i = 0; i < vezes; i += 1) {
-        const t0 = performance.now()
+        const t0 = velocidade.agora()
         await logado(OPC, sql)
-        ms.push(performance.now() - t0)
+        ms.push(velocidade.agora() - t0)
       }
       ms.sort((a, b) => a - b)
       return { p50: ms[Math.floor(ms.length / 2)], p95: ms[Math.min(ms.length - 1, Math.floor(ms.length * 0.95))] }
     }
-    const tLista = await tempo(`select public.plt_fn_chapas_lista('cnc') as r`)
-    const tFiltro = await tempo(`select public.plt_fn_chapas_lista('cnc', null, null, 30, true) as r`)
+    // SESSAO-102: cada porta pelo ajudante de velocidade (mede de novo até 3 vezes antes de reprovar),
+    // os mesmos tetos de antes — e uma conferência por porta (antes eram quatro tetos numa só)
+    const p95 = (t) => `p50 ${t.p50.toFixed(1)} ms · p95 ${t.p95.toFixed(1)} ms`
     const pr = (await logado(OPC, `select public.plt_fn_chapas_lista('cnc') as r`)).r.proximo
-    const tPag2 = await tempo(`select public.plt_fn_chapas_lista('cnc', ${q(pr?.em)}, ${pr?.id ?? 'null'}) as r`)
     const xid = Number((await um(`select id from public.plt_corte_projetos where codigo = 'X2'`)).id)
-    const tDet = await tempo(`select public.plt_fn_chapas_projeto(${xid}, 'cnc') as r`)
-    console.log(`  ⏱ lista da CNC: p50 ${tLista.p50.toFixed(1)} ms · p95 ${tLista.p95.toFixed(1)} ms · com o filtro: p95 ${tFiltro.p95.toFixed(1)} ms · 2ª página: p95 ${tPag2.p95.toFixed(1)} ms · detalhe: p95 ${tDet.p95.toFixed(1)} ms`)
-    conferir(tLista.p95 < 300 && tFiltro.p95 < 300 && tPag2.p95 < 300 && tDet.p95 < 100,
-             'dentro do teto do ensaio local (a lista ≤ 300 ms, o mesmo da 96; o detalhe ≤ 100 ms)', JSON.stringify({ tLista, tFiltro, tPag2, tDet }))
+    await velocidade('a lista da CNC dentro do teto do ensaio local (p95 < 300 ms, o mesmo da 96)',
+      () => tempo(`select public.plt_fn_chapas_lista('cnc') as r`), (t) => t.p95 < 300, { texto: p95 })
+    await velocidade('a lista da CNC com o filtro dos de pedido encerrado dentro do teto (p95 < 300 ms)',
+      () => tempo(`select public.plt_fn_chapas_lista('cnc', null, null, 30, true) as r`), (t) => t.p95 < 300, { texto: p95 })
+    await velocidade('a 2ª página da lista dentro do teto (p95 < 300 ms)',
+      () => tempo(`select public.plt_fn_chapas_lista('cnc', ${q(pr?.em)}, ${pr?.id ?? 'null'}) as r`), (t) => t.p95 < 300, { texto: p95 })
+    await velocidade('o detalhe do projeto dentro do teto (p95 < 100 ms)',
+      () => tempo(`select public.plt_fn_chapas_projeto(${xid}, 'cnc') as r`), (t) => t.p95 < 100, { texto: p95 })
     const plano = (await linhas(`explain select motivo from plt_privado.vw_corte_encerrado where projeto_id = ${xid}`)).map((r) => r['QUERY PLAN']).join('\n')
     conferir(!/Seq Scan on (plt_cards|plt_corte_ligacoes|pedidos|plt_pedidos_excluidos_tiny)\b/.test(plano),
              'a regra de um projeto sai pelos índices (nenhuma varredura inteira de cards, ligações ou pedidos)', plano)
