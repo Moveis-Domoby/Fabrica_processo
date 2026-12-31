@@ -68,7 +68,7 @@ A 100 e a 101 não têm teto de tempo (só planos sem tempo). As bancadas (`banc
 - **A bateria nova, pelo condutor (a de verdade), com o PC só para ela:**
   - 21:14 — caiu em 2 min (a figurinha alheia presa dentro da função: [[Memoria - Processo de Sessao Cofre e Dono#E-563|E-563]]); o `esperar` disse "reprovou" mas sem a causa → o condutor passou a mostrar por que um programa cai sem nenhum ✘.
   - 21:20 — **verde em 9 min 27 s, 4.443 conferências** (eram 4.416: +27 das conferências separadas em duas e da varredura nova); sem carimbo, porque **o rastro achou leituras fora da impressão digital**: os anexos da fila que os blocos 88, 89 e 93 leem quando existem (`_escritorio/handoffs/sessao-88-anexos`, `sessao-89-anexos`, `sessao-93-saida`, fora do git, só na pasta principal). Entraram na impressão digital, lidos do disco.
-  - 21:30 — **o condutor e a bateria foram encerrados de fora às 21:38** (nenhum erro na saída nem no registro do Windows; provavelmente outra mesa matando processos da bateria pelo nome). O condutor fez o que devia: o `esperar` respondeu **interrompida** (código 4) e, na seguinte, "a vez … venceu (sem sinal há mais de 60 s): a fila anda".
+  - 21:30 — **o condutor e a bateria foram encerrados de fora às 21:38** (nenhum erro na saída nem no registro do Windows). ↪️ **Revisto na rodada 2:** a causa provável é a **janela preta** — a bateria solta pelo WMI nascia com um console visível na tela do dono (ele reclamou às 22:11), e fechar a janela encerra o condutor e a bateria juntos. Não era outra mesa. O condutor fez o que devia: o `esperar` respondeu **interrompida** (código 4) e, na seguinte, "a vez … venceu (sem sinal há mais de 60 s): a fila anda".
   - 21:39 — reprovou por **funcionamento** num teste antigo do chat (as 5 fixadas na ordem de fixação): com a bateria rápida, duas fixações caíam no mesmo milésimo. Endurecido com 5 ms entre as fixações (nenhum teto, nenhuma conferência a menos) — [[Memoria - Processo de Sessao Cofre e Dono#E-563|E-563]].
   - 21:47 — **VERDE em 13 min 12 s, 4.443 conferências, 82 testes de velocidade, 0 reprovados, 0 salvos na repetição; carimbo deixado.** A chamada seguinte (`npm run test:banco`) respondeu em 1,5 s: "verde às 22:00, na mesa sessao-102…, com os mesmos arquivos".
   - Os 10 blocos mais demorados (a de 21:47): a matriz das permissões 1 min 51 s · S-94 ensaio 1 min 02 s · S-93 42 s · S-70 35 s · S-96 34 s · S-72 26 s · S-88 25 s · S-78 23 s · S-63 19 s · S-65 19 s.
@@ -92,3 +92,20 @@ A 100 e a 101 não têm teto de tempo (só planos sem tempo). As bancadas (`banc
 **Site:** `npm run lint` verde (depois de apagar a cópia congelada da main, que ele também lia) · `npm run build` verde (o portão do pacote passou) · `npm test` 225 arquivos, 2.058 testes verdes.
 
 **Um tropeço no fim:** ao gravar este registro por um `node -e` no shell, as crases do texto viraram comandos (`npm run lint\`, `npm run build\`…); todos falharam na hora ("script não existe") sem rodar nada, e o texto foi refeito pela ferramenta de arquivo — o [[Memoria - Git Shell e Windows 2#E-562|E-562]] de novo: texto com crase ou barra não passa pelo shell.
+
+## Rodada 2 (30/12, 22:10–22:55) — sem janela nenhuma
+
+O acréscimo do dono às 22:11 (*"Tem um cmd de node.js toda hora abrindo aqui no meu pc"*) e a revisão r1:
+
+- **O "começar" sem janela:** `Win32_Process.Create` passa a receber `ProcessStartupInformation` com `ShowWindow = 0` (`New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly`). O console que o Windows cria para o condutor solto nasce escondido; os programas da bateria (com `windowsHide`) não ganham janela.
+- **Os auxiliares com `windowsHide: true`:** o PowerShell que solta, o `git ls-files` da impressão digital, o `git` das cenas e o PowerShell que congela/retoma na prova. O `spawn` dos programas da bateria já tinha.
+- **A prova das janelas** (`provar-condutor.mjs`): uma cena nova, **janela** — solta a bateria de mentira pelo "começar" e confere, pelo próprio Windows (`AttachConsole` + `GetConsoleWindow` + `IsWindowVisible`), que o console do condutor solto está **escondido** e que o do programa **não tem janela**; e que a lista de janelas visíveis (`EnumWindows` + `IsWindowVisible`, que pega também as de console, que são do conhost/Terminal) não ganhou nenhuma janela de console. Além disso, **um vigia de janelas fica de pé a prova inteira** e anota toda janela visível nova: conhost, Terminal, node, PowerShell, cmd, git ou bash reprovam.
+- **Um tropeço na cena "duas":** quando a espera começava no instante em que a vez trocava de mão, o aviso de quem estava rodando só vinha 1 minuto depois. Agora o aviso sai também quando muda quem está rodando.
+- **Resultados:**
+  - cena "janela" sozinha: 6/6, condutor "escondida", programa "sem-janela";
+  - corte à força do comando que soltou (bateria de mentira de 40 s): seguiu e terminou verde;
+  - prova inteira (`npm run test:banco:condutor`): **CONDUTOR PROVADO em 353 s, 33 conferências**, vigia de janelas com 24 janelas no começo e **0 janelas novas**. (A conta da rodada 1 era 27, não 28 como escrevi.)
+  - bateria de verdade solta escondida (console do condutor conferido durante: **escondida**): **VERDE em 16 min 28 s, 4.443 conferências**, 82 testes de velocidade, 0 reprovados, carimbo deixado.
+  - lint ✅, `npm test` ✅ 225 arquivos / 2.058 testes.
+- Um controle positivo do vigia (abrir de propósito uma janela visível para ver o vigia acusar) **não foi feito**, para não abrir janela na tela do dono. O enumerador funciona: lista as 24 janelas que já estavam abertas, e o console escondido aparece como "escondida", não como "VISIVEL".
+- Lição: [[Memoria - Git Shell e Windows 2#E-564|E-564]].
