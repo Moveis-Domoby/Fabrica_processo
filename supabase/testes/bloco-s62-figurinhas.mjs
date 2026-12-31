@@ -324,6 +324,7 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, velocidade, d
     }
     // SESSAO-102: as medidas numa função, para o ajudante repetir só elas. O "favoritar" grava,
     // mas é idempotente (já roda 7 vezes por medida): repetir não muda as conferências seguintes
+    let alheia = null // lida dentro da medida (como antes, já sem pessoa) e usada pelas conferências de baixo
     const medirT62 = async () => { const T = {}
     await comoChat('lider')
     T.abrir = await medir('abrir a aba Figurinhas (20 pacotes + 60 minhas)', `select public.plt_fn_chat_figurinhas_abrir()`)
@@ -333,7 +334,7 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, velocidade, d
     await comoChat(null)
     T.orfas = await medir('procurar órfãs (a limpeza)', `select * from plt_privado.fn_chat_figurinhas_orfas(100)`)
     // revisão r1: quem vê a figurinha — o pior caso (ninguém deu nada à pessoa: todos os caminhos são olhados)
-    const alheia = (await linhas(`select id::int as id from public.plt_chat_figurinhas where sha256 = lpad(to_hex(1000000 + 4999), 64, '0')`))[0].id
+    alheia = (await linhas(`select id::int as id from public.plt_chat_figurinhas where sha256 = lpad(to_hex(1000000 + 4999), 64, '0')`))[0].id
     T.visivel = await medir('quem vê a figurinha (pior caso: não vê)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op2}')`)
     T.visivelMsg = await medir('quem vê a figurinha (pela mensagem da conversa)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op1}')`)
     return T }

@@ -274,6 +274,7 @@ async function rodarProgramas({ ficha, escrever, execDir }) {
     let bloco = { nome: `${path.basename(arquivo)} (o começo)`, inicio: Date.now() }
     let falhasAqui = 0
     let placar = null
+    const ultimas = [] // as últimas linhas: se o programa cair sem nenhum ✘, elas dizem o porquê
     const filho = spawn(process.execPath, ['--import', vigia, path.resolve(RAIZ, arquivo), ...args], {
       cwd: RAIZ,
       env: { ...process.env, BATERIA_RASTRO: rastro, BATERIA_VEZ: VEZ, BATERIA_FICHA: ficha, BATERIA_MARCA: marca },
@@ -294,6 +295,7 @@ async function rodarProgramas({ ficha, escrever, execDir }) {
       if (limpa.startsWith('@@placar ')) { try { placar = JSON.parse(limpa.slice(9)) } catch { /* nada */ } return }
       escrever(`${linha.replace(/\r$/, '')}\n`)
       const t = limpa.trim()
+      if (t) { ultimas.push(t.slice(0, 200)); if (ultimas.length > 6) ultimas.shift() }
       if (/^== .* ==$/.test(t)) {
         r.blocos.push({ ...bloco, ms: Date.now() - bloco.inicio })
         bloco = { nome: t.slice(3, -3), inicio: Date.now() }
@@ -307,6 +309,7 @@ async function rodarProgramas({ ficha, escrever, execDir }) {
     if (fs.existsSync(marca)) { r.interrompida = fs.readFileSync(marca, 'utf8') || 'o vigia encerrou a bateria'; return r }
     if (placar) { r.velocidade += placar.velocidade; r.funcionamento += placar.funcionamento }
     else if (codigo !== 0) r.funcionamento += Math.max(1, falhasAqui)
+    if (codigo !== 0 && falhasAqui === 0) r.reprovacoes.push(`✘ ${path.basename(arquivo)} caiu (código ${codigo}): ${ultimas.join(' ⏎ ')}`)
     if (codigo !== 0) { r.codigo = 1; return r } // como o "&&" de antes: parou no primeiro que reprovou
   }
   return r
