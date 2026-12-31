@@ -30,7 +30,7 @@ const CATALOGO = '20261224135000_plt_94_catalogo.sql'
 // a chave nos cargos que veem o quadro (muda dado: autorizado pelo dono em 28/12/2026, 21:32 — D-796)
 const CARGOS = '20261224150000_plt_94_cargos.sql'
 
-export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoEtiquetas({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-94 · a atualização reaplica por cima da 93, duas vezes (E-81)')
   await bd.exec(await readFile(path.join(MIGRATIONS, CATALOGO), 'utf8'))
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
@@ -393,18 +393,27 @@ export default async function blocoEtiquetas({ bd, conferir, titulo, MIGRATIONS 
     const cardsEnsaio = []
     for (let g = 1; g <= 100; g += 1) cardsEnsaio.push(await unidade(g + 10, `E94-${g}`, `Móvel de ensaio 94 ${g}`))
     const medir = async (rotulo, ids, tetoMs, etiquetas) => {
-      const tempos = []
-      let res
-      for (let i = 0; i < 7; i += 1) {
-        const ti = performance.now()
-        res = (await logado(ADM, `select public.plt_fn_etiquetas_pecas(array[${ids.join(',')}]::bigint[]) as r`)).r
-        tempos.push(performance.now() - ti)
+      // SESSAO-102: a contagem (funcionamento, sem segunda chance) e o tempo (velocidade, pelo ajudante) separados
+      let total = -1
+      const medida = async () => {
+        const tempos = []
+        let res
+        for (let i = 0; i < 7; i += 1) {
+          const ti = velocidade.agora()
+          res = (await logado(ADM, `select public.plt_fn_etiquetas_pecas(array[${ids.join(',')}]::bigint[]) as r`)).r
+          tempos.push(velocidade.agora() - ti)
+        }
+        tempos.sort((a, b) => a - b)
+        const n = res.versoes.reduce((s, v) => s + v.pecas.length, 0)
+        if (total < 0) total = n
+        const bytes = JSON.stringify(res).length
+        console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms) · ${n} etiquetas · ${(bytes / 1024).toFixed(0)} KB de resposta`)
+        return tempos[3]
       }
-      tempos.sort((a, b) => a - b)
-      const total = res.versoes.reduce((s, v) => s + v.pecas.length, 0)
-      const bytes = JSON.stringify(res).length
-      console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms) · ${total} etiquetas · ${(bytes / 1024).toFixed(0)} KB de resposta`)
-      conferir(tempos[3] <= tetoMs && total === etiquetas, `${rotulo}: ${etiquetas} etiquetas numa leitura (p50 ≤ ${tetoMs} ms no ensaio local)`)
+      const p50 = await medida()
+      conferir(total === etiquetas, `${rotulo}: ${etiquetas} etiquetas numa leitura`, `${total} etiquetas`)
+      await velocidade(`${rotulo}: p50 ≤ ${tetoMs} ms no ensaio local`, async (n) => (n === 1 ? p50 : medida()), (ms) => ms <= tetoMs,
+        { texto: (ms) => `p50 ${ms.toFixed(1)} ms` })
     }
     await medir('1 card com 30 peças', cardsEnsaio.slice(0, 1), 50, 30)
     await medir('30 cards com 900 etiquetas', cardsEnsaio.slice(0, 30), 150, 900)

@@ -25,7 +25,7 @@ import path from 'node:path'
 
 const MINHA = '20261211100000_plt_aviso_da_vespera.sql'
 
-export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoAvisoDaVespera({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-80 · a atualização reaplica por cima (os blocos de cima reaplicaram as antigas — E-81)')
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
@@ -487,19 +487,22 @@ export default async function blocoAvisoDaVespera({ bd, conferir, titulo, MIGRAT
              'producao', 'auto', 'enviado', 100000 + g, 200000 + g, array[(200000 + g)::bigint], now() - make_interval(hours => g % 2000)
         from generate_series(1, 20000) g;
       analyze public.plt_avisos_entrega;`)
-    const t0 = performance.now()
-    for (let i = 0; i < 20; i += 1) await achar(null, `849${String(19990 - i).padStart(8, '0')}`, null)
-    const msAchar = (performance.now() - t0) / 20
-    const t1 = performance.now()
+    const medirAchar = async () => {
+      const t0 = velocidade.agora()
+      for (let i = 0; i < 20; i += 1) await achar(null, `849${String(19990 - i).padStart(8, '0')}`, null)
+      return (velocidade.agora() - t0) / 20
+    }
+    const msAchar = await medirAchar()
+    const t1 = velocidade.agora()
     for (let i = 0; i < 10; i += 1) await logado(LOG, `select count(*)::int as n from public.plt_fn_programadas(false, null, null, 50, 0, null)`)
-    const msLista = (performance.now() - t1) / 10
+    const msLista = (velocidade.agora() - t1) / 10
     const plano = (await linhas(`explain select id from public.plt_avisos_entrega where card_ids @> array[${C.card}::bigint] and dia_entrega = '${AMANHA}'`))
       .map((x) => x['QUERY PLAN']).join(' ')
     const plano2 = (await linhas(`explain select id from public.plt_avisos_entrega where conversa_id = 100500 and situacao = 'enviado' order by enviado_em desc limit 1`))
       .map((x) => x['QUERY PLAN']).join(' ')
     console.log(`  ⏱️  achar o aviso pelo telefone: ${msAchar.toFixed(1)} ms · "Já programadas" (50 linhas, com os selos): ${msLista.toFixed(1)} ms — 20.000 avisos`)
     conferir(/Index|Bitmap/.test(plano) && /Index/.test(plano2), 'o selo do pedido e a conversa saem por índice (sem varrer os avisos)', `${plano.slice(0, 160)} | ${plano2.slice(0, 160)}`)
-    conferir(msAchar < 50, 'achar o aviso dentro do teto (50 ms) com 20.000 avisos', `${msAchar.toFixed(1)} ms`)
+    await velocidade('achar o aviso dentro do teto (50 ms) com 20.000 avisos', async (n) => (n === 1 ? msAchar : medirAchar()), (ms) => ms < 50)
   } finally {
     await bd.exec('rollback')
     await como('')

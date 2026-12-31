@@ -13,7 +13,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { VARREDURA } from './sessao-69-permissoes.mjs'
 
-export default async function blocoDisparoPedidoENomes({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoDisparoPedidoENomes({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-78 · disparo: último pedido do cliente e o nome do membro')
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
@@ -178,13 +178,16 @@ export default async function blocoDisparoPedidoENomes({ bd, conferir, titulo, M
          order by v.data_compra desc nulls last, p.numero desc limit 1) u on true`
     await bd.query(dentro)
     const plano = (await linhas(`explain (analyze, buffers) ${dentro}`)).map((l) => l['QUERY PLAN']).join('\n')
-    const ms = Number(/Execution Time: ([\d.]+)/.exec(plano)?.[1])
+    const ms = velocidade.tempoDoPlano(plano)
     await bd.query(sql)
-    const t0 = performance.now()
+    const t0 = velocidade.agora()
     await bd.query(sql)
-    const chamada = performance.now() - t0
+    const chamada = velocidade.agora() - t0
     console.log(`  ⏱️  o último pedido de 500 membros: ${ms} ms no plano, ${chamada.toFixed(1)} ms a chamada inteira, com 600.000 vendas`)
-    conferir(ms <= 50 && /plt_comercial_vendas_disparo_idx/.test(plano) && !/Seq Scan on plt_comercial_vendas/.test(plano), 'o último pedido de 500 membros: ≤ 50 ms e pelo índice')
+    // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas
+    conferir(/plt_comercial_vendas_disparo_idx/.test(plano) && !/Seq Scan on plt_comercial_vendas/.test(plano), 'o último pedido de 500 membros: pelo índice')
+    await velocidade('o último pedido de 500 membros: ≤ 50 ms', async (n) => (n === 1 ? ms
+      : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${dentro}`))), (t) => t <= 50)
   } finally {
     await bd.exec('rollback')
   }

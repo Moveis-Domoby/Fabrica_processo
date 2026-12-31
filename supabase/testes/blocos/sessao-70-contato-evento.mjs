@@ -18,7 +18,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export default async function blocoContatoEvento({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoContatoEvento({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
   async function deveRecusar(sql, descricao, padrao) {
@@ -330,12 +330,22 @@ export default async function blocoContatoEvento({ bd, conferir, titulo, MIGRATI
     console.log(`    volume: ${nVotos} respostas`)
     const alvo = Number((await um(`select max(id) as m from public.plt_chat_mensagens where conversa_id = ${GRUPO} and tipo = 'evento'`)).m)
     async function medir(nome, sql, teto = 50) {
+      // SESSAO-102: três das portas medidas GRAVAM (responder, editar, cancelar). Um ponto de volta
+      // antes da 1ª medida: cada repetição desfaz a gravação anterior e grava de novo, igual — o
+      // banco termina como depois de UMA gravação, o mesmo de antes
+      const grava = /gravando/.test(nome)
+      if (grava) await bd.exec('savepoint s102_plano')
       const plano = (await linhas(`explain (analyze, buffers) ${sql}`)).map((l) => l['QUERY PLAN'])
-      const tempo = Number((plano.find((l) => /Execution Time/.test(l)) ?? '').replace(/[^0-9.]/g, ''))
+      const tempo = velocidade.tempoDoPlano(plano)
       const seq = plano.some((l) => /Seq Scan on plt_chat_(votos|mensagens)/.test(l))
       console.log(`    ${nome}: ${tempo.toFixed(2)} ms${seq ? ' (VARREDURA SEQUENCIAL)' : ''}`)
       for (const l of plano) console.log(`      ${l}`)
-      conferir(!seq && tempo <= teto, `${nome}: índice e ≤ ${teto} ms`, `${tempo} ms`)
+      // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas
+      conferir(!seq, `${nome}: pelo índice, sem varredura sequencial`)
+      await velocidade(`${nome}: ≤ ${teto} ms`, async (n) => (n === 1 ? tempo
+        : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${sql}`))), (ms) => ms <= teto,
+      grava ? { antesDeRepetir: () => bd.exec('rollback to savepoint s102_plano') } : {})
+      if (grava) await bd.exec('release savepoint s102_plano')
     }
     await como('bia')
     // o que a porta de responder lê: as minhas linhas e o resultado (contagem por opção)

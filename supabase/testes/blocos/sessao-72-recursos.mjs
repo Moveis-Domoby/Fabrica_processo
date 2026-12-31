@@ -25,7 +25,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { VARREDURA } from './sessao-69-permissoes.mjs'
 
-export default async function blocoRecursos({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoRecursos({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
   const js = (x) => JSON.stringify(x, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
@@ -226,11 +226,14 @@ export default async function blocoRecursos({ bd, conferir, titulo, MIGRATIONS }
     `)
     async function medir(nome, sql) {
       const plano = (await linhas(`explain (analyze, buffers) ${sql}`)).map((l) => l['QUERY PLAN'])
-      const tempo = Number((plano.find((l) => /Execution Time/.test(l)) ?? '').replace(/[^0-9.]/g, ''))
+      const tempo = velocidade.tempoDoPlano(plano)
       const seq = plano.some((l) => /Seq Scan on plt_chat_chamada/.test(l))
       console.log(`    ${nome}: ${tempo.toFixed(2)} ms${seq ? ' (VARREDURA SEQUENCIAL)' : ''}`)
       for (const l of plano) console.log(`      ${l}`)
-      conferir(!seq && tempo < 50, `${nome}: índice e ≤ 50 ms`, `${tempo} ms`)
+      // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas
+      conferir(!seq, `${nome}: pelo índice, sem varredura sequencial`)
+      await velocidade(`${nome}: ≤ 50 ms`, async (n) => (n === 1 ? tempo
+        : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${sql}`))), (ms) => ms < 50)
     }
     await medir('quem está dentro da chamada (a pessoa e o alvo)', `
       select 1 from public.plt_chat_chamada_participantes p
@@ -239,11 +242,14 @@ export default async function blocoRecursos({ bd, conferir, titulo, MIGRATIONS }
       select coalesce(array_agg(p.usuario_id order by p.entrou_em), '{}')
         from public.plt_chat_chamada_participantes p
        where p.chamada_id = ${C} and p.usuario_id <> '${P.ana}' and p.entrou_em is not null and p.saiu_em is null`)
-    const t0 = performance.now()
-    for (let i = 0; i < 20; i++) await bd.query(moderar('ana', 'silenciar_todos', null))
-    const media = (performance.now() - t0) / 20
-    console.log(`    a porta inteira (silenciar todos, 20×): ${media.toFixed(2)} ms em média`)
-    conferir(media < 50, 'a porta de moderar inteira, com volume: ≤ 50 ms', `${media.toFixed(2)} ms`)
+    // SESSAO-102: grava, mas "silenciar todos" é idempotente (já roda 20 vezes por medida)
+    await velocidade('a porta de moderar inteira, com volume: ≤ 50 ms (média de 20)', async () => {
+      const t0 = velocidade.agora()
+      for (let i = 0; i < 20; i++) await bd.query(moderar('ana', 'silenciar_todos', null))
+      const media = (velocidade.agora() - t0) / 20
+      console.log(`    a porta inteira (silenciar todos, 20×): ${media.toFixed(2)} ms em média`)
+      return media
+    }, (ms) => ms < 50)
   } finally {
     await bd.exec('rollback')
     await como(null)

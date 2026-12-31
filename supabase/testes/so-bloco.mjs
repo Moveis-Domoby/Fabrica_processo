@@ -6,6 +6,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
+import { criarVelocidade, imprimirPlacar } from './velocidade.mjs'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const MIGRATIONS = path.join(RAIZ, 'supabase/migrations')
@@ -18,6 +19,8 @@ const conferir = (ok, d, det = '') => {
   }
 }
 const titulo = (t) => console.log(`\n== ${t} ==`)
+// SESSAO-102: o mesmo ajudante de velocidade da bateria inteira (os blocos o recebem igual)
+const velocidade = criarVelocidade(conferir)
 const bd = new PGlite({ extensions: { pg_trgm } })
 await bd.exec(`
   do $$ begin
@@ -44,8 +47,9 @@ for (const f of (await readdir(MIGRATIONS)).filter((x) => x.endsWith('.sql')).so
   }
 }
 for (const b of process.argv.slice(2)) {
-  await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos', b)).href)).default({ bd, conferir, titulo, MIGRATIONS, RAIZ })
+  await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos', b)).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS, RAIZ })
 }
 await bd.close()
+imprimirPlacar(falhas)
 console.log(falhas ? `\n${falhas} falha(s)` : '\nverde')
 process.exit(falhas ? 1 : 0)

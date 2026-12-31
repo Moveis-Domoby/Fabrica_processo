@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, linhas, comoChat, PESSOA }) {
+export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, velocidade, deveRecusar, linhas, comoChat, PESSOA }) {
   const MIG62 = '20261201120000_plt_chat2_figurinhas.sql'
   const sha = (n) => n.toString(16).padStart(64, '0')
 
@@ -314,15 +314,18 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
     async function medir(nome, sql) {
       const tempos = []
       for (let i = 0; i < 7; i++) {
-        const t0 = performance.now()
+        const t0 = velocidade.agora()
         await bd.query(sql)
-        tempos.push(performance.now() - t0)
+        tempos.push(velocidade.agora() - t0)
       }
       tempos.sort((a, b) => a - b)
       console.log(`  ⏱ ${nome}: mediana ${tempos[3].toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
       return tempos[3]
     }
-    const T = {}
+    // SESSAO-102: as medidas numa função, para o ajudante repetir só elas. O "favoritar" grava,
+    // mas é idempotente (já roda 7 vezes por medida): repetir não muda as conferências seguintes
+    const medirT62 = async () => { const T = {}
+    await comoChat('lider')
     T.abrir = await medir('abrir a aba Figurinhas (20 pacotes + 60 minhas)', `select public.plt_fn_chat_figurinhas_abrir()`)
     T.minhas = await medir('minhas, 2ª página (cursor)', `select * from public.plt_fn_chat_figurinhas_minhas(${ult.favorita}, '${new Date(ult.usada_em).toISOString()}', ${ult.id})`)
     T.pacote = await medir('um pacote de 120', `select * from public.plt_fn_chat_figurinhas_do_pacote(${pacoteVol})`)
@@ -333,7 +336,9 @@ export async function blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, 
     const alheia = (await linhas(`select id::int as id from public.plt_chat_figurinhas where sha256 = lpad(to_hex(1000000 + 4999), 64, '0')`))[0].id
     T.visivel = await medir('quem vê a figurinha (pior caso: não vê)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op2}')`)
     T.visivelMsg = await medir('quem vê a figurinha (pela mensagem da conversa)', `select plt_privado.fn_chat_figurinha_visivel(${alheia}, '${PESSOA.op1}')`)
-    conferir(Object.values(T).every((t) => t < 50), 'toda porta das figurinhas responde em menos de 50 ms com o volume ×100 (PGlite)', JSON.stringify(T))
+    return T }
+    await velocidade('toda porta das figurinhas responde em menos de 50 ms com o volume ×100 (PGlite)',
+      () => medirT62(), (m) => Object.values(m).every((t) => t < 50))
 
     await comoChat('lider')
     const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')

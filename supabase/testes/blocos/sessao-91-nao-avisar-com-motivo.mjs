@@ -24,7 +24,7 @@ import path from 'node:path'
 
 const MINHA = '20261223210000_plt_91_nao_avisar_motivo.sql'
 
-export default async function blocoNaoAvisarComMotivo({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoNaoAvisarComMotivo({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const sql91 = await readFile(path.join(MIGRATIONS, MINHA), 'utf8')
   titulo('SESSAO-91 · a atualização reaplica por cima (os blocos de cima reaplicaram as antigas — E-81)')
   await bd.exec(sql91)
@@ -316,11 +316,13 @@ export default async function blocoNaoAvisarComMotivo({ bd, conferir, titulo, MI
              'producao', 'auto', 'nao_avisado', 'nao_avisar', 'cliente_pediu'
         from generate_series(1, 20000) g;
       analyze public.plt_avisos_entrega;`)
-    const t1 = performance.now()
-    for (let i = 0; i < 10; i += 1) await logado(LOG, `select count(*)::int as n from public.plt_fn_programadas(false, null, null, 50, 0, null)`)
-    const msLista = (performance.now() - t1) / 10
-    console.log(`  ⏱️  "Já programadas" (até 50 linhas, com os selos e o motivo): ${msLista.toFixed(1)} ms — 20.000 avisos a mais`)
-    conferir(msLista < 300, 'a lista com o motivo no selo dentro do teto (300 ms no banco de teste)', `${msLista.toFixed(1)} ms`)
+    await velocidade('a lista com o motivo no selo dentro do teto (300 ms no banco de teste, média de 10)', async () => {
+      const t1 = velocidade.agora()
+      for (let i = 0; i < 10; i += 1) await logado(LOG, `select count(*)::int as n from public.plt_fn_programadas(false, null, null, 50, 0, null)`)
+      const msLista = (velocidade.agora() - t1) / 10
+      console.log(`  ⏱️  "Já programadas" (até 50 linhas, com os selos e o motivo): ${msLista.toFixed(1)} ms — 20.000 avisos a mais`)
+      return msLista
+    }, (ms) => ms < 300)
   } finally {
     await bd.exec('rollback')
     await como('')

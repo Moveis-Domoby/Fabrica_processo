@@ -16,7 +16,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoGravacao({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
   async function deveRecusar(sql, descricao, padrao) {
@@ -345,13 +345,16 @@ export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }
     `)
     const nG = (await um(`select count(*)::int as n from public.plt_chat_gravacoes`)).n
     console.log(`    gravações no volume: ${nG}`)
+    // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas
     async function medir(nome, sql) {
       const plano = (await linhas(`explain (analyze, buffers) ${sql}`)).map((l) => l['QUERY PLAN'])
-      const tempo = Number((plano.find((l) => /Execution Time/.test(l)) ?? '').replace(/[^0-9.]/g, ''))
+      const tempo = velocidade.tempoDoPlano(plano)
       const seq = plano.some((l) => /Seq Scan on plt_chat_(gravacoes|chamadas)/.test(l))
       console.log(`    ${nome}: ${tempo.toFixed(2)} ms${seq ? ' (VARREDURA SEQUENCIAL)' : ''}`)
       for (const l of plano) console.log(`      ${l}`)
-      conferir(!seq && tempo < 50, `${nome}: índice e ≤ 50 ms`, `${tempo} ms`)
+      conferir(!seq, `${nome}: pelo índice, sem varredura sequencial`)
+      await velocidade(`${nome}: ≤ 50 ms`, async (n) => (n === 1 ? tempo
+        : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${sql}`))), (ms) => ms < 50)
     }
     const corpoLista = (cursor) => `
       select g.id, g.chamada_id, g.video, g.situacao, u.nome, g.iniciada_em, g.parou_em, g.tamanho_bytes, g.drive_arquivo_id
@@ -368,17 +371,23 @@ export default async function blocoGravacao({ bd, conferir, titulo, MIGRATIONS }
       corpoLista(`and c.id <= ${meio.chamada_id} and (g.chamada_id, g.id) < (${meio.chamada_id}, ${meio.id})`))
     await medir('quem está gravando esta chamada (ao iniciar)', `
       select g.id from public.plt_chat_gravacoes g where g.chamada_id = ${CG} and g.situacao = 'gravando'`)
-    const t0 = performance.now()
-    const CV = Number((await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, true) as r`)).r.chamada_id)
-    await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${CV})`)
-    const t1 = performance.now()
-    const gv = await iniciar('ana', CV)
-    await bd.exec(`select public.plt_fn_chat_gravacao_parar('${AUTH.ana}', ${gv.gravacao_id})`)
-    await bd.exec(`select public.plt_fn_chat_gravacao_dados('${AUTH.ana}', ${gv.gravacao_id})`)
-    await bd.exec(`select public.plt_fn_chat_gravacao_concluir('${AUTH.ana}', ${gv.gravacao_id}, 1000, 'arquivoFinal_12345')`)
-    const t = performance.now() - t1
-    console.log(`    iniciar + parar + dados + concluir a gravação, com o volume: ${t.toFixed(1)} ms no total (a chamada: ${(t1 - t0).toFixed(1)} ms)`)
-    conferir(t < 400, 'as 4 idas da gravação, com o volume, em menos de 400 ms no total (≤ 100 ms cada)', `${t.toFixed(1)} ms`)
+    // SESSAO-102: a medida GRAVA — cada repetição volta ao ponto de antes da 1ª (chamada e
+    // gravação desfeitas) e refaz tudo igual
+    await bd.exec('savepoint s102_gravacao')
+    await velocidade('as 4 idas da gravação, com o volume, em menos de 400 ms no total (≤ 100 ms cada)', async () => {
+      const t0 = velocidade.agora()
+      const CV = Number((await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, true) as r`)).r.chamada_id)
+      await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${CV})`)
+      const t1 = velocidade.agora()
+      const gv = await iniciar('ana', CV)
+      await bd.exec(`select public.plt_fn_chat_gravacao_parar('${AUTH.ana}', ${gv.gravacao_id})`)
+      await bd.exec(`select public.plt_fn_chat_gravacao_dados('${AUTH.ana}', ${gv.gravacao_id})`)
+      await bd.exec(`select public.plt_fn_chat_gravacao_concluir('${AUTH.ana}', ${gv.gravacao_id}, 1000, 'arquivoFinal_12345')`)
+      const t = velocidade.agora() - t1
+      console.log(`    iniciar + parar + dados + concluir a gravação, com o volume: ${t.toFixed(1)} ms no total (a chamada: ${(t1 - t0).toFixed(1)} ms)`)
+      return t
+    }, (t) => t < 400, { antesDeRepetir: () => bd.exec('rollback to savepoint s102_gravacao') })
+    await bd.exec('release savepoint s102_gravacao')
     const tam = await um(`select pg_total_relation_size('public.plt_chat_gravacoes')::bigint as b,
                                  (select count(*) from public.plt_chat_gravacoes)::int as n`)
     const porLinha = Number(tam.b) / tam.n

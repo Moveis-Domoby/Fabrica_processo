@@ -13,7 +13,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 
-export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT }) {
+export async function blocoS61({ bd, MIGRATIONS, conferir, velocidade, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT }) {
   const MIG = '20261201110000_plt_chat2_arquivos_e_audio.sql'
   const ONDA = Buffer.alloc(64, 7).toString('base64')
   const MB = 1024 * 1024
@@ -396,15 +396,17 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
     async function medir(nome, sql) {
       const tempos = []
       for (let i = 0; i < 7; i++) {
-        const t0 = performance.now()
+        const t0 = velocidade.agora()
         await bd.query(sql)
-        tempos.push(performance.now() - t0)
+        tempos.push(velocidade.agora() - t0)
       }
       tempos.sort((a, b) => a - b)
       console.log(`  ⏱ ${nome}: mediana ${tempos[3].toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
       return tempos[3]
     }
-    const T = {}
+    // SESSAO-102: as medidas numa função (cada uma com a sua pessoa), para o ajudante repetir só elas
+    const medirT61 = async () => { const T = {}
+    await comoChat('op2')
     T.pagina = await medir('página de 30 mensagens (com áudios e o "ouvido")', `select public.plt_fn_chat_mensagens_v2(${conv})`)
     T.midia = await medir('aba Mídia (30)', `select public.plt_fn_chat_midia(${conv}, 'midia')`)
     T.links = await medir('aba Links (30)', `select public.plt_fn_chat_midia(${conv}, 'link')`)
@@ -413,8 +415,12 @@ export async function blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, 
     T.espaco = await medir('espaço dos arquivos (admin, armário inteiro)', `select public.plt_fn_chat_espaco()`)
     await comoChat(null)
     T.orfaos = await medir('órfãos (armário inteiro × registro)', `select count(*) from public.plt_fn_chat_orfaos(1000)`)
-    conferir(Object.values(T).every((t) => t < 400), 'toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
-    conferir(T.pagina < 60 && T.midia < 60 && T.ler < 20, 'as de tela ficam na régua (página e mídia ≤ 60 ms no PGlite; a regra do armário ≤ 20 ms por arquivo)', JSON.stringify(T))
+    return T }
+    const T = await medirT61()
+    await velocidade('toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)',
+      async (n) => (n === 1 ? T : medirT61()), (m) => Object.values(m).every((t) => t < 400))
+    await velocidade('as de tela ficam na régua (página e mídia ≤ 60 ms no PGlite; a regra do armário ≤ 20 ms por arquivo)',
+      async (n) => (n === 1 ? T : medirT61()), (m) => m.pagina < 60 && m.midia < 60 && m.ler < 20)
 
     const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
     const pMidia = await plano(`select a.mensagem_id, a.ordem from public.plt_chat_arquivos a

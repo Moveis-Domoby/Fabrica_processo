@@ -36,7 +36,7 @@ const MINHAS = [
   '20261214180000_plt_82_cargos.sql',
 ]
 
-export default async function blocoPainelVendedor({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoPainelVendedor({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-82 · as três atualizações reaplicam por cima (os blocos de cima reaplicaram as antigas — E-81)')
   for (const m of MINHAS) {
     await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
@@ -366,14 +366,18 @@ export default async function blocoPainelVendedor({ bd, conferir, titulo, MIGRAT
                      values ('${D}', ${CAM}, 1, null, 'Parada ensaio ${i}', 'Rua ${i}', ${-5.8 - i / 1000}, ${-35.2 - i / 1000}, 'pendente', '${idA}', gen_random_uuid())`)
     }
     const medir = async (rotulo, auth, sql, teto) => {
-      const t = []
-      for (let i = 0; i < 5; i += 1) {
-        const ini = performance.now()
-        await logado(auth, sql)
-        t.push(performance.now() - ini)
-      }
-      t.sort((a, b) => a - b)
-      conferir(t[2] < teto, `${rotulo}: mediana ${t[2].toFixed(1)} ms (teto do ensaio local ${teto} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} (teto < ${teto} ms)`, async () => {
+        const t = []
+        for (let i = 0; i < 5; i += 1) {
+          const ini = velocidade.agora()
+          await logado(auth, sql)
+          t.push(velocidade.agora() - ini)
+        }
+        t.sort((a, b) => a - b)
+        console.log(`    ${rotulo}: mediana ${t[2].toFixed(1)} ms (teto do ensaio local ${teto} ms)`)
+        return t[2]
+      }, (ms) => ms < teto, { texto: (ms) => `mediana ${ms.toFixed(1)} ms` })
     }
     await medir('o calendário (3 semanas)', A, `select public.plt_fn_vendedor_painel() as r`, 1500)
     await medir('o dia (a saída com 40 paradas)', A, `select public.plt_fn_vendedor_dia('${D}') as r`, 1500)

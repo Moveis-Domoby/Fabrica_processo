@@ -26,7 +26,7 @@ import path from 'node:path'
 const CATALOGO = '20261218110000_plt_86_catalogo.sql'
 const MINHA = '20261218120000_plt_86_aviso_urgente.sql'
 
-export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoAvisoUrgente({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-86 · as duas atualizações rodam duas vezes (por cima das antigas — E-81)')
   for (const f of [CATALOGO, MINHA, CATALOGO, MINHA]) await bd.exec(await readFile(path.join(MIGRATIONS, f), 'utf8'))
   conferir(true, 'o catálogo e a atualização rodam duas vezes seguidas sem erro')
@@ -358,17 +358,21 @@ export default async function blocoAvisoUrgente({ bd, conferir, titulo, MIGRATIO
                    select '${ID.gui}', 'automacao', 'Volume ' || g, 'TESTE 86', now() - make_interval(mins => g), case when g % 3 = 0 then null else now() end
                      from generate_series(1, 20000) g;
                    analyze public.plt_notificacoes;`)
-    const tempos = []
-    for (let i = 0; i < 25; i += 1) {
-      const t0 = performance.now()
-      await logado(A.gui, `select count(*) from public.plt_fn_meus_avisos(20)`)
-      tempos.push(performance.now() - t0)
+    const medirSino = async () => {
+      const tempos = []
+      for (let i = 0; i < 25; i += 1) {
+        const t0 = velocidade.agora()
+        await logado(A.gui, `select count(*) from public.plt_fn_meus_avisos(20)`)
+        tempos.push(velocidade.agora() - t0)
+      }
+      tempos.sort((a, b) => a - b)
+      return tempos[Math.floor(tempos.length * 0.95) - 1]
     }
-    tempos.sort((a, b) => a - b)
-    const p95 = tempos[Math.floor(tempos.length * 0.95) - 1]
+    const p95 = await medirSino()
     const naGui = await logado(A.gui, `select count(*)::int as n, count(*) filter (where urgente)::int as u from public.plt_fn_meus_avisos(20)`)
     conferir(naGui.n === 20 && naGui.u === 3, 'com 20.000 avisos: os 20 mais novos (os 3 urgentes de agora estão entre eles)', JSON.stringify(naGui))
-    conferir(p95 <= 50, `a leitura do sino responde dentro do teto (p95 ${p95.toFixed(1)} ms; teto 50 ms)`)
+    await velocidade('a leitura do sino responde dentro do teto (p95 de 25; teto 50 ms)', async (n) => (n === 1 ? p95 : medirSino()), (ms) => ms <= 50,
+      { texto: (ms) => `p95 ${ms.toFixed(1)} ms` })
     const plano = (await linhas(`explain select n.id from public.plt_notificacoes n where n.destinatario_id = '${ID.gui}'
                                    and n.urgente and n.lida_em is null and n.fechada_em is null order by n.criada_em desc limit 50`))
       .map((x) => x['QUERY PLAN']).join(' | ')

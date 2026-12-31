@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { VARREDURA } from './sessao-69-permissoes.mjs'
 
-export default async function blocoDisparoInterleads({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoDisparoInterleads({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-77 · disparo pela Interleads')
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
@@ -108,9 +108,12 @@ export default async function blocoDisparoInterleads({ bd, conferir, titulo, MIG
     const explicar = async (nome, sql, indice) => {
       await bd.query(sql)
       const plano = (await linhas(`explain (analyze, buffers) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
-      const ms = Number(/Execution Time: ([\d.]+)/.exec(plano)?.[1])
+      const ms = velocidade.tempoDoPlano(plano)
       console.log(`  ⏱️  ${nome}: ${ms} ms com 16.000 membros em 600 listas`)
-      conferir(ms <= 50 && indice.test(plano), `${nome}: ≤ 50 ms e pelo índice`)
+      // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas
+      conferir(indice.test(plano), `${nome}: pelo índice`)
+      await velocidade(`${nome}: ≤ 50 ms`, async (n) => (n === 1 ? ms
+        : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${sql}`))), (t) => t <= 50)
     }
     const consulta = (filtro) => `select m.id, m.lista_id, m.status, m.data_envio, l.modelo, l.atendimento, l.janela_resultado_dias
         from public.listas_disparo_membros m join public.listas_disparo l on l.id = m.lista_id

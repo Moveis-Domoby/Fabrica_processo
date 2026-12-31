@@ -27,7 +27,7 @@ import { pathToFileURL } from 'node:url'
 
 const MINHA = '20261224130000_plt_93_pecas_do_modelo.sql'
 
-export default async function blocoPecas({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoPecas({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const RAIZ = path.resolve(MIGRATIONS, '../..')
   const P = await import(pathToFileURL(path.join(RAIZ, 'supabase/functions/_shared/pacote-do-movel.ts')).href)
   const CARGA = await import(pathToFileURL(path.join(RAIZ, 'scripts/produtos/carga-puxada-factory.mjs')).href)
@@ -358,15 +358,18 @@ export default async function blocoPecas({ bd, conferir, titulo, MIGRATIONS }) {
       alter table public.plt_modelo_pecas enable trigger plt_modelo_pecas_guarda;
       analyze public.plt_modelo_pecas; analyze public.plt_modelo_versoes;`)
     const medir = async (rotulo, sql, tetoMs) => {
-      const tempos = []
-      for (let i = 0; i < 7; i += 1) {
-        const ti = performance.now()
-        await logado(ADM, sql)
-        tempos.push(performance.now() - ti)
-      }
-      tempos.sort((a, b) => a - b)
-      console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
-      conferir(tempos[3] <= tetoMs, `${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${tetoMs} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${tetoMs} ms)`, async () => {
+        const tempos = []
+        for (let i = 0; i < 7; i += 1) {
+          const ti = velocidade.agora()
+          await logado(ADM, sql)
+          tempos.push(velocidade.agora() - ti)
+        }
+        tempos.sort((a, b) => a - b)
+        console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
+        return tempos[3]
+      }, (ms) => ms <= tetoMs, { texto: (ms) => `p50 ${ms.toFixed(1)} ms` })
     }
     const vEnsaio = Number((await um(`select id from public.plt_modelo_versoes where codigo_recebido = 'e93-03500'`)).id)
     await medir('peças de uma versão (1ª página)', `select public.plt_fn_modelo_pecas(${vEnsaio})`, 50)

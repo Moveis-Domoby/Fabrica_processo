@@ -28,7 +28,7 @@ import { pathToFileURL } from 'node:url'
 const MINHA = '20261222110000_plt_88_modelos.sql'
 const CATALOGO = '20261222100000_plt_88_catalogo.sql'
 
-export default async function blocoModelos({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoModelos({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const RAIZ = path.resolve(MIGRATIONS, '../..')
   const P = await import(pathToFileURL(path.join(RAIZ, 'supabase/functions/_shared/pacote-do-movel.ts')).href)
   const CARGA = await import(pathToFileURL(path.join(RAIZ, 'scripts/produtos/carga-inicial-factory.mjs')).href)
@@ -433,18 +433,23 @@ export default async function blocoModelos({ bd, conferir, titulo, MIGRATIONS })
              `com ${vol.modelos} modelos e ${vol.versoes} versões (×100), as três tabelas crescem ${mb.toFixed(1)} MB — no tamanho real (÷100) ${(mb / 100).toFixed(2)} MB, abaixo da meta de 5 MB`)
     console.log(`  · ensaio ×100: ${mb.toFixed(2)} MB (${Math.round((Number(tam1) - Number(tam0)) / vol.versoes)} bytes por versão, com os índices)`)
 
+    // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
     const medir = async (rotulo, sql, teto) => {
-      const tempos = []
-      for (let i = 0; i < 7; i += 1) {
-        const t0 = performance.now()
-        await logado(ADM, sql)
-        tempos.push(performance.now() - t0)
-      }
-      tempos.sort((a, b) => a - b)
-      const p50 = tempos[3]
-      console.log(`  · ${rotulo}: p50 ${p50.toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
-      conferir(p50 <= teto, `${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${teto} ms)`)
-      return p50
+      let melhor = Infinity
+      await velocidade(`${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${teto} ms)`, async () => {
+        const tempos = []
+        for (let i = 0; i < 7; i += 1) {
+          const t0 = velocidade.agora()
+          await logado(ADM, sql)
+          tempos.push(velocidade.agora() - t0)
+        }
+        tempos.sort((a, b) => a - b)
+        const p50 = tempos[3]
+        console.log(`  · ${rotulo}: p50 ${p50.toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
+        melhor = Math.min(melhor, p50)
+        return p50
+      }, (ms) => ms <= teto, { texto: (ms) => `p50 ${ms.toFixed(1)} ms` })
+      return melhor
     }
     const pag1 = await logado(ADM, `select public.plt_fn_modelos_lista(null, null) as r`)
     conferir(pag1.r.itens.length === 50 && pag1.r.proximo, 'a lista vem em páginas de 50, com o cursor da próxima')

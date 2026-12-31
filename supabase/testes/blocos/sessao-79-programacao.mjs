@@ -28,7 +28,7 @@ const MINHAS = [
   '20261210130000_plt_nao_entregue_com_data_e_aviso.sql',
 ]
 
-export default async function blocoProgramacao79({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoProgramacao79({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-79 · as três atualizações reaplicam por cima (os blocos de cima reaplicaram as antigas — E-81)')
   for (const m of MINHAS) {
     await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
@@ -420,11 +420,13 @@ export default async function blocoProgramacao79({ bd, conferir, titulo, MIGRATI
                                   order by e.ocorrido_em desc, e.id desc limit 1`)
     const textoPlano = plano.map((x) => x['QUERY PLAN']).join(' ')
     conferir(/Index/.test(textoPlano), 'o último "não entregue" do card sai por índice', textoPlano.slice(0, 200))
-    const t0l = performance.now()
-    for (let i = 0; i < 20; i += 1) await lista(null)
-    const ms = (performance.now() - t0l) / 20
-    console.log(`  ⏱️  a lista "sem programação" inteira: ${ms.toFixed(1)} ms por chamada (média de 20, banco de teste)`)
-    conferir(ms < 300, 'a lista responde dentro do teto no banco de teste')
+    await velocidade('a lista "sem programação" responde dentro do teto no banco de teste (300 ms, média de 20)', async () => {
+      const t0l = velocidade.agora()
+      for (let i = 0; i < 20; i += 1) await lista(null)
+      const ms = (velocidade.agora() - t0l) / 20
+      console.log(`  ⏱️  a lista "sem programação" inteira: ${ms.toFixed(1)} ms por chamada (média de 20, banco de teste)`)
+      return ms
+    }, (ms) => ms < 300)
   } finally {
     await bd.exec('rollback')
     await como('')

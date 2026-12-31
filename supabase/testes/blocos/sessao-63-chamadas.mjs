@@ -16,7 +16,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoChamadas({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
   async function deveRecusar(sql, descricao, padrao) {
@@ -382,13 +382,17 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
     analyze public.plt_chat_chamadas;
     analyze public.plt_chat_chamada_participantes;
   `)
+  // SESSAO-102: o índice (funcionamento) e o teto (velocidade) em conferências separadas;
+  // a 1ª medida é o plano mostrado, a repetição lê o plano de novo
   async function medir(nome, sql) {
     const plano = (await linhas(`explain (analyze, buffers) ${sql}`)).map((l) => l['QUERY PLAN'])
-    const tempo = Number((plano.find((l) => /Execution Time/.test(l)) ?? '').replace(/[^0-9.]/g, ''))
+    const tempo = velocidade.tempoDoPlano(plano)
     const seq = plano.some((l) => /Seq Scan on plt_chat_chamada/.test(l))
     console.log(`    ${nome}: ${tempo.toFixed(2)} ms${seq ? ' (VARREDURA SEQUENCIAL)' : ''}`)
     for (const l of plano) console.log(`      ${l}`)
-    conferir(!seq && tempo < 50, `${nome}: índice e ≤ 50 ms`, `${tempo} ms`)
+    conferir(!seq, `${nome}: pelo índice, sem varredura sequencial`)
+    await velocidade(`${nome}: ≤ 50 ms`, async (n) => (n === 1 ? tempo
+      : velocidade.tempoDoPlano(await linhas(`explain (analyze, buffers) ${sql}`))), (ms) => ms < 50)
   }
   await medir('as chamadas da conversa (1ª página)', `
     select c.id, c.video, c.situacao, u.nome,
@@ -409,14 +413,18 @@ export default async function blocoChamadas({ bd, conferir, titulo, MIGRATIONS }
   await medir('a chamada viva da conversa (ao ligar)', `
     select c.id from public.plt_chat_chamadas c
      where c.conversa_id = ${GRUPO} and c.situacao in ('tocando', 'em_andamento')`)
-  const t0 = performance.now()
-  const D = (await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, true) as r`)).r
-  await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${D.chamada_id})`)
-  await bd.exec(`select public.plt_fn_chat_chamada_encerrar('${AUTH.ana}', ${D.chamada_id}, 'sair')`)
-  await bd.exec(`select public.plt_fn_chat_chamada_encerrar('${AUTH.bia}', ${D.chamada_id}, 'sair')`)
-  const t = performance.now() - t0
-  console.log(`    iniciar + atender + 2 saídas com o volume: ${t.toFixed(1)} ms no total`)
-  conferir(t < 400, 'as 4 escritas, com o volume, em menos de 400 ms no total (≤ 100 ms cada)', `${t.toFixed(1)} ms`)
+  // SESSAO-102: a medida GRAVA. Cada repetição é OUTRA chamada igual (iniciar, atender, as 2
+  // saídas): a anterior já terminou, e nada depois daqui conta as chamadas do grupo
+  await velocidade('as 4 escritas, com o volume, em menos de 400 ms no total (≤ 100 ms cada)', async () => {
+    const t0 = velocidade.agora()
+    const D = (await um(`select public.plt_fn_chat_chamada_iniciar('${AUTH.ana}', ${GRUPO}, true) as r`)).r
+    await bd.exec(`select public.plt_fn_chat_chamada_entrar('${AUTH.bia}', ${D.chamada_id})`)
+    await bd.exec(`select public.plt_fn_chat_chamada_encerrar('${AUTH.ana}', ${D.chamada_id}, 'sair')`)
+    await bd.exec(`select public.plt_fn_chat_chamada_encerrar('${AUTH.bia}', ${D.chamada_id}, 'sair')`)
+    const t = velocidade.agora() - t0
+    console.log(`    iniciar + atender + 2 saídas com o volume: ${t.toFixed(1)} ms no total`)
+    return t
+  }, (t) => t < 400)
   const tam = await um(`select pg_total_relation_size('public.plt_chat_chamadas')::bigint as c,
                                pg_total_relation_size('public.plt_chat_chamada_participantes')::bigint as p,
                                (select count(*) from public.plt_chat_chamadas)::int as nc,

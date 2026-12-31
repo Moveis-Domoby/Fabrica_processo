@@ -19,7 +19,7 @@ import path from 'node:path'
 const MINHA = '20261218100000_plt_87_integracoes_abrir.sql'
 const LINHAS = ['tiny_estoque', 'reposicao', 'tiny_entrega', 'tiny_consulta', 'tiny_acesso', 'interleads', 'vespera', 'chat', 'gravacao', 'outros', 'espaco']
 
-export default async function blocoIntegracoes({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoIntegracoes({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-87 · Integrações numa leitura (a atualização roda duas vezes)')
   const sql = await readFile(path.join(MIGRATIONS, MINHA), 'utf8')
   await bd.exec(sql)
@@ -148,16 +148,20 @@ export default async function blocoIntegracoes({ bd, conferir, titulo, MIGRATION
       insert into public.plt_chaves_api (nome, hash, prefixo, escopo, revogada_em)
         select 'E87 ' || g, md5('e87:' || g), 'e87' || g, 'leitura', case when g % 4 = 0 then now() end from generate_series(1, 5000) g;
       analyze public.plt_webhooks; analyze public.plt_chaves_api;`)
-    const tempos = []
-    for (let i = 0; i < 20; i += 1) {
-      const ini = performance.now()
-      await abrir(DONO)
-      tempos.push(performance.now() - ini)
+    const medirAbrir = async () => {
+      const tempos = []
+      for (let i = 0; i < 20; i += 1) {
+        const ini = velocidade.agora()
+        await abrir(DONO)
+        tempos.push(velocidade.agora() - ini)
+      }
+      tempos.sort((a, b) => a - b)
+      return { mediana: tempos[10], p95: tempos[18] }
     }
-    tempos.sort((a, b) => a - b)
+    const t87 = await medirAbrir()
     const cheio = await abrir(DONO)
     conferir(Number(cheio.outros.chaves_ativas) >= 3750 && Number(cheio.outros.avisos) >= 5000, 'as contas de outros programas batem com o volume', JSON.stringify(cheio.outros))
-    conferir(tempos[18] < 50, `a abertura de Integrações: mediana ${tempos[10].toFixed(1)} ms, p95 ${tempos[18].toFixed(1)} ms (teto 50 ms)`)
+    await velocidade('a abertura de Integrações no teto de 50 ms (p95 de 20)', async (n) => (n === 1 ? t87 : medirAbrir()), (m) => m.p95 < 50)
   } finally {
     await bd.exec('rollback')
   }

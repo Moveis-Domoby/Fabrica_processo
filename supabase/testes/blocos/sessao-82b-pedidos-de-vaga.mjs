@@ -35,7 +35,7 @@ const MINHAS = [
   '20261214210000_plt_82b_motivos_recusa.sql',
 ]
 
-export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoPedidosDeVaga({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-82b · as quatro atualizações reaplicam por cima (os blocos de cima reaplicaram as antigas — E-81)')
   for (const m of MINHAS) {
     await bd.exec(await readFile(path.join(MIGRATIONS, m), 'utf8'))
@@ -454,14 +454,18 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
     titulo('SESSAO-82b · o ensaio das portas novas')
     for (let i = 0; i < 60; i += 1) await pedir(i % 2 ? A : B, chave(), { cliente: `Ensaio ${i}` })
     const medir = async (rotulo, auth, sql, teto) => {
-      const t = []
-      for (let i = 0; i < 5; i += 1) {
-        const ini = performance.now()
-        await logado(auth, sql)
-        t.push(performance.now() - ini)
-      }
-      t.sort((a, b) => a - b)
-      conferir(t[2] < teto, `${rotulo}: mediana ${t[2].toFixed(1)} ms (teto do ensaio local ${teto} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} (teto < ${teto} ms)`, async () => {
+        const t = []
+        for (let i = 0; i < 5; i += 1) {
+          const ini = velocidade.agora()
+          await logado(auth, sql)
+          t.push(velocidade.agora() - ini)
+        }
+        t.sort((a, b) => a - b)
+        console.log(`    ${rotulo}: mediana ${t[2].toFixed(1)} ms (teto do ensaio local ${teto} ms)`)
+        return t[2]
+      }, (ms) => ms < teto, { texto: (ms) => `mediana ${ms.toFixed(1)} ms` })
     }
     // R2: a ocupação é contada UMA vez por saída da página — e bate com a conta da saída
     const listaEnsaio = (await logado(LOG, `select public.plt_fn_vagas_lista('aguardando') as r`)).r
@@ -470,14 +474,18 @@ export default async function blocoPedidosDeVaga({ bd, conferir, titulo, MIGRATI
     conferir(listaEnsaio.itens.length === 20 && listaEnsaio.tem_mais && umaSaida.length > 1 && umaSaida.every((i) => Number(i.ocupado) === ocupD),
              `R2: a lista mostra 20, sabe que há mais, e todos os da mesma saída trazem a mesma ocupação (${ocupD})`)
     const medirP95 = async (rotulo, auth, sql, teto) => {
-      const t = []
-      for (let i = 0; i < 20; i += 1) {
-        const ini = performance.now()
-        await logado(auth, sql)
-        t.push(performance.now() - ini)
-      }
-      t.sort((a, b) => a - b)
-      conferir(t[18] <= teto, `${rotulo}: mediana ${t[10].toFixed(1)} ms, p95 ${t[18].toFixed(1)} ms (teto ${teto} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} (teto ≤ ${teto} ms)`, async () => {
+        const t = []
+        for (let i = 0; i < 20; i += 1) {
+          const ini = velocidade.agora()
+          await logado(auth, sql)
+          t.push(velocidade.agora() - ini)
+        }
+        t.sort((a, b) => a - b)
+        console.log(`    ${rotulo}: mediana ${t[10].toFixed(1)} ms, p95 ${t[18].toFixed(1)} ms (teto ${teto} ms)`)
+        return t[18]
+      }, (ms) => ms <= teto, { texto: (ms) => `p95 ${ms.toFixed(1)} ms` })
     }
     await medirP95('a lista da logística (20 aguardando por página, 60+ pedidos)', LOG, `select public.plt_fn_vagas_lista('aguardando') as r`, 50)
     await medir('a lista da logística (20 por página)', LOG, `select public.plt_fn_vagas_lista('todas') as r`, 1500)

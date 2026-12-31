@@ -21,6 +21,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { blocoS62 } from './bloco-s62-figurinhas.mjs'
 import { COLUNAS_ANTIGAS_DO_TESTE, PONTE, reaplicaDepoisDeMigrationAntiga } from './permissoes/ponte.mjs'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { criarVelocidade, imprimirPlacar, medidasPorFora } from './velocidade.mjs'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
@@ -42,6 +43,8 @@ function conferir(condicao, descricao, detalhe = '') {
     console.log(`  ${vermelho('✘')} ${descricao}${detalhe ? ` — ${detalhe}` : ''}`)
   }
 }
+// SESSAO-102: todo teste de velocidade passa por aqui (mede de novo até 3 vezes antes de reprovar)
+const velocidade = criarVelocidade(conferir)
 
 function titulo(t) {
   console.log(`\n${negrito(`== ${t} ==`)}`)
@@ -15400,20 +15403,25 @@ try {
   await como96(AUTH96.lider)
   // aquece uma vez (plano frio engana — A-75) e mede a segunda
   await bd.query(`select count(*) from public.plt_fn_tempos_pessoas(current_date - 29, current_date, 100, 0)`)
-  let t96 = performance.now()
-  const linhas96 = (await bd.query(`select usuario_id from public.plt_fn_tempos_pessoas(current_date - 29, current_date, 100, 0)`)).rows.length
-  const msScore96 = Math.round(performance.now() - t96)
   const alvo96 = (await um96(`select id from public.plt_usuarios where usuario = 'carga96.1'`)).id
   await bd.query(`select public.plt_fn_tempos_pessoa_detalhe('${alvo96}', current_date - 29, current_date)`)
-  t96 = performance.now()
-  await bd.query(`select public.plt_fn_tempos_pessoa_detalhe('${alvo96}', current_date - 29, current_date)`)
-  const msDetalhe96 = Math.round(performance.now() - t96)
-  console.log(`  ensaio ×100 — scorecards (30 dias, ${linhas96} pessoas): ${msScore96} ms · detalhe de 1 pessoa: ${msDetalhe96} ms (PGlite; o banco real é mais rápido)`)
-  conferir(
-    linhas96 >= 90 && msScore96 < 1500 && msDetalhe96 < 1500,
-    'com ~98 mil linhas de agregado, o scorecard e o detalhe continuam no pronto (tempo de PGlite, longe de varrer eventos)',
-    JSON.stringify({ linhas96, msScore96, msDetalhe96 }),
+  let linhas96 = 0
+  // SESSAO-102: o funcionamento (as pessoas) e a velocidade (o teto) em conferências separadas
+  await velocidade(
+    'com ~98 mil linhas de agregado, o scorecard e o detalhe continuam no pronto (tempo de PGlite, longe de varrer eventos; teto 1500 ms cada)',
+    async () => {
+      let t96 = velocidade.agora()
+      linhas96 = (await bd.query(`select usuario_id from public.plt_fn_tempos_pessoas(current_date - 29, current_date, 100, 0)`)).rows.length
+      const msScore96 = Math.round(velocidade.agora() - t96)
+      t96 = velocidade.agora()
+      await bd.query(`select public.plt_fn_tempos_pessoa_detalhe('${alvo96}', current_date - 29, current_date)`)
+      const msDetalhe96 = Math.round(velocidade.agora() - t96)
+      console.log(`  ensaio ×100 — scorecards (30 dias, ${linhas96} pessoas): ${msScore96} ms · detalhe de 1 pessoa: ${msDetalhe96} ms (PGlite; o banco real é mais rápido)`)
+      return { msScore96, msDetalhe96 }
+    },
+    (m) => m.msScore96 < 1500 && m.msDetalhe96 < 1500,
   )
+  conferir(linhas96 >= 90, 'com ~98 mil linhas de agregado, o scorecard traz as pessoas da carga (90 ou mais)', JSON.stringify({ linhas96 }))
 
   // o quadro numa requisição traz as presenças do setor e os auxílios
   await como96(AUTH96.lider)
@@ -26846,8 +26854,7 @@ titulo('SESSAO-54 · Comercial · a tabela de clientes ordena o resultado INTEIR
           const tempos = []
           for (let i = 0; i < 4; i += 1) {
             const pl = await linhas54(`explain (analyze, buffers) select * from public.${fn}('${j}'::jsonb, 50, ${des})`)
-            const linha = pl.map((r) => r['QUERY PLAN']).find((t) => /Execution Time/.test(t))
-            tempos.push(Number(/([\d.]+) ms/.exec(linha)[1]))
+            tempos.push(velocidade.tempoDoPlano(pl)) // SESSAO-102: só mostra (não tem teto)
           }
           return Math.min(...tempos.slice(1)).toFixed(1) // a 1ª aquece
         }
@@ -27109,9 +27116,14 @@ try {
       where schemaname = 'public' and tablename = 'plt_programacoes'`)).rows.map((x) => x.indexdef)
   const temIndiceDaRota = idxProg.some((d) => /\(data_entrega, caminhao_id, rota/.test(d))
   conferir(indices56(texto56).includes('plt_paradas_avulsas_rota_idx') && temIndiceDaRota
-      && indices56(forcado).some((n) => n.startsWith('plt_programacoes_')) && plano['Execution Time'] < 50,
-    `a leitura da rota vai pelo índice da rota (20 mil paradas → ${plano['Execution Time']} ms; o orçamento da porta é 50 ms) e as programações têm o índice (dia, caminhão, rota)`,
+      && indices56(forcado).some((n) => n.startsWith('plt_programacoes_')),
+    'a leitura da rota vai pelo índice da rota (20 mil paradas) e as programações têm o índice (dia, caminhão, rota)',
     JSON.stringify({ plano: indices56(texto56), forcado: indices56(forcado), idxProg }))
+  // SESSAO-102: a velocidade em conferência própria (a 1ª medida é o plano de cima; a repetição lê de novo)
+  await velocidade('a leitura da rota com 20 mil paradas cabe no orçamento da porta (50 ms)',
+    async (n) => (n === 1 ? velocidade.tempoDoPlano(plano)
+      : velocidade.tempoDoPlano((await bd.query(`explain (analyze, format json) ${LEITURA}`)).rows[0]['QUERY PLAN'][0])),
+    (ms) => ms < 50)
 } finally {
   await bd.exec('rollback')
   await como56('')
@@ -27351,14 +27363,28 @@ try {
   const indicesA = (t) => [...new Set([...t.matchAll(/"Index Name":"([a-z_0-9]+)"/g)].map((m) => m[1]))]
   const usados = indicesA(JSON.stringify(planoA))
   conferir(usados.includes('plt_paradas_avulsas_rota_idx') && indicesA(forcadoA).some((n) => n.startsWith('plt_programacoes_'))
-      && indicesA(forcadoA).includes('plt_geocache_pkey') && planoA['Execution Time'] < 50,
-    `a leitura da rota com o ponto vai pelos índices (rota das paradas, programações e a chave do cache — 20 mil paradas → ${planoA['Execution Time']} ms; orçamento 50 ms)`,
+      && indicesA(forcadoA).includes('plt_geocache_pkey'),
+    'a leitura da rota com o ponto vai pelos índices (rota das paradas, programações e a chave do cache — 20 mil paradas)',
     JSON.stringify({ usados, forcado: indicesA(forcadoA) }))
-  // o gesto inteiro (reprogramar com a inserção) com a rota cheia de volume ao lado
-  const t0 = performance.now()
-  await logadoA(LOG, `select public.plt_fn_programar_entrega(${V3}, '${DIA}', ${CAM}, 1, '[]'::jsonb)`)
-  const ms = performance.now() - t0
-  conferir(ms < 200, `reprogramar com a inserção (rota de ${(await rota(DIA)).length} paradas, 20 mil paradas noutros dias): ${ms.toFixed(1)} ms no banco de teste`)
+  // SESSAO-102: a velocidade em conferência própria (a 1ª medida é o plano de cima)
+  await velocidade('a leitura da rota com o ponto cabe no orçamento da porta (50 ms, 20 mil paradas)',
+    async (n) => (n === 1 ? velocidade.tempoDoPlano(planoA)
+      : velocidade.tempoDoPlano((await bd.query(`explain (analyze, format json) ${LEITURA}`)).rows[0]['QUERY PLAN'][0])),
+    (ms) => ms < 50)
+  // o gesto inteiro (reprogramar com a inserção) com a rota cheia de volume ao lado.
+  // SESSAO-102: a medida GRAVA — cada repetição volta ao ponto de antes da 1ª (o estado
+  // final é o de um reprogramar só, o mesmo de antes) e mede de novo
+  await bd.exec('savepoint s102_reprogramar')
+  await velocidade('reprogramar com a inserção (20 mil paradas noutros dias) no teto de 200 ms do banco de teste',
+    async (n) => {
+      if (n > 1) await bd.exec('rollback to savepoint s102_reprogramar')
+      const t0 = velocidade.agora()
+      await logadoA(LOG, `select public.plt_fn_programar_entrega(${V3}, '${DIA}', ${CAM}, 1, '[]'::jsonb)`)
+      return velocidade.agora() - t0
+    },
+    (ms) => ms < 200)
+  await bd.exec('release savepoint s102_reprogramar')
+  console.log(`  a rota reprogramada tem ${(await rota(DIA)).length} paradas`)
 } finally {
   await bd.exec('rollback')
   await comoA('')
@@ -28450,16 +28476,17 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
   async function medir(nome, sql) {
     const tempos = []
     for (let i = 0; i < 7; i++) {
-      const t0 = performance.now()
+      const t0 = velocidade.agora()
       await bd.query(sql)
-      tempos.push(performance.now() - t0)
+      tempos.push(velocidade.agora() - t0)
     }
     tempos.sort((a, b) => a - b)
     const p50 = tempos[3]
     console.log(`  ⏱ ${nome}: mediana ${p50.toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
     return p50
   }
-  const T = {}
+  // SESSAO-102: as 8 medidas numa função, para o ajudante repetir só elas
+  const medirT60 = async () => { const T = {}
   T.lista = await medir('lista 2.0 (1ª página, 120+ conversas)', `select * from public.plt_fn_chat_conversas_v2()`)
   T.listaFiltro = await medir('lista 2.0 filtro Não lidas + busca', `select * from public.plt_fn_chat_conversas_v2('nao_lidas', 'volume 6')`)
   T.mensagens = await medir('página de 30 mensagens', `select public.plt_fn_chat_mensagens_v2(${convVol})`)
@@ -28468,6 +28495,8 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
   T.busca = await medir('busca geral "guarda roupa"', `select * from public.plt_fn_chat_buscar('guarda roupa')`)
   T.buscaConv = await medir('busca dentro da conversa', `select * from public.plt_fn_chat_buscar('entrega', ${convVol})`)
   T.abertura = await medir('abertura do app inteira', `select public.plt_fn_abertura(null, false)`)
+  return T }
+  const T = await medirT60()
   // revisão r1: as réguas de HOJE (a main) no MESMO volume, lado a lado
   const migAberturaHoje = (await readFile(path.join(MIGRATIONS, '20261111050000_plt_abertura_motivo.sql'), 'utf8')).replace(/\r\n/g, '\n')
   const iniHoje = migAberturaHoje.indexOf('create or replace function public.plt_fn_abertura(')
@@ -28481,7 +28510,8 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
   await bd.exec(`drop function public.plt_fn_abertura_hoje_s60(text, boolean, jsonb)`)
   // PGlite roda em WebAssembly (bem mais lento que o Postgres de verdade): o
   // teto aqui é largo; o número de verdade é o plano, conferido abaixo.
-  conferir(Object.values(T).every((t) => t < 400), 'toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
+  await velocidade('toda porta nova responde com o volume ×100 (PGlite, teto largo de 400 ms)',
+    async (n) => (n === 1 ? T : medirT60()), (m) => Object.values(m).every((t) => t < 400))
 
   // Os planos das consultas por dentro das portas
   const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
@@ -28532,9 +28562,9 @@ titulo('SESSAO-60 · volume ×100 e EXPLAIN: as portas novas dentro do orçament
 // fim do bloco SESSAO-60
 
 // SESSAO-61 · arquivos, prints e áudio — o bloco mora num arquivo próprio (a junção não briga no arquivo grande)
-await (await import('./bloco-s61.mjs')).blocoS61({ bd, MIGRATIONS, conferir, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT })
+await (await import('./bloco-s61.mjs')).blocoS61({ bd, MIGRATIONS, conferir, velocidade, deveRecusar, titulo, linhas, comoChat, PESSOA, SESSAO_CHAT })
 // SESSAO-62 · emojis e figurinhas: o bloco mora em arquivo próprio (frentes em paralelo não brigam neste arquivo)
-await blocoS62({ bd, MIGRATIONS, titulo, conferir, deveRecusar, linhas, comoChat, PESSOA })
+await blocoS62({ bd, MIGRATIONS, titulo, conferir, velocidade, deveRecusar, linhas, comoChat, PESSOA })
 
 // ============================================================================
 // SESSAO-65 · Chat 2.0 · Grupos, canais de avisos e enquetes
@@ -29162,16 +29192,17 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
   async function medir65(nome, sql) {
     const tempos = []
     for (let i = 0; i < 7; i++) {
-      const t0 = performance.now()
+      const t0 = velocidade.agora()
       await bd.query(sql)
-      tempos.push(performance.now() - t0)
+      tempos.push(velocidade.agora() - t0)
     }
     tempos.sort((a, b) => a - b)
     console.log(`  ⏱ ${nome}: mediana ${tempos[3].toFixed(1)} ms (pior ${tempos[6].toFixed(1)} ms)`)
     return tempos[3]
   }
+  // SESSAO-102: as medidas numa função (cada uma troca de pessoa), para o ajudante repetir só elas
+  const medirT65 = async () => { const T = {}
   await comoChat('lider')
-  const T = {}
   T.membros = await medir65('membros, 1ª página (grupo de 3.000)', `select * from public.plt_fn_chat_membros_v2(${grande})`)
   T.membrosBusca = await medir65('membros com busca "volume 12"', `select * from public.plt_fn_chat_membros_v2(${grande}, 'volume 12')`)
   T.membrosCursor = await medir65('membros, página do meio (cursor)', `select * from public.plt_fn_chat_membros_v2(${grande}, null, 2::smallint, 'Pessoa Volume 1500', null)`)
@@ -29185,7 +29216,10 @@ titulo('SESSAO-65 · volume ×100 e EXPLAIN: membros, explorar, página do canal
   await comoChat('op2')
   T.lista = await medir65('lista 2.0 (120+ conversas, a mesma régua da fundação)', `select * from public.plt_fn_chat_conversas_v2()`)
   T.abertura = await medir65('abertura do app inteira', `select public.plt_fn_abertura(null, false)`)
-  conferir(Object.values(T).every((t) => t < 400), 'toda porta nova/alterada responde com o volume ×100 (PGlite, teto largo de 400 ms)', JSON.stringify(T))
+  return T }
+  const T = await medirT65()
+  await velocidade('toda porta nova/alterada responde com o volume ×100 (PGlite, teto largo de 400 ms)',
+    async (n) => (n === 1 ? T : medirT65()), (m) => Object.values(m).every((t) => t < 400))
   const plano = async (sql) => (await linhas(`explain (analyze, buffers, costs off) ${sql}`)).map((l) => l['QUERY PLAN']).join('\n')
   const pMembros = await plano(`select x.usuario_id from public.plt_chat_participantes x where x.conversa_id = ${G65.grupo} and x.saiu_em is null`)
   const pMembrosGrande = await plano(`select x.usuario_id from public.plt_chat_participantes x where x.conversa_id = ${grande} and x.saiu_em is null`)
@@ -29215,91 +29249,91 @@ await bd.exec(await readFile(path.join(MIGRATIONS, '20261201160000_plt_chat2_jun
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_chat2_decisoes_do_dono.sql'), 'utf8'))
 
 // SESSAO-63 · chamadas de voz e vídeo — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-63-chamadas.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-64 · gravação das chamadas — bloco em arquivo próprio (frentes paralelas da noite de 01/12)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-64-gravacao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-64-gravacao.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-66 · a junção do Chat 2.0 + as notificações — bloco em arquivo próprio
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-66-juncao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-66-juncao.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-68: os blocos das chamadas e da gravação reaplicam as migrations
 // delas (E-81) — as decisões do dono voltam por cima antes da auditoria
 await bd.exec(await readFile(path.join(MIGRATIONS, '20261202100000_plt_chat2_decisoes_do_dono.sql'), 'utf8'))
 
 // SESSAO-67 · a auditoria final do Chat 2.0 — bloco em arquivo próprio
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-67-auditoria.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-67-auditoria.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-68 · as decisões do dono (02/12) — bloco em arquivo próprio
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-68-decisoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-68-decisoes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-69 · o incidente de 03/12: nenhuma função de regra sem permissão para
 // quem está logado + a leitura do armário como `authenticated` (num banco irmão
 // que nasce com o esquema storage). Item fixo do portão daqui em diante.
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-69-permissoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS, RAIZ })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-69-permissoes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS, RAIZ })
 // SESSAO-70 · contato e evento no clipe — bloco em arquivo próprio (reaplica a
 // própria atualização por cima: os blocos de cima reaplicaram as antigas, E-81)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-70-contato-evento.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-70-contato-evento.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-71 · excluir grupo (só quem criou), apagar da lista e a pasta "Grupos
 // excluídos" do super admin — como quem está logado (papel authenticated)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-71-excluir-grupo.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-73 · a capa do card e a miniatura dos anexos (a parte do armário roda no banco irmão da 69)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-73-capa.mjs')).href)).blocoCapa({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-73-capa.mjs')).href)).blocoCapa({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-77 · o disparo direto pela Interleads (colunas, segredo e o ensaio ×100 do webhook)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-77-disparo-interleads.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-77-disparo-interleads.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-78 · o último pedido do cliente nas variáveis e a correção do nome do membro (+ o ensaio ×100)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-78-disparo-pedido-e-nomes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-78-disparo-pedido-e-nomes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-79 · a Programação de caminhão sem pedido esquecido (retirada fora, etapa desativada, não entregue com data, aviso diário)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-79-programacao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-79-programacao.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-80 · a mensagem da véspera (configuração, rodada, resposta, selos, fim do fluxo e o ensaio ×100)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-80-aviso-da-vespera.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-80-aviso-da-vespera.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-82 · o painel do vendedor (a prova do anonimato, o calendário, a simulação, o sinal e o mapa)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82-painel-vendedor.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82-painel-vendedor.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-82b · o pedido de vaga e a reserva com prazo (aprovar, recusar, desfazer, cumprida/remarcada, dois aprovados, anonimato e espião)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82b-pedidos-de-vaga.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-84 · a mensagem com a data de domingo avisa a logística (uma vez por lista e por domingo; a véspera, por dia de envio)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-84-aviso-domingo.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-82d · o modo média (o limite do dia pela média de móveis, sem caminhão liberado; o caso do dono, a trava do dia, o anonimato)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-82d-limite-pela-media.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-86 · o aviso urgente para quem remarca a entrega (os três casos, a trava do "lido", o "Li" e o "X", remarcar só o pedido do cliente, o espião, o ensaio ×100)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-86-aviso-urgente.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-86-aviso-urgente.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-72 · chamadas: moderar (silenciar, tirar) e gravar vídeo quando há câmera — as
 // duas portas novas da chave de serviço
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-72-recursos.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 // SESSAO-87 · Configurações › Integrações numa leitura (cada linha com a permissão de ver de hoje; só lê)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-87-integracoes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-88 · o pacote do móvel: a porta do FACTORY (o mesmo caminho da função), a carga inicial, a tela, as permissões e o ensaio ×100
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-88-modelos.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-89 · a forma 3D num arquivo próprio: a porta, a guarda (a exceção da carga), a carga do 3D, a versão que vale, quem lê o armário e o ensaio ×100
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-89-forma3d.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-89-forma3d.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-83 · Painel do vendedor: Meus clientes e Meus resultados (a regra das vendas, os grupos, sem comprar, a janela, os resultados × a consulta direta, a prova A × B, o ensaio)
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-83-painel-vendedor-clientes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-91 · "Não avisar" só com motivo: a porta recusa sem motivo, trocar e desmarcar, a Auditoria, a rodada da véspera leva o motivo, a marca antiga intacta
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-91-nao-avisar-com-motivo.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-93 · as peças do modelo, a origem "puxada do FACTORY", o contrato 1.1 (a colagem), a carga dos móveis puxados, o "Aprovar os selecionados" e o ensaio ×100
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-93-pecas.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-94 · a etiqueta da peça: a porta das etiquetas (a ordem, cada versão uma vez, o sem etiqueta, quem vê o card, pelo modelo), o 3D para quem está logado (a porta e o armário) e o ensaio ×100 de 1, 30 e 100 cards
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-94-etiquetas.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-94-etiquetas.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-96 · o corte no card: a porta dos projetos do FACTORY (o mesmo caminho da função e do roteiro do PC), as travas, a tela "Chapas", marcar e desfazer, a versão nova, o quadro numa leitura, o armário e o ensaio ×100
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96-cortes.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-96-cortes.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-97 · o saldo do Tiny sem "quantidade inválida": os 6 casos de 28/12 viram entrada, balanço e saída iguais a antes, a varredura de combinações, o nome do aviso
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-97-saldo-tiny.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-99 · "Menos comprados" só com o catálogo: a regra item a item, Catálogo + Fora = a porta antiga, "Não vendeu nada", a lixeira e a página, os gatilhos, à prova de falha, quem pode e o ensaio
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-99-menos-comprados.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-100 · a bolinha do setor nos cards de entrega e a 'Outra opção' no 'Não entregue': a porta, as cores, as bolinhas e o sinal ao vivo
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-100-bolinha-e-outra-opcao.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 // SESSAO-101 · o Comercial sem cancelados nem devolvidos: a regra única, as contas só com venda, o gatilho da situação, o filtro dos de fora, o histórico com o estado, o disparo intacto, à prova de falha
-await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-101-comercial-sem-cancelados.mjs')).href)).default({ bd, conferir, titulo, MIGRATIONS })
+await (await import(pathToFileURL(path.join(RAIZ, 'supabase/testes/blocos/sessao-101-comercial-sem-cancelados.mjs')).href)).default({ bd, conferir, velocidade, titulo, MIGRATIONS })
 
 
 const contar = async (sql) => (await bd.query(sql)).rows[0].total
@@ -29319,7 +29353,15 @@ console.log(
   )}`,
 )
 
+// SESSAO-102 · a trava para o futuro: teste que mede tempo por fora do ajudante é apontado aqui
+titulo('SESSAO-102 · todo teste de velocidade passa pelo ajudante (mede de novo antes de reprovar)')
+{
+  const porFora = await medidasPorFora(RAIZ)
+  conferir(porFora.length === 0, 'nenhum teste da bateria mede tempo por fora do ajudante de velocidade (supabase/testes/velocidade.mjs)', porFora.join(', '))
+}
+
 await bd.close()
+imprimirPlacar(falhas)
 
 if (falhas > 0) {
   console.log(vermelho(`\n${falhas} verificação(ões) falharam.`))

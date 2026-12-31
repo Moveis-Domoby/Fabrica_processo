@@ -18,7 +18,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoJuncao({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const linhas = async (sql) => (await bd.query(sql)).rows
   const um = async (sql) => (await linhas(sql))[0]
   async function deveRecusar(sql, descricao, padrao) {
@@ -275,11 +275,13 @@ export default async function blocoJuncao({ bd, conferir, titulo, MIGRATIONS }) 
     conferir(Number(nCanc) === 1 && trilha2.length === 1, 'desligar apaga este aparelho e vai para a trilha')
 
     titulo('SESSAO-66 · tempo das portas do push (≤ 50 ms)')
-    const t0 = performance.now()
-    for (let i = 0; i < 20; i++) await bd.query(`select public.plt_fn_chat_push_mensagem('${seg}', ${id2})`)
-    const ms = (performance.now() - t0) / 20
-    console.log(`    quem recebe uma mensagem (grupo de 4): ${ms.toFixed(2)} ms por chamada (média de 20)`)
-    conferir(ms < 50, 'quem recebe o aviso: abaixo de 50 ms', `${ms.toFixed(2)} ms`)
+    await velocidade('quem recebe o aviso: abaixo de 50 ms (média de 20 chamadas)', async () => {
+      const t0 = velocidade.agora()
+      for (let i = 0; i < 20; i++) await bd.query(`select public.plt_fn_chat_push_mensagem('${seg}', ${id2})`)
+      const ms = (velocidade.agora() - t0) / 20
+      console.log(`    quem recebe uma mensagem (grupo de 4): ${ms.toFixed(2)} ms por chamada (média de 20)`)
+      return ms
+    }, (ms) => ms < 50)
     const plano = (await linhas(`explain (analyze, costs off) select a.id from public.plt_chat_participantes p
                                   join public.plt_chat_push_assinaturas a on a.usuario_id = p.usuario_id
                                  where p.conversa_id = ${GRUPO} and p.saiu_em is null and p.usuario_id <> '${P.ana}'`))

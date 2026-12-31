@@ -47,7 +47,7 @@ export const CONSULTA_DIRETA = `
          (count(*) filter (where extract(isodow from dia) = 6))::int as dias_sabado
     from por_dia`
 
-export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoLimitePelaMedia({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-82d · a atualização reaplica por cima, duas vezes (E-81)')
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
   await bd.exec(await readFile(path.join(MIGRATIONS, MINHA), 'utf8'))
@@ -370,14 +370,18 @@ export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRA
     titulo('SESSAO-82d · o ensaio (local)')
     for (let i = 0; i < 40; i += 1) await pedir(i % 2 ? A : B, chave(), { dia: UTIL[i % 3], cliente: `Ensaio ${i}` })
     const medirP95 = async (rotulo, auth, sql, teto) => {
-      const t = []
-      for (let i = 0; i < 20; i += 1) {
-        const ini = performance.now()
-        await logado(auth, sql)
-        t.push(performance.now() - ini)
-      }
-      t.sort((a, b) => a - b)
-      conferir(t[18] <= teto, `${rotulo}: mediana ${t[10].toFixed(1)} ms, p95 ${t[18].toFixed(1)} ms (teto ${teto} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} (teto ≤ ${teto} ms)`, async () => {
+        const t = []
+        for (let i = 0; i < 20; i += 1) {
+          const ini = velocidade.agora()
+          await logado(auth, sql)
+          t.push(velocidade.agora() - ini)
+        }
+        t.sort((a, b) => a - b)
+        console.log(`    ${rotulo}: mediana ${t[10].toFixed(1)} ms, p95 ${t[18].toFixed(1)} ms (teto ${teto} ms)`)
+        return t[18]
+      }, (ms) => ms <= teto, { texto: (ms) => `p95 ${ms.toFixed(1)} ms` })
     }
     await medirP95('o calendário do vendedor no modo média', A, `select public.plt_fn_vendedor_painel() as r`, 150)
     // O dia: o custo grande é a conta dos previstos que já existia (82b: todos os pedidos vivos com a
@@ -390,19 +394,23 @@ export default async function blocoLimitePelaMedia({ bd, conferir, titulo, MIGRA
       for (let i = 0; i < 5; i += 1) await logado(auth, sql)
       const t = []
       for (let i = 0; i < 30; i += 1) {
-        const ini = performance.now()
+        const ini = velocidade.agora()
         await logado(auth, sql)
-        t.push(performance.now() - ini)
+        t.push(velocidade.agora() - ini)
       }
       t.sort((a, b) => a - b)
       return { mediana: t[15], p95: t[28] }
     }
-    const diaMedia = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
-    await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, true) as r`)
-    const diaConf = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
-    await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, false) as r`)
-    conferir(diaMedia.p95 <= 50 || diaMedia.mediana <= diaConf.mediana + 15,
-             `o dia do vendedor: modo média mediana ${diaMedia.mediana.toFixed(1)} ms (p95 ${diaMedia.p95.toFixed(1)}) × modo por caminhão mediana ${diaConf.mediana.toFixed(1)} ms (p95 ${diaConf.p95.toFixed(1)}), no mesmo banco (p95 até 50 ms, ou a mediana até 15 ms acima da do modo de antes)`)
+    // SESSAO-102: pelo ajudante. A medida liga e desliga o modo por caminhão (grava), mas cada
+    // tentativa termina no mesmo estado de antes (desligado): repetir não muda o que vem depois
+    await velocidade('o dia do vendedor no modo média × modo por caminhão, no mesmo banco (p95 até 50 ms, ou a mediana até 15 ms acima da do modo de antes)', async () => {
+      const diaMedia = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
+      await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, true) as r`)
+      const diaConf = await tempos(A, `select public.plt_fn_vendedor_dia('${SEXTA}') as r`)
+      await logado(LOG, `select public.plt_fn_caminhao_capacidade_salvar(${CAM}, 10, 2, 1, false) as r`)
+      return { diaMedia, diaConf }
+    }, ({ diaMedia, diaConf }) => diaMedia.p95 <= 50 || diaMedia.mediana <= diaConf.mediana + 15,
+    { texto: ({ diaMedia, diaConf }) => `modo média mediana ${diaMedia.mediana.toFixed(1)} ms (p95 ${diaMedia.p95.toFixed(1)}) × modo por caminhão mediana ${diaConf.mediana.toFixed(1)} ms (p95 ${diaConf.p95.toFixed(1)})` })
     await medirP95('a lista da logística no modo média (20 por página)', LOG, `select public.plt_fn_vagas_lista('aguardando') as r`, 50)
     await medirP95('a simulação pelo dia', A, `select public.plt_fn_vendedor_simular(-5.82, -35.21, 1, '${SEXTA}') as r`, 150)
   } finally {

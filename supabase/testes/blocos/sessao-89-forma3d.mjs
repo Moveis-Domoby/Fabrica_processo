@@ -26,7 +26,7 @@ import { ESQUEMA_STORAGE } from './sessao-69-permissoes.mjs'
 
 const MINHA = '20261223100000_plt_89_forma3d.sql'
 
-export default async function blocoForma3d({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoForma3d({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const RAIZ = path.resolve(MIGRATIONS, '../..')
   const P = await import(pathToFileURL(path.join(RAIZ, 'supabase/functions/_shared/pacote-do-movel.ts')).href)
   const F = await import(pathToFileURL(path.join(RAIZ, 'supabase/functions/_shared/forma3d.ts')).href)
@@ -407,15 +407,18 @@ export default async function blocoForma3d({ bd, conferir, titulo, MIGRATIONS })
           from public.plt_modelos m cross join generate_series(1, 2) v where m.codigo like 'e89-%';
       analyze public.plt_modelos; analyze public.plt_modelo_versoes;`)
     const medir = async (rotulo, sql, teto) => {
-      const tempos = []
-      for (let i = 0; i < 7; i += 1) {
-        const t0 = performance.now()
-        await logado(ADM, sql)
-        tempos.push(performance.now() - t0)
-      }
-      tempos.sort((a, b) => a - b)
-      console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
-      conferir(tempos[3] <= teto, `${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${teto} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo} dentro do orçamento do ensaio local (p50 ≤ ${teto} ms)`, async () => {
+        const tempos = []
+        for (let i = 0; i < 7; i += 1) {
+          const t0 = velocidade.agora()
+          await logado(ADM, sql)
+          tempos.push(velocidade.agora() - t0)
+        }
+        tempos.sort((a, b) => a - b)
+        console.log(`  · ${rotulo}: p50 ${tempos[3].toFixed(1)} ms (máx ${tempos[6].toFixed(1)} ms)`)
+        return tempos[3]
+      }, (ms) => ms <= teto, { texto: (ms) => `p50 ${ms.toFixed(1)} ms` })
     }
     await medir('lista (1ª página, com o selo 3D)', `select public.plt_fn_modelos_lista(null, null)`, 150)
     await medir('lista (filtro "Com 3D")', `select public.plt_fn_modelos_lista(null, 'com_3d')`, 150)

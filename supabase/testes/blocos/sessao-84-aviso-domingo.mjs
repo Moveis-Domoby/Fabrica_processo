@@ -20,7 +20,7 @@ import path from 'node:path'
 
 const MINHA = '20261217100000_plt_84_aviso_domingo.sql'
 
-export default async function blocoAvisoDomingo({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoAvisoDomingo({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   titulo('SESSAO-84 · a data de domingo avisa a logística (a atualização roda duas vezes)')
   const sql = await readFile(path.join(MIGRATIONS, MINHA), 'utf8')
   await bd.exec(sql)
@@ -178,14 +178,17 @@ export default async function blocoAvisoDomingo({ bd, conferir, titulo, MIGRATIO
                case when g % 3 = 0 then jsonb_build_object('etapa', 'aviso_domingo', 'domingo', ('2026-01-04'::date + (g / 200) * 7)::text) else '{}'::jsonb end
           from generate_series(1, 20000) g;
       analyze public.listas_disparo_eventos;`)
-    const tempos = []
-    for (let i = 0; i < 20; i += 1) {
-      const ini = performance.now()
-      await avisar('00000000-0000-0000-0084-000000000007', ['2026-12-20'], '2026-12-19 15:00:00-03')
-      tempos.push(performance.now() - ini)
-    }
-    tempos.sort((a, b) => a - b)
-    conferir(tempos[18] < 50, `a porta do disparo (a cada mensagem com domingo): mediana ${tempos[10].toFixed(1)} ms, p95 ${tempos[18].toFixed(1)} ms (teto 50 ms)`)
+    // SESSAO-102: pelo ajudante. Grava, mas o aviso é um só por lista e por domingo (já roda 20 vezes por medida)
+    await velocidade('a porta do disparo (a cada mensagem com domingo) no teto de 50 ms (p95 de 20)', async () => {
+      const tempos = []
+      for (let i = 0; i < 20; i += 1) {
+        const ini = velocidade.agora()
+        await avisar('00000000-0000-0000-0084-000000000007', ['2026-12-20'], '2026-12-19 15:00:00-03')
+        tempos.push(velocidade.agora() - ini)
+      }
+      tempos.sort((a, b) => a - b)
+      return { mediana: tempos[10], p95: tempos[18] }
+    }, (m) => m.p95 < 50)
   } finally {
     await bd.exec('rollback')
   }

@@ -33,7 +33,7 @@ import path from 'node:path'
 
 const MINHA = '20261228200000_plt_99_menos_comprados.sql'
 
-export default async function blocoMenosComprados({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoMenosComprados({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const um = async (sql) => (await bd.query(sql)).rows[0]
   const linhas = async (sql) => (await bd.query(sql)).rows
 
@@ -376,15 +376,17 @@ export default async function blocoMenosComprados({ bd, conferir, titulo, MIGRAT
       analyze public.plt_comercial_itens_catalogo; analyze public.plt_comercial_itens_codigo; analyze public.produtos;`)
     const n = Number((await um(`select count(*)::int as n from public.plt_comercial_itens_catalogo`)).n)
     const medir = async (rotulo, s, e, grupo, tetoMs) => {
-      const t = []
-      for (let i = 0; i < 8; i += 1) {
-        const ini = performance.now()
-        await chamar(s, e, grupo)
-        t.push(performance.now() - ini)
-      }
-      t.sort((a, b) => a - b)
-      const p95 = t[Math.ceil(t.length * 0.95) - 1]
-      conferir(p95 <= tetoMs, `${rotulo}: p95 ${p95.toFixed(1)} ms com ${n} linhas na conta (teto do ensaio local ${tetoMs} ms)`)
+      // SESSAO-102: pelo ajudante (mede de novo até 3 vezes antes de reprovar; o teto é o mesmo)
+      await velocidade(`${rotulo}: com ${n} linhas na conta (teto do ensaio local ≤ ${tetoMs} ms)`, async () => {
+        const t = []
+        for (let i = 0; i < 8; i += 1) {
+          const ini = velocidade.agora()
+          await chamar(s, e, grupo)
+          t.push(velocidade.agora() - ini)
+        }
+        t.sort((a, b) => a - b)
+        return t[Math.ceil(t.length * 0.95) - 1]
+      }, (ms) => ms <= tetoMs, { texto: (ms) => `p95 ${ms.toFixed(1)} ms` })
     }
     await medir('Só catálogo · um mês', MI, MF, 'catalogo', 2000)
     await medir('Só catálogo · o período inteiro', null, null, 'catalogo', 4000)

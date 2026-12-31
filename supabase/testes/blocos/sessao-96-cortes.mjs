@@ -31,7 +31,7 @@ import { ESQUEMA_STORAGE } from './sessao-69-permissoes.mjs'
 
 const MINHA = '20261224170000_plt_96_cortes.sql'
 
-export default async function blocoCortes({ bd, conferir, titulo, MIGRATIONS }) {
+export default async function blocoCortes({ bd, conferir, velocidade, titulo, MIGRATIONS }) {
   const RAIZ = path.resolve(MIGRATIONS, '../..')
   const PF = await import(pathToFileURL(path.join(RAIZ, 'supabase/functions/_shared/projeto-factory.ts')).href)
   const EX = path.join(RAIZ, 'scripts/factory/cortes/exemplos')
@@ -478,25 +478,28 @@ export default async function blocoCortes({ bd, conferir, titulo, MIGRATIONS }) 
     const tempo = async (auth, sql, vezes = 15) => {
       const ms = []
       for (let i = 0; i < vezes; i += 1) {
-        const t0 = performance.now()
+        const t0 = velocidade.agora()
         if (auth) await logado(auth, sql)
         else await um(sql)
-        ms.push(performance.now() - t0)
+        ms.push(velocidade.agora() - t0)
       }
       ms.sort((a, b) => a - b)
       return { p50: ms[Math.floor(ms.length / 2)], p95: ms[Math.min(ms.length - 1, Math.floor(ms.length * 0.95))] }
     }
     await bd.exec(`analyze public.plt_corte_projetos; analyze public.plt_corte_versoes; analyze public.plt_corte_chapas; analyze public.plt_corte_ligacoes;`)
-    const tLista = await tempo(OPC, `select public.plt_fn_chapas_lista('cnc') as r`)
-    const tDet = await tempo(OPC, `select public.plt_fn_chapas_projeto(${p68}, 'cnc') as r`)
-    const tCards = await tempo(null, `select plt_privado.fn_quadro_cards(array[${cardsEnsaio.slice(0, 10).join(',')}]::bigint[]) as r`)
-    const tCardsAntes = await tempo(null, `select plt_privado.fn_quadro_cards(array[${C96}]::bigint[]) as r`)
-    const tFora = await tempo(PCP, `select public.plt_fn_cortes_fora() as r`)
-    console.log(`  ⏱ lista da CNC (900 projetos, 5.400 chapas): p50 ${tLista.p50.toFixed(1)} ms · p95 ${tLista.p95.toFixed(1)} ms`)
-    console.log(`  ⏱ detalhe: p50 ${tDet.p50.toFixed(1)} ms · cards do quadro (10 com corte): p50 ${tCards.p50.toFixed(1)} ms (1 sem corte: ${tCardsAntes.p50.toFixed(1)} ms) · fora: p50 ${tFora.p50.toFixed(1)} ms`)
-    conferir(tLista.p95 < 300 && tDet.p95 < 100 && tCards.p95 < 150 && tFora.p95 < 100,
-             'dentro do teto do ensaio local (lista ≤ 300 ms; detalhe, fora ≤ 100 ms; a página do quadro ≤ 150 ms)',
-             JSON.stringify({ tLista, tDet, tCards, tFora }))
+    // SESSAO-102: as cinco medidas numa função, para o ajudante repetir só elas (todas só leem)
+    const medir96 = async () => {
+      const tLista = await tempo(OPC, `select public.plt_fn_chapas_lista('cnc') as r`)
+      const tDet = await tempo(OPC, `select public.plt_fn_chapas_projeto(${p68}, 'cnc') as r`)
+      const tCards = await tempo(null, `select plt_privado.fn_quadro_cards(array[${cardsEnsaio.slice(0, 10).join(',')}]::bigint[]) as r`)
+      const tCardsAntes = await tempo(null, `select plt_privado.fn_quadro_cards(array[${C96}]::bigint[]) as r`)
+      const tFora = await tempo(PCP, `select public.plt_fn_cortes_fora() as r`)
+      console.log(`  ⏱ lista da CNC (900 projetos, 5.400 chapas): p50 ${tLista.p50.toFixed(1)} ms · p95 ${tLista.p95.toFixed(1)} ms`)
+      console.log(`  ⏱ detalhe: p50 ${tDet.p50.toFixed(1)} ms · cards do quadro (10 com corte): p50 ${tCards.p50.toFixed(1)} ms (1 sem corte: ${tCardsAntes.p50.toFixed(1)} ms) · fora: p50 ${tFora.p50.toFixed(1)} ms`)
+      return { lista: tLista.p95, detalhe: tDet.p95, cards: tCards.p95, fora: tFora.p95 }
+    }
+    await velocidade('dentro do teto do ensaio local (lista ≤ 300 ms; detalhe, fora ≤ 100 ms; a página do quadro ≤ 150 ms — p95)',
+      () => medir96(), (m) => m.lista < 300 && m.detalhe < 100 && m.cards < 150 && m.fora < 100)
     const plano = (await linhas(`explain select x.id from public.plt_corte_chapas x where x.versao_id = (select versao_atual_id from public.plt_corte_projetos where codigo = 'E5')`))
       .map((r) => r['QUERY PLAN']).join('\n')
     conferir(!/Seq Scan on plt_corte_chapas/.test(plano), 'as chapas da versão saem pelo índice (sem varredura sequencial)', plano)
