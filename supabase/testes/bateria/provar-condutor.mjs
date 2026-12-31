@@ -3,7 +3,8 @@
  * em processos separados e numa pasta da vez própria (nunca a de verdade).
  *   node supabase/testes/bateria/provar-condutor.mjs            todas (uns 8 minutos)
  *   node supabase/testes/bateria/provar-condutor.mjs fila carimbo   só as pedidas
- * Cenas: duas · tres · morto · congelado · velocidade · carimbo · comecar
+ * Cenas: janela · duas · tres · morto · congelado · velocidade · carimbo · comecar
+ * Do começo ao fim, um vigia de janelas anota toda janela visível nova: nenhuma de console pode aparecer.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -30,7 +31,7 @@ function novaCena(nome) {
   fs.writeFileSync(path.join(raiz, 'src/b.ts'), 'export {}\n')
   fs.writeFileSync(path.join(raiz, '_docs/nota.md'), 'texto\n')
   fs.writeFileSync(path.join(raiz, 'package.json'), '{}\n')
-  const git = (...a) => execFileSync('git', ['-C', raiz, '-c', 'core.autocrlf=false', '-c', 'user.email=prova@local', '-c', 'user.name=prova', ...a], { stdio: 'ignore' })
+  const git = (...a) => execFileSync('git', ['-C', raiz, '-c', 'core.autocrlf=false', '-c', 'user.email=prova@local', '-c', 'user.name=prova', ...a], { stdio: 'ignore', windowsHide: true })
   git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'fixture')
   return { dir, raiz, pasta: path.join(dir, 'pasta'), diario: path.join(dir, 'diario.jsonl') }
 }
@@ -69,10 +70,91 @@ const comecou = (cena, nome) => intervalos(cena).filter((i) => i.nome === nome)
 
 function suspender(pid, acao) {
   const ps = `Add-Type -Name N -Namespace W -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'; $p = [System.Diagnostics.Process]::GetProcessById(${pid}); [W.N]::Nt${acao}Process($p.Handle) | Out-Null`
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore' })
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore', windowsHide: true })
+}
+
+// ---------------------------------------------------------------- as janelas (o dono, 30/12 22:11)
+// O tipo do Windows que lista as janelas VISÍVEIS (EnumWindows + IsWindowVisible) e olha o console de
+// um processo (AttachConsole + GetConsoleWindow). A janela de console pertence ao conhost/Terminal,
+// não ao node: por isso a lista é de janelas, não de processos.
+const TIPO_JANELAS = `Add-Type @'
+using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
+public class Jan {
+  public delegate bool CB(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(CB cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint p);
+  [DllImport("kernel32.dll")] public static extern bool FreeConsole();
+  [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+  public static List<string> Visiveis() {
+    var r = new List<string>();
+    EnumWindows((h, l) => { if (IsWindowVisible(h)) { uint p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(200); GetWindowText(h, s, 200); r.Add(h.ToInt64() + "|" + p + "|" + s); } return true; }, IntPtr.Zero);
+    return r;
+  }
+  public static string Console(uint p) {
+    FreeConsole();
+    if (!AttachConsole(p)) return "sem-console";
+    IntPtr h = GetConsoleWindow(); bool v = h != IntPtr.Zero && IsWindowVisible(h); FreeConsole();
+    return h == IntPtr.Zero ? "sem-janela" : (v ? "VISIVEL" : "escondida");
+  }
+}
+'@
+`
+const ps = (script) => ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
+const nomeDoProcesso = `function NomeDe($p) { try { (Get-Process -Id $p -ErrorAction Stop).ProcessName } catch { '?' } }`
+
+/** Vigia de janelas: fica de pé a prova inteira e anota toda janela visível que NÃO existia no começo. */
+function vigiarJanelas() {
+  const script = `${TIPO_JANELAS}${nomeDoProcesso}
+$base = @{}; foreach ($j in [Jan]::Visiveis()) { $base[$j.Split('|')[0]] = 1 }
+[Console]::Out.WriteLine("PRONTO " + $base.Count); [Console]::Out.Flush()
+while ($true) { foreach ($j in [Jan]::Visiveis()) { $c = $j.Split('|'); if (-not $base.ContainsKey($c[0])) { $base[$c[0]] = 1; [Console]::Out.WriteLine("NOVA|" + $c[0] + "|" + (NomeDe ([int]$c[1])) + "|" + $c[2]); [Console]::Out.Flush() } }; Start-Sleep -Milliseconds 300 }`
+  const filho = spawn('powershell.exe', ps(script), { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const novas = []
+  let pronto = false
+  let base = 0
+  filho.stdout.on('data', (d) => {
+    for (const l of d.toString().split(/\r?\n/).filter(Boolean)) {
+      if (l.startsWith('PRONTO')) { pronto = true; base = Number(l.split(' ')[1]) }
+      else if (l.startsWith('NOVA|')) { const [, hwnd, proc, ...t] = l.split('|'); novas.push({ hwnd, proc, titulo: t.join('|'), quando: Date.now() }) }
+    }
+  })
+  return { pronto: () => pronto, base: () => base, novas, parar: () => filho.kill() }
+}
+// as janelas que a bateria abriria: console (conhost/Terminal) ou um dos programas que ela chama
+const DE_CONSOLE = /^(node|conhost|OpenConsole|WindowsTerminal|powershell|pwsh|cmd|git|bash|sh)$/i
+function consoleDe(pid) {
+  return execFileSync('powershell.exe', ps(`${TIPO_JANELAS}[Jan]::Console(${pid})`), { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
 }
 
 const CENAS = {
+  async janela() {
+    console.log('\n== O "começar" não abre janela nenhuma na tela ==')
+    const c = novaCena('janela')
+    const antes = vigia.novas.length
+    const s = lancar(c, 'escondida', { comando: 'comecar', segundos: 20 })
+    const rs = await s.fim
+    await esperarAte(() => comecou(c, 'escondida').length > 0, 20_000)
+    const estado = (() => {
+      const dir = path.join(c.pasta, 'execucoes')
+      const id = fs.readdirSync(dir)[0]
+      return JSON.parse(fs.readFileSync(path.join(dir, id, 'estado.json'), 'utf8'))
+    })()
+    const pidCondutor = estado.pid
+    const pidPrograma = intervalos(c).find((i) => i.nome === 'escondida')?.pid
+    const condutorConsole = pidCondutor ? consoleDe(pidCondutor) : '?'
+    const programaConsole = pidPrograma ? consoleDe(pidPrograma) : '?'
+    await dormir(2000)
+    const abertas = vigia.novas.slice(antes).filter((j) => DE_CONSOLE.test(j.proc))
+    conferir(rs.codigo === 0, '"começar" soltou a bateria de mentira')
+    conferir(condutorConsole !== 'VISIVEL' && condutorConsole !== '?', `o console do condutor solto está escondido (${condutorConsole})`)
+    conferir(programaConsole !== 'VISIVEL' && programaConsole !== '?', `o console do programa da bateria está escondido (${programaConsole})`)
+    conferir(abertas.length === 0, 'a lista de janelas visíveis durante a bateria solta é a mesma de antes (nenhuma janela nova de console)', JSON.stringify(abertas))
+    const e = lancar(c, 'escondida', { comando: 'esperar' }); const re = await e.fim
+    conferir(re.codigo === 0 && /VERDE/.test(e.saida()), 'e a bateria escondida termina verde (o "esperar" vê)')
+  },
   async duas() {
     console.log('\n== Duas mesas pedem a bateria ao mesmo tempo ==')
     const c = novaCena('duas')
@@ -205,11 +287,19 @@ const CENAS = {
 
 const pedidas = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CENAS)
 const t0 = Date.now()
+const vigia = vigiarJanelas()
+await esperarAte(() => vigia.pronto(), 60_000)
+console.log(`  (vigia de janelas de pé: ${vigia.base()} janelas visíveis no começo)`)
 for (const n of pedidas) {
   const ti = Date.now()
   await CENAS[n]()
   console.log(`  (${n}: ${Math.round((Date.now() - ti) / 1000)} s)`)
 }
+await dormir(1500)
+vigia.parar()
+console.log('\n== A prova inteira: nenhuma janela de console apareceu na tela ==')
+const deConsole = vigia.novas.filter((j) => DE_CONSOLE.test(j.proc))
+conferir(deConsole.length === 0, `nenhuma janela nova de console em toda a prova (${vigia.novas.length} janela(s) nova(s) de outros programas no PC: ${[...new Set(vigia.novas.map((j) => j.proc))].join(', ') || 'nenhuma'})`, JSON.stringify(deConsole))
 fs.rmSync(BASE, { recursive: true, force: true, maxRetries: 5 })
 console.log(falhas ? `\n\x1b[31m${falhas} falha(s)\x1b[0m` : `\n\x1b[32mCONDUTOR PROVADO\x1b[0m (${Math.round((Date.now() - t0) / 1000)} s)`)
 process.exit(falhas ? 1 : 0)

@@ -105,7 +105,7 @@ const semCor = (t) => t.replace(/\x1b\[[0-9;]*m/g, '')
 /** O conteúdo (não o commit) de tudo o que a bateria lê + a versão do Node. */
 export function impressaoDigital(raiz = RAIZ) {
   const doGit = COBERTURA.filter((c) => !c.startsWith('_escritorio/')).map((c) => c.replace(/\/$/, ''))
-  const lista = execFileSync('git', ['-C', raiz, 'ls-files', '-z', '-c', '-o', '--exclude-standard', '--', ...doGit], { maxBuffer: 64 * 1024 * 1024 })
+  const lista = execFileSync('git', ['-C', raiz, 'ls-files', '-z', '-c', '-o', '--exclude-standard', '--', ...doGit], { maxBuffer: 64 * 1024 * 1024, windowsHide: true })
     .toString().split('\0').filter(Boolean)
   // o que mora fora do git (ignorado): direto do disco, pasta inteira; a pasta que falta conta como "não existe"
   const doDisco = []
@@ -207,6 +207,7 @@ async function pegarAVez({ info, avisar, aoMudar }) {
   let julgarDesde = 0
   let ultimaRenovacao = Date.now()
   let ultimoAviso = 0
+  let donoAvisado = null // quem estava rodando no último aviso: mudou, avisa na hora
   let assumiuVencida = false
   for (;;) {
     const agora = Date.now()
@@ -240,7 +241,8 @@ async function pegarAVez({ info, avisar, aoMudar }) {
       }
     }
     aoMudar?.({ posicao, naFila: vivas.length, dono })
-    if (agora - ultimoAviso >= AVISO_MS) {
+    if (agora - ultimoAviso >= AVISO_MS || (dono && dono.ficha !== donoAvisado)) {
+      donoAvisado = dono?.ficha ?? null
       ultimoAviso = agora
       avisar(dono
         ? `  ⏳ na fila da bateria (posição ${posicao} de ${vivas.length}) · rodando agora: mesa ${dono.mesa}, há ${duracao(agora - dono.desde)}`
@@ -450,11 +452,13 @@ function comecar(deNovo) {
   let soltou = false
   if (process.platform === 'win32') {
     // pelo WMI: o processo nasce fora da árvore (e do "job") da sessão que pediu — sobrevive ao
-    // fim do turno e ao corte do comando
+    // fim do turno e ao corte do comando. SEM JANELA (o dono, 30/12 22:11: "um cmd de node.js toda
+    // hora abrindo aqui"): o console que o Windows cria para ele nasce escondido (ShowWindow = 0)
     const linha = [process.execPath, ...args].map((a) => `"${a}"`).join(' ')
-    const ps = `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${linha.replace(/'/g, "''")}'; CurrentDirectory = '${RAIZ.replace(/'/g, "''")}' }; if ($r.ReturnValue -ne 0) { exit 1 }; $r.ProcessId`
+    const ps = `$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; `
+      + `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${linha.replace(/'/g, "''")}'; CurrentDirectory = '${RAIZ.replace(/'/g, "''")}'; ProcessStartupInformation = $si }; if ($r.ReturnValue -ne 0) { exit 1 }; $r.ProcessId`
     try {
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 })
+      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000, windowsHide: true })
       soltou = true
     } catch { /* cai no jeito comum */ }
   }
