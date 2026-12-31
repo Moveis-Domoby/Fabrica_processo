@@ -28158,7 +28158,9 @@ titulo('SESSAO-60 · lista 2.0: até 5 fixadas na ordem de fixação, a 6ª recu
   await comoChat('op1')
   // fixa na ordem 3, 1, 5, 2, 4 — o topo segue essa ordem
   const ordem = [2, 0, 4, 1, 3].map((i) => C60.extras[i])
-  for (const id of ordem) await bd.exec(`select public.plt_fn_chat_preferir(${id}, 'fixar')`)
+  // SESSAO-102: 5 ms entre uma fixação e a outra — com o PC só para a bateria, duas caíam no mesmo
+  // milésimo e a ordem pela hora da fixação ficava ao acaso (reprovou 1 vez em 30/12, 21:47)
+  for (const id of ordem) { await bd.exec(`select public.plt_fn_chat_preferir(${id}, 'fixar')`); await new Promise((r) => setTimeout(r, 5)) }
   await deveRecusar(`select public.plt_fn_chat_preferir(${C60.extras[5]}, 'fixar')`,
     'a 6ª conversa fixada é RECUSADA, com o aviso (P3)', /já tem 5 conversas fixadas/i)
   const p1 = await linhas(`select conversa_id::int as id, fixada_em, total_nao_lidas, arquivadas from public.plt_fn_chat_conversas_v2('todas', null, null, null, 3)`)
